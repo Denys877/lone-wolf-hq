@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LONE WOLF HQ</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#0b0b0d;
+color:#eee;
+font-family:Arial,sans-serif;
+padding:20px 16px 100px;
+}
+header{
+text-align:center;
+padding:20px 0;
+border-bottom:1px solid #665126;
+}
+.logo{font-size:65px}
+h1{
+color:#d4af37;
+letter-spacing:5px;
+margin:10px 0;
+font-size:28px;
+}
+.subtitle{
+color:#a99050;
+font-size:10px;
+letter-spacing:3px;
+}
+.card{
+background:#171719;
+border:1px solid #594923;
+border-radius:15px;
+padding:20px;
+margin:15px 0;
+}
+.gold{color:#d4af37}
+.center{text-align:center}
+.stats{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px;
+}
+.stats .card{text-align:center}
+.number{
+font-size:28px;
+font-weight:bold;
+color:#d4af37;
+}
+button{
+width:100%;
+background:#19191c;
+color:#d4af37;
+border:1px solid #594923;
+padding:16px;
+border-radius:10px;
+font-size:16px;
+margin:6px 0;
+cursor:pointer;
+}
+nav{
+position:fixed;
+bottom:0;
+left:0;
+width:100%;
+background:#101012;
+border-top:1px solid #594923;
+display:flex;
+padding:8px 4px;
+padding-bottom:calc(8px + env(safe-area-inset-bottom));
+}
+nav button{
+border:0;
+background:transparent;
+font-size:12px;
+padding:10px 2px;
+}
+section{display:none}
+section.active{display:block}
+.member{
+padding:15px 0;
+border-bottom:1px solid #333;
+display:flex;
+justify-content:space-between;
+}
+small{color:#999}
+footer{
+text-align:center;
+color:#a99050;
+font-size:10px;
+letter-spacing:2px;
+margin:30px 0;
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">🐺</div>
+<h1>LONE WOLF</h1>
+<div class="subtitle">OFFICIAL CLAN HEADQUARTERS</div>
+</header>
+
+<section id="home" class="active">
+<div class="card center">
+<h2 class="gold">Добро пожаловать</h2>
+<h3 id="username">Боец LONE WOLF</h3>
+<small>Mobile Legends: Bang Bang</small>
+</div>
+
+<div class="stats">
+<div class="card">
+<div class="number">23</div>
+<small>Участники*</small>
+</div>
+<div class="card">
+<div class="number">HQ</div>
+<small>Штаб клана</small>
+</div>
+</div>
+
+<button onclick="show('members')">
+🛡 Личный состав
+</button>
+<button onclick="show('rating')">
+🏆 Рейтинг бойцов
+</button>
+<button onclick="show('ranks')">
+🎖 Воинские звания
+</button>
+<button onclick="show('rules')">
+📜 Устав клана
+</button>
+<button onclick="show('events')">
+⚔️ Турниры
+</button>
+<button onclick="show('admin')">
+⚙️ Командование
+</button>
+</section>
+
+<section id="members">
+<h2 class="gold">Личный состав</h2>
+<div class="card">
+<small>Предварительный состав</small>
+<div class="member">
+<span>Denys</span>
+<span class="gold">ALPHA</span>
+</div>
+<div class="member">
+<span>Руслан</span>
+<span class="gold">OFFICER</span>
+</div>
+<div class="member">
+<span>Nika</span>
+<span class="gold">VETERAN</span>
+</div>
+<div class="member">
+<span>Lubimaya</span>
+<span class="gold">VETERAN</span>
+</div>
+<div class="member">
+<span>Илья</span>
+<span class="gold">RECRUIT</span>
+</div>
+</div>
+</section>
+
+<section id="rating">
+<h2 class="gold">🏆 Рейтинг бойцов</h2>
+<div class="card center">
+<h3>Рейтинговый сезон</h3>
+<p>Система баллов готовится к запуску.</p>
+</div>
+</section>
+
+<section id="ranks">
+<h2 class="gold">🎖 Иерархия клана</h2>
+<div class="card">
+<h3 class="gold">👑 ALPHA</h3>
+<p>Командир клана</p>
+<h3 class="gold">⚔️ OFFICER</h3>
+<p>Офицер командования</p>
+<h3 class="gold">🛡 VETERAN</h3>
+<p>Опытный участник</p>
+<h3 class="gold">🐺 RECRUIT</h3>
+<p>Новый участник</p>
+</div>
+</section>
+
+<section id="rules">
+<h2 class="gold">📜 Устав клана</h2>
+<div class="card">
+<p>01. Уважение к участникам.</p>
+<p>02. Дисциплина и командная игра.</p>
+<p>03. Стремление к развитию.</p>
+<p>04. Запрет оскорблений и спама.</p>
+<p>05. Соблюдение правил клана.</p>
+</div>
+</section>
+
+<section id="events">
+<h2 class="gold">⚔️ Турниры</h2>
+<div class="card center">
+<p>Расписание пока не опубликовано.</p>
+</div>
+</section>
+
+<section id="admin">
+<h2 class="gold">⚙️ Командование</h2>
+<div class="card center">
+<p>Панель находится в разработке.</p>
+<small>Управление будет доступно после подключения защищённой базы данных.</small>
+</div>
+</section>
+
+<footer>
+LOYALTY • DISCIPLINE • VICTORY
+<br><br>
+LONE WOLF HQ — V1.0
+<br><br>
+*Демонстрационные данные
+</footer>
+
+<nav>
+<button onclick="show('home')">🏠<br>Штаб</button>
+<button onclick="show('members')">🛡<br>Состав</button>
+<button onclick="show('rating')">🏆<br>Рейтинг</button>
+<button onclick="show('admin')">⚙️<br>Админ</button>
+</nav>
+
+<script>
+function show(id){
+document.querySelectorAll('section').forEach(
+s=>s.classList.remove('active')
+);
+document.getElementById(id).classList.add('active');
+window.scrollTo(0,0);
+}
+
+const tg=window.Telegram?.WebApp;
+if(tg){
+tg.ready();
+tg.expand();
+const user=tg.initDataUnsafe?.user;
+if(user){
+document.getElementById('username').textContent=
+user.first_name;
+}
+}
+</script>
+
+</body>
+</html>
