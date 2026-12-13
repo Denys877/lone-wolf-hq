@@ -15,6 +15,7 @@ for(let n=0;n<64;n++){const i=side===1?n:63-n;const cell=document.createElement(
 async function refresh(){if(!el('online-checkers').classList.contains('active')||document.hidden)return;await run(async()=>{if(game){const next=(await request({type:'get',id:game.id})).game;if(next.revision!==game.revision){game=next;selected=-1;render();}}await list();});}
 function open(){if(!state?.me){alert(tr('Сначала войдите через Telegram','Спочатку увійдіть через Telegram'));return;}show('online-checkers');const s=el('online-opponent');s.replaceChildren();for(const m of state.members.filter(m=>m.id!==state.me.id)){const o=document.createElement('option');o.value=m.id;o.textContent=m.name;s.append(o);}render();refresh();if(!timer)timer=setInterval(refresh,5000);}
 function invite(){run(async()=>{game=(await request({type:'invite',opponent:Number(el('online-opponent').value)})).game;selected=-1;render();await list();});}
-return {open,invite,refresh};
+async function ratings(){await run(async()=>{const d=await request({type:'ratings'});const box=el('online-ratings');box.replaceChildren();d.ratings.forEach((r,i)=>{const line=document.createElement('p');line.textContent=(i+1)+'. '+r.name+' — '+r.elo+' Elo · '+r.wins+'/'+r.losses+'/'+r.draws;box.append(line);});});}
+return {open,invite,refresh,ratings};
 })();
 translations.push(['Онлайн-шашки','Онлайн-шашки'],['Пригласить соперника','Запросити суперника'],['Мои партии','Мої партії'],['Обновить партии','Оновити партії']);
