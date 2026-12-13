@@ -102,7 +102,7 @@
 </div>
 </section>
 
-<section id="checkers"><h2 class="gold">♟ LONE WOLF GAME ARENA</h2><div class="card"><h3>Шашки</h3><p>Два игрока на одном устройстве</p><p id="checkers-status" role="status"></p><div id="checkers-board"></div><button onclick="LWOnline.open()">🌐 Онлайн-шашки</button><button onclick="if(confirm(tr('Начать новую партию?','Почати нову партію?')))LWCheckers.reset()">Новая партия</button><p>Взятие обязательно. Дамка ходит по диагонали на любое расстояние.</p><button onclick="show('home')">← HQ</button></div></section>
+<section id="checkers"><h2 class="gold">♟ LONE WOLF GAME ARENA</h2><div class="card"><h3>Шашки</h3><p>Два игрока на одном устройстве / Computer</p><select aria-label="Game mode" style="width:100%;padding:12px;background:#222;color:#d4af37" onchange="LWCheckers.setMode(this.value)"><option value="0">2 игрока / 2 гравці</option><option value="1">🤖 Easy / Лёгкий</option><option value="2">🤖 Medium / Средний</option><option value="3">🤖 Hard / Сложный</option></select><p id="checkers-status" role="status"></p><div id="checkers-board"></div><button onclick="LWOnline.open()">🌐 Онлайн-шашки</button><button onclick="if(confirm(tr('Начать новую партию?','Почати нову партію?')))LWCheckers.reset()">Новая партия</button><p>Взятие обязательно. Дамка ходит по диагонали на любое расстояние.</p><button onclick="show('home')">← HQ</button></div></section>
 <section id="online-checkers"><h2 class="gold">🌐 Онлайн-шашки</h2><div class="card"><select id="online-opponent" style="width:100%;padding:12px;background:#222;color:#d4af37"></select><button onclick="LWOnline.invite()">Пригласить соперника</button><h3>Мои партии</h3><button onclick="LWOnline.refresh()">Обновить партии</button><div id="online-list"></div><p id="online-error" role="status"></p><p id="online-status"></p><div id="online-board" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:100%;max-width:480px;margin:auto"></div><div id="online-actions"></div><button onclick="openCheckers()">← HQ</button></div></section><section id="events">
 <h2 class="gold">⚔️ Турниры</h2>
 <div class="card center">
@@ -118,7 +118,7 @@
 <footer>
 LOYALTY • DISCIPLINE • VICTORY
 <br><br>
-LONE WOLF HQ — V6.4.1 Game Arena Multiplayer
+LONE WOLF HQ — V6.4.2 Competitive — Phase 1
 <br><br>
 Данные Supabase · Telegram
 </footer>
@@ -138,7 +138,7 @@ LONE WOLF HQ — V6.4.1 Game Arena Multiplayer
 <script src="js/statistics.js?v=602"></script>
 <script src="js/voice.js?v=602"></script>
 <script src="js/security.js?v=602"></script>
-<script src="js/checkers.js?v=640"></script>
+<script src="js/checkers.js?v=642"></script>
 <script src="js/checkers-online.js?v=641"></script><script src="js/main.js?v=602"></script>
 
 </body>
