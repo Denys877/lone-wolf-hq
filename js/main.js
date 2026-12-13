@@ -1,0 +1,33 @@
+function render(){
+ const securityButton=document.getElementById("security58button");
+ securityButton.hidden=state?.me.rank!=="ALPHA";securityButton.style.display=state?.me.rank==="ALPHA"?"block":"none";
+ if(state?.me.rank!=="ALPHA")document.getElementById("security58events").replaceChildren();
+ voiceRender();
+ renderStats54();
+ renderCommand();
+ renderProfile();renderAwards();
+ document.getElementById("count").textContent=state?.members.length??"—";
+ document.getElementById("total").textContent=state?state.members.reduce((a,m)=>a+m.points,0):"—";
+ document.getElementById("username").textContent=state?state.me.name+" · "+rankTitle(state.me.rank)+" · "+state.me.points+" pts":"—";
+ for(const [id,ranked] of [["roster",false],["ranking",true]]){
+ const el=document.getElementById(id);el.replaceChildren();
+ const members=state?[...state.members]:[];if(!ranked)members.sort((a,b)=>a.name.localeCompare(b.name));
+ members.forEach((m,i)=>{const row=document.createElement("div");row.className="member";const name=document.createElement("span");name.textContent=(ranked?(i+1)+". ":"")+m.name;const info=document.createElement("span");info.className="gold";info.textContent=rankTitle(m.rank)+" · "+m.points+" pts";row.append(name,info);el.append(row);});
+ }
+ const admin=state&&["ALPHA","OFFICER"].includes(state.me.rank);
+ document.querySelectorAll('button[onclick="show(\'admin\')"]').forEach(b=>b.hidden=!admin);
+}
+async function load(language){
+ if(busy)return;busy=true;document.querySelectorAll("#lang-uk,#lang-ru,#refresh").forEach(b=>b.disabled=true);
+ const status=document.getElementById("status");status.textContent=tr("Загрузка…","Завантаження…");
+ try{
+ if(!tg?.initData)throw Error("telegram_auth");
+ const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,...(language?{language}:{})})});
+ const d=await r.json();if(!r.ok)throw Error(d.error??"server");
+ state=d;applyLanguage(d.language);render();status.textContent=tr("Данные обновлены","Дані оновлено");
+ }catch(e){state=null;render();status.textContent=e.message==="not_linked"?tr("Привяжите Telegram к профилю через командира.","Прив’яжіть Telegram до профілю через командира."):e.message==="telegram_auth"?tr("Откройте приложение из Telegram заново.","Відкрийте застосунок із Telegram знову."):tr("Не удалось загрузить данные. Повторите попытку.","Не вдалося завантажити дані. Спробуйте ще раз.");}
+ finally{busy=false;document.querySelectorAll("#lang-uk,#lang-ru,#refresh").forEach(b=>b.disabled=false);}
+}
+function setLanguage(lang){if(!busy)load(lang);}
+translations.push(["Зал славы","Зала слави"],["Награды","Нагороди"],["Мой профиль","Мій профіль"],["Профиль","Профіль"],["Прогресс звания","Прогрес звання"],["История очков","Історія балів"],["Последние 30 операций","Останні 30 операцій"],["Всего очков","Усього балів"],["Участники","Учасники"],["Обновить","Оновити"],["От 600 очков","Від 600 балів"],["от 100 очков","від 100 балів"],["от 0 очков","від 0 балів"],["Управление очками пока доступно в чат-боте.","Керування балами поки доступне в чат-боті."]);
+applyLanguage(tg?.initDataUnsafe?.user?.language_code?.startsWith("uk")?"uk":"ru");render();load();
