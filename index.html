@@ -124,7 +124,7 @@ margin:30px 0;
 </div>
 </div>
 
-<button id="stats54-button" onclick="show('statistics')">📊 Статистика</button><button onclick="show('profile')">👤 Мой профиль</button><button onclick="show('awards')">🏅 Зал славы</button>
+<button onclick="show('voice');voiceRender()">🎙 Voice / Голосовые комнаты</button><button id="stats54-button" onclick="show('statistics')">📊 Статистика</button><button onclick="show('profile')">👤 Мой профиль</button><button onclick="show('awards')">🏅 Зал славы</button>
 <button onclick="show('members')">
 🛡 Личный состав
 </button>
@@ -145,7 +145,7 @@ margin:30px 0;
 </button>
 </section>
 
-<section id="statistics"><h2 class="gold" id="stats54-title">📊 Статистика</h2><div class="card"><select id="stats54-period" onchange="renderStats54()" style="width:100%;padding:12px"><option value="week">Неделя</option><option value="month">Месяц</option><option value="all">Всё время</option></select><div id="stats54-body" style="white-space:pre-wrap;line-height:1.7"></div></div></section><section id="profile">
+<section id="voice"><h2 class="gold">🎙 LONE WOLF VOICE</h2><div class="card" id="voice-rooms"></div><div class="card"><p id="voice-status" role="status">—</p><div id="voice-people"></div><button id="voice-mic" onclick="voiceMic()" disabled>🎙 Mic</button><button onclick="voiceAudio()">🔊 Audio</button><button onclick="voiceLeave()">🚪 Leave / Выйти</button><div id="voice-audio"></div></div></section><section id="statistics"><h2 class="gold" id="stats54-title">📊 Статистика</h2><div class="card"><select id="stats54-period" onchange="renderStats54()" style="width:100%;padding:12px"><option value="week">Неделя</option><option value="month">Месяц</option><option value="all">Всё время</option></select><div id="stats54-body" style="white-space:pre-wrap;line-height:1.7"></div></div></section><section id="profile">
 <h2 class="gold">👤 Мой профиль</h2>
 <div class="card center"><h2 id="profile-name" class="gold"></h2><p id="profile-rank"></p><div id="profile-points" class="number"></div><p id="profile-joined"></p><p id="profile-position"></p></div>
 <div class="card"><h3 class="gold">Прогресс звания</h3><p id="profile-next"></p><progress id="profile-progress" max="100" value="0" style="width:100%;accent-color:#d4af37"></progress></div>
@@ -202,7 +202,7 @@ margin:30px 0;
 <footer>
 LOYALTY • DISCIPLINE • VICTORY
 <br><br>
-LONE WOLF HQ — V5.4.1
+LONE WOLF HQ — V5.5 beta
 <br><br>
 Данные Supabase · Telegram
 </footer>
@@ -215,7 +215,7 @@ LONE WOLF HQ — V5.4.1
 <button onclick="show('admin')">⚙️<br>Админ</button>
 </nav>
 
-<script>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.umd.min.js"></script><script>
 function show(id){
 document.querySelectorAll('section').forEach(
 s=>s.classList.remove('active')
@@ -303,7 +303,34 @@ function renderCommand(){
 function renderStats54(){
  const t=tr;const el=document.getElementById("stats54-body");const sel=document.getElementById("stats54-period");[t("Неделя","Тиждень"),t("Месяц","Місяць"),t("Всё время","Увесь час")].forEach((v,i)=>sel.options[i].textContent=v);document.getElementById("stats54-button").textContent="📊 "+t("Статистика","Статистика");const stats=state?.statistics;if(!stats){el.textContent="—";return;}const rows=stats.periods[sel.value]??[];const fmt=r=>"+"+r.earned+" / −"+r.lost+" · "+t("итог","підсумок")+" "+(r.earned-r.lost);const sum=k=>rows.reduce((a,r)=>a+Number(r[k]),0);const top=rows.filter(r=>r.earned>0).slice(0,5);const own=rows.find(r=>r.id===state.me.id);const candidate=k=>stats.periods[k]?.find(r=>r.earned>0)?.name??"—";el.textContent="\n"+t("Начислено","Нараховано")+": +"+sum("earned")+"\n"+t("Списано","Списано")+": −"+sum("lost")+"\n"+t("Операции","Операції")+": "+sum("operations")+"\n\n🏆 TOP 5\n"+(top.map((r,i)=>(i+1)+". "+r.name+" · "+fmt(r)).join("\n")||"—")+"\n\n"+t("Моя динамика","Моя динаміка")+"\n"+(own?fmt(own):"—")+"\n\n"+t("Кандидат недели","Кандидат тижня")+": "+candidate("week")+"\n"+t("Кандидат месяца","Кандидат місяця")+": "+candidate("month")+"\n\n"+t("Звания","Звання")+"\n"+["ALPHA","OFFICER","ELITA","VÉTÉRAN","RECRUE"].map(k=>rankTitle(k)+": "+rows.filter(r=>r.rank===k).length).join("\n")+"\n\n"+t("Динамика клана (30 дней)","Динаміка клану (30 днів)")+"\n"+(stats.daily.map(r=>r.activity_date+": "+(r.net>0?"+":"")+r.net).join("\n")||"—")+(stats.command?"\n\n"+t("Операции командования (всё время)","Операції командування (увесь час)")+"\n"+stats.command.map(r=>r.actor_name+": "+r.operations).join("\n"):"");
 }
+
+const voiceRooms=[["general","Общий канал","Загальний канал",30],["command","Командование","Командування",10],["alpha","Отряд ALPHA","Загін ALPHA",10],["bravo","Отряд BRAVO","Загін BRAVO",10],["charlie","Отряд CHARLIE","Загін CHARLIE",10],["training","Тренировочная","Тренувальна",10],["afk","AFK","AFK",30]];
+let voiceRoom=null,voiceId=null,voiceBusy=false;
+const voiceStatus=v=>document.getElementById("voice-status").textContent=v;
+function voiceRender(){
+ const el=document.getElementById("voice-rooms");el.replaceChildren();
+ for(const [id,ru,uk,cap] of voiceRooms){if(id==="command"&&!["ALPHA","OFFICER"].includes(state?.me?.rank))continue;const b=document.createElement("button");b.textContent=(id==="command"?"🔒 ":"🔊 ")+tr(ru,uk)+" · "+cap;b.disabled=voiceBusy||voiceId===id;b.onclick=()=>voiceJoin(id);el.append(b);}
+ const mic=document.getElementById("voice-mic");mic.disabled=!voiceRoom||voiceBusy||voiceId==="afk";mic.textContent=voiceRoom?.localParticipant.isMicrophoneEnabled?"🎙 "+tr("Выключить микрофон","Вимкнути мікрофон"):"🔇 "+tr("Включить микрофон","Увімкнути мікрофон");
+ const people=document.getElementById("voice-people");people.replaceChildren();if(voiceRoom){for(const p of [voiceRoom.localParticipant,...voiceRoom.remoteParticipants.values()]){const e=document.createElement("p");e.textContent=(p.isSpeaking?"🟢 ":"⚪ ")+(p.name||p.identity)+(p.isMicrophoneEnabled?" 🎙":" 🔇");people.append(e);}}
+}
+async function voiceDisconnect(){const r=voiceRoom;voiceRoom=null;voiceId=null;if(r)await r.disconnect();document.getElementById("voice-audio").replaceChildren();}
+async function voiceLeave(){if(voiceBusy)return;voiceBusy=true;try{await voiceDisconnect();voiceStatus(tr("Отключено","Відключено"));}finally{voiceBusy=false;voiceRender();}}
+async function voiceJoin(id){if(voiceBusy)return;voiceBusy=true;voiceRender();try{
+ await voiceDisconnect();voiceStatus(tr("Подключение…","Підключення…"));
+ if(!window.LivekitClient)throw Error("sdk");
+ const res=await fetch("https://ncbsueoengjrqeovushl.supabase.co/functions/v1/voice-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,room:id})});const d=await res.json();if(!res.ok)throw Error(d.error||"server");
+ const L=window.LivekitClient;const r=new L.Room();voiceRoom=r;voiceId=id;
+ r.on(L.RoomEvent.TrackSubscribed,(track)=>{if(track.kind==="audio"){const el=track.attach();el.autoplay=true;document.getElementById("voice-audio").append(el);}});
+ r.on(L.RoomEvent.TrackUnsubscribed,track=>track.detach().forEach(e=>e.remove()));
+ for(const event of [L.RoomEvent.ParticipantConnected,L.RoomEvent.ParticipantDisconnected,L.RoomEvent.ActiveSpeakersChanged,L.RoomEvent.TrackMuted,L.RoomEvent.TrackUnmuted,L.RoomEvent.LocalTrackPublished,L.RoomEvent.LocalTrackUnpublished])r.on(event,voiceRender);
+ r.on(L.RoomEvent.Disconnected,()=>{if(voiceRoom===r){voiceRoom=null;voiceId=null;document.getElementById("voice-audio").replaceChildren();voiceStatus(tr("Связь завершена","Зв’язок завершено"));voiceRender();}});
+ await r.connect(d.url,d.token);try{await r.startAudio();}catch{}voiceStatus(tr("Подключено · микрофон выключен","Підключено · мікрофон вимкнено"));
+ }catch(e){await voiceDisconnect();voiceStatus(tr("Ошибка подключения: ","Помилка підключення: ")+String(e.message).slice(0,120));}finally{voiceBusy=false;voiceRender();}}
+async function voiceMic(){if(!voiceRoom||voiceBusy||voiceId==="afk")return;voiceBusy=true;voiceRender();try{await voiceRoom.localParticipant.setMicrophoneEnabled(!voiceRoom.localParticipant.isMicrophoneEnabled);}catch{voiceStatus(tr("Проверь разрешение микрофона","Перевір дозвіл мікрофона"));}finally{voiceBusy=false;voiceRender();}}
+async function voiceAudio(){try{await voiceRoom?.startAudio();}catch{voiceStatus(tr("Не удалось включить звук","Не вдалося увімкнути звук"));}}
+
 function render(){
+ voiceRender();
  renderStats54();
  renderCommand();
  renderProfile();renderAwards();
