@@ -104,7 +104,7 @@ margin:30px 0;
 <div class="logo">🐺</div>
 <h1>LONE WOLF</h1>
 <div class="subtitle">OFFICIAL CLAN HEADQUARTERS</div>
-</header>
+<div style="display:flex;gap:8px;margin-top:12px"><button id="lang-uk" onclick="setLanguage('uk')">🇺🇦 Українська</button><button id="lang-ru" onclick="setLanguage('ru')">🔴 Русский</button></div></header>
 
 <section id="home" class="active">
 <div class="card center">
@@ -253,6 +253,10 @@ document.getElementById('username').textContent=
 user.first_name;
 }
 }
+const translations=[["Добро пожаловать","Вітаємо"],["Боец LONE WOLF","Боєць LONE WOLF"],["Участники*","Учасники*"],["Штаб клана","Штаб клану"],["Личный состав","Особовий склад"],["Рейтинг бойцов","Рейтинг бійців"],["Воинские звания","Військові звання"],["Устав клана","Статут клану"],["Турниры","Турніри"],["Командование","Командування"],["Предварительный состав","Попередній склад"],["Рейтинговый сезон","Рейтинговий сезон"],["Система баллов готовится к запуску.","Система балів готується до запуску."],["Иерархия клана","Ієрархія клану"],["Командир клана","Командир клану"],["Офицер командования","Офіцер командування"],["Опытный участник","Досвідчений учасник"],["Новый участник","Новий учасник"],["Уважение к участникам.","Повага до учасників."],["Дисциплина и командная игра.","Дисципліна та командна гра."],["Стремление к развитию.","Прагнення до розвитку."],["Запрет оскорблений и спама.","Заборона образ і спаму."],["Соблюдение правил клана.","Дотримання правил клану."],["Расписание пока не опубликовано.","Розклад ще не опубліковано."],["Панель находится в разработке.","Панель у розробці."],["Управление будет доступно после подключения защищённой базы данных.","Керування буде доступне після підключення захищеної бази даних."],["Демонстрационные данные","Демонстраційні дані"],["Состав","Склад"],["Админ","Адмін"]];
+const nodes=[];const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const n=walker.currentNode;if(!n.parentElement.closest('script,style,#lang-uk,#lang-ru'))nodes.push([n,n.nodeValue]);}
+function setLanguage(lang){document.documentElement.lang=lang;for(const [n,original] of nodes){let value=original;if(lang==='uk')for(const [ru,uk] of translations)value=value.replaceAll(ru,uk);n.nodeValue=value;}for(const l of ['uk','ru']){const b=document.getElementById('lang-'+l);b.style.borderColor=l===lang?'#d4af37':'#594923';b.setAttribute('aria-pressed',String(l===lang));}try{localStorage.setItem('lw-language',lang)}catch{}}
+let preferred;try{preferred=localStorage.getItem('lw-language')}catch{}setLanguage(preferred==='uk'||preferred==='ru'?preferred:tg?.initDataUnsafe?.user?.language_code==='uk'?'uk':'ru');
 </script>
 
 </body>
