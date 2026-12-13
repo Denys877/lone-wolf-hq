@@ -13,3 +13,14 @@ function renderProfile(){
  if(!history.length)el.textContent=m?tr("История пока пуста","Історія поки порожня"):"—";
  for(const h of history){const row=document.createElement("div");row.style.cssText="padding:12px 0;border-bottom:1px solid #333;overflow-wrap:anywhere";const amount=document.createElement("strong");amount.style.color=h.points>=0?"#81c995":"#f28b82";amount.textContent=(h.points>0?"+":"")+h.points+" pts";const reason=document.createElement("p");reason.textContent=h.reason??"—";const meta=document.createElement("small");meta.textContent=date(h.created_at)+" · "+(h.actor_name??"—");row.append(amount,reason,meta);el.append(row);}
 }
+let mlbbBusy=false;
+async function mlbbIdentity(save=false){
+ if(mlbbBusy)return;const el=id=>document.getElementById(id);const status=el("mlbb-status");if(!state?.me)return;
+ mlbbBusy=true;el("mlbb-save").disabled=true;el("mlbb-load").disabled=true;
+ try{const a=save?{type:"save",player_id:el("mlbb-player").value.trim(),server_id:el("mlbb-server").value.trim(),nickname:el("mlbb-nick").value.trim()}:{type:"get"};
+ const res=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,mlbb:a})});const d=await res.json();
+ if(!res.ok){status.textContent=d.error==="duplicate"?tr("Этот ID уже привязан","Цей ID вже прив’язаний"):tr("Ошибка: ","Помилка: ")+d.error;return;}
+ const x=d.identity;el("mlbb-player").value=x?.player_id??"";el("mlbb-server").value=x?.server_id??"";el("mlbb-nick").value=x?.nickname??"";
+ status.textContent=x?tr("ID сохранён · владение не подтверждено","ID збережено · володіння не підтверджено"):tr("Аккаунт не привязан","Акаунт не прив’язаний");
+ }catch{status.textContent=tr("Ошибка соединения","Помилка з’єднання");}finally{mlbbBusy=false;el("mlbb-save").disabled=false;el("mlbb-load").disabled=false;}
+}
