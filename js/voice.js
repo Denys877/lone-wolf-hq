@@ -2,8 +2,8 @@ const voiceRooms=[["general","Общий канал","Загальний кан�
 let voiceRoom=null,voiceId=null,voiceBusy=false;
 const voiceStatus=v=>document.getElementById("voice-status").textContent=v;
 function voiceRender(){
- const el=document.getElementById("voice-rooms");el.replaceChildren();
- for(const [id,ru,uk,cap] of voiceRooms){if(id==="command"&&!["ALPHA","OFFICER"].includes(state?.me?.rank))continue;const b=document.createElement("button");b.textContent=(id==="command"?"🔒 ":"🔊 ")+tr(ru,uk)+" · "+cap;b.disabled=voiceBusy||voiceId===id;b.onclick=()=>voiceJoin(id);el.append(b);const ext=document.createElement("button");ext.textContent="🌐 Safari · "+tr(ru,uk);ext.disabled=voiceBusy;ext.onclick=()=>voiceExternal(id);el.append(ext);}
+ const el=document.getElementById("voice-rooms");el.replaceChildren();const reserve=document.getElementById("voice-reserve-rooms");if(reserve)reserve.replaceChildren();
+ for(const [id,ru,uk,cap] of voiceRooms){if(id==="command"&&!["ALPHA","OFFICER"].includes(state?.me?.rank))continue;const b=document.createElement("button");b.textContent=(id==="command"?"🔒 ":"🔊 ")+tr(ru,uk)+" · "+cap;b.disabled=voiceBusy||voiceId===id;b.onclick=()=>voiceJoin(id);el.append(b);const ext=document.createElement("button");ext.textContent="🌐 "+tr(ru,uk);ext.disabled=voiceBusy;ext.onclick=()=>voiceExternal(id);if(reserve)reserve.append(ext);}
  const mic=document.getElementById("voice-mic");mic.disabled=!voiceRoom||voiceBusy||voiceId==="afk";mic.style.background=voiceRoom?.localParticipant.isMicrophoneEnabled?"#214b32":"#332323";mic.textContent=voiceRoom?.localParticipant.isMicrophoneEnabled?"🎙 "+tr("Выключить микрофон","Вимкнути мікрофон"):"🔇 "+tr("Включить микрофон","Увімкнути мікрофон");
  const people=document.getElementById("voice-people");people.replaceChildren();if(voiceRoom){for(const p of [voiceRoom.localParticipant,...voiceRoom.remoteParticipants.values()]){const e=document.createElement("p");e.textContent=(p.isSpeaking?"🟢 ":"⚪ ")+(p.name||p.identity)+(p.isMicrophoneEnabled?" 🎙":" 🔇");people.append(e);}}
 }
@@ -17,9 +17,11 @@ async function voiceJoin(id){if(voiceBusy)return;voiceBusy=true;voiceRender();tr
  r.on(L.RoomEvent.TrackSubscribed,(track)=>{if(track.kind==="audio"){const el=track.attach();el.autoplay=true;document.getElementById("voice-audio").append(el);}});
  r.on(L.RoomEvent.TrackUnsubscribed,track=>track.detach().forEach(e=>e.remove()));
  for(const event of [L.RoomEvent.ParticipantConnected,L.RoomEvent.ParticipantDisconnected,L.RoomEvent.ActiveSpeakersChanged,L.RoomEvent.TrackMuted,L.RoomEvent.TrackUnmuted,L.RoomEvent.LocalTrackPublished,L.RoomEvent.LocalTrackUnpublished])r.on(event,voiceRender);
+ r.on(L.RoomEvent.Reconnecting,()=>{if(voiceRoom===r)voiceStatus(tr("Переподключение…","Перепідключення…"));});
+ r.on(L.RoomEvent.Reconnected,()=>{if(voiceRoom===r){voiceStatus(tr("Связь восстановлена","Зв’язок відновлено"));voiceRender();}});
  r.on(L.RoomEvent.Disconnected,()=>{if(voiceRoom===r){voiceRoom=null;voiceId=null;document.getElementById("voice-audio").replaceChildren();voiceStatus(tr("Связь завершена","Зв’язок завершено"));voiceRender();}});
  await r.connect(d.url,d.token);try{await r.startAudio();}catch{}voiceStatus(tr("Подключено · микрофон выключен","Підключено · мікрофон вимкнено"));
- }catch(e){await voiceDisconnect();voiceStatus(tr("Ошибка подключения: ","Помилка підключення: ")+String(e.message).slice(0,120));}finally{voiceBusy=false;voiceRender();}}
+ }catch(e){await voiceDisconnect();voiceStatus(voiceError(e));}finally{voiceBusy=false;voiceRender();}}
 
 async function voiceCopy(){
  const field=document.getElementById("voice-copy-field");if(!field.value)return;
@@ -42,9 +44,11 @@ async function voiceTestMic(){
  el.textContent="HTTPS: "+window.isSecureContext+"\nMediaDevices: "+Boolean(navigator.mediaDevices?.getUserMedia)+"\n";
  if(!navigator.mediaDevices?.getUserMedia)throw Error("getUserMedia unavailable");
  stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
- el.textContent+="OK: "+stream.getAudioTracks().length+" audio track(s).";
- }catch(e){el.textContent+=(e.name||"Error")+": "+e.message;}
+ el.textContent=tr("Микрофон доступен ✓","Мікрофон доступний ✓");
+ }catch(e){el.textContent=voiceError(e);}
  finally{stream?.getTracks().forEach(t=>t.stop());voiceBusy=false;voiceRender();}
 }
-async function voiceMic(){if(!voiceRoom||voiceBusy||voiceId==="afk")return;voiceBusy=true;voiceRender();try{await voiceRoom.localParticipant.setMicrophoneEnabled(!voiceRoom.localParticipant.isMicrophoneEnabled);voiceStatus(voiceRoom.localParticipant.isMicrophoneEnabled?tr("Микрофон включён","Мікрофон увімкнено"):tr("Микрофон выключен","Мікрофон вимкнено"));}catch(e){voiceStatus(tr("Ошибка микрофона: ","Помилка мікрофона: ")+String(e?.message||e).slice(0,150));}finally{voiceBusy=false;voiceRender();}}
+async function voiceMic(){if(!voiceRoom||voiceBusy||voiceId==="afk")return;voiceBusy=true;voiceRender();try{await voiceRoom.localParticipant.setMicrophoneEnabled(!voiceRoom.localParticipant.isMicrophoneEnabled);voiceStatus(voiceRoom.localParticipant.isMicrophoneEnabled?tr("Микрофон включён","Мікрофон увімкнено"):tr("Микрофон выключен","Мікрофон вимкнено"));}catch(e){voiceStatus(voiceError(e));}finally{voiceBusy=false;voiceRender();}}
 async function voiceAudio(){try{await voiceRoom?.startAudio();}catch{voiceStatus(tr("Не удалось включить звук","Не вдалося увімкнути звук"));}}
+
+function voiceError(e){const name=String(e?.name||"");const msg=String(e?.message||e);if(name==="NotAllowedError"||/permission|denied|notallowed/i.test(msg))return tr("Нет доступа к микрофону. Открой профиль бота → Allow access to → Microphone, затем перезапусти штаб.","Немає доступу до мікрофона. Відкрий профіль бота → Allow access to → Microphone, потім перезапусти штаб.");if(name==="NotReadableError")return tr("Микрофон занят или недоступен. Закрой другие голосовые приложения.","Мікрофон зайнятий або недоступний. Закрий інші голосові застосунки.");return tr("Ошибка связи: ","Помилка зв’язку: ")+msg.slice(0,120);}
