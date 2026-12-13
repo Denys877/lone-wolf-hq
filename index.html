@@ -106,7 +106,9 @@ margin:30px 0;
 <div class="subtitle">OFFICIAL CLAN HEADQUARTERS</div>
 <div style="display:flex;gap:8px;margin-top:12px"><button id="lang-uk" onclick="setLanguage('uk')">🇺🇦 Українська</button><button id="lang-ru" onclick="setLanguage('ru')">🔴 Русский</button></div></header>
 
+<section id="security58"><div class="card"><h2 class="gold">FORTRESS SECURITY</h2><button onclick="openSecurity58()">↻</button><div id="security58events"></div><button onclick="show('home')">← HQ</button></div></section>
 <section id="home" class="active">
+<button id="security58button" hidden onclick="openSecurity58()">🛡 Security Center</button>
 <div class="card center">
 <h2 class="gold">Добро пожаловать</h2>
 <h3 id="username">—</h3><p id="status" role="status"></p><button id="refresh" onclick="load()">↻ Обновить</button>
@@ -202,7 +204,7 @@ margin:30px 0;
 <footer>
 LOYALTY • DISCIPLINE • VICTORY
 <br><br>
-LONE WOLF HQ — V5.6.3 Advanced Security
+LONE WOLF HQ — V5.8 Fortress Security
 <br><br>
 Данные Supabase · Telegram
 </footer>
@@ -355,7 +357,14 @@ async function voiceTestMic(){
 async function voiceMic(){if(!voiceRoom||voiceBusy||voiceId==="afk")return;voiceBusy=true;voiceRender();try{await voiceRoom.localParticipant.setMicrophoneEnabled(!voiceRoom.localParticipant.isMicrophoneEnabled);voiceStatus(voiceRoom.localParticipant.isMicrophoneEnabled?tr("Микрофон включён","Мікрофон увімкнено"):tr("Микрофон выключен","Мікрофон вимкнено"));}catch(e){voiceStatus(tr("Ошибка микрофона: ","Помилка мікрофона: ")+String(e?.message||e).slice(0,150));}finally{voiceBusy=false;voiceRender();}}
 async function voiceAudio(){try{await voiceRoom?.startAudio();}catch{voiceStatus(tr("Не удалось включить звук","Не вдалося увімкнути звук"));}}
 
+async function openSecurity58(){
+ if(state?.me.rank!=="ALPHA")return;
+ show("security58");const el=document.getElementById("security58events");el.textContent="…";
+ try{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,security:true})});const d=await r.json();if(!r.ok)throw Error();el.replaceChildren();if(!d.events.length)el.textContent=tr("Событий нет","Подій немає");for(const e of d.events){const row=document.createElement("p");row.textContent=new Date(e.created_at).toLocaleString()+" · #"+e.member_id+" · "+e.event;el.append(row);}}catch{el.textContent=tr("Не удалось загрузить журнал","Не вдалося завантажити журнал");}
+}
 function render(){
+ document.getElementById("security58button").hidden=state?.me.rank!=="ALPHA";
+ if(state?.me.rank!=="ALPHA")document.getElementById("security58events").replaceChildren();
  voiceRender();
  renderStats54();
  renderCommand();
