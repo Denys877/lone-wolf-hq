@@ -165,7 +165,7 @@ margin:30px 0;
 <section id="ranks">
 <h2 class="gold">🎖 Иерархия клана</h2>
 <div class="card">
-<h3 class="gold">👑 ALPHA</h3>
+<h3 class="gold">👑 НАЧАЛЬНИК</h3>
 <p>Командир клана</p>
 <h3 class="gold">⚔️ OFFICER</h3>
 <p>Офицер командования</p>
@@ -202,7 +202,7 @@ margin:30px 0;
 <footer>
 LOYALTY • DISCIPLINE • VICTORY
 <br><br>
-LONE WOLF HQ — V5.4
+LONE WOLF HQ — V5.4.1
 <br><br>
 Данные Supabase · Telegram
 </footer>
@@ -235,11 +235,12 @@ function applyLanguage(lang){document.documentElement.lang=lang;for(const [n,ori
 const api="https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mini-app-api";
 let state=null,busy=false;
 const tr=(ru,uk)=>document.documentElement.lang==="uk"?uk:ru;
+function rankTitle(rank){return rank==="ALPHA"?"НАЧАЛЬНИК":rank;}
 function renderProfile(){
  const m=state?.me;
  const put=(id,v)=>document.getElementById(id).textContent=v;
  const date=v=>v?new Date(v).toLocaleDateString(document.documentElement.lang==="uk"?"uk-UA":"ru-RU",{timeZone:"Europe/Paris"}):tr("Не указана","Не вказана");
- put("profile-name",m?.name??"—");put("profile-rank",m?.rank??"—");put("profile-points",m?m.points+" pts":"—");
+ put("profile-name",m?.name??"—");put("profile-rank",rankTitle(m?.rank??"—"));put("profile-points",m?m.points+" pts":"—");
  put("profile-joined",tr("Дата вступления: ","Дата вступу: ")+date(m?.joined_at));
  put("profile-position",tr("Место в рейтинге: ","Місце в рейтингу: ")+(m?state.members.findIndex(x=>x.id===m.id)+1:"—"));
  const bar=document.getElementById("profile-progress");const target=m?.rank==="RECRUE"?100:m?.rank==="VÉTÉRAN"?600:0;const base=m?.rank==="VÉTÉRAN"?100:0;
@@ -274,7 +275,7 @@ function renderCommand(){
  member=make("select");member.style.cssText=action.style.cssText;
  let list=a==="restore"?(state.archive??[]):state.members;
  list=list.filter(m=>a==="award"?true:a==="points"?(alpha||!["ALPHA","OFFICER"].includes(m.rank)):m.rank!=="ALPHA"&&(a!=="promote"||m.rank!=="OFFICER")&&(a!=="demote"||m.rank==="OFFICER"));
- for(const m of list){const o=make("option",m.name+" · "+m.rank+" · "+m.points);o.value=String(m.id);member.append(o);}fields.append(member);
+ for(const m of list){const o=make("option",m.name+" · "+rankTitle(m.rank)+" · "+m.points);o.value=String(m.id);member.append(o);}fields.append(member);
  if(a==="points"){delta=input(label("Очки: +100 или -50","Бали: +100 або -50"),"number");delta.step="1";reason=input(label("Причина","Причина"));reason.maxLength=500;}
  if(a==="award"){kind=make("select");kind.style.cssText=action.style.cssText;for(const [v,ru,uk] of awardKinds){const o=make("option",label(ru,uk));o.value=v;kind.append(o);}fields.append(kind);reason=input(label("Причина награждения","Причина нагородження"));reason.maxLength=500;}
  if(a==="bind")telegram=input("Telegram ID","text");
@@ -300,7 +301,7 @@ function renderCommand(){
  };
 }
 function renderStats54(){
- const t=tr;const el=document.getElementById("stats54-body");const sel=document.getElementById("stats54-period");[t("Неделя","Тиждень"),t("Месяц","Місяць"),t("Всё время","Увесь час")].forEach((v,i)=>sel.options[i].textContent=v);document.getElementById("stats54-button").textContent="📊 "+t("Статистика","Статистика");const stats=state?.statistics;if(!stats){el.textContent="—";return;}const rows=stats.periods[sel.value]??[];const fmt=r=>"+"+r.earned+" / −"+r.lost+" · "+t("итог","підсумок")+" "+(r.earned-r.lost);const sum=k=>rows.reduce((a,r)=>a+Number(r[k]),0);const top=rows.filter(r=>r.earned>0).slice(0,5);const own=rows.find(r=>r.id===state.me.id);const candidate=k=>stats.periods[k]?.find(r=>r.earned>0)?.name??"—";el.textContent="\n"+t("Начислено","Нараховано")+": +"+sum("earned")+"\n"+t("Списано","Списано")+": −"+sum("lost")+"\n"+t("Операции","Операції")+": "+sum("operations")+"\n\n🏆 TOP 5\n"+(top.map((r,i)=>(i+1)+". "+r.name+" · "+fmt(r)).join("\n")||"—")+"\n\n"+t("Моя динамика","Моя динаміка")+"\n"+(own?fmt(own):"—")+"\n\n"+t("Кандидат недели","Кандидат тижня")+": "+candidate("week")+"\n"+t("Кандидат месяца","Кандидат місяця")+": "+candidate("month")+"\n\n"+t("Звания","Звання")+"\n"+["ALPHA","OFFICER","ELITA","VÉTÉRAN","RECRUE"].map(k=>k+": "+rows.filter(r=>r.rank===k).length).join("\n")+"\n\n"+t("Динамика клана (30 дней)","Динаміка клану (30 днів)")+"\n"+(stats.daily.map(r=>r.activity_date+": "+(r.net>0?"+":"")+r.net).join("\n")||"—")+(stats.command?"\n\n"+t("Операции командования (всё время)","Операції командування (увесь час)")+"\n"+stats.command.map(r=>r.actor_name+": "+r.operations).join("\n"):"");
+ const t=tr;const el=document.getElementById("stats54-body");const sel=document.getElementById("stats54-period");[t("Неделя","Тиждень"),t("Месяц","Місяць"),t("Всё время","Увесь час")].forEach((v,i)=>sel.options[i].textContent=v);document.getElementById("stats54-button").textContent="📊 "+t("Статистика","Статистика");const stats=state?.statistics;if(!stats){el.textContent="—";return;}const rows=stats.periods[sel.value]??[];const fmt=r=>"+"+r.earned+" / −"+r.lost+" · "+t("итог","підсумок")+" "+(r.earned-r.lost);const sum=k=>rows.reduce((a,r)=>a+Number(r[k]),0);const top=rows.filter(r=>r.earned>0).slice(0,5);const own=rows.find(r=>r.id===state.me.id);const candidate=k=>stats.periods[k]?.find(r=>r.earned>0)?.name??"—";el.textContent="\n"+t("Начислено","Нараховано")+": +"+sum("earned")+"\n"+t("Списано","Списано")+": −"+sum("lost")+"\n"+t("Операции","Операції")+": "+sum("operations")+"\n\n🏆 TOP 5\n"+(top.map((r,i)=>(i+1)+". "+r.name+" · "+fmt(r)).join("\n")||"—")+"\n\n"+t("Моя динамика","Моя динаміка")+"\n"+(own?fmt(own):"—")+"\n\n"+t("Кандидат недели","Кандидат тижня")+": "+candidate("week")+"\n"+t("Кандидат месяца","Кандидат місяця")+": "+candidate("month")+"\n\n"+t("Звания","Звання")+"\n"+["ALPHA","OFFICER","ELITA","VÉTÉRAN","RECRUE"].map(k=>rankTitle(k)+": "+rows.filter(r=>r.rank===k).length).join("\n")+"\n\n"+t("Динамика клана (30 дней)","Динаміка клану (30 днів)")+"\n"+(stats.daily.map(r=>r.activity_date+": "+(r.net>0?"+":"")+r.net).join("\n")||"—")+(stats.command?"\n\n"+t("Операции командования (всё время)","Операції командування (увесь час)")+"\n"+stats.command.map(r=>r.actor_name+": "+r.operations).join("\n"):"");
 }
 function render(){
  renderStats54();
@@ -308,11 +309,11 @@ function render(){
  renderProfile();renderAwards();
  document.getElementById("count").textContent=state?.members.length??"—";
  document.getElementById("total").textContent=state?state.members.reduce((a,m)=>a+m.points,0):"—";
- document.getElementById("username").textContent=state?state.me.name+" · "+state.me.rank+" · "+state.me.points+" pts":"—";
+ document.getElementById("username").textContent=state?state.me.name+" · "+rankTitle(state.me.rank)+" · "+state.me.points+" pts":"—";
  for(const [id,ranked] of [["roster",false],["ranking",true]]){
  const el=document.getElementById(id);el.replaceChildren();
  const members=state?[...state.members]:[];if(!ranked)members.sort((a,b)=>a.name.localeCompare(b.name));
- members.forEach((m,i)=>{const row=document.createElement("div");row.className="member";const name=document.createElement("span");name.textContent=(ranked?(i+1)+". ":"")+m.name;const info=document.createElement("span");info.className="gold";info.textContent=m.rank+" · "+m.points+" pts";row.append(name,info);el.append(row);});
+ members.forEach((m,i)=>{const row=document.createElement("div");row.className="member";const name=document.createElement("span");name.textContent=(ranked?(i+1)+". ":"")+m.name;const info=document.createElement("span");info.className="gold";info.textContent=rankTitle(m.rank)+" · "+m.points+" pts";row.append(name,info);el.append(row);});
  }
  const admin=state&&["ALPHA","OFFICER"].includes(state.me.rank);
  document.querySelectorAll('button[onclick="show(\'admin\')"]').forEach(b=>b.hidden=!admin);
