@@ -7,6 +7,7 @@
 <title>LONE WOLF HQ</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="css/style.css?v=600">
+<link rel="stylesheet" href="css/checkers.css?v=640">
 </head>
 <body>
 
@@ -49,6 +50,7 @@
 <button onclick="show('rules')">
 📜 Устав клана
 </button>
+<button onclick="openCheckers()">♟ Игровая зона — Шашки</button>
 <button onclick="show('events')">
 ⚔️ Турниры
 </button>
@@ -100,6 +102,7 @@
 </div>
 </section>
 
+<section id="checkers"><h2 class="gold">♟ LONE WOLF GAME ARENA</h2><div class="card"><h3>Шашки</h3><p>Два игрока на одном устройстве</p><p id="checkers-status" role="status"></p><div id="checkers-board"></div><button onclick="if(confirm(tr('Начать новую партию?','Почати нову партію?')))LWCheckers.reset()">Новая партия</button><p>Взятие обязательно. Дамка ходит по диагонали на любое расстояние.</p><button onclick="show('home')">← HQ</button></div></section>
 <section id="events">
 <h2 class="gold">⚔️ Турниры</h2>
 <div class="card center">
@@ -115,7 +118,7 @@
 <footer>
 LOYALTY • DISCIPLINE • VICTORY
 <br><br>
-LONE WOLF HQ — V6.0 Modular Architecture
+LONE WOLF HQ — V6.4.0 Game Arena
 <br><br>
 Данные Supabase · Telegram
 </footer>
@@ -135,6 +138,7 @@ LONE WOLF HQ — V6.0 Modular Architecture
 <script src="js/statistics.js?v=602"></script>
 <script src="js/voice.js?v=602"></script>
 <script src="js/security.js?v=602"></script>
+<script src="js/checkers.js?v=640"></script>
 <script src="js/main.js?v=602"></script>
 
 </body>
