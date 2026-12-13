@@ -43,26 +43,41 @@ const LWCheckers=(()=>{
  const more=m.take>=0?moves(next,m.to,true,taken):[];
  return {next,taken,more};
  }
- function evaluate(board){return board.reduce((v,p,i)=>v+(p<0?1:-1)*(Math.abs(p)===2?3:Math.abs(p)===1?1:0)+(p===-1?Math.floor(i/8)*.025:p===1?-(7-Math.floor(i/8))*.025:0),0);}
- function score(board,m,side,removed,depth){
+ function evaluate(board){let v=0;for(let i=0;i<64;i++){const p=board[i];if(!p)continue;const r=Math.floor(i/8),c=i%8,sign=-Math.sign(p);let value=Math.abs(p)===2?3.5:1+(p<0?r:7-r)*.045;value+=(r>=2&&r<=5&&c>=2&&c<=5)?.09:0;if(Math.abs(p)===1&&(p<0?r===0:r===7))value+=.12;for(const [dr,dc] of dirs){if(inside(r+dr,c+dc)&&Math.sign(board[(r+dr)*8+c+dc])===Math.sign(p))value+=.025;}v+=sign*value;}return v;}
+ let deadline=0,nodesSearched=0;
+ const timeout={};
+ function score(board,m,side,removed,depth,alpha,beta){
+ if((++nodesSearched&63)===0&&performance.now()>deadline)throw timeout;
  const {next,taken,more}=simulate(board,m,side,removed);
- if(more.length){const scores=more.map(x=>score(next,x,side,taken,depth));return side===-1?Math.max(...scores):Math.min(...scores);}
+ if(more.length)return searchMoves(next,more,side,taken,depth,alpha,beta);
  for(const j of taken)next[j]=0;
- const opts=legal(next,-side);if(!opts.length)return side===-1?1000:-1000;
+ const opts=legal(next,-side);if(!opts.length)return side===-1?1000+depth:-1000-depth;
  if(depth<=0)return evaluate(next);
- const scores=opts.map(x=>score(next,x,-side,[],depth-1));return side===-1?Math.min(...scores):Math.max(...scores);
+ return searchMoves(next,opts,-side,[],depth-1,alpha,beta);
+ }
+ function searchMoves(board,opts,side,removed,depth,alpha,beta){
+ let best=side===-1?-Infinity:Infinity;
+ for(const x of opts){const v=score(board,x,side,removed,depth,alpha,beta);
+ if(side===-1){best=Math.max(best,v);alpha=Math.max(alpha,best);}else{best=Math.min(best,v);beta=Math.min(beta,best);}
+ if(alpha>=beta)break;}return best;
+ }
+ function choose(opts){
+ let bestMove=opts[Math.floor(Math.random()*opts.length)];if(mode===1)return bestMove;
+ const maxDepth=[0,0,2,4,6,12][mode],budget=[0,0,100,180,300,550][mode];deadline=performance.now()+budget;nodesSearched=0;
+ for(let depth=0;depth<=maxDepth;depth++){let best=-Infinity,candidate=bestMove;
+ try{const ordered=[bestMove,...opts.filter(x=>x!==bestMove)];for(const x of ordered){if(performance.now()>deadline)throw timeout;const v=score(b,x,-1,blocked,depth,best,Infinity);if(v>best){best=v;candidate=x;}}bestMove=candidate;if(best>=1000)break;}catch(e){if(e!==timeout)throw e;break;}}
+ return bestMove;
  }
  function schedule(){
  if(!mode||side!==-1||winner||draw||pending)return;
  pending=true;const token=generation;
  setTimeout(()=>{if(token!==generation)return;pending=false;if(!mode||side!==-1||winner||draw)return;
  const opts=available();if(!opts.length)return;
- let m=opts[Math.floor(Math.random()*opts.length)];
- if(mode>1){let best=-Infinity;for(const x of opts){const v=score(b,x,-1,blocked,mode===3?2:0);if(v>best){best=v;m=x;}}}
+ const m=choose(opts);
  selected=m.from;play(m.to);
  },300);
  }
- function setMode(value){mode=[0,1,2,3].includes(Number(value))?Number(value):0;reset();}
+ function setMode(value){mode=[0,1,2,3,4,5].includes(Number(value))?Number(value):0;reset();}
  function render(){
   const board=document.getElementById('checkers-board');if(!board)return;board.replaceChildren();const opts=available();
   for(let i=0;i<64;i++){const cell=document.createElement('button');const dark=(i%8+Math.floor(i/8))%2===1;cell.className='lw-square '+(dark?'dark':'light');cell.disabled=!dark||(mode>0&&side===-1);cell.setAttribute('aria-label','abcdefgh'[i%8]+(8-Math.floor(i/8)));if(i===selected)cell.classList.add('selected');if(opts.some(x=>x.from===selected&&x.to===i))cell.classList.add('target');if(b[i]){const piece=document.createElement('span');piece.className='lw-piece '+(b[i]>0?'white':'black');piece.textContent=Math.abs(b[i])===2?'♛':'';if(blocked.includes(i))piece.style.opacity='.25';cell.append(piece);}cell.onclick=()=>{if(!mode||side===1)play(i);};board.append(cell);}
