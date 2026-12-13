@@ -1,0 +1,46 @@
+let commandBusy=false,pendingCommand=null;
+function renderCommand(){
+ const el=document.getElementById("command-panel");el.replaceChildren();
+ if(!state||!["ALPHA","OFFICER"].includes(state.me.rank))return;
+ const alpha=state.me.rank==="ALPHA";
+ const label=(ru,uk)=>tr(ru,uk);
+ const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
+ const action=make("select");action.style.cssText="width:100%;padding:12px;background:#19191c;color:#eee";
+ const actions=[["points","Очки","Бали"],...(alpha?[["award","Выдать награду","Видати нагороду"],["revokeaward","Отозвать награду","Відкликати нагороду"],["addmember","Добавить участника","Додати учасника"],["removemember","Исключить","Виключити"],["restore","Восстановить","Відновити"],["bind","Привязать Telegram","Прив’язати Telegram"],["unbind","Отвязать Telegram","Відв’язати Telegram"],["promote","Назначить офицера","Призначити офіцера"],["demote","Снять офицера","Зняти офіцера"]]:[])];
+ for(const [v,ru,uk] of actions){const o=make("option",label(ru,uk));o.value=v;action.append(o);}
+ const fields=make("div");const submit=make("button",label("Подтвердить операцию","Підтвердити операцію"));
+ el.append(action,fields,submit);
+ let member,delta,reason,name,telegram,kind,award;
+ function input(placeholder,type="text"){const i=make("input");i.type=type;i.placeholder=placeholder;i.style.cssText="width:100%;padding:12px;margin:6px 0;background:#19191c;color:#eee;border:1px solid #594923;border-radius:8px";fields.append(i);return i;}
+ function draw(){
+ fields.replaceChildren();const a=action.value;
+ if(a==="revokeaward"){award=make("select");award.style.cssText=action.style.cssText;for(const x of state.awards??[]){const o=make("option",awardTitle(x.kind)+" · "+(state.members.find(m=>m.id===x.member_id)?.name??"—")+" · #"+x.id);o.value=String(x.id);award.append(o);}fields.append(award);return;}
+ if(a==="addmember"){name=input(label("Имя участника","Ім’я учасника"));name.maxLength=50;return;}
+ member=make("select");member.style.cssText=action.style.cssText;
+ let list=a==="restore"?(state.archive??[]):state.members;
+ list=list.filter(m=>a==="award"?true:a==="points"?(alpha||!["ALPHA","OFFICER"].includes(m.rank)):m.rank!=="ALPHA"&&(a!=="promote"||m.rank!=="OFFICER")&&(a!=="demote"||m.rank==="OFFICER"));
+ for(const m of list){const o=make("option",m.name+" · "+rankTitle(m.rank)+" · "+m.points);o.value=String(m.id);member.append(o);}fields.append(member);
+ if(a==="points"){delta=input(label("Очки: +100 или -50","Бали: +100 або -50"),"number");delta.step="1";reason=input(label("Причина","Причина"));reason.maxLength=500;}
+ if(a==="award"){kind=make("select");kind.style.cssText=action.style.cssText;for(const [v,ru,uk] of awardKinds){const o=make("option",label(ru,uk));o.value=v;kind.append(o);}fields.append(kind);reason=input(label("Причина награждения","Причина нагородження"));reason.maxLength=500;}
+ if(a==="bind")telegram=input("Telegram ID","text");
+ }
+ action.onchange=draw;draw();
+ submit.onclick=async()=>{
+ if(commandBusy||busy)return;
+ const a=action.value;const c={action:a};
+ if(a==="addmember"){c.name=name.value.trim();if(c.name.length<2||c.name.length>50)return alert(label("Введите имя (2–50 символов)","Введіть ім’я (2–50 символів)"));}
+ else if(a==="revokeaward"){c.award_id=Number(award.value);if(!Number.isSafeInteger(c.award_id)||c.award_id<=0)return;}
+ else{c.member_id=Number(member.value);if(!Number.isSafeInteger(c.member_id)||c.member_id<=0)return;}
+ if(a==="award"){c.kind=kind.value;c.reason=reason.value.trim();if(!c.reason)return alert(label("Укажите причину","Вкажіть причину"));}
+ if(a==="points"){c.delta=Number(delta.value);c.reason=reason.value.trim();if(!Number.isInteger(c.delta)||!c.delta||Math.abs(c.delta)>2147483647||!c.reason)return alert(label("Проверьте очки и причину","Перевірте бали та причину"));}
+ if(a==="bind"){c.telegram_id=Number(telegram.value);if(!Number.isSafeInteger(c.telegram_id)||c.telegram_id<=0)return alert("Invalid Telegram ID");}
+ const key=JSON.stringify(c);
+ if(pendingCommand&&pendingCommand.key!==key)return alert(label("Сначала повторите предыдущую операцию с теми же данными.","Спочатку повторіть попередню операцію з тими самими даними."));
+ if(!confirm(action.selectedOptions[0].textContent+" — "+(a==="addmember"?c.name:a==="revokeaward"?award.selectedOptions[0].textContent:member.selectedOptions[0].textContent)+(a==="award"?" / "+awardTitle(c.kind)+" / "+c.reason:a==="points"?" / "+c.delta+" pts / "+c.reason:a==="bind"?" / "+c.telegram_id:"")+"?"))return;
+ pendingCommand??={key,id:crypto.randomUUID()};
+ commandBusy=true;submit.disabled=true;const status=document.getElementById("command-status");
+ try{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,command:{...c,request_id:pendingCommand.id}})});const d=await r.json();if(!r.ok){if(r.status===400||r.status===403)pendingCommand=null;throw Error(d.error??"server");}pendingCommand=null;status.textContent="";show("home");const toast=document.createElement("div");toast.setAttribute("role","status");toast.style.cssText="position:fixed;bottom:calc(85px + env(safe-area-inset-bottom));left:16px;right:16px;z-index:1000;background:#171719;color:#81c995;border:1px solid #594923;border-radius:12px;padding:16px;text-align:center;pointer-events:none";toast.textContent=label("✅ Операция выполнена","✅ Операцію виконано");document.body.append(toast);setTimeout(()=>toast.remove(),3000);await load();}
+ catch(e){status.textContent=pendingCommand?label("Результат неизвестен. Повторите те же данные.","Результат невідомий. Повторіть ті самі дані."):label("Операция отклонена. Проверьте права и данные.","Операцію відхилено. Перевірте права та дані.");}
+ finally{commandBusy=false;submit.disabled=false;}
+ };
+}
