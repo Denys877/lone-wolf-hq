@@ -108,7 +108,7 @@ margin:30px 0;
 
 <section id="security58"><div class="card"><h2 class="gold">FORTRESS SECURITY</h2><button onclick="openSecurity58()">↻</button><div id="security58events"></div><button onclick="show('home')">← HQ</button></div></section>
 <section id="home" class="active">
-<button id="security58button" hidden onclick="openSecurity58()">🛡 Security Center</button>
+
 <div class="card center">
 <h2 class="gold">Добро пожаловать</h2>
 <h3 id="username">—</h3><p id="status" role="status"></p><button id="refresh" onclick="load()">↻ Обновить</button>
@@ -145,6 +145,7 @@ margin:30px 0;
 <button onclick="show('admin')">
 ⚙️ Командование
 </button>
+<button id="security58button" hidden onclick="openSecurity58()">🛡 Security Center</button>
 </section>
 
 <section id="voice"><h2 class="gold">🎙 LONE WOLF VOICE</h2><div class="card"><p id="voice-status" role="status">Выберите комнату</p><button id="voice-mic" onclick="voiceMic()" disabled style="width:100%;border:2px solid #D4AF37;font-weight:bold">🔇 Включить микрофон</button><button onclick="voiceTestMic()">🛠 Тест микрофона / Тест мікрофона</button><p id="voice-diagnostic" style="white-space:pre-wrap" role="status"></p><button onclick="voiceAudio()">🔊 Звук / Звук</button><button onclick="voiceLeave()">🚪 Выйти / Вийти</button><div id="voice-people"></div><div id="voice-audio"></div></div><p>iPhone: выберите Safari рядом с нужной комнатой.</p><a id="voice-external-link" hidden style="color:#D4AF37;font-weight:bold;padding:16px">🌐 Открыть браузер / Відкрити браузер</a><button id="voice-copy" hidden style="display:none" onclick="voiceCopy()">📋 Копировать ссылку для Safari</button><input id="voice-copy-field" readonly hidden style="width:100%;display:none" aria-label="Временная ссылка"><div class="card" id="voice-rooms"></div></section><section id="statistics"><h2 class="gold" id="stats54-title">📊 Статистика</h2><div class="card"><select id="stats54-period" onchange="renderStats54()" style="width:100%;padding:12px"><option value="week">Неделя</option><option value="month">Месяц</option><option value="all">Всё время</option></select><div id="stats54-body" style="white-space:pre-wrap;line-height:1.7"></div></div></section><section id="profile">
@@ -204,7 +205,7 @@ margin:30px 0;
 <footer>
 LOYALTY • DISCIPLINE • VICTORY
 <br><br>
-LONE WOLF HQ — V5.8 Fortress Security
+LONE WOLF HQ — V5.8.1 Fortress Security
 <br><br>
 Данные Supabase · Telegram
 </footer>
@@ -363,7 +364,8 @@ async function openSecurity58(){
  try{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,security:true})});const d=await r.json();if(!r.ok)throw Error();el.replaceChildren();if(!d.events.length)el.textContent=tr("Событий нет","Подій немає");for(const e of d.events){const row=document.createElement("p");row.textContent=new Date(e.created_at).toLocaleString()+" · #"+e.member_id+" · "+e.event;el.append(row);}}catch{el.textContent=tr("Не удалось загрузить журнал","Не вдалося завантажити журнал");}
 }
 function render(){
- document.getElementById("security58button").hidden=state?.me.rank!=="ALPHA";
+ const securityButton=document.getElementById("security58button");
+ securityButton.hidden=state?.me.rank!=="ALPHA";securityButton.style.display=state?.me.rank==="ALPHA"?"block":"none";
  if(state?.me.rank!=="ALPHA")document.getElementById("security58events").replaceChildren();
  voiceRender();
  renderStats54();
