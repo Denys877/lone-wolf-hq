@@ -109,18 +109,18 @@ margin:30px 0;
 <section id="home" class="active">
 <div class="card center">
 <h2 class="gold">Добро пожаловать</h2>
-<h3 id="username">Боец LONE WOLF</h3>
+<h3 id="username">—</h3><p id="status" role="status"></p><button id="refresh" onclick="load()">↻ Обновить</button>
 <small>Mobile Legends: Bang Bang</small>
 </div>
 
 <div class="stats">
 <div class="card">
-<div class="number">23</div>
-<small>Участники*</small>
+<div class="number" id="count">—</div>
+<small>Участники</small>
 </div>
 <div class="card">
-<div class="number">HQ</div>
-<small>Штаб клана</small>
+<div class="number" id="total">—</div>
+<small>Всего очков</small>
 </div>
 </div>
 
@@ -146,37 +146,12 @@ margin:30px 0;
 
 <section id="members">
 <h2 class="gold">Личный состав</h2>
-<div class="card">
-<small>Предварительный состав</small>
-<div class="member">
-<span>Denys</span>
-<span class="gold">ALPHA</span>
-</div>
-<div class="member">
-<span>Руслан</span>
-<span class="gold">OFFICER</span>
-</div>
-<div class="member">
-<span>Nika</span>
-<span class="gold">VETERAN</span>
-</div>
-<div class="member">
-<span>Lubimaya</span>
-<span class="gold">VETERAN</span>
-</div>
-<div class="member">
-<span>Илья</span>
-<span class="gold">RECRUIT</span>
-</div>
-</div>
+<div class="card"><div id="roster"></div></div>
 </section>
 
 <section id="rating">
 <h2 class="gold">🏆 Рейтинг бойцов</h2>
-<div class="card center">
-<h3>Рейтинговый сезон</h3>
-<p>Система баллов готовится к запуску.</p>
-</div>
+<div class="card center"><div id="ranking"></div></div>
 </section>
 
 <section id="ranks">
@@ -186,10 +161,10 @@ margin:30px 0;
 <p>Командир клана</p>
 <h3 class="gold">⚔️ OFFICER</h3>
 <p>Офицер командования</p>
-<h3 class="gold">🛡 VETERAN</h3>
-<p>Опытный участник</p>
-<h3 class="gold">🐺 RECRUIT</h3>
-<p>Новый участник</p>
+<h3 class="gold">🏅 ELITA</h3><p>От 600 очков</p><h3 class="gold">🛡 VÉTÉRAN</h3>
+<p>Опытный участник · от 100 очков</p>
+<h3 class="gold">🐺 RECRUE</h3>
+<p>Новый участник · от 0 очков</p>
 </div>
 </section>
 
@@ -215,16 +190,16 @@ margin:30px 0;
 <h2 class="gold">⚙️ Командование</h2>
 <div class="card center">
 <p>Панель находится в разработке.</p>
-<small>Управление будет доступно после подключения защищённой базы данных.</small>
+<small>Управление очками пока доступно в чат-боте.</small>
 </div>
 </section>
 
 <footer>
 LOYALTY • DISCIPLINE • VICTORY
 <br><br>
-LONE WOLF HQ — V1.0
+LONE WOLF HQ — V5.0
 <br><br>
-*Демонстрационные данные
+Данные Supabase · Telegram
 </footer>
 
 <nav>
@@ -247,16 +222,39 @@ const tg=window.Telegram?.WebApp;
 if(tg){
 tg.ready();
 tg.expand();
-const user=tg.initDataUnsafe?.user;
-if(user){
-document.getElementById('username').textContent=
-user.first_name;
-}
 }
 const translations=[["Добро пожаловать","Вітаємо"],["Боец LONE WOLF","Боєць LONE WOLF"],["Участники*","Учасники*"],["Штаб клана","Штаб клану"],["Личный состав","Особовий склад"],["Рейтинг бойцов","Рейтинг бійців"],["Воинские звания","Військові звання"],["Устав клана","Статут клану"],["Турниры","Турніри"],["Командование","Командування"],["Предварительный состав","Попередній склад"],["Рейтинговый сезон","Рейтинговий сезон"],["Система баллов готовится к запуску.","Система балів готується до запуску."],["Иерархия клана","Ієрархія клану"],["Командир клана","Командир клану"],["Офицер командования","Офіцер командування"],["Опытный участник","Досвідчений учасник"],["Новый участник","Новий учасник"],["Уважение к участникам.","Повага до учасників."],["Дисциплина и командная игра.","Дисципліна та командна гра."],["Стремление к развитию.","Прагнення до розвитку."],["Запрет оскорблений и спама.","Заборона образ і спаму."],["Соблюдение правил клана.","Дотримання правил клану."],["Расписание пока не опубликовано.","Розклад ще не опубліковано."],["Панель находится в разработке.","Панель у розробці."],["Управление будет доступно после подключения защищённой базы данных.","Керування буде доступне після підключення захищеної бази даних."],["Демонстрационные данные","Демонстраційні дані"],["Состав","Склад"],["Админ","Адмін"]];
 const nodes=[];const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const n=walker.currentNode;if(!n.parentElement.closest('script,style,#lang-uk,#lang-ru'))nodes.push([n,n.nodeValue]);}
-function setLanguage(lang){document.documentElement.lang=lang;for(const [n,original] of nodes){let value=original;if(lang==='uk')for(const [ru,uk] of translations)value=value.replaceAll(ru,uk);n.nodeValue=value;}for(const l of ['uk','ru']){const b=document.getElementById('lang-'+l);b.style.borderColor=l===lang?'#d4af37':'#594923';b.setAttribute('aria-pressed',String(l===lang));}try{localStorage.setItem('lw-language',lang)}catch{}}
-let preferred;try{preferred=localStorage.getItem('lw-language')}catch{}setLanguage(preferred==='uk'||preferred==='ru'?preferred:tg?.initDataUnsafe?.user?.language_code==='uk'?'uk':'ru');
+function applyLanguage(lang){document.documentElement.lang=lang;for(const [n,original] of nodes){let value=original;if(lang==='uk')for(const [ru,uk] of translations)value=value.replaceAll(ru,uk);n.nodeValue=value;}for(const l of ['uk','ru']){const b=document.getElementById('lang-'+l);b.style.borderColor=l===lang?'#d4af37':'#594923';b.setAttribute('aria-pressed',String(l===lang));}try{localStorage.setItem('lw-language',lang)}catch{}}
+const api="https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mini-app-api";
+let state=null,busy=false;
+const tr=(ru,uk)=>document.documentElement.lang==="uk"?uk:ru;
+function render(){
+ document.getElementById("count").textContent=state?.members.length??"—";
+ document.getElementById("total").textContent=state?state.members.reduce((a,m)=>a+m.points,0):"—";
+ document.getElementById("username").textContent=state?state.me.name+" · "+state.me.rank+" · "+state.me.points+" pts":"—";
+ for(const [id,ranked] of [["roster",false],["ranking",true]]){
+ const el=document.getElementById(id);el.replaceChildren();
+ const members=state?[...state.members]:[];if(!ranked)members.sort((a,b)=>a.name.localeCompare(b.name));
+ members.forEach((m,i)=>{const row=document.createElement("div");row.className="member";const name=document.createElement("span");name.textContent=(ranked?(i+1)+". ":"")+m.name;const info=document.createElement("span");info.className="gold";info.textContent=m.rank+" · "+m.points+" pts";row.append(name,info);el.append(row);});
+ }
+ const admin=state&&["ALPHA","OFFICER"].includes(state.me.rank);
+ document.querySelectorAll('button[onclick="show(\'admin\')"]').forEach(b=>b.hidden=!admin);
+}
+async function load(language){
+ if(busy)return;busy=true;document.querySelectorAll("#lang-uk,#lang-ru,#refresh").forEach(b=>b.disabled=true);
+ const status=document.getElementById("status");status.textContent=tr("Загрузка…","Завантаження…");
+ try{
+ if(!tg?.initData)throw Error("telegram_auth");
+ const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,...(language?{language}:{})})});
+ const d=await r.json();if(!r.ok)throw Error(d.error??"server");
+ state=d;applyLanguage(d.language);render();status.textContent=tr("Данные обновлены","Дані оновлено");
+ }catch(e){state=null;render();status.textContent=e.message==="not_linked"?tr("Привяжите Telegram к профилю через командира.","Прив’яжіть Telegram до профілю через командира."):e.message==="telegram_auth"?tr("Откройте приложение из Telegram заново.","Відкрийте застосунок із Telegram знову."):tr("Не удалось загрузить данные. Повторите попытку.","Не вдалося завантажити дані. Спробуйте ще раз.");}
+ finally{busy=false;document.querySelectorAll("#lang-uk,#lang-ru,#refresh").forEach(b=>b.disabled=false);}
+}
+function setLanguage(lang){if(!busy)load(lang);}
+translations.push(["Всего очков","Усього балів"],["Участники","Учасники"],["Обновить","Оновити"],["От 600 очков","Від 600 балів"],["от 100 очков","від 100 балів"],["от 0 очков","від 0 балів"],["Управление очками пока доступно в чат-боте.","Керування балами поки доступне в чат-боті."]);
+applyLanguage(tg?.initDataUnsafe?.user?.language_code?.startsWith("uk")?"uk":"ru");render();load();
 </script>
 
 </body>
