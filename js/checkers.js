@@ -20,8 +20,9 @@ const LWCheckers=(()=>{
   }return out;
  }
  function legal(b,side){const own=b.map((p,i)=>Math.sign(p)===side?i:-1).filter(i=>i>=0);const caps=own.flatMap(i=>moves(b,i,true));return caps.length?caps:own.flatMap(i=>moves(b,i,false));}
+ let mode=0, generation=0, pending=false;
  let b=initial(),side=1,selected=-1,chain=false,blocked=[],winner=0,quiet=0,draw=false,seen=new Map();
- function reset(){b=initial();side=1;selected=-1;chain=false;blocked=[];winner=0;quiet=0;draw=false;seen=new Map([[b.join(',')+':'+side,1]]);render();}
+ function reset(){generation++;pending=false;b=initial();side=1;selected=-1;chain=false;blocked=[];winner=0;quiet=0;draw=false;seen=new Map([[b.join(',')+':'+side,1]]);render();}
  function available(){return winner||draw?[]:chain?moves(b,selected,true,blocked):legal(b,side);}
  function play(i){
   if(winner||draw)return;const opts=available(),m=opts.find(x=>x.from===selected&&x.to===i);
@@ -35,13 +36,41 @@ const LWCheckers=(()=>{
   const key=b.join(',')+':'+side;seen.set(key,(seen.get(key)||0)+1);if(!winner&&(seen.get(key)>=3||quiet>=30))draw=true;
   render();
  }
+ function simulate(board,m,side,removed=[]){
+ const next=board.slice(), taken=removed.slice();next[m.to]=next[m.from];next[m.from]=0;
+ if(Math.abs(next[m.to])===1&&(side===1?m.to<8:m.to>=56))next[m.to]=side*2;
+ if(m.take>=0)taken.push(m.take);
+ const more=m.take>=0?moves(next,m.to,true,taken):[];
+ return {next,taken,more};
+ }
+ function evaluate(board){return board.reduce((v,p,i)=>v+(p<0?1:-1)*(Math.abs(p)===2?3:Math.abs(p)===1?1:0)+(p===-1?Math.floor(i/8)*.025:p===1?-(7-Math.floor(i/8))*.025:0),0);}
+ function score(board,m,side,removed,depth){
+ const {next,taken,more}=simulate(board,m,side,removed);
+ if(more.length){const scores=more.map(x=>score(next,x,side,taken,depth));return side===-1?Math.max(...scores):Math.min(...scores);}
+ for(const j of taken)next[j]=0;
+ const opts=legal(next,-side);if(!opts.length)return side===-1?1000:-1000;
+ if(depth<=0)return evaluate(next);
+ const scores=opts.map(x=>score(next,x,-side,[],depth-1));return side===-1?Math.min(...scores):Math.max(...scores);
+ }
+ function schedule(){
+ if(!mode||side!==-1||winner||draw||pending)return;
+ pending=true;const token=generation;
+ setTimeout(()=>{if(token!==generation)return;pending=false;if(!mode||side!==-1||winner||draw)return;
+ const opts=available();if(!opts.length)return;
+ let m=opts[Math.floor(Math.random()*opts.length)];
+ if(mode>1){let best=-Infinity;for(const x of opts){const v=score(b,x,-1,blocked,mode===3?2:0);if(v>best){best=v;m=x;}}}
+ selected=m.from;play(m.to);
+ },300);
+ }
+ function setMode(value){mode=[0,1,2,3].includes(Number(value))?Number(value):0;reset();}
  function render(){
   const board=document.getElementById('checkers-board');if(!board)return;board.replaceChildren();const opts=available();
-  for(let i=0;i<64;i++){const cell=document.createElement('button');const dark=(i%8+Math.floor(i/8))%2===1;cell.className='lw-square '+(dark?'dark':'light');cell.disabled=!dark;cell.setAttribute('aria-label','abcdefgh'[i%8]+(8-Math.floor(i/8)));if(i===selected)cell.classList.add('selected');if(opts.some(x=>x.from===selected&&x.to===i))cell.classList.add('target');if(b[i]){const piece=document.createElement('span');piece.className='lw-piece '+(b[i]>0?'white':'black');piece.textContent=Math.abs(b[i])===2?'♛':'';if(blocked.includes(i))piece.style.opacity='.25';cell.append(piece);}cell.onclick=()=>play(i);board.append(cell);}
+  for(let i=0;i<64;i++){const cell=document.createElement('button');const dark=(i%8+Math.floor(i/8))%2===1;cell.className='lw-square '+(dark?'dark':'light');cell.disabled=!dark||(mode>0&&side===-1);cell.setAttribute('aria-label','abcdefgh'[i%8]+(8-Math.floor(i/8)));if(i===selected)cell.classList.add('selected');if(opts.some(x=>x.from===selected&&x.to===i))cell.classList.add('target');if(b[i]){const piece=document.createElement('span');piece.className='lw-piece '+(b[i]>0?'white':'black');piece.textContent=Math.abs(b[i])===2?'♛':'';if(blocked.includes(i))piece.style.opacity='.25';cell.append(piece);}cell.onclick=()=>{if(!mode||side===1)play(i);};board.append(cell);}
+  schedule();
   const name=s=>s===1?tr('Белые','Білі'):tr('Чёрные','Чорні');
   document.getElementById('checkers-status').textContent=winner?name(winner)+tr(' победили',' перемогли'):draw?tr('Ничья','Нічия'):name(side)+tr(' — ход',' — хід')+(chain?tr(' · продолжите взятие',' · продовжіть взяття'):opts.some(x=>x.take>=0)?tr(' · взятие обязательно',' · взяття обов’язкове'):'');
  }
- return {initial,moves,legal,reset,render};
+ return {initial,moves,legal,reset,render,setMode};
 })();
 function openCheckers(){show('checkers');LWCheckers.render();}
 translations.push(['Игровая зона','Ігрова зона'],['Шашки','Шашки'],['Два игрока на одном устройстве','Два гравці на одному пристрої'],['Новая партия','Нова партія'],['Взятие обязательно. Дамка ходит по диагонали на любое расстояние.','Взяття обов’язкове. Дамка ходить по діагоналі на будь-яку відстань.']);
