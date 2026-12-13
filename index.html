@@ -124,7 +124,7 @@ margin:30px 0;
 </div>
 </div>
 
-<button onclick="show('profile')">👤 Мой профиль</button>
+<button onclick="show('profile')">👤 Мой профиль</button><button onclick="show('awards')">🏅 Зал славы</button>
 <button onclick="show('members')">
 🛡 Личный состав
 </button>
@@ -149,10 +149,10 @@ margin:30px 0;
 <h2 class="gold">👤 Мой профиль</h2>
 <div class="card center"><h2 id="profile-name" class="gold"></h2><p id="profile-rank"></p><div id="profile-points" class="number"></div><p id="profile-joined"></p><p id="profile-position"></p></div>
 <div class="card"><h3 class="gold">Прогресс звания</h3><p id="profile-next"></p><progress id="profile-progress" max="100" value="0" style="width:100%;accent-color:#d4af37"></progress></div>
-<div class="card"><h3 class="gold">История очков</h3><small>Последние 30 операций</small><div id="profile-history"></div></div>
+<div class="card"><h3 class="gold">Награды</h3><div id="profile-awards"></div></div><div class="card"><h3 class="gold">История очков</h3><small>Последние 30 операций</small><div id="profile-history"></div></div>
 <button onclick="load()">↻ Обновить</button>
 </section>
-<section id="members">
+<section id="awards"><h2 class="gold">🏅 Зал славы</h2><div class="card" id="hall-awards"></div></section><section id="members">
 <h2 class="gold">Личный состав</h2>
 <div class="card"><div id="roster"></div></div>
 </section>
@@ -202,7 +202,7 @@ margin:30px 0;
 <footer>
 LOYALTY • DISCIPLINE • VICTORY
 <br><br>
-LONE WOLF HQ — V5.2.1
+LONE WOLF HQ — V5.3
 <br><br>
 Данные Supabase · Telegram
 </footer>
@@ -250,6 +250,9 @@ function renderProfile(){
  if(!history.length)el.textContent=m?tr("История пока пуста","Історія поки порожня"):"—";
  for(const h of history){const row=document.createElement("div");row.style.cssText="padding:12px 0;border-bottom:1px solid #333;overflow-wrap:anywhere";const amount=document.createElement("strong");amount.style.color=h.points>=0?"#81c995":"#f28b82";amount.textContent=(h.points>0?"+":"")+h.points+" pts";const reason=document.createElement("p");reason.textContent=h.reason??"—";const meta=document.createElement("small");meta.textContent=date(h.created_at)+" · "+(h.actor_name??"—");row.append(amount,reason,meta);el.append(row);}
 }
+const awardKinds=[["week","🏆 Боец недели","🏆 Боєць тижня"],["month","👑 Боец месяца","👑 Боєць місяця"],["loyalty","🎖 Верность клану","🎖 Вірність клану"],["combat","⚔️ Боевые заслуги","⚔️ Бойові заслуги"],["team","🛡 Командный дух","🛡 Командний дух"]];
+function awardTitle(k){const a=awardKinds.find(x=>x[0]===k);return a?tr(a[1],a[2]):k;}
+function renderAwards(){for(const id of ["profile-awards","hall-awards"]){const el=document.getElementById(id);el.replaceChildren();const list=(state?.awards??[]).filter(a=>id==="hall-awards"||a.member_id===state?.me.id);if(!list.length)el.textContent=tr("Наград пока нет","Нагород поки немає");for(const a of list){const row=document.createElement("div");row.style.cssText="padding:12px 0;border-bottom:1px solid #333;overflow-wrap:anywhere";const h=document.createElement("strong");h.className="gold";h.textContent=awardTitle(a.kind)+(id==="hall-awards"?" · "+(state.members.find(m=>m.id===a.member_id)?.name??"—"):"");const p=document.createElement("p");p.textContent=a.reason;const meta=document.createElement("small");meta.textContent=new Date(a.created_at).toLocaleDateString(document.documentElement.lang==="uk"?"uk-UA":"ru-RU")+" · "+a.actor_name;row.append(h,p,meta);el.append(row);}}}
 let commandBusy=false,pendingCommand=null;
 function renderCommand(){
  const el=document.getElementById("command-panel");el.replaceChildren();
@@ -258,20 +261,22 @@ function renderCommand(){
  const label=(ru,uk)=>tr(ru,uk);
  const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
  const action=make("select");action.style.cssText="width:100%;padding:12px;background:#19191c;color:#eee";
- const actions=[["points","Очки","Бали"],...(alpha?[["addmember","Добавить участника","Додати учасника"],["removemember","Исключить","Виключити"],["restore","Восстановить","Відновити"],["bind","Привязать Telegram","Прив’язати Telegram"],["unbind","Отвязать Telegram","Відв’язати Telegram"],["promote","Назначить офицера","Призначити офіцера"],["demote","Снять офицера","Зняти офіцера"]]:[])];
+ const actions=[["points","Очки","Бали"],...(alpha?[["award","Выдать награду","Видати нагороду"],["revokeaward","Отозвать награду","Відкликати нагороду"],["addmember","Добавить участника","Додати учасника"],["removemember","Исключить","Виключити"],["restore","Восстановить","Відновити"],["bind","Привязать Telegram","Прив’язати Telegram"],["unbind","Отвязать Telegram","Відв’язати Telegram"],["promote","Назначить офицера","Призначити офіцера"],["demote","Снять офицера","Зняти офіцера"]]:[])];
  for(const [v,ru,uk] of actions){const o=make("option",label(ru,uk));o.value=v;action.append(o);}
  const fields=make("div");const submit=make("button",label("Подтвердить операцию","Підтвердити операцію"));
  el.append(action,fields,submit);
- let member,delta,reason,name,telegram;
+ let member,delta,reason,name,telegram,kind,award;
  function input(placeholder,type="text"){const i=make("input");i.type=type;i.placeholder=placeholder;i.style.cssText="width:100%;padding:12px;margin:6px 0;background:#19191c;color:#eee;border:1px solid #594923;border-radius:8px";fields.append(i);return i;}
  function draw(){
  fields.replaceChildren();const a=action.value;
+ if(a==="revokeaward"){award=make("select");award.style.cssText=action.style.cssText;for(const x of state.awards??[]){const o=make("option",awardTitle(x.kind)+" · "+(state.members.find(m=>m.id===x.member_id)?.name??"—")+" · #"+x.id);o.value=String(x.id);award.append(o);}fields.append(award);return;}
  if(a==="addmember"){name=input(label("Имя участника","Ім’я учасника"));name.maxLength=50;return;}
  member=make("select");member.style.cssText=action.style.cssText;
  let list=a==="restore"?(state.archive??[]):state.members;
- list=list.filter(m=>a==="points"?(alpha||!["ALPHA","OFFICER"].includes(m.rank)):m.rank!=="ALPHA"&&(a!=="promote"||m.rank!=="OFFICER")&&(a!=="demote"||m.rank==="OFFICER"));
+ list=list.filter(m=>a==="award"?true:a==="points"?(alpha||!["ALPHA","OFFICER"].includes(m.rank)):m.rank!=="ALPHA"&&(a!=="promote"||m.rank!=="OFFICER")&&(a!=="demote"||m.rank==="OFFICER"));
  for(const m of list){const o=make("option",m.name+" · "+m.rank+" · "+m.points);o.value=String(m.id);member.append(o);}fields.append(member);
  if(a==="points"){delta=input(label("Очки: +100 или -50","Бали: +100 або -50"),"number");delta.step="1";reason=input(label("Причина","Причина"));reason.maxLength=500;}
+ if(a==="award"){kind=make("select");kind.style.cssText=action.style.cssText;for(const [v,ru,uk] of awardKinds){const o=make("option",label(ru,uk));o.value=v;kind.append(o);}fields.append(kind);reason=input(label("Причина награждения","Причина нагородження"));reason.maxLength=500;}
  if(a==="bind")telegram=input("Telegram ID","text");
  }
  action.onchange=draw;draw();
@@ -279,12 +284,14 @@ function renderCommand(){
  if(commandBusy||busy)return;
  const a=action.value;const c={action:a};
  if(a==="addmember"){c.name=name.value.trim();if(c.name.length<2||c.name.length>50)return alert(label("Введите имя (2–50 символов)","Введіть ім’я (2–50 символів)"));}
+ else if(a==="revokeaward"){c.award_id=Number(award.value);if(!Number.isSafeInteger(c.award_id)||c.award_id<=0)return;}
  else{c.member_id=Number(member.value);if(!Number.isSafeInteger(c.member_id)||c.member_id<=0)return;}
+ if(a==="award"){c.kind=kind.value;c.reason=reason.value.trim();if(!c.reason)return alert(label("Укажите причину","Вкажіть причину"));}
  if(a==="points"){c.delta=Number(delta.value);c.reason=reason.value.trim();if(!Number.isInteger(c.delta)||!c.delta||Math.abs(c.delta)>2147483647||!c.reason)return alert(label("Проверьте очки и причину","Перевірте бали та причину"));}
  if(a==="bind"){c.telegram_id=Number(telegram.value);if(!Number.isSafeInteger(c.telegram_id)||c.telegram_id<=0)return alert("Invalid Telegram ID");}
  const key=JSON.stringify(c);
  if(pendingCommand&&pendingCommand.key!==key)return alert(label("Сначала повторите предыдущую операцию с теми же данными.","Спочатку повторіть попередню операцію з тими самими даними."));
- if(!confirm(action.selectedOptions[0].textContent+" — "+(a==="addmember"?c.name:member.selectedOptions[0].textContent)+(a==="points"?" / "+c.delta+" pts / "+c.reason:a==="bind"?" / "+c.telegram_id:"")+"?"))return;
+ if(!confirm(action.selectedOptions[0].textContent+" — "+(a==="addmember"?c.name:a==="revokeaward"?award.selectedOptions[0].textContent:member.selectedOptions[0].textContent)+(a==="award"?" / "+awardTitle(c.kind)+" / "+c.reason:a==="points"?" / "+c.delta+" pts / "+c.reason:a==="bind"?" / "+c.telegram_id:"")+"?"))return;
  pendingCommand??={key,id:crypto.randomUUID()};
  commandBusy=true;submit.disabled=true;const status=document.getElementById("command-status");
  try{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,command:{...c,request_id:pendingCommand.id}})});const d=await r.json();if(!r.ok){if(r.status===400||r.status===403)pendingCommand=null;throw Error(d.error??"server");}pendingCommand=null;status.textContent="";show("home");const toast=document.createElement("div");toast.setAttribute("role","status");toast.style.cssText="position:fixed;bottom:calc(85px + env(safe-area-inset-bottom));left:16px;right:16px;z-index:1000;background:#171719;color:#81c995;border:1px solid #594923;border-radius:12px;padding:16px;text-align:center;pointer-events:none";toast.textContent=label("✅ Операция выполнена","✅ Операцію виконано");document.body.append(toast);setTimeout(()=>toast.remove(),3000);await load();}
@@ -294,7 +301,7 @@ function renderCommand(){
 }
 function render(){
  renderCommand();
- renderProfile();
+ renderProfile();renderAwards();
  document.getElementById("count").textContent=state?.members.length??"—";
  document.getElementById("total").textContent=state?state.members.reduce((a,m)=>a+m.points,0):"—";
  document.getElementById("username").textContent=state?state.me.name+" · "+state.me.rank+" · "+state.me.points+" pts":"—";
@@ -318,7 +325,7 @@ async function load(language){
  finally{busy=false;document.querySelectorAll("#lang-uk,#lang-ru,#refresh").forEach(b=>b.disabled=false);}
 }
 function setLanguage(lang){if(!busy)load(lang);}
-translations.push(["Мой профиль","Мій профіль"],["Профиль","Профіль"],["Прогресс звания","Прогрес звання"],["История очков","Історія балів"],["Последние 30 операций","Останні 30 операцій"],["Всего очков","Усього балів"],["Участники","Учасники"],["Обновить","Оновити"],["От 600 очков","Від 600 балів"],["от 100 очков","від 100 балів"],["от 0 очков","від 0 балів"],["Управление очками пока доступно в чат-боте.","Керування балами поки доступне в чат-боті."]);
+translations.push(["Зал славы","Зала слави"],["Награды","Нагороди"],["Мой профиль","Мій профіль"],["Профиль","Профіль"],["Прогресс звания","Прогрес звання"],["История очков","Історія балів"],["Последние 30 операций","Останні 30 операцій"],["Всего очков","Усього балів"],["Участники","Учасники"],["Обновить","Оновити"],["От 600 очков","Від 600 балів"],["от 100 очков","від 100 балів"],["от 0 очков","від 0 балів"],["Управление очками пока доступно в чат-боте.","Керування балами поки доступне в чат-боті."]);
 applyLanguage(tg?.initDataUnsafe?.user?.language_code?.startsWith("uk")?"uk":"ru");render();load();
 </script>
 
