@@ -64,7 +64,7 @@
 <h2 class="gold">👤 Мой профиль</h2>
 <div class="card center"><h2 id="profile-name" class="gold"></h2><p id="profile-rank"></p><div id="profile-points" class="number"></div><p id="profile-joined"></p><p id="profile-position"></p></div>
 <div class="card"><h3 class="gold">Прогресс звания</h3><p id="profile-next"></p><progress id="profile-progress" max="100" value="0" style="width:100%;accent-color:#d4af37"></progress></div>
-<div class="card"><h3 class="gold">Награды</h3><div id="profile-awards"></div></div><div class="card"><h3 class="gold">История очков</h3><small>Последние 30 операций</small><div id="profile-history"></div></div>
+<div class="card"><h3 class="gold">MLBB Identity</h3><label for="mlbb-player">Player ID</label><input id="mlbb-player" inputmode="numeric" maxlength="20" placeholder="Player ID"><label for="mlbb-server">Server ID</label><input id="mlbb-server" inputmode="numeric" maxlength="8" placeholder="Server ID"><label for="mlbb-nick">Nickname</label><input id="mlbb-nick" maxlength="80" placeholder="Nickname"><button id="mlbb-load" onclick="mlbbIdentity()">MLBB ID ↻</button><button id="mlbb-save" onclick="mlbbIdentity(true)">💾 Сохранить / Зберегти</button><p id="mlbb-status" role="status"></p><small>Статистика MLBB: — / Синхронизация не подключена</small></div><div class="card"><h3 class="gold">Награды</h3><div id="profile-awards"></div></div><div class="card"><h3 class="gold">История очков</h3><small>Последние 30 операций</small><div id="profile-history"></div></div>
 <button onclick="load()">↻ Обновить</button>
 </section>
 <section id="awards"><h2 class="gold">🏅 Зал славы</h2><div class="card" id="hall-awards"></div></section><section id="members">
@@ -118,7 +118,7 @@
 <footer>
 LOYALTY • DISCIPLINE • VICTORY
 <br><br>
-LONE WOLF HQ — V6.4.2 Competitive — Phase 4
+LONE WOLF HQ — V6.5.0 MLBB Identity
 <br><br>
 Данные Supabase · Telegram
 </footer>
@@ -132,7 +132,7 @@ LONE WOLF HQ — V6.4.2 Competitive — Phase 4
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.umd.min.js"></script><script src="js/core.js?v=602"></script>
-<script src="js/profile.js?v=602"></script>
+<script src="js/profile.js?v=650"></script>
 <script src="js/awards.js?v=602"></script>
 <script src="js/command.js?v=602"></script>
 <script src="js/statistics.js?v=602"></script>
