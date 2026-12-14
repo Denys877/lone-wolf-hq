@@ -33,3 +33,12 @@ const api="https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mini-app-api";
 let state=null,busy=false;
 const tr=(ru,uk)=>document.documentElement.lang==="uk"?uk:ru;
 function rankTitle(rank){return rank==="ALPHA"?"НАЧАЛЬНИК":rank;}
+function lwRankKey(rank){return ({ALPHA:"alpha",OFFICER:"officer",ELITA:"elita","VÉTÉRAN":"veteran",RECRUE:"recrue"})[rank]||"unknown";}
+function lwInsignia(rank){
+ const key=lwRankKey(rank),ns="http://www.w3.org/2000/svg";
+ const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 64 72");svg.setAttribute("aria-hidden","true");svg.setAttribute("class","lw-insignia lw-"+key);
+ const path=(d,fill="none",stroke="currentColor",width="2")=>{const p=document.createElementNS(ns,"path");for(const [k,v] of Object.entries({d,fill,stroke,"stroke-width":width,"stroke-linejoin":"round"}))p.setAttribute(k,v);svg.append(p);};
+ path("M32 3 L58 12 V40 Q55 57 32 69 Q9 57 6 40 V12 Z","#15171b");path("M32 8 L53 16 V39 Q50 53 32 63 Q14 53 11 39 V16 Z","none","currentColor","0.8");
+ const marks={alpha:"M16 23 L24 31 L32 17 L40 31 L48 23 L44 43 H20 Z M20 48 H44",officer:"M18 18 L46 46 M46 18 L18 46 M14 39 L25 50 M39 50 L50 39",elita:"M32 16 L37 29 L51 30 L40 39 L43 53 L32 45 L21 53 L24 39 L13 30 L27 29 Z",veteran:"M17 25 L32 37 L47 25 M17 37 L32 49 L47 37",recrue:"M17 20 L29 29 L32 25 L35 29 L47 20 L43 42 L32 54 L21 42 Z M23 35 L29 39 M41 35 L35 39"};
+ if(marks[key])path(marks[key],key==="elita"?"currentColor":"none","currentColor","3");return svg;
+}
