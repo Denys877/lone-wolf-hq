@@ -1,0 +1,2 @@
+# 8.4.3 draft
+Schema not applied. Requires PostgreSQL integration tests before deployment. Unique member/battle allows teammates to submit same match. Optional exact evidence hash only catches identical files, not edits. Manual battle IDs are untrusted. Future API must derive member from Telegram auth, require linked MLBB identity, enforce FORTRESS, set pending on insert, authorize active ALPHA/OFFICER reviewers, prevent self approval, update only pending rows atomically. No points yet. Private evidence storage and OCR not implemented. No production changes.
