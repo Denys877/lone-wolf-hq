@@ -4,7 +4,7 @@ export function highlightedRow({width:w,height:h,data}){
  if(w<640||h<300||w/h<1.55||w/h>2.5||data.length!==w*h*4)return null;
  const compact=w/h<1.8;
  if(!compact&&w/h<2)return null;
- const y0=compact?.28:.27,step=compact?.1155:.128,x0=compact?.015:.065,x1=compact?.04:.08;
+ const y0=compact?.28:.27,step=compact?.1155:.128,x0=.405,x1=.425;
  const scores=Array.from({length:5},(_,i)=>{
  let sum=0,n=0;
  for(let y=Math.floor(h*(y0+i*step));y<Math.floor(h*(y0+.02+i*step));y++)
