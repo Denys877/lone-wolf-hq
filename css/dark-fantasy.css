@@ -70,3 +70,42 @@ header .logo{display:none}
 #voice #lw-voice-controls #voice-mic{width:64px;height:64px;background:#43292c;color:#f2a0a0}
 #voice #lw-voice-controls #voice-mic[data-enabled="true"]{background:#214b32;color:#9ce7b9}
 #voice #lw-voice-controls #lw-voice-leave{background:#632b30;color:#fff;border-color:var(--danger)}
+
+/* 8.2.0 DARK FANTASY INTERIOR — presentation only */
+#members{--interior-art:url('../assets/tile-roster.webp')}
+#rating{--interior-art:url('../assets/tile-rating.webp')}
+#awards{--interior-art:url('../assets/tile-fame.webp')}
+#ranks{--interior-art:url('../assets/tile-ranks.webp')}
+#rules{--interior-art:url('../assets/tile-charter.webp')}
+#events{--interior-art:url('../assets/tile-tournaments.webp')}
+#profile{--interior-art:url('../assets/tile-profile.webp')}
+#statistics{--interior-art:url('../assets/tile-stats.webp')}
+#admin{--interior-art:url('../card-command.webp')}
+#birthdays{--interior-art:url('../card-birthday.webp')}
+#security58{--interior-art:url('../card-security.webp')}
+:is(#members,#rating,#awards,#ranks,#rules,#events,#profile,#statistics,#admin,#birthdays)>h2,#security58>.card>h2{
+ display:flex;align-items:flex-end;min-height:112px;padding:16px;margin:0 0 14px;border:1px solid #8a704066;border-radius:var(--r-card);color:var(--text);font-size:20px;letter-spacing:0;text-shadow:0 2px 4px #000;
+ background:linear-gradient(90deg,#0b0d11f5,#0b0d11bb 42%,transparent 100%),linear-gradient(0deg,#0b0d11dd,transparent 65%),var(--interior-art) right center/cover no-repeat,var(--surface)
+}
+:is(#members,#rating,#awards,#ranks,#rules,#events,#profile,#statistics,#admin,#birthdays,#security58) .card{padding:14px;margin:12px 0;border:1px solid var(--line);border-radius:var(--r-card);background:linear-gradient(145deg,#d9b36a08,transparent 55%),var(--surface)}
+:is(#members,#rating,#awards)>.card{padding:8px}
+:is(#roster,#ranking) .lw-member{min-height:68px;border-radius:12px;border:1px solid var(--line);border-left:3px solid var(--rank,var(--gold-dim));padding:10px 8px;margin:6px 0;background:linear-gradient(100deg,#ffffff06,transparent),var(--surface-2)}
+#ranking .lw-member:nth-child(-n+3){background:linear-gradient(105deg,#d9b36a18,transparent 75%),var(--surface-2)}
+#ranking .lw-member:first-child{border-top-color:var(--gold-dim)}
+.lw-member-name{flex:1;min-width:0;font-size:14px;font-weight:600}
+:is(#roster,#ranking) .lw-member>.gold{font-size:12px;line-height:1.5}
+:is(#hall-awards,#profile-awards) .lw-award{border-radius:12px;background:linear-gradient(120deg,#d9b36a13,transparent 65%),var(--surface-2);padding:14px}
+.lw-award small{font-size:12px}
+#ranks .card h3{border-radius:10px;margin:12px 0 4px;background:linear-gradient(90deg,#ffffff0b,transparent),var(--surface-2)}
+#ranks .card p{margin:8px 0 18px;font-size:14px}
+#rules .card p{padding:12px 0;margin:0;border-bottom:1px solid var(--line);line-height:1.6}
+#rules .card p:last-child{border-bottom:0}
+#profile .card.lw-identity{background:linear-gradient(90deg,#0b0d11ee,#0b0d11aa),url('../assets/card-player.webp') right center/cover,var(--surface);border-color:var(--rank,var(--gold-dim))}
+#profile .lw-identity .lw-insignia{filter:drop-shadow(0 2px 8px #000)}
+#profile #profile-name{font-size:24px;margin:8px 0}
+#profile #profile-points{font-size:32px}
+#profile progress{height:12px}
+:is(#profile,#statistics,#admin,#birthdays,#security58) :is(input,select,textarea){min-height:44px;border-radius:10px;border:1px solid var(--gold-dim);background:var(--bg);color:var(--text);font-size:16px}
+:is(#profile,#statistics,#admin,#birthdays,#security58) button:not(.lw-square){border-radius:12px;clip-path:none;background:linear-gradient(115deg,#d9b36a10,transparent),var(--surface-2);box-shadow:none;border:1px solid var(--gold-dim);font-size:14px}
+#stats54-body{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:350px){:is(#roster,#ranking) .lw-insignia{width:32px;height:38px}.lw-member-name{gap:5px;font-size:13px}}
