@@ -20,7 +20,7 @@ async function mlbbIdentity(save=false){
  mlbbBusy=true;el("mlbb-save").disabled=true;el("mlbb-load").disabled=true;
  try{const a=save?{type:"save",player_id:el("mlbb-player").value.trim(),server_id:el("mlbb-server").value.trim(),nickname:el("mlbb-nick").value.trim()}:{type:"get"};
  const res=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,mlbb:a})});const d=await res.json();
- if(!res.ok){status.textContent=d.error==="duplicate"?tr("Этот ID уже привязан","Цей ID вже прив’язаний"):tr("Ошибка: ","Помилка: ")+d.error;return;}
+ if(!res.ok){status.textContent=d.error==="invalid"?tr("Проверь Player ID и Server ID: только цифры","Перевір Player ID та Server ID: лише цифри"):d.error==="duplicate"?tr("Этот ID уже привязан","Цей ID вже прив’язаний"):tr("Ошибка: ","Помилка: ")+d.error;return;}
  const x=d.identity;el("mlbb-player").value=x?.player_id??"";el("mlbb-server").value=x?.server_id??"";el("mlbb-nick").value=x?.nickname??"";
  status.textContent=x?tr("ID сохранён · владение не подтверждено","ID збережено · володіння не підтверджено"):tr("Аккаунт не привязан","Акаунт не прив’язаний");
  }catch{status.textContent=tr("Ошибка соединения","Помилка з’єднання");}finally{mlbbBusy=false;el("mlbb-save").disabled=false;el("mlbb-load").disabled=false;}
