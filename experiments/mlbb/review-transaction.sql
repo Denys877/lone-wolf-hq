@@ -14,6 +14,8 @@ alter table public.mlbb_award_ledger enable row level security;
 revoke all on public.mlbb_review_config,public.mlbb_award_ledger from public,anon,authenticated,service_role;
 grant select on public.mlbb_review_config,public.mlbb_award_ledger to service_role;
 grant insert on public.mlbb_award_ledger to service_role;
+-- PostgreSQL row locking requires UPDATE privilege on at least one column.
+grant update(officer_id) on public.mlbb_review_config to service_role;
 create function public.mlbb_review_match(p_actor bigint,p_match uuid,p_decision text)
 returns jsonb language plpgsql security invoker set search_path='' as $$
 declare
@@ -34,8 +36,8 @@ begin
  select * into a from public."Members" where id=p_actor;
  select * into m from public."Members" where id=b.member_id;
  if a.is_active is distinct from true or m.is_active is distinct from true or a.telegram_id is null then raise exception 'inactive'; end if;
- if a.rank not in ('ALPHA','OFFICER') then raise exception 'forbidden'; end if;
- if a.rank='OFFICER' and (m.rank='OFFICER' or (m.rank='ALPHA' and designated is distinct from a.id)) then raise exception 'forbidden'; end if;
+ if a.rank is null or a.rank not in ('ALPHA','OFFICER') then raise exception 'forbidden'; end if;
+ if a.rank='OFFICER' and (m.rank is null or m.rank not in ('ALPHA','ELITA','VÉTÉRAN','RECRUE') or (m.rank='ALPHA' and designated is distinct from a.id)) then raise exception 'forbidden'; end if;
  if a.rank<>'ALPHA' and exists(select 1 from public.fortress_blocks where member_id=a.id and until_at>now()) then raise exception 'blocked'; end if;
  if b.status<>'pending' then raise exception 'already reviewed'; end if;
  if p_decision='approved' then
@@ -43,6 +45,7 @@ begin
  delta := (case when b.win then 10 else 0 end)+(case when b.mvp then 5 else 0 end);
  insert into public.mlbb_award_ledger(match_id,points) values(b.id,delta);
  if delta>0 then
+ if m.points is null or m.points<0 or m.points::bigint+delta>2147483647 then raise exception 'invalid balance'; end if;
  perform set_config('app.actor_id',a.telegram_id::text,true);
  perform set_config('app.actor_name',a.name,true);
  perform set_config('app.points_reason','MLBB match '||b.battle_id,true);
