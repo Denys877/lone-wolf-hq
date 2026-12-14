@@ -1,0 +1,2 @@
+# Evidence prototype
+Local selection only: PNG/JPEG/WebP up to 5 MiB, signature/MIME checks, SHA-256, decoded preview and cleanup. Signature checks are not complete image validation; dimensions checked after decode. No upload, OCR, server validation, private storage or integration yet. Future server must independently validate and hash bytes, enforce ownership and quotas, use private storage and limited reviewer access. Exact hash is not proof of authenticity. Syntax checked only; browser testing pending.
