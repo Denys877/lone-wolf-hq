@@ -5,6 +5,8 @@ s=>s.classList.remove('active')
 );
 document.getElementById(id).classList.add('active');
 window.scrollTo(0,0);
+document.querySelectorAll("nav button[data-tab]").forEach(b=>{if(b.dataset.tab===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+try{if(id==="home")tg?.BackButton.hide();else tg?.BackButton.show();tg?.HapticFeedback.selectionChanged();}catch{}
 if(id==='profile'&&typeof mlbbIdentity==='function'&&state?.me){mlbbIdentity();birthdayProfile();}
 }
 
@@ -33,7 +35,7 @@ function applyLanguage(lang){document.documentElement.lang=lang;for(const [n,ori
 const api="https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mini-app-api";
 let state=null,busy=false;
 const tr=(ru,uk)=>document.documentElement.lang==="uk"?uk:ru;
-function rankTitle(rank){return rank==="ALPHA"?"НАЧАЛЬНИК":rank;}
+function rankTitle(rank){return rank==="ALPHA"?"НАЧАЛЬНИК":rank==="RECRUE"?tr("Рекрут","Рекрут"):rank;}
 function lwRankKey(rank){return ({ALPHA:"alpha",OFFICER:"officer",ELITA:"elita","VÉTÉRAN":"veteran",RECRUE:"recrue"})[rank]||"unknown";}
 function lwInsignia(rank){
  const key=lwRankKey(rank),ns="http://www.w3.org/2000/svg";
@@ -55,3 +57,6 @@ function lwRenderHierarchy(){
  });
 }
 lwRenderHierarchy();
+
+try{tg?.BackButton.onClick(()=>show("home"));}catch{}
+translations.push(["Голосовой чат","Голосовий чат"],["Клан","Клан"],["Соревнования и игры","Змагання та ігри"],["Моё","Моє"],["Шашки","Шашки"],["Голос","Голос"],["Рейтинг","Рейтинг"],["Дни рождения","Дні народження"],["Центр безопасности","Центр безпеки"]);
