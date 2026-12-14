@@ -25,3 +25,17 @@ nav button[data-tab="home"] .lw-icon{background-image:url('../assets/nav-home.we
 nav button[data-tab="members"] .lw-icon{background-image:url('../assets/nav-members.webp')}
 nav button[data-tab="rating"] .lw-icon{background-image:url('../assets/nav-rating.webp')}
 nav button[data-tab][aria-current="page"]{background:#d9b36a18!important;color:var(--gold);border-top:2px solid var(--gold)}
+
+/* 8.0.4 UI polish */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--lw-top,0px);background:var(--bg);z-index:30;pointer-events:none}
+nav button[data-tab] .lw-icon{background-image:none!important;stroke:currentColor!important;width:26px;height:26px;color:inherit}
+nav button[data-tab]{color:var(--muted)}
+nav button[data-tab][aria-current="page"]{color:var(--gold)}
+header h1{background:none;text-shadow:0 2px 5px #000}
+header .logo{display:none}
+.lw-admin button{position:relative;display:flex;align-items:center;justify-content:flex-start;text-align:left;min-height:72px;padding:14px 16px 14px 62px!important;border-radius:var(--r-tile)!important;border:1px solid #8a704066!important;background:linear-gradient(100deg,#26231e,#171a20 60%)!important;clip-path:none!important;color:var(--gold)!important}
+.lw-admin button[hidden]{display:none!important}
+.lw-admin button::before{content:"";position:absolute;left:16px;top:50%;transform:translateY(-50%);width:32px;height:32px;background:var(--gold);mask:var(--admin-icon) center/contain no-repeat;-webkit-mask:var(--admin-icon) center/contain no-repeat;clip-path:none;border:0}
+.lw-admin button[onclick="show('admin')"]{--admin-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linejoin='round'%3E%3Cpath d='M3 5l4 4 5-6 5 6 4-4-3 13H6zM6 21h12'/%3E%3C/svg%3E")}
+#birthday-admin{--admin-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75'%3E%3Cpath d='M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C3 9 5 1 9 4l3 5C21 9 19 1 15 4z'/%3E%3C/svg%3E")}
+#security58button{--admin-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75'%3E%3Cpath d='M12 2l9 4v6c0 5-9 10-9 10S3 17 3 12V6zM9 11V9a3 3 0 0 1 6 0v2M8 11h8v6H8z'/%3E%3C/svg%3E")}
