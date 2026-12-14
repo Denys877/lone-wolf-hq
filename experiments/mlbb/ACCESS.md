@@ -1,0 +1,3 @@
+# 8.4.2 access decision
+Rone Arena OpenAPI 1.9.12 documents deprecated match endpoints and login returning JWT and session token. Read-only scope unverified. No live authentication attempted. Standard commercial permissions exclude account endpoints. Do not collect codes or tokens. https://arena.rone.dev/api/openapi.json and https://arena.rone.dev/permissions
+Offline submissions.mjs validates manual records, forces pending status and summarizes approved records. Approval must be server-authorized in future; no database, upload, OCR, deduplication persistence or scoring implemented. Seven offline assertions passed. Main untouched.
