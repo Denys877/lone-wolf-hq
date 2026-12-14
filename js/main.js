@@ -12,7 +12,7 @@ function render(){
  for(const [id,ranked] of [["roster",false],["ranking",true]]){
  const el=document.getElementById(id);el.replaceChildren();
  const members=state?[...state.members]:[];if(!ranked)members.sort((a,b)=>a.name.localeCompare(b.name));
- members.forEach((m,i)=>{const row=document.createElement("div");row.className="member";const name=document.createElement("span");name.textContent=(ranked?(i+1)+". ":"")+m.name;const info=document.createElement("span");info.className="gold";info.textContent=rankTitle(m.rank)+" · "+m.points+" pts";row.append(name,info);el.append(row);});
+ members.forEach((m,i)=>{const row=document.createElement("div");row.className="member lw-member";row.dataset.rank=lwRankKey(m.rank);const name=document.createElement("span");name.textContent=(ranked?(i+1)+". ":"")+m.name;const info=document.createElement("span");info.className="gold";info.textContent=rankTitle(m.rank)+" · "+m.points+" pts";const identity=document.createElement("div");identity.className="lw-member-name";identity.append(lwInsignia(m.rank),name);row.append(identity,info);el.append(row);});
  }
  const admin=state&&["ALPHA","OFFICER"].includes(state.me.rank);
  document.querySelectorAll('button[onclick="show(\'admin\')"]').forEach(b=>b.hidden=!admin);
