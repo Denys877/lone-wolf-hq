@@ -1,5 +1,6 @@
 function renderProfile(){
  const m=state?.me;
+ const panel=document.getElementById("profile-name").closest(".card");panel.dataset.rank=lwRankKey(m?.rank);panel.classList.add("lw-identity");panel.querySelector(".lw-insignia")?.remove();if(m)panel.prepend(lwInsignia(m.rank));
  const put=(id,v)=>document.getElementById(id).textContent=v;
  const date=v=>v?new Date(v).toLocaleDateString(document.documentElement.lang==="uk"?"uk-UA":"ru-RU",{timeZone:"Europe/Paris"}):tr("Не указана","Не вказана");
  put("profile-name",m?.name??"—");put("profile-rank",rankTitle(m?.rank??"—"));put("profile-points",m?m.points+" pts":"—");
