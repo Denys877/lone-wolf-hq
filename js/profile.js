@@ -25,3 +25,24 @@ async function mlbbIdentity(save=false){
  status.textContent=x?tr("ID сохранён · владение не подтверждено","ID збережено · володіння не підтверджено"):tr("Аккаунт не привязан","Акаунт не прив’язаний");
  }catch{status.textContent=tr("Ошибка соединения","Помилка з’єднання");}finally{mlbbBusy=false;el("mlbb-save").disabled=false;el("mlbb-load").disabled=false;}
 }
+
+let birthdayBusy=false;
+async function birthdayRequest(a){const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,birthday:a})});const d=await r.json();if(!r.ok)throw Error(d.error||"server");return d;}
+async function birthdayProfile(save=false){
+ if(birthdayBusy||!state?.me)return;birthdayBusy=true;
+ const day=document.getElementById("birthday-day"),month=document.getElementById("birthday-month"),status=document.getElementById("birthday-status"),button=document.getElementById("birthday-save");
+ button.disabled=true;day.disabled=true;month.disabled=true;
+ try{const a=save?{type:"save",day:day.value?Number(day.value):null,month:month.value?Number(month.value):null}:{type:"get"};const d=await birthdayRequest(a);day.value=d.birthday?.day??"";month.value=d.birthday?.month??"";status.textContent=save?tr("Сохранено","Збережено"):"";}
+ catch(e){status.textContent=e.message==="invalid"?tr("Проверь день и месяц","Перевір день та місяць"):tr("Ошибка: ","Помилка: ")+e.message;}finally{birthdayBusy=false;button.disabled=false;day.disabled=false;month.disabled=false;}
+}
+async function birthdayDirectory(){
+ if(state?.me.rank!=="ALPHA")return;
+ show("birthdays");const el=document.getElementById("birthday-list");el.textContent="…";
+ try{const d=await birthdayRequest({type:"list"});if(state?.me.rank!=="ALPHA")return;el.replaceChildren();
+ const now=new Date(new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Paris"})+"T12:00:00Z");
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));const base=Date.UTC(+v.year,+v.month-1,+v.day);
+ const next=b=>{if(!b)return Infinity;for(let y=+v.year;y<=+v.year+1;y++){const t=Date.UTC(y,b.month-1,Math.min(b.day,new Date(Date.UTC(y,b.month,0)).getUTCDate()));if(t>=base)return (t-base)/86400000;}return Infinity;};
+ d.members.sort((a,b)=>next(a.birthday)-next(b.birthday)||a.name.localeCompare(b.name));
+ for(const m of d.members){const row=document.createElement("div");row.className="lw-award";const h=document.createElement("strong");h.className="gold";h.textContent=m.name+" · "+rankTitle(m.rank);const p=document.createElement("p");p.textContent=m.birthday?"🎂 "+String(m.birthday.day).padStart(2,"0")+"."+String(m.birthday.month).padStart(2,"0")+" · "+next(m.birthday)+tr(" дн."," дн."):tr("Дата не указана","Дата не вказана");const info=document.createElement("p");info.textContent=m.identity?(m.identity.nickname||"—")+" · "+m.identity.player_id+" ("+m.identity.server_id+")":tr("MLBB ID не указан","MLBB ID не вказано");row.append(h,p,info);if(m.identity){const btn=document.createElement("button");btn.textContent=tr("Копировать ID","Копіювати ID");btn.onclick=async()=>{try{await navigator.clipboard.writeText(m.identity.player_id+" ("+m.identity.server_id+")");btn.textContent=tr("Скопировано","Скопійовано");}catch{btn.textContent=tr("Скопируй ID вручную","Скопіюй ID вручну");}};row.append(btn);}el.append(row);}
+ }catch(e){el.textContent=tr("Ошибка: ","Помилка: ")+e.message;}
+}
