@@ -1,0 +1,2 @@
+# MLBB research 8.4.1
+Unofficial Rone Arena API: https://arena.rone.dev/api/openapi.json . Legacy /api/user/matches is deprecated and requires JWT from in-game verification login. No credentials or live player data collected. Do not deploy until supported read-only authorization, terms and current endpoint are verified. Commercial use requires written permission per provider README. Offline adapter preserves string battle IDs; sample test only. No automatic points. Production remains 8.3.4.
