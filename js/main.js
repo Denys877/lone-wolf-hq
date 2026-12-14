@@ -8,7 +8,8 @@ function render(){
  renderProfile();renderAwards();
  document.getElementById("count").textContent=state?.members.length??"—";
  document.getElementById("total").textContent=state?state.members.reduce((a,m)=>a+m.points,0):"—";
- document.getElementById("username").textContent=state?state.me.name+" · "+rankTitle(state.me.rank)+" · "+state.me.points+" pts":"—";
+ document.getElementById("username").textContent=state?state.me.name:"—";
+ const meta=document.getElementById("lw-player-meta");meta.textContent=state?rankTitle(state.me.rank)+" · "+state.me.points+" "+tr("баллов","балів"):"";const badge=document.getElementById("lw-player-badge");badge.replaceChildren();if(state)badge.append(lwInsignia(state.me.rank));
  for(const [id,ranked] of [["roster",false],["ranking",true]]){
  const el=document.getElementById(id);el.replaceChildren();
  const members=state?[...state.members]:[];if(!ranked)members.sort((a,b)=>a.name.localeCompare(b.name));
@@ -24,7 +25,7 @@ async function load(language){
  if(!tg?.initData)throw Error("telegram_auth");
  const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,...(language?{language}:{})})});
  const d=await r.json();if(!r.ok)throw Error(d.error??"server");
- state=d;applyLanguage(d.language);render();if(document.getElementById('profile').classList.contains('active')){mlbbIdentity();birthdayProfile();}if(new URLSearchParams(location.search).get('arena')==='1'&&!window.lwArenaOpened){window.lwArenaOpened=true;LWOnline.open();}status.textContent=tr("Данные обновлены","Дані оновлено");
+ state=d;applyLanguage(d.language);render();if(document.getElementById('profile').classList.contains('active')){mlbbIdentity();birthdayProfile();}if(new URLSearchParams(location.search).get('arena')==='1'&&!window.lwArenaOpened){window.lwArenaOpened=true;LWOnline.open();}status.textContent=tr("Данные обновлены","Дані оновлено");setTimeout(()=>{if(status.textContent===tr("Данные обновлены","Дані оновлено"))status.textContent="";},2200);
  }catch(e){state=null;render();status.textContent=e.message==="not_linked"?tr("Привяжите Telegram к профилю через командира.","Прив’яжіть Telegram до профілю через командира."):e.message==="telegram_auth"?tr("Откройте приложение из Telegram заново.","Відкрийте застосунок із Telegram знову."):tr("Не удалось загрузить данные. Повторите попытку.","Не вдалося завантажити дані. Спробуйте ще раз.");}
  finally{busy=false;document.querySelectorAll("#lang-uk,#lang-ru,#refresh").forEach(b=>b.disabled=false);}
 }
