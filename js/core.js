@@ -5,7 +5,7 @@ s=>s.classList.remove('active')
 );
 document.getElementById(id).classList.add('active');
 window.scrollTo(0,0);
-if(id==='profile'&&typeof mlbbIdentity==='function'&&state?.me)mlbbIdentity();
+if(id==='profile'&&typeof mlbbIdentity==='function'&&state?.me){mlbbIdentity();birthdayProfile();}
 }
 
 const tg=window.Telegram?.WebApp;
