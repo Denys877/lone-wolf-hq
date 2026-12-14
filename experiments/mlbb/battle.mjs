@@ -27,8 +27,10 @@ export async function battle(db,me,a,locked,age){
  if(a.type==="review"){
   if(!admin)return fail("forbidden",403);
   if(typeof a.id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a.id)||!["approved","rejected"].includes(a.status))return fail("invalid");
-  const r=await db.from("mlbb_battles").update({status:a.status,reviewer_id:me.id,reviewed_at:new Date().toISOString()}).eq("id",a.id).eq("status","pending").neq("member_id",me.id).select(fields).maybeSingle();
-  if(r.error)throw r.error;if(!r.data)return fail("conflict",409);return ok({battle:r.data});
+  const r=await db.rpc("mlbb_review_match",{p_actor:me.id,p_match:a.id,p_decision:a.status});
+  if(r.error){const msg=r.error.message;if(["forbidden","inactive","blocked"].includes(msg))return fail("forbidden",403);if(msg==="locked")return fail("lockdown",423);if(["already reviewed","invalid match","evidence required"].includes(msg))return fail("conflict",409);throw r.error;}
+  return ok({review:r.data});
+
  }
  return fail("invalid");
 }
