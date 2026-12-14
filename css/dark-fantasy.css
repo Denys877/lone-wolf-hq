@@ -109,3 +109,23 @@ header .logo{display:none}
 :is(#profile,#statistics,#admin,#birthdays,#security58) button:not(.lw-square){border-radius:12px;clip-path:none;background:linear-gradient(115deg,#d9b36a10,transparent),var(--surface-2);box-shadow:none;border:1px solid var(--gold-dim);font-size:14px}
 #stats54-body{font-size:14px;overflow-wrap:anywhere}
 @media(max-width:350px){:is(#roster,#ranking) .lw-insignia{width:32px;height:38px}.lw-member-name{gap:5px;font-size:13px}}
+
+/* 8.2.1 voice and insignia */
+#voice{--interior-art:url('../assets/card-voice.webp')}
+#voice>h2{display:flex;align-items:flex-end;min-height:112px;padding:16px;border:1px solid #8a704066;border-radius:16px;color:var(--text);background:linear-gradient(90deg,#0b0d11ee,#0b0d1166),var(--interior-art) center/cover no-repeat}
+#voice .lw-voice-channel{min-height:86px;background:linear-gradient(90deg,#0b0d11fa 0%,#0b0d11e8 45%,#0b0d1166 100%),var(--room-art) right center/cover no-repeat,var(--surface)!important;text-shadow:0 1px 3px #000}
+#voice .lw-channel-emblem{background:#101216c9}
+#voice .lw-channel-action{background:#101216bb;padding:6px;border-radius:6px}
+#voice [data-room="general"]{--room-art:url('../assets/card-voice.webp')}
+#voice [data-room="command"]{--room-art:url('../card-command.webp')}
+#voice [data-room="alpha"]{--room-art:url('../assets/tile-roster.webp')}
+#voice [data-room="bravo"]{--room-art:url('../assets/tile-profile.webp')}
+#voice [data-room="charlie"]{--room-art:url('../assets/card-player.webp')}
+#voice [data-room="training"]{--room-art:url('../assets/tile-tournaments.webp')}
+#voice [data-room="afk"]{--room-art:url('../assets/card-player.webp')}
+#voice [data-room='afk']{--room-art:none;background:radial-gradient(ellipse at 85% 20%,#55566a55,transparent 65%),#101216!important}
+#voice .lw-voice-status button:not(#voice-mic){border-radius:12px}
+.lw-insignia{filter:drop-shadow(0 2px 3px #000) drop-shadow(0 0 3px color-mix(in srgb,currentColor 30%,transparent))}
+#ranking .lw-member:nth-child(1){border-color:#d9b36a99;background:linear-gradient(110deg,#5b472b77,var(--surface-2) 75%)}
+#ranking .lw-member:nth-child(2){border-color:#b5c8e088;background:linear-gradient(110deg,#50607855,var(--surface-2) 75%)}
+#ranking .lw-member:nth-child(3){border-color:#b9845999;background:linear-gradient(110deg,#70452d55,var(--surface-2) 75%)}
