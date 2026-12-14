@@ -13,11 +13,9 @@ alter table public.mlbb_review_config enable row level security;
 alter table public.mlbb_award_ledger enable row level security;
 revoke all on public.mlbb_review_config,public.mlbb_award_ledger from public,anon,authenticated,service_role;
 grant select on public.mlbb_review_config,public.mlbb_award_ledger to service_role;
-grant insert on public.mlbb_award_ledger to service_role;
--- PostgreSQL row locking requires UPDATE privilege on at least one column.
-grant update(officer_id) on public.mlbb_review_config to service_role;
+-- Ledger and configuration writes are reserved for privileged routines.
 create function public.mlbb_review_match(p_actor bigint,p_match uuid,p_decision text)
-returns jsonb language plpgsql security invoker set search_path='' as $$
+returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  b public.mlbb_battles%rowtype;
  a public."Members"%rowtype;
@@ -26,6 +24,7 @@ declare
  locked boolean;
  delta integer;
 begin
+ if p_actor is null or p_match is null then raise exception 'invalid match'; end if;
  if p_decision is null or p_decision not in ('approved','rejected') then raise exception 'invalid decision'; end if;
  select f.locked into locked from public.fortress_state f where id=1 for share;
  if locked is distinct from false then raise exception 'locked'; end if;
@@ -58,4 +57,6 @@ end;
 $$;
 revoke all on function public.mlbb_review_match(bigint,uuid,text) from public,anon,authenticated;
 grant execute on function public.mlbb_review_match(bigint,uuid,text) to service_role;
+-- Prevent direct status changes through the server role; review RPC is the only writer.
+revoke update on public.mlbb_battles from service_role;
 commit;
