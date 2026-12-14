@@ -88,3 +88,39 @@ font-size:10px;
 letter-spacing:2px;
 margin:30px 0;
 }
+
+/* 7.0 — Black Gold / clan insignia */
+:root{color-scheme:dark;--lw-gold:#d9b66d;--lw-brass:#745a32;--lw-ink:#101216}
+body{background:radial-gradient(ellipse at 50% 0,#30281b 0,transparent 380px),repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 7px),#0b0d10;max-width:760px;margin:auto;padding-bottom:calc(110px + env(safe-area-inset-bottom));font-family:system-ui,-apple-system,sans-serif}
+header{position:relative;border-bottom:1px solid var(--lw-brass);background:linear-gradient(90deg,transparent,#b58a3520,transparent);padding:24px 0 18px}
+header .logo img{filter:drop-shadow(0 0 16px #b58a3540);outline:1px solid #a58449;outline-offset:5px}
+h1{font-family:Georgia,serif;font-weight:700;letter-spacing:5px;color:var(--lw-gold);text-shadow:0 2px 0 #000}
+.subtitle{letter-spacing:2px;color:#c5ab7c}
+.card{position:relative;border-radius:3px;border:1px solid #725a34;background:linear-gradient(125deg,#b99a5c0d,transparent 42%),repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 5px),linear-gradient(160deg,#22252a,#121418);box-shadow:inset 0 0 0 4px #0b0d1066,0 6px 18px #0005;padding:20px;margin:18px 0;overflow-wrap:anywhere}
+.card:before,.card:after{content:"";position:absolute;width:18px;height:18px;pointer-events:none;border-color:#e0bc76;border-style:solid}
+.card:before{top:-1px;left:-1px;border-width:2px 0 0 2px}
+.card:after{bottom:-1px;right:-1px;border-width:0 2px 2px 0}
+.gold,.number{color:var(--lw-gold)}
+.number{font-family:Georgia,serif;font-variant-numeric:tabular-nums;font-size:32px}
+.stats{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stats .card{padding:18px 8px;margin:4px 0 12px}
+section>h2{font-size:20px;letter-spacing:.7px;border-bottom:1px solid #745a32;padding:0 0 12px}
+button:not(.lw-square){min-height:44px;border-radius:2px;border:1px solid #80663e;background:linear-gradient(115deg,#c8a05b12,transparent 55%),linear-gradient(#25282d,#15171b);color:#e2c58d;box-shadow:inset 0 1px #ffffff12,0 3px 8px #0004;transition:background .15s,transform .15s;overflow-wrap:anywhere}
+button:not(.lw-square):active:not(:disabled){transform:translateY(1px);background:#40331e}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #f1ce86;outline-offset:2px}
+#home>button:not([hidden]){position:relative;text-align:left;padding:17px 32px 17px 18px;min-height:58px;border-left:3px solid #bd9756;background:linear-gradient(105deg,#3b3020,#1d2025 40%,#14161a);clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,11px 100%,0 calc(100% - 11px))}
+#home>button:not([hidden]):after{content:"›";position:absolute;right:13px;top:50%;transform:translateY(-50%);color:#bfa16b;font-size:22px}
+#home>.card.center{background:linear-gradient(120deg,#46351c88,transparent 60%),linear-gradient(160deg,#24272c,#121418)}
+.member{gap:12px;align-items:center;border-bottom:1px solid #a68b4c30}
+small{color:#b9b6ae}
+input,select,textarea{max-width:100%;font:inherit;background:#101216;color:#eee;border:1px solid #80663e;border-radius:3px;padding:10px}
+#profile label{display:block;margin:10px 0 5px;color:#c9b17d}
+#profile input{width:100%}
+#ranks .card h3{border-left:3px solid #b9985b;background:linear-gradient(90deg,#a5844924,transparent);padding:12px;margin-bottom:4px}
+#ranks .card p{padding-left:15px;margin-top:6px;color:#c9c6be}
+nav{z-index:20;max-width:760px;left:50%;transform:translateX(-50%);background:linear-gradient(#22252a,#101216);box-shadow:0 -6px 20px #0008;border-top:2px solid #a7864b}
+nav button:not(.lw-square){min-width:0;flex:1;background:transparent;border:0;border-right:1px solid #a7864b26;box-shadow:none;padding:8px 2px;font-size:11px;margin:0}
+nav button:last-child{border-right:0}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){button:not(.lw-square){transition:none}}
