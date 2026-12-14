@@ -6,7 +6,7 @@ export function scanRegions(w,h,row){
  if(!compact&&(ratio<2||ratio>2.5))throw Error("layout");
  const y=(compact?.251:.222)+row*(compact?.1155:.128);
  const centers=compact?[.317,.341,.366]:[.322,.342,.362];
- return {result:[.38,.025,.62,.13],id:compact?[.068,.975,.20,.999]:[.11,.975,.225,.999],kda:centers.map(x=>[x-.010,y,x+.010,y+.035])};
+ return {result:[.38,.025,.62,.13],id:compact?[.055,.965,.23,.999]:[.065,.965,.245,.999],kda:centers.map(x=>[x-.010,y,x+.010,y+.035])};
 }
 export async function scanScoreboard(image,row,recognize){
  if(!Number.isInteger(row)||row<0||row>4)throw Error("row");
@@ -24,5 +24,5 @@ export async function scanScoreboard(image,row,recognize){
  const id=await read(regions.id,true);
  const kda=[];for(const box of regions.kda){const v=await read(box,true);kda.push(/^\d{1,3}$/.test(v)?Number(v):null)}
  const win=/VICTORY/i.test(result),loss=/DEFEAT/i.test(result);
- return {win:win===loss?null:win,battle_id:/^\d{10,30}$/.test(id)?id:null,kills:kda[0],deaths:kda[1],assists:kda[2],requires_confirmation:true};
+ return {win:win===loss?null:win,battle_id:/^\d{18}$/.test(id)?id:null,kills:kda[0],deaths:kda[1],assists:kda[2],requires_confirmation:true};
 }
