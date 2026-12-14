@@ -124,3 +124,21 @@ nav button:not(.lw-square){min-width:0;flex:1;background:transparent;border:0;bo
 nav button:last-child{border-right:0}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){button:not(.lw-square){transition:none}}
+
+/* Clan Identity */
+[data-rank="alpha"],.lw-alpha{--rank:#e7bc65}
+[data-rank="officer"],.lw-officer{--rank:#b5c8e0}
+[data-rank="elita"],.lw-elita{--rank:#c3a2f0}
+[data-rank="veteran"],.lw-veteran{--rank:#80b9a2}
+[data-rank="recrue"],.lw-recrue{--rank:#b7a18b}
+.lw-insignia{width:42px;height:48px;flex:none;color:var(--rank,#9a9182);filter:drop-shadow(0 2px 3px #0008)}
+.lw-identity{border-color:var(--rank,#80663e);background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--rank,#80663e) 18%,transparent),transparent 65%),linear-gradient(145deg,#22252a,#121418)}
+.lw-identity>.lw-insignia{width:84px;height:94px;margin:6px auto 0;display:block}
+.lw-identity #profile-rank{color:var(--rank,#d9b66d);letter-spacing:2px;font-weight:700}
+.lw-member{padding:10px 8px;margin:8px 0;border:1px solid #ffffff12;border-left:3px solid var(--rank,#80663e);background:linear-gradient(100deg,#ffffff06,transparent);text-align:left}
+.lw-member-name{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+.lw-member>.gold{font-size:12px;text-align:right;color:var(--rank,#d9b66d);flex:0 1 45%}
+.lw-award{position:relative;margin:12px 0;padding:16px;border:1px solid #80663e;border-left:3px solid #d9b66d;background:linear-gradient(125deg,#a584491a,#15171b);overflow-wrap:anywhere}
+.lw-award[data-kind="loyalty_1"]{border-left-color:#e88a91}
+.lw-award[data-kind="aamon"]{border-left-color:#b9a1f2}
+.lw-award p{margin:10px 0}
