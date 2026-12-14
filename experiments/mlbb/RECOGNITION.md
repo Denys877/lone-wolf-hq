@@ -1,0 +1,2 @@
+# Recognition prototype
+Nine synthetic text/adapter assertions passed. OCR engine is not installed; no actual screenshot recognition yet. Candidate KDA values are never attributed automatically to a player. MVP is only a hint, hero and nickname require manual confirmation. Future local OCR engine must be pinned, tested with real RU/UK/EN screenshots and mobile memory limits. No production changes.
