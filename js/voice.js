@@ -1,3 +1,17 @@
+let voiceSdkPromise=null;
+function voiceLoadSdk(){
+ if(window.LivekitClient?.Room)return Promise.resolve(window.LivekitClient);
+ if(voiceSdkPromise)return voiceSdkPromise;
+ voiceSdkPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.umd.min.js";
+  let timer;
+  const fail=()=>{clearTimeout(timer);script.remove();reject(Error(tr("Не удалось загрузить голосовой модуль. Повторите попытку.","Не вдалося завантажити голосовий модуль. Спробуйте ще раз.")));};
+  script.onload=()=>{clearTimeout(timer);if(window.LivekitClient?.Room)resolve(window.LivekitClient);else fail();};
+  script.onerror=fail;timer=setTimeout(fail,20000);document.head.append(script);
+ }).catch(e=>{voiceSdkPromise=null;throw e;});
+ return voiceSdkPromise;
+}
 const voiceRooms=[["general","Общий канал","Загальний канал",30],["command","Командование","Командування",10],["alpha","Отряд ALPHA","Загін ALPHA",10],["bravo","Отряд BRAVO","Загін BRAVO",10],["charlie","Отряд CHARLIE","Загін CHARLIE",10],["training","Тренировочная","Тренувальна",10],["afk","AFK","AFK",30]];
 let voiceRoom=null,voiceId=null,voiceBusy=false;
 const voiceStatus=v=>document.getElementById("voice-status").textContent=v;
@@ -22,9 +36,9 @@ async function voiceDisconnect(){const r=voiceRoom;voiceRoom=null;voiceId=null;i
 async function voiceLeave(){if(voiceBusy)return;voiceBusy=true;try{await voiceDisconnect();voiceStatus(tr("Отключено","Відключено"));}finally{voiceBusy=false;voiceRender();}}
 async function voiceJoin(id){if(voiceBusy)return;voiceBusy=true;voiceRender();try{
  await voiceDisconnect();voiceStatus(tr("Подключение…","Підключення…"));
- if(!window.LivekitClient)throw Error("sdk");
+ const L=await voiceLoadSdk();
  const res=await fetch("https://ncbsueoengjrqeovushl.supabase.co/functions/v1/voice-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,room:id})});const d=await res.json();if(!res.ok)throw Error(d.error||"server");
- const L=window.LivekitClient;const r=new L.Room();voiceRoom=r;voiceId=id;
+ const r=new L.Room();voiceRoom=r;voiceId=id;
  r.on(L.RoomEvent.TrackSubscribed,(track)=>{if(track.kind==="audio"){const el=track.attach();el.autoplay=true;document.getElementById("voice-audio").append(el);}});
  r.on(L.RoomEvent.TrackUnsubscribed,track=>track.detach().forEach(e=>e.remove()));
  for(const event of [L.RoomEvent.ParticipantConnected,L.RoomEvent.ParticipantDisconnected,L.RoomEvent.ActiveSpeakersChanged,L.RoomEvent.TrackMuted,L.RoomEvent.TrackUnmuted,L.RoomEvent.LocalTrackPublished,L.RoomEvent.LocalTrackUnpublished])r.on(event,voiceRender);
