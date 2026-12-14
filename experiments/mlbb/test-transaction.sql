@@ -9,7 +9,7 @@ insert into public.mlbb_battles(id,member_id,battle_id,hero,kills,deaths,assists
 ('00000000-0000-4000-8000-000000000003',910003,'910003','Belerick',1,5,10,false,false,repeat('c',64));
 insert into public.mlbb_battles(id,member_id,battle_id,hero,kills,deaths,assists,win,mvp,evidence_sha256) values
 ('00000000-0000-4000-8000-000000000004',910003,'910004','Belerick',1,5,10,true,false,repeat('d',64));
-do $
+do $test$
 begin
  begin
  perform public.mlbb_review_match(910003,'00000000-0000-4000-8000-000000000004','approved');
@@ -42,5 +42,5 @@ begin
  if (select points from public."Members" where id=910003)<>25 then raise exception 'member balance'; end if;
  if (select points from public."Members" where id=910001)<>105 then raise exception 'alpha balance'; end if;
  if (select count(*) from public.mlbb_award_ledger where match_id in ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000004'))<>4 then raise exception 'ledger count'; end if;
-end $$;
+end $test$;
 rollback;
