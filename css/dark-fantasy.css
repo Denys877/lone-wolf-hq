@@ -39,3 +39,12 @@ header .logo{display:none}
 .lw-admin button[onclick="show('admin')"]{--admin-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linejoin='round'%3E%3Cpath d='M3 5l4 4 5-6 5 6 4-4-3 13H6zM6 21h12'/%3E%3C/svg%3E")}
 #birthday-admin{--admin-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75'%3E%3Cpath d='M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C3 9 5 1 9 4l3 5C21 9 19 1 15 4z'/%3E%3C/svg%3E")}
 #security58button{--admin-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75'%3E%3Cpath d='M12 2l9 4v6c0 5-9 10-9 10S3 17 3 12V6zM9 11V9a3 3 0 0 1 6 0v2M8 11h8v6H8z'/%3E%3C/svg%3E")}
+
+/* 8.0.5 COMMAND ART — root-level artwork, existing controls preserved */
+#home .lw-admin button{width:100%;min-height:88px;align-items:flex-end;padding:12px!important;font-size:15px;font-weight:600;color:var(--text)!important;text-shadow:0 1px 4px #000;background:linear-gradient(0deg,#0b0d11f5 0%,#0b0d11aa 24%,transparent 85%),linear-gradient(90deg,#0b0d11aa,transparent 75%),var(--admin-art) right center/cover no-repeat,var(--surface)!important;transition:transform 150ms,border-color 150ms!important}
+#home .lw-admin button::before,#home .lw-admin button::after{display:none!important}
+#home .lw-admin button[onclick="show('admin')"]{--admin-art:url('../card-command.webp')}
+#home #birthday-admin{--admin-art:url('../card-birthday.webp')}
+#home #security58button{--admin-art:url('../card-security.webp')}
+#home .lw-admin button:active:not(:disabled){transform:scale(.97)!important;border-color:var(--gold-dim)!important}
+@media(prefers-reduced-motion:reduce){#home .lw-admin button{transition:none!important}}
