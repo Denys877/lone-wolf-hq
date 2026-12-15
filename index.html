@@ -97,7 +97,7 @@
 <script src="js/voice.js?v=955"></script>
 <script src="js/security.js?v=602"></script>
 <script src="js/checkers.js?v=922"></script>
-<script src="js/checkers-online.js?v=960"></script><script src="js/main.js?v=907"></script><script src="js/game-invite-sound.js?v=959"></script>
+<script src="js/checkers-online.js?v=961"></script><script src="js/main.js?v=907"></script><script src="js/game-invite-sound.js?v=961"></script>
 <script>lwMountMatchForm(document.getElementById("mlbb-match-panel"),{endpoint:"https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-upload-release9",publicJwt:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jYnN1ZW9lbmdqcnFlb3Z1c2hsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNjc4ODQsImV4cCI6MjExMjY0Mzg4NH0.3KIRaioRq-kwaWjqhshTiU9slpW1YyRXQ1hhXnaoUDo",initData:window.Telegram?.WebApp?.initData||""});</script>
 
 <script type="module">
@@ -108,7 +108,7 @@ window.openDragon=()=>{dragonStop?.();show("dragon");const root=document.getElem
 document.addEventListener("visibilitychange",()=>{if(document.hidden)dragonStop?.();});
 new MutationObserver(()=>{if(!document.getElementById("dragon").classList.contains("active"))dragonStop?.();}).observe(document.getElementById("dragon"),{attributes:true,attributeFilter:["class"]});
 import {mountChess} from "./js/chess-ui.js?v=940";
-import {mountOnlineChess} from "./js/chess-online.js?v=958";
+import {mountOnlineChess} from "./js/chess-online.js?v=961";
 let cleanup,loading=false;
 window.closeChess=()=>{show("home");};
 window.openChess=()=>{show("chess");if(!document.getElementById("chess-root").children.length)window.openChessMode(false);};
