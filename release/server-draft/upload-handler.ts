@@ -10,6 +10,10 @@ export async function handleUpload(req:Request,db:SupabaseClient,token:string):P
  const member=await db.from("Members").select("id,rank").eq("telegram_id",user).eq("is_active",true).maybeSingle();
  if(member.error)return reply(503,{ok:false,error:"membership_unavailable"});
  if(!member.data)return reply(403,{ok:false,error:"inactive_member"});
+ const rollout=await db.from("mlbb_rollout_control").select("mode").eq("id",1).single();
+ if(rollout.error||!["disabled","alpha_only","enabled"].includes(rollout.data?.mode))return reply(503,{ok:false,error:"rollout_unavailable"});
+ if(rollout.data.mode==="disabled")return reply(503,{ok:false,error:"mlbb_disabled"});
+ if(rollout.data.mode==="alpha_only"&&member.data.rank!=="ALPHA")return reply(403,{ok:false,error:"alpha_only"});
  const gate=await db.rpc("mini_security_gate",{p_member_id:member.data.id});
  if(gate.error||typeof gate.data!=="number")return reply(503,{ok:false,error:"security_unavailable"});
  if(gate.data>60)return reply(429,{ok:false,error:"rate_limit"});
