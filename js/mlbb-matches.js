@@ -87,6 +87,7 @@ function lwMountMatchForm(container, testConfig=null) {
    if(response.status===503){status.textContent=tr("Загрузка временно закрыта.","Завантаження тимчасово закрито.");return;}
    if(response.status===403){status.textContent=tr("Доступ к загрузке ограничен.","Доступ до завантаження обмежено.");return;}
    if(response.status===408){status.textContent=tr("Истекло время загрузки. Попробуй снова.","Час завантаження вичерпано. Спробуй знову.");return;}
+   if(response.status===422){const code=String(result.error||"upload_not_completed");const messages={invalid_battle_id:tr("Проверь боевой ID","Перевір бойовий ID"),invalid_hero:tr("Проверь имя героя","Перевір ім’я героя"),invalid_kda:tr("Проверь KDA","Перевір KDA"),image_decode_failed:tr("Не удалось прочитать изображение. Попробуй JPEG или PNG.","Не вдалося прочитати зображення. Спробуй JPEG або PNG."),invalid_image_signature:tr("Формат файла не соответствует изображению.","Формат файлу не відповідає зображенню.")};status.textContent=(messages[code]||tr("Сервер отклонил загрузку","Сервер відхилив завантаження"))+" ("+code+")";return;}
    if(!response.ok||result.ok!==true||typeof result.match_id!=="string"||result.status!=="pending")throw Error("upload_not_confirmed");
    form.reset();status.textContent=tr("Матч отправлен на проверку офицеру.","Матч надіслано на перевірку офіцеру.");
   }catch{status.textContent=tr("Отправка не подтверждена. Проверь статус перед повтором.","Надсилання не підтверджено. Перевір статус перед повтором.");}
