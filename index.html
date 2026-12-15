@@ -107,11 +107,11 @@ window.closeDragon=()=>{dragonStop?.();show("home");};
 window.openDragon=()=>{dragonStop?.();show("dragon");const root=document.getElementById("dragon-root");dragonStop=mountDragon(root);};
 document.addEventListener("visibilitychange",()=>{if(document.hidden)dragonStop?.();});
 new MutationObserver(()=>{if(!document.getElementById("dragon").classList.contains("active"))dragonStop?.();}).observe(document.getElementById("dragon"),{attributes:true,attributeFilter:["class"]});
-import {mountChess} from "./js/chess-ui.js?v=925";
+import {mountChess} from "./js/chess-ui.js?v=933";
 import {mountOnlineChess} from "./js/chess-online.js?v=925";
 let cleanup,loading=false;
 window.openChess=()=>{show("chess");if(!document.getElementById("chess-root").children.length)window.openChessMode(false);};
-window.openChessMode=async online=>{if(loading)return;loading=true;const root=document.getElementById("chess-root");try{cleanup?.();cleanup=null;root.textContent="Загрузка…";if(online){if(!state.me||!tg?.initData)throw Error("Telegram authentication required");cleanup=await mountOnlineChess(root,{me:state.me,members:state.members||[],request:async chess=>{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,chess}),signal:AbortSignal.timeout(10000)});const d=await r.json();if(!r.ok)throw Error(d.error||"HTTP "+r.status);return d;}});}else await mountChess(root);}catch(e){root.textContent="Chess: "+e.message;}finally{loading=false;}};
+window.openChessMode=async online=>{if(loading)return;loading=true;const root=document.getElementById("chess-root");try{cleanup?.();cleanup=null;root.textContent="Загрузка…";if(online){if(!state.me||!tg?.initData)throw Error("Telegram authentication required");cleanup=await mountOnlineChess(root,{me:state.me,members:state.members||[],request:async chess=>{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,chess}),signal:AbortSignal.timeout(10000)});const d=await r.json();if(!r.ok)throw Error(d.error||"HTTP "+r.status);return d;}});}else cleanup=await mountChess(root);}catch(e){root.textContent="Chess: "+e.message;}finally{loading=false;}};
 </script>
 </body>
 </html>
