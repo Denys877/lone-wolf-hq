@@ -2,7 +2,7 @@ import {createChessGame} from "./chess-engine.js";
 export async function mountChess(root){
  const {game,computer}=await createChessGame();
  let selected=null,level=0,generation=0,pending=false; let worker=null;try{worker=new Worker(new URL("./chess-worker.js?v=933",import.meta.url),{type:"module"});}catch{}
- const glyph={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+ const glyph={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟\uFE0E"};
  const status=document.createElement("p"),board=document.createElement("div"),mode=document.createElement("select"),reset=document.createElement("button"),promotion=document.createElement("div");
  board.className="lw-chess-board";status.setAttribute("role","status");
  ["2 игрока","Easy","Medium","Hard","Expert","Legendary"].forEach((label,i)=>{const o=document.createElement("option");o.value=i;o.textContent=label;mode.append(o);});
