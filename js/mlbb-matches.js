@@ -12,12 +12,14 @@ function lwMountMatchForm(container) {
   for(const [k,v] of Object.entries(attrs)) input.setAttribute(k,v);
   l.append(input); form.append(l); fields[key]=input;
  }
+ field("evidence",tr("Скриншот","Скриншот"),"file",{accept:"image/png,image/jpeg,image/webp",required:""});
+ const hint=document.createElement("p"); hint.textContent=tr("Автораспознавание пока недоступно. Ручной ввод — резервный режим.","Авторозпізнавання поки недоступне. Ручне введення — резервний режим."); form.append(hint);
  field("battle",tr("ID матча","ID матчу"),"text",{inputmode:"numeric",maxlength:"30",required:"",pattern:"[0-9]{1,30}"});
  field("hero",tr("Герой","Герой"),"text",{maxlength:"80",required:""});
  for(const key of ["kills","deaths","assists"]) field(key,key.toUpperCase(),"number",{min:"0",max:"999",step:"1",required:""});
  field("win",tr("Победа","Перемога"),"checkbox");
  field("mvp","MVP","checkbox");
- field("evidence",tr("Скриншот","Скриншот"),"file",{accept:"image/png,image/jpeg,image/webp",required:""});
+
  const status=document.createElement("p"); status.setAttribute("role","status");
  const button=document.createElement("button"); button.type="submit"; button.textContent=tr("Проверить форму","Перевірити форму");
  form.append(button,status);
