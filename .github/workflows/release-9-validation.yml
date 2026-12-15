@@ -13,4 +13,4 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno test release/server-draft/match-validation_test.ts release/server-draft/image-validation_test.ts release/server-draft/image-policy_test.ts
+      - run: deno test release/server-draft/match-validation_test.ts release/server-draft/image-validation_test.ts release/server-draft/image-policy_test.ts release/server-draft/image-decoder_test.ts
