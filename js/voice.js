@@ -14,7 +14,7 @@ function voiceLoadSdk(){
  }).catch(e=>{voiceSdkPromise=null;throw e;});
  return voiceSdkPromise;
 }
-const voiceRooms=[["general","Общий канал","Загальний канал",30],["command","Командование","Командування",2],["alpha","Отряд ALPHA","Загін ALPHA",10],["bravo","Отряд BRAVO","Загін BRAVO",10],["charlie","Отряд CHARLIE","Загін CHARLIE",10],["training","Тренировочная","Тренувальна",10],["afk","AFK","AFK",30]];
+const voiceRooms=[["general","Общий канал","Загальний канал",30],["command","Командование","Командування",2],["alpha","Отряд ALPHA","Загін ALPHA",10],["bravo","Отряд BRAVO","Загін BRAVO",10],["charlie","Отряд CHARLIE","Загін CHARLIE",10],["training","Тренировочная","Тренувальна",10]];
 let voiceRoom=null,voiceId=null,voiceBusy=false;
 let voiceSoundContext=null,voiceSoundEnabled=true,voiceSoundVolume=0.75;
 try{voiceSoundEnabled=localStorage.getItem("lw_voice_sound")!=="off";const v=localStorage.getItem("lw_voice_volume");if(localStorage.getItem("lw_voice_volume_default_v2")!=="1"){if(v===null||Number(v)===0.33||Number(v)===0.35)localStorage.setItem("lw_voice_volume","0.75");localStorage.setItem("lw_voice_volume_default_v2","1");}const saved=localStorage.getItem("lw_voice_volume");if(saved!==null&&Number.isFinite(Number(saved)))voiceSoundVolume=Math.max(0,Math.min(1,Number(saved)));}catch{}
