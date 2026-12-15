@@ -1,3 +1,4 @@
+async function lwNormalizeEvidence(file){const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h||w*h>8000000||Math.max(w,h)>16000)throw Error();const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d");if(!ctx)throw Error();ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",0.95));if(!blob||blob.type!=="image/jpeg"||blob.size>5242880)throw Error();return blob;}catch{throw Error("normalize_failed");}finally{URL.revokeObjectURL(url);}}
 /* Release 9.0: authenticated upload, restricted to explicit project endpoints. */
 function lwMatchPayload(fields) {
  return {
@@ -82,8 +83,10 @@ function lwMountMatchForm(container, testConfig=null) {
   try{
    if(!["https://muuljcthjwwcmahyryry.supabase.co/functions/v1/mlbb-upload-release9","https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-upload-release9"].includes(testConfig.endpoint)||!testConfig.publicJwt||!testConfig.initData)throw Error("test_config");
    status.textContent=tr("Отправка…","Надсилання…");
-   const response=await fetch(testConfig.endpoint,{method:"POST",headers:{"Authorization":"Bearer "+testConfig.publicJwt,"Content-Type":file.type,"x-telegram-init-data":testConfig.initData,"x-match-data":encodeURIComponent(JSON.stringify(payload))},body:file,signal:AbortSignal.timeout(30000)});
-   const result=await response.json();
+   const sendFile=async(file)=>fetch(testConfig.endpoint,{method:"POST",headers:{"Authorization":"Bearer "+testConfig.publicJwt,"Content-Type":file.type,"x-telegram-init-data":testConfig.initData,"x-match-data":encodeURIComponent(JSON.stringify(payload))},body:file,signal:AbortSignal.timeout(30000)});
+   let response=await sendFile(file);let result=await response.json();
+   if(response.status===422&&result.error==="image_decode_failed"){status.textContent=tr("Преобразование изображения…","Перетворення зображення…");try{const normalized=await lwNormalizeEvidence(file);response=await sendFile(normalized);result=await response.json();}catch(e){if(e.message==="normalize_failed"){status.textContent=tr("Телефон не смог преобразовать изображение.","Телефон не зміг перетворити зображення.");return;}throw e;}}
+
    if(response.status===503){status.textContent=tr("Загрузка временно закрыта.","Завантаження тимчасово закрито.");return;}
    if(response.status===403){status.textContent=tr("Доступ к загрузке ограничен.","Доступ до завантаження обмежено.");return;}
    if(response.status===408){status.textContent=tr("Истекло время загрузки. Попробуй снова.","Час завантаження вичерпано. Спробуй знову.");return;}
