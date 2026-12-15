@@ -1,0 +1,5 @@
+export function createDragonAnimation(render){
+let frame=0,previous=null,current=null,started=0,duration=1;
+function paint(now){frame=0;if(!current)return;const a=Math.min(1,Math.max(0,(now-started)/duration));const snake=current.snake.map((p,i)=>{const q=previous?.snake[Math.min(i,previous.snake.length-1)]||p;return {x:q.x+(p.x-q.x)*a,y:q.y+(p.y-q.y)*a};});render({...current,snake});if(a<1)frame=requestAnimationFrame(paint);}
+return {show(state,ms=0){if(frame)cancelAnimationFrame(frame);frame=0;previous=current;current={...state,snake:state.snake.map(p=>({...p}))};started=performance.now();duration=ms||1;if(ms&&previous)paint(started);else render(current);},stop(){if(frame)cancelAnimationFrame(frame);frame=0;if(current)render(current);},reset(){if(frame)cancelAnimationFrame(frame);frame=0;previous=current=null;}};
+}
