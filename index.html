@@ -107,7 +107,7 @@ window.closeDragon=()=>{dragonStop?.();show("home");};
 window.openDragon=()=>{dragonStop?.();show("dragon");const root=document.getElementById("dragon-root");dragonStop=mountDragon(root);};
 document.addEventListener("visibilitychange",()=>{if(document.hidden)dragonStop?.();});
 new MutationObserver(()=>{if(!document.getElementById("dragon").classList.contains("active"))dragonStop?.();}).observe(document.getElementById("dragon"),{attributes:true,attributeFilter:["class"]});
-import {mountChess} from "./js/chess-ui.js?v=935";
+import {mountChess} from "./js/chess-ui.js?v=936";
 import {mountOnlineChess} from "./js/chess-online.js?v=925";
 let cleanup,loading=false;
 window.openChess=()=>{show("chess");if(!document.getElementById("chess-root").children.length)window.openChessMode(false);};
