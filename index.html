@@ -81,7 +81,7 @@
 <p data-cup="date">Дата будет объявлена командованием</p>
 <button disabled data-cup="join">Регистрация закрыта</button>
 </div>
-<div class="card"><h3 data-cup="bracket">Турнирная сетка</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><p>TEAM A — TEAM B</p><p>TEAM C — TEAM D</p></div><p style="text-align:center;color:#c9a65d">↓ &nbsp; 🏆 FINAL &nbsp; ↓</p><p data-cup="empty">Команды ещё не сформированы</p></div>
+<div class="card" id="cup-roster"></div><div class="card"><h3 data-cup="bracket">Турнирная сетка</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><p>TEAM A — TEAM B</p><p>TEAM C — TEAM D</p></div><p style="text-align:center;color:#c9a65d">↓ &nbsp; 🏆 FINAL &nbsp; ↓</p><p data-cup="empty">Команды ещё не сформированы</p></div>
 <button onclick="show('home')">← HQ</button>
 <script>document.addEventListener("DOMContentLoaded",()=>{if(typeof translations!=="undefined")translations.push(["Регистрация скоро откроется","Реєстрація незабаром відкриється"],["4 команды · 20 участников","4 команди · 20 учасників"],["Дата будет объявлена командованием","Дату оголосить командування"],["Регистрация закрыта","Реєстрацію закрито"],["Турнирная сетка","Турнірна сітка"],["Команды ещё не сформированы","Команди ще не сформовано"]);});</script>
 </section>
@@ -106,7 +106,7 @@
 <script src="js/voice.js?v=955"></script>
 <script src="js/security.js?v=602"></script>
 <script src="js/checkers.js?v=922"></script>
-<script src="js/checkers-online.js?v=961"></script><script src="js/main.js?v=907"></script><script src="js/tournaments.js?v=964"></script><script src="js/game-invite-sound.js?v=961"></script>
+<script src="js/checkers-online.js?v=961"></script><script src="js/main.js?v=907"></script><script src="js/tournaments.js?v=965"></script><script src="js/game-invite-sound.js?v=961"></script>
 <script>lwMountMatchForm(document.getElementById("mlbb-match-panel"),{endpoint:"https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-upload-release9",publicJwt:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jYnN1ZW9lbmdqcnFlb3Z1c2hsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNjc4ODQsImV4cCI6MjExMjY0Mzg4NH0.3KIRaioRq-kwaWjqhshTiU9slpW1YyRXQ1hhXnaoUDo",initData:window.Telegram?.WebApp?.initData||""});</script>
 
 <script type="module">
