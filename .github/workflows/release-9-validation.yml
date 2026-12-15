@@ -20,7 +20,7 @@ jobs:
           python - <<'PY'
           from PIL import Image
           import os
-          w,h=3120,1440
+          w,h=4000,4000
           im=Image.frombytes("RGB",(w,h),bytes((x for y in range(h) for i in range(w) for x in ((i^y)&255,(i*3+y)&255,(i+y*5)&255))))
           for fmt in ("PNG","JPEG","WEBP"):
               im.save("/tmp/lw-probe."+fmt.lower(),format=fmt)
