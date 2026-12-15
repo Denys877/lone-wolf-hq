@@ -38,7 +38,14 @@ export async function handleReview(req:Request,db:SupabaseClient,token:string):P
  const allowed=(rows??[]).flatMap(r=>{const m=members?.find(x=>x.id===r.member_id);return m&&canReview(actor,m,config.officer_id)&&(gate.mode==="enabled"||actor.rank==="ALPHA"||m.rank==="ALPHA")?[{...r,name:m.name}]:[];});
  if(action==="list")return reply(200,{ok:true,matches:allowed});
  if(!allowed.length)return reply(403,{ok:false});
- if(action==="evidence")return reply(501,{ok:false,error:"not_implemented"});
+ if(action==="evidence"){
+ const {data:object,error:oe}=await db.rpc("mlbb_review_evidence_path",{p_actor:actor.id,p_match:id});
+ if(oe||typeof object!=="string"||!new RegExp("^"+allowed[0].member_id+"/[0-9a-f-]{36}$").test(object))return reply(404,{ok:false});
+ const {data:file,error:se}=await db.storage.from("mlbb-evidence").download(object);
+ if(se||!file||file.size<12||file.size>5242880)return reply(404,{ok:false});
+ if(!["image/png","image/jpeg","image/webp"].includes(file.type))return reply(415,{ok:false});
+ return new Response(file,{headers:{"Content-Type":file.type,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+ }
  const {data,error}=await db.rpc("mlbb_review_match",{p_actor:actor.id,p_match:id,p_decision:action==="approve"?"approved":"rejected"});
  if(error)return reply(409,{ok:false,error:"review_denied"});
  return reply(200,{ok:true,result:data});
