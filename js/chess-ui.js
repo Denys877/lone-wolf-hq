@@ -6,7 +6,7 @@ export async function mountChess(root){
  const status=document.createElement("p"),board=document.createElement("div"),mode=document.createElement("select"),reset=document.createElement("button"),promotion=document.createElement("div");
  board.className="lw-chess-board";status.setAttribute("role","status");
  ["2 игрока","Easy","Medium","Hard","Expert","Legendary"].forEach((label,i)=>{const o=document.createElement("option");o.value=i;o.textContent=label;mode.append(o);});
- reset.textContent="Новая партия";root.replaceChildren(mode,status,board,promotion,reset);
+ reset.textContent="Новая партия";const view=document.createElement("button");view.textContent="Объёмный вид";view.setAttribute("aria-pressed","false");view.onclick=()=>{const on=board.classList.toggle("lw-chess-relief");view.setAttribute("aria-pressed",String(on));view.textContent=on?"Плоский вид":"Объёмный вид";};root.replaceChildren(mode,view,status,board,promotion,reset);
  const cells=[];for(let i=0;i<64;i++){const c=document.createElement("button");c.className="lw-square "+((i%8+Math.floor(i/8))%2?"dark":"light");const sq="abcdefgh"[i%8]+(8-Math.floor(i/8));c.setAttribute("aria-label",sq);c.onclick=()=>click(sq);board.append(c);cells.push(c);}
  function restart(){generation++;pending=false;selected=null;game.reset();promotion.replaceChildren();render();}
  mode.onchange=()=>{level=Number(mode.value);restart();};reset.onclick=restart;
