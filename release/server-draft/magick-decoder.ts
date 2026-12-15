@@ -13,11 +13,13 @@ export async function validateWithMagick(bytes:Uint8Array,mime:string){
  inspect:async b=>inspectImage(b,mime),
  decode:async b=>{
  await init();
- return ImageMagick.read(b,img=>{
+ return ImageMagick.readCollection(b,images=>{
+ if(images.length!==1)throw Error("animated_image_not_allowed");
+ const img=images[0];
  const format=String(img.format).toUpperCase();
  const actual=({PNG:"image/png",JPEG:"image/jpeg",WEBP:"image/webp"} as Record<string,string>)[format];
  if(!actual)throw Error("unsupported_decoded_format");
- return {width:img.width,height:img.height,frames:1,mime:actual} satisfies ImageInfo;
+ return {width:img.width,height:img.height,frames:images.length,mime:actual} satisfies ImageInfo;
  });
  }
  });
