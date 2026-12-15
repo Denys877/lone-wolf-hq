@@ -32,7 +32,8 @@ export async function handleUpload(req:Request,db:SupabaseClient,token:string):P
  const length=req.headers.get("content-length");
  if(length!==null&&(!/^\d+$/.test(length)||Number(length)>limit))return reply(413,{ok:false,error:"file_too_large"});
  if(!req.body)return reply(400,{ok:false,error:"missing_file"});
- const reader=req.body.getReader();const bytes=new Uint8Array(limit);let size=0;
- try{while(true){const {done,value}=await reader.read();if(done)break;if(size+value.length>limit){await reader.cancel();return reply(413,{ok:false,error:"file_too_large"});}bytes.set(value,size);size+=value.length;}}catch{return reply(400,{ok:false,error:"read_failed"});}finally{reader.releaseLock();}
+ const reader=req.body.getReader();const bytes=new Uint8Array(limit);let size=0,timedOut=false;
+ const timer=setTimeout(()=>{timedOut=true;void reader.cancel().catch(()=>{});},15000);
+ try{while(true){const {done,value}=await reader.read();if(timedOut)return reply(408,{ok:false,error:"upload_timeout"});if(done)break;if(size+value.length>limit){void reader.cancel().catch(()=>{});return reply(413,{ok:false,error:"file_too_large"});}bytes.set(value,size);size+=value.length;}}catch{return reply(timedOut?408:400,{ok:false,error:timedOut?"upload_timeout":"read_failed"});}finally{clearTimeout(timer);reader.releaseLock();}
  try{const result=await storeUpload(db,Number(member.data.id),metadata,bytes.subarray(0,size),mime);return reply(201,{ok:true,...result});}catch{return reply(422,{ok:false,error:"upload_not_completed"});}
 }
