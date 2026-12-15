@@ -1,5 +1,5 @@
 function render(){
- const matchPanel=document.getElementById("mlbb-match-panel");if(matchPanel){const allowed=state?.me?.rank==="ALPHA";matchPanel.hidden=!allowed;if(allowed)matchPanel.style.removeProperty("display");else matchPanel.style.setProperty("display","none","important");}
+ const matchPanel=document.getElementById("mlbb-match-panel");if(matchPanel){const allowed=!!state?.me;matchPanel.hidden=!allowed;if(allowed)matchPanel.style.removeProperty("display");else matchPanel.style.setProperty("display","none","important");}
 
  const securityButton=document.getElementById("security58button");document.getElementById("birthday-admin").hidden=state?.me.rank!=="ALPHA";if(state?.me.rank!=="ALPHA")document.getElementById("birthday-list").replaceChildren();
  securityButton.hidden=state?.me.rank!=="ALPHA";securityButton.style.display=state?.me.rank==="ALPHA"?"block":"none";
