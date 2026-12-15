@@ -1,4 +1,4 @@
-/* Release 9.0 draft. No network requests until authenticated API is integrated. */
+/* Release 9.0: authenticated upload, restricted to explicit project endpoints. */
 function lwMatchPayload(fields) {
  return {
   battle_id:fields.battle.value.trim(),
@@ -78,10 +78,13 @@ function lwMountMatchForm(container, testConfig=null) {
   if(!testConfig){status.textContent=tr("Тестовая отправка не настроена.","Тестове надсилання не налаштовано.");return;}
   sending=true;button.disabled=true;fields.evidence.disabled=true;
   try{
-   if(testConfig.endpoint!=="https://muuljcthjwwcmahyryry.supabase.co/functions/v1/mlbb-upload-release9"||!testConfig.publicJwt||!testConfig.initData)throw Error("test_config");
+   if(!["https://muuljcthjwwcmahyryry.supabase.co/functions/v1/mlbb-upload-release9","https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-upload-release9"].includes(testConfig.endpoint)||!testConfig.publicJwt||!testConfig.initData)throw Error("test_config");
    status.textContent=tr("Отправка…","Надсилання…");
    const response=await fetch(testConfig.endpoint,{method:"POST",headers:{"Authorization":"Bearer "+testConfig.publicJwt,"Content-Type":file.type,"x-telegram-init-data":testConfig.initData,"x-match-data":encodeURIComponent(JSON.stringify(payload))},body:file,signal:AbortSignal.timeout(30000)});
    const result=await response.json();
+   if(response.status===503){status.textContent=tr("Загрузка временно закрыта.","Завантаження тимчасово закрито.");return;}
+   if(response.status===403){status.textContent=tr("Доступ к загрузке ограничен.","Доступ до завантаження обмежено.");return;}
+   if(response.status===408){status.textContent=tr("Истекло время загрузки. Попробуй снова.","Час завантаження вичерпано. Спробуй знову.");return;}
    if(!response.ok||result.ok!==true||typeof result.match_id!=="string"||result.status!=="pending")throw Error("upload_not_confirmed");
    form.reset();status.textContent=tr("Матч отправлен на проверку офицеру.","Матч надіслано на перевірку офіцеру.");
   }catch{status.textContent=tr("Отправка не подтверждена. Проверь статус перед повтором.","Надсилання не підтверджено. Перевір статус перед повтором.");}
