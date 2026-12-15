@@ -55,7 +55,7 @@ async function lwReviewPanel(el){
  const status=add("p","…");
  const request=async a=>{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,match_review:a})});const d=await r.json();if(!r.ok)throw Error(d.error||"server");return d;};
  try{
- const d=await request({type:"list"});status.textContent=tr("Ожидают проверки: ","Очікують перевірки: ")+d.matches.length;
+ const d=await request({type:"list"});let remaining=d.matches.length;const updateCount=()=>status.textContent=tr("Ожидают проверки: ","Очікують перевірки: ")+remaining;updateCount();
  for(const m of d.matches){
  const c=add("div","");c.className="card";
  add("h3",m.name+" · "+m.battle_id,c);
@@ -63,8 +63,8 @@ async function lwReviewPanel(el){
  const msg=add("p","",c);const view=add("button",tr("Скриншот","Скриншот"),c);
  const approve=add("button",tr("Подтвердить","Підтвердити"),c);approve.disabled=true;
  const reject=add("button",tr("Отклонить","Відхилити"),c);
- view.onclick=async()=>{view.disabled=true;try{const d=await request({type:"evidence",id:m.id});const img=document.createElement("img");img.style.maxWidth="100%";img.onload=()=>{approve.disabled=false;};img.onerror=()=>{msg.textContent=tr("Скриншот недоступен","Скриншот недоступний");view.disabled=false;};img.src=d.url;c.append(img);}catch(e){msg.textContent=e.message;view.disabled=false;}};
- for(const [b,decision] of [[approve,"approved"],[reject,"rejected"]])b.onclick=async()=>{if(!confirm(b.textContent+" — "+m.name+"?"))return;const was=approve.disabled;approve.disabled=reject.disabled=true;try{const d=await request({type:"decide",id:m.id,decision});msg.textContent="✓ "+d.result.status+" · "+d.result.points+" pts";view.disabled=true;}catch(e){msg.textContent=e.message;approve.disabled=was;reject.disabled=false;}};
+ view.onclick=async()=>{view.disabled=true;try{const d=await request({type:"evidence",id:m.id});const img=document.createElement("img");img.style.maxWidth="100%";img.style.cursor="zoom-in";img.alt=tr("Скриншот матча","Скриншот матчу");img.onclick=()=>{const overlay=document.createElement("div");overlay.style.cssText="position:fixed;inset:0;z-index:9999;background:#000e;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:12px";const close=document.createElement("button");close.textContent=tr("Закрыть","Закрити");close.onclick=()=>overlay.remove();const big=img.cloneNode();big.style.cssText="width:160%;max-width:none;align-self:flex-start;";overlay.append(close,big);document.body.append(overlay);};img.onload=()=>{approve.disabled=false;};img.onerror=()=>{msg.textContent=tr("Скриншот недоступен","Скриншот недоступний");view.disabled=false;};img.src=d.url;c.append(img);}catch(e){msg.textContent=e.message;view.disabled=false;}};
+ for(const [b,decision] of [[approve,"approved"],[reject,"rejected"]])b.onclick=async()=>{if(!confirm(b.textContent+" — "+m.name+"?"))return;const was=approve.disabled;approve.disabled=reject.disabled=true;try{const d=await request({type:"decide",id:m.id,decision});msg.textContent=decision==="approved"?tr("✓ Матч подтверждён","✓ Матч підтверджено")+" · +"+d.result.points+" pts":tr("Матч отклонён","Матч відхилено");view.disabled=true;remaining=Math.max(0,remaining-1);updateCount();}catch(e){msg.textContent=e.message;approve.disabled=was;reject.disabled=false;}};
  }
  }catch(e){status.textContent=e.message;}
 }
