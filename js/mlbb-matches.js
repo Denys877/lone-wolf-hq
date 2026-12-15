@@ -14,31 +14,31 @@ function lwMatchPayload(fields) {
 function lwMountMatchForm(container, testConfig=null) {
  if (!container || container.querySelector("[data-lw-match-form]")) return;
  const form=document.createElement("form");
- form.dataset.lwMatchForm="1";
+ form.dataset.lwMatchForm="1";if(!document.getElementById("lw-match-style")){const style=document.createElement("style");style.id="lw-match-style";style.textContent="[data-lw-match-form]{box-sizing:border-box;padding:14px!important;border:1px solid #9c8050!important;border-radius:12px;background:linear-gradient(155deg,#172e49,#101b30 55%,#111827)!important;box-shadow:inset 0 0 0 3px #d4b16a12;color:#e5eaf2}[data-lw-match-form] h3{text-align:center;letter-spacing:1px;border-bottom:1px solid #b99a5c66;padding-bottom:12px;margin:0 0 12px}[data-lw-match-form] label{display:block;min-width:0;margin:8px 0;color:#d9bd82;font-size:13px}[data-lw-match-form] input:not([type=checkbox]),[data-lw-match-form] select{box-sizing:border-box;width:100%;min-width:0;margin-top:5px;background:#0b1525;color:#f1f5ff;border:1px solid #a68b55;border-radius:7px;padding:10px;font-size:16px}[data-lw-match-form] input[type=file]{font-size:12px;padding:9px 5px}[data-lw-match-form] input::file-selector-button{background:#d2b475;color:#172131;border:0;border-radius:5px;padding:8px;font-weight:bold}[data-lw-match-form] .lw-kda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;text-align:center}[data-lw-match-form] .lw-kda input{text-align:center;padding:10px 3px}[data-lw-match-form] .lw-kda label:nth-child(1){color:#9bc9ff}[data-lw-match-form] .lw-kda label:nth-child(2){color:#f3a5a5}[data-lw-match-form] .lw-kda label:nth-child(3){color:#e8ce91}[data-lw-match-form] p{font-size:12px;line-height:1.45;margin:8px 0;color:#c5cfdf}[data-lw-match-form] p:empty{display:none}[data-lw-match-form] button[type=submit]{width:100%;background:linear-gradient(135deg,#e4cb91,#a9894e);color:#111b2c;font-weight:bold;border:1px solid #f1d9a0;padding:12px;border-radius:7px}[data-lw-match-form] button:disabled{opacity:.55}[data-lw-match-form] .lw-mvp{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid #a68b55;border-radius:7px;background:#c9a35a12}[data-lw-match-form] .lw-mvp input{width:20px;height:20px;accent-color:#d4b16a}[data-lw-match-form] .lw-result:has(option[value=win]:checked){background:#153b65;border-color:#79aee6}[data-lw-match-form] .lw-result:has(option[value=loss]:checked){background:#542633;border-color:#ce8990}";document.head.append(style);}
  const heading=document.createElement("h3"); heading.className="gold"; heading.textContent="MLBB · "+tr("Результат матча","Результат матчу");
  form.append(heading);
- const fields={};
+ const fields={};let fieldRoot=form;
  function field(key,label,type,attrs={}) {
   const l=document.createElement("label"); l.textContent=label;
   const input=document.createElement("input"); input.type=type;
   for(const [k,v] of Object.entries(attrs)) input.setAttribute(k,v);
-  l.append(input); form.append(l); fields[key]=input;
+  l.append(input); fieldRoot.append(l); fields[key]=input;
  }
  field("evidence",tr("Скриншот","Скриншот"),"file",{accept:"image/png,image/jpeg,image/webp",required:""});
  const hint=document.createElement("p"); hint.textContent=tr("Проверь распознанные данные. Ручной ввод — резервный режим.","Перевір розпізнані дані. Ручне введення — резервний режим."); form.append(hint);const identityHint=document.createElement("p");identityHint.setAttribute("role","status");form.append(identityHint);
  field("battle",tr("ID матча","ID матчу"),"text",{inputmode:"numeric",maxlength:"30",required:"",pattern:"[0-9]{1,30}"});
  field("hero",tr("Герой (необязательно)","Герой (необов’язково)"),"text",{maxlength:"80",placeholder:tr("Не определён","Не визначено")});
- for(const key of ["kills","deaths","assists"]) field(key,key.toUpperCase(),"number",{min:"0",max:"999",step:"1",required:""});
+ const kda=document.createElement("div");kda.className="lw-kda";form.append(kda);fieldRoot=kda;for(const key of ["kills","deaths","assists"]) field(key,key.toUpperCase(),"number",{min:"0",max:"999",step:"1",required:""});fieldRoot=form;
  const resultLabel=document.createElement("label");resultLabel.textContent=tr("Результат","Результат");
- const result=document.createElement("select");result.required=true;
+ const result=document.createElement("select");result.required=true;result.className="lw-result";
  for(const [value,label] of [["",tr("Выбери результат","Обери результат")],["win",tr("Победа","Перемога")],["loss",tr("Поражение","Поразка")]]){const option=document.createElement("option");option.value=value;option.textContent=label;result.append(option);}
  resultLabel.append(result);form.append(resultLabel);fields.result=result;
  const statsHint=document.createElement("p");statsHint.textContent=tr("Процент побед рассчитывается только по загруженным и подтверждённым матчам. Загружай также поражения.","Відсоток перемог розраховується лише за завантаженими й підтвердженими матчами. Завантажуй також поразки.");form.append(statsHint);
- field("mvp","MVP","checkbox");
+ field("mvp","✦ MVP","checkbox");fields.mvp.parentElement.className="lw-mvp";
 
  const status=document.createElement("p"); status.setAttribute("role","status");
  const button=document.createElement("button"); button.type="submit"; button.textContent=testConfig?tr("Отправить результат","Надіслати результат"):tr("Проверить форму","Перевірити форму");
- form.append(button,status);
+ form.append(button,status);const disclaimer=document.createElement("p");disclaimer.textContent=tr("LONE WOLF HQ — независимое фанатское приложение, не связанное с MOONTON.","LONE WOLF HQ — незалежний фанатський застосунок, не пов’язаний з MOONTON.");form.append(disclaimer);
  let generation=0, recognizing=false, sending=false;
  fields.evidence.addEventListener("change",async()=>{
   const current=++generation;identityHint.textContent="";
