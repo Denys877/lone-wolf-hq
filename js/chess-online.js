@@ -1,0 +1,16 @@
+import {createChessGame} from "./chess-engine.js";
+export async function mountOnlineChess(root,{request,me,members}){
+ const {game}=await createChessGame();let current=null,selected=null,busy=false,closed=false,timer;
+ const el=(tag,text)=>{const x=document.createElement(tag);if(text)x.textContent=text;return x;};
+ const status=el("p"),list=el("div"),board=el("div"),actions=el("div"),ratings=el("div"),opponent=el("select");board.className="lw-chess-board";
+ const name=id=>members.find(m=>m.id===id)?.name??String(id);
+ const button=(label,fn)=>{const b=el("button",label);b.onclick=()=>run(fn);return b;};
+ for(const m of members.filter(m=>m.id!==me.id)){const o=el("option",m.name);o.value=m.id;opponent.append(o);}
+ root.replaceChildren(opponent,button("Пригласить / Запросити",async()=>{await request({type:"invite",opponent:Number(opponent.value)});await refresh();}),status,list,board,actions,button("Рейтинг Elo",async()=>{const r=await request({type:"ratings"});ratings.replaceChildren(...r.ratings.map(x=>el("p",name(x.member_id)+" · "+x.elo+" Elo")));}),ratings);
+ const glyph={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+ async function run(fn){if(busy||closed)return;busy=true;try{await fn();}catch(e){status.textContent=String(e.message??e);}finally{busy=false;}}
+ async function refresh(){if(closed)return;const r=await request({type:"list"});list.replaceChildren(...r.games.map(g=>button(name(g.white_id)+" — "+name(g.black_id)+" · "+g.status,async()=>{current=g;selected=null;render();})));if(current){const r=await request({type:"get",id:current.id});if(r.game.revision!==current.revision){current=r.game;selected=null;render();}}}
+ async function act(type,extra={}){const r=await request({type,id:current.id,revision:current.revision,...extra});current=r.game;selected=null;render();}
+ function render(){board.replaceChildren();actions.replaceChildren();if(!current)return;game.reset();for(const m of current.moves)game.move(m);const white=current.white_id===me.id;status.textContent=current.status==="finished"?"Результат / Результат: "+current.result:current.status+" · "+game.turn();if(current.status==="pending"){for(const t of white?["cancel"]:["accept","decline"])actions.append(button(t,()=>act(t)));}if(current.status==="active")actions.append(button("Сдаться / Здатися",()=>{if(confirm("Завершить партию?"))return act("resign");}));for(let i=0;i<64;i++){const j=white?i:63-i,sq="abcdefgh"[j%8]+(8-Math.floor(j/8)),p=game.get(sq),b=button(p?glyph[p.type]:"",async()=>{if(current.status!=="active"||game.turn()!==(white?"w":"b"))return;if(p?.color===game.turn()){selected=sq;render();return;}if(!selected)return;const ms=game.moves({square:selected,verbose:true}).filter(m=>m.to===sq);if(!ms.length)return;let m=ms[0];if(ms.length>1){const choice=prompt("q / r / b / n","q");m=ms.find(x=>x.promotion===choice);if(!m)return;}await act("move",{from:m.from,to:m.to,...(m.promotion?{promotion:m.promotion}:{})});});b.className="lw-square "+((j%8+Math.floor(j/8))%2?"dark":"light")+(p?" "+(p.color==="w"?"white-piece":"black-piece"):"")+(sq===selected?" selected":"");b.setAttribute("aria-label",sq);board.append(b);}}
+ await run(refresh);timer=setInterval(()=>{if(!root.isConnected||root.closest("[hidden]"))return;run(refresh);},5000);return ()=>{closed=true;clearInterval(timer);};
+}
