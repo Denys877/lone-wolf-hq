@@ -53,7 +53,7 @@ async function lwReviewPanel(el){
  add("h3","MLBB · "+tr("Проверка матчей","Перевірка матчів"));
  add("button","←").onclick=renderCommand;
  const status=add("p","…");
- const request=async a=>{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,match_review:a})});const d=await r.json();if(!r.ok)throw Error(d.error||"server");return d;};
+ const request=async a=>{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,match_review:a})});const d=await r.json();if(!r.ok)throw Error(d.error==="telegram_auth"?label("Сессия истекла. Закройте и заново откройте HQ в Telegram.","Сесія завершилася. Закрийте та знову відкрийте HQ у Telegram."):d.error||"server");return d;};
  try{
  const d=await request({type:"list"});let remaining=d.matches.length;const updateCount=()=>status.textContent=tr("Ожидают проверки: ","Очікують перевірки: ")+remaining;updateCount();
  for(const m of d.matches){
