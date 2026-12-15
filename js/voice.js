@@ -53,7 +53,7 @@ async function voiceJoin(id){if(voiceBusy)return;voiceSoundUnlock();voiceBusy=tr
  await voiceDisconnect();voiceStatus(tr("Подключение…","Підключення…"));
  const L=await voiceLoadSdk();
  const res=await fetch("https://ncbsueoengjrqeovushl.supabase.co/functions/v1/voice-api",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(20000),body:JSON.stringify({initData:tg.initData,room:id})});const d=await res.json();if(!res.ok)throw Error(d.error||"server");
- const r=new L.Room();voiceRoom=r;voiceId=id;let soundReady=false,reconnecting=false;
+ const r=new L.Room({audioCaptureDefaults:{noiseSuppression:true,echoCancellation:true,autoGainControl:true,channelCount:1}});voiceRoom=r;voiceId=id;let soundReady=false,reconnecting=false;
  r.on(L.RoomEvent.ParticipantConnected,()=>{if(voiceRoom===r&&soundReady&&!reconnecting)voiceSound('join');});
  r.on(L.RoomEvent.ParticipantDisconnected,()=>{if(voiceRoom===r&&soundReady&&!reconnecting)voiceSound('leave');});
  r.on(L.RoomEvent.TrackSubscribed,(track)=>{if(voiceRoom===r&&track.kind==="audio"){const el=track.attach();el.autoplay=true;document.getElementById("voice-audio").append(el);voiceRender();}});
