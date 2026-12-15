@@ -10,6 +10,7 @@ function renderCommand(){
  for(const [v,ru,uk] of actions){const o=make("option",label(ru,uk));o.value=v;action.append(o);}
  const fields=make("div");const submit=make("button",label("Подтвердить операцию","Підтвердити операцію"));
  el.append(action,fields,submit);if(alpha){const b=make('button',label('📢 Автоматические сообщения','📢 Автоматичні повідомлення'));b.onclick=()=>broadcastPanel(el);el.append(b);}
+ const review=make("button",label("⚔ Проверка матчей MLBB","⚔ Перевірка матчів MLBB"));review.onclick=()=>lwReviewPanel(el);el.append(review);
  let member,delta,reason,name,telegram,kind,award;
  function input(placeholder,type="text"){const i=make("input");i.type=type;i.placeholder=placeholder;i.style.cssText="width:100%;padding:12px;margin:6px 0;background:#19191c;color:#eee;border:1px solid #594923;border-radius:8px";fields.append(i);return i;}
  function draw(){
@@ -45,3 +46,25 @@ function renderCommand(){
  };
 }
 async function broadcastPanel(el){if(state?.me?.rank!=="ALPHA")return;el.replaceChildren();const make=(tag,t)=>{const x=document.createElement(tag);if(t)x.textContent=t;el.append(x);return x;};make("h3",tr("Автоматические сообщения","Автоматичні повідомлення"));const back=make("button","⬅️");back.onclick=renderCommand;const status=make("p","…");const request=async a=>{const r=await fetch("https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mini-app-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,broadcast:a})});const d=await r.json();if(!r.ok)throw Error(d.error||"server");return d.broadcast;};try{const d=await request({type:"get"});status.textContent=tr("Время Франции","Час Франції");const enabled=make("input");enabled.type="checkbox";enabled.checked=d.enabled;make("span",tr(" Рассылка включена"," Розсилку увімкнено"));const time=make("input");time.type="time";time.value=d.send_at.slice(0,5);const msg=make("textarea");msg.value=d.greeting;msg.maxLength=2000;msg.style.cssText="width:100%;min-height:120px;background:#19191c;color:#eee";const save=make("button",tr("Сохранить","Зберегти"));save.onclick=async()=>{if(!confirm(tr("Сохранить настройки рассылки?","Зберегти налаштування розсилки?")))return;save.disabled=true;try{await request({type:"save",enabled:enabled.checked,send_at:time.value,greeting:msg.value});status.textContent="✓ "+tr("Сохранено","Збережено");}catch(e){status.textContent=e.message;}finally{save.disabled=false;}};}catch(e){status.textContent=e.message;}}
+
+async function lwReviewPanel(el){
+ el.replaceChildren();
+ const add=(tag,t,parent=el)=>{const x=document.createElement(tag);x.textContent=t;parent.append(x);return x;};
+ add("h3","MLBB · "+tr("Проверка матчей","Перевірка матчів"));
+ add("button","←").onclick=renderCommand;
+ const status=add("p","…");
+ const request=async a=>{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,match_review:a})});const d=await r.json();if(!r.ok)throw Error(d.error||"server");return d;};
+ try{
+ const d=await request({type:"list"});status.textContent=tr("Ожидают проверки: ","Очікують перевірки: ")+d.matches.length;
+ for(const m of d.matches){
+ const c=add("div","");c.className="card";
+ add("h3",m.name+" · "+m.battle_id,c);
+ add("p",m.hero+" · "+m.kills+"/"+m.deaths+"/"+m.assists+" · "+(m.win?tr("Победа","Перемога"):tr("Поражение","Поразка"))+(m.mvp?" · MVP":""),c);
+ const msg=add("p","",c);const view=add("button",tr("Скриншот","Скриншот"),c);
+ const approve=add("button",tr("Подтвердить","Підтвердити"),c);approve.disabled=true;
+ const reject=add("button",tr("Отклонить","Відхилити"),c);
+ view.onclick=async()=>{view.disabled=true;try{const d=await request({type:"evidence",id:m.id});const img=document.createElement("img");img.style.maxWidth="100%";img.onload=()=>{approve.disabled=false;};img.onerror=()=>{msg.textContent=tr("Скриншот недоступен","Скриншот недоступний");view.disabled=false;};img.src=d.url;c.append(img);}catch(e){msg.textContent=e.message;view.disabled=false;}};
+ for(const [b,decision] of [[approve,"approved"],[reject,"rejected"]])b.onclick=async()=>{if(!confirm(b.textContent+" — "+m.name+"?"))return;const was=approve.disabled;approve.disabled=reject.disabled=true;try{const d=await request({type:"decide",id:m.id,decision});msg.textContent="✓ "+d.result.status+" · "+d.result.points+" pts";view.disabled=true;}catch(e){msg.textContent=e.message;approve.disabled=was;reject.disabled=false;}};
+ }
+ }catch(e){status.textContent=e.message;}
+}
