@@ -58,7 +58,7 @@ function lwMountMatchForm(container, testConfig=null) {
    if(current!==generation)return;
    const id=recognized.id;if(recognized.result&&!fields.result.value)fields.result.value=recognized.result;
    if(id && fields.battle.value===initial) fields.battle.value=id;
-   status.textContent=id?tr("Проверь ID матча","Перевір ID матчу"):tr("ID не найден. Можно ввести вручную.","ID не знайдено. Можна ввести вручну.");
+   status.textContent=id?tr("ID распознан и заполнен. Сверь цифры со скриншотом.","ID розпізнано й заповнено. Звір цифри зі скриншотом."):tr("ID не найден. Можно ввести вручную.","ID не знайдено. Можна ввести вручну.");
   } catch {
    if(current===generation) status.textContent=tr("Распознавание недоступно. Можно ввести ID вручную.","Розпізнавання недоступне. Можна ввести ID вручну.");
   } finally {recognizing=false;button.disabled=false;fields.evidence.disabled=false;}
