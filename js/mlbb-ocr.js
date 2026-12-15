@@ -17,7 +17,7 @@ async function lwRecognizeMatch(file, onProgress=()=>{}) {
    if(m.status==="recognizing text"&&Number.isFinite(m.progress)) onProgress(Math.max(0,Math.min(1,m.progress)));
   }});
   const result=await worker.recognize(file);
-  return lwParseMatchText(result.data.text);
+  return {...lwParseMatchText(result.data.text),lines:result.data.text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)};
  } finally {
   if(worker) await worker.terminate();
  }
@@ -27,3 +27,5 @@ function lwParseMatchText(text){const lines=text.split(/\r?\n/).map(x=>x.trim())
 async function lwRecognizeBattleId(file,onProgress){return (await lwRecognizeMatch(file,onProgress)).id;}
 
 function lwParseExplicitKda(text){const found=new Set();for(const m of text.matchAll(/(?:^|\n)[ \t]*(?:KDA|KILLS\s*\/\s*DEATHS\s*\/\s*ASSISTS)[ \t]*[:：]?[ \t]*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})[ \t]*(?=\r?\n|$)/giu))found.add([m[1],m[2],m[3]].map(Number).join("/"));return found.size===1?[...found][0].split("/").map(Number):null;}
+
+function lwNicknameSeen(lines,nickname){const norm=x=>x.normalize("NFC").trim().toLowerCase();return typeof nickname==="string"&&nickname.trim().length>0&&Array.isArray(lines)&&lines.some(x=>norm(x)===norm(nickname));}
