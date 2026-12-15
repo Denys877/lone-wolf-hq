@@ -25,3 +25,14 @@ Deno.test("PNG invalid compressed stream passes preflight but fails decoder",asy
  let rejected=false;try{await validateWithMagick(b,"image/png");}catch{rejected=true;}
  if(!rejected)throw Error("decoder accepted corrupt compressed stream");
 });
+
+Deno.test("decode smartphone-sized PNG",async()=>{
+ const {ImageMagick,initializeImageMagick,MagickFormat}=await import("npm:@imagemagick/magick-wasm@0.0.30");
+ await initializeImageMagick(await Deno.readFile(new URL("magick.wasm",import.meta.resolve("npm:@imagemagick/magick-wasm@0.0.30"))));
+ const width=2622,height=1206;
+ const raw=new Uint8Array(width*height*3);
+ const ppm=new TextEncoder().encode("P6\n"+width+" "+height+"\n255\n");
+ const input=new Uint8Array(ppm.length+raw.length);input.set(ppm);input.set(raw,ppm.length);
+ const png=ImageMagick.read(input,img=>img.write(MagickFormat.Png,b=>b.slice()));
+ await validateWithMagick(png,"image/png");
+});
