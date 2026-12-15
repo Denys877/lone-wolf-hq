@@ -1,4 +1,5 @@
 import {ImageMagick,initializeImageMagick} from "npm:@imagemagick/magick-wasm@0.0.30";
+import {validateImageHeader} from "./image-validation.ts";
 import {inspectImage} from "./image-preflight.ts";
 import {validateImage,type ImageInfo} from "./image-decoder.ts";
 let initialization:Promise<void>|undefined;
@@ -8,6 +9,7 @@ async function init(){
 }
 // Draft only: runtime resource limits and malformed-image behavior require verification.
 export async function validateWithMagick(bytes:Uint8Array,mime:string){
+ validateImageHeader(bytes,mime);
  const snapshot=bytes.slice();
  await validateImage(snapshot,mime,{
  inspect:async b=>inspectImage(b,mime),
