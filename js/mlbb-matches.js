@@ -1,4 +1,15 @@
 /* Release 9.0 draft. No network requests until authenticated API is integrated. */
+function lwMatchPayload(fields) {
+ return {
+  battle_id:fields.battle.value.trim(),
+  hero:fields.hero.value.trim() || "UNKNOWN",
+  kills:Number(fields.kills.value),
+  deaths:Number(fields.deaths.value),
+  assists:Number(fields.assists.value),
+  win:fields.win.checked,
+  mvp:fields.mvp.checked
+ };
+}
 function lwMountMatchForm(container) {
  if (!container || container.querySelector("[data-lw-match-form]")) return;
  const form=document.createElement("form");
@@ -32,6 +43,8 @@ function lwMountMatchForm(container) {
   if(!/^[0-9]{1,30}$/.test(fields.battle.value)||!form.checkValidity()){
    status.textContent=tr("Проверь данные матча","Перевір дані матчу"); return;
   }
+  const payload=lwMatchPayload(fields);
+  if(payload.hero.length>80 || ![payload.kills,payload.deaths,payload.assists].every(n=>Number.isInteger(n)&&n>=0&&n<=999)) { status.textContent=tr("Проверь данные матча","Перевір дані матчу"); return; }
   status.textContent=tr("Форма проверена. Отправка пока отключена.","Форму перевірено. Надсилання поки вимкнено.");
  });
  container.append(form);
