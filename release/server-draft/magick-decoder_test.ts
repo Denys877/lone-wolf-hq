@@ -5,3 +5,23 @@ for(const [format,b64] of fixtures){
  Deno.test("real decode "+format,async()=>{await validateWithMagick(bytes,"image/"+format);});
  Deno.test("reject truncated "+format,async()=>{let rejected=false;try{await validateWithMagick(bytes.slice(0,-1),"image/"+format);}catch{rejected=true;}if(!rejected)throw Error("accepted truncated image");});
 }
+
+Deno.test("PNG invalid compressed stream passes preflight but fails decoder",async()=>{
+ const b=Uint8Array.from(atob(fixtures.find(f=>f[0]==="png")![1]),c=>c.charCodeAt(0));
+ const {inspectImage}=await import("./image-preflight.ts");
+ const v=new DataView(b.buffer);
+ let p=8;
+ while(p+12<=b.length){
+ const n=v.getUint32(p);const type=String.fromCharCode(...b.subarray(p+4,p+8));
+ if(type==="IDAT"){
+ b.fill(0,p+8,p+8+n);
+ let crc=0xffffffff;
+ for(const x of b.subarray(p+4,p+8+n)){crc^=x;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+ v.setUint32(p+8+n,(crc^0xffffffff)>>>0);break;
+ }
+ p+=12+n;
+ }
+ inspectImage(b,"image/png");
+ let rejected=false;try{await validateWithMagick(b,"image/png");}catch{rejected=true;}
+ if(!rejected)throw Error("decoder accepted corrupt compressed stream");
+});
