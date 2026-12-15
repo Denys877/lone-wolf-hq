@@ -1,0 +1,11 @@
+import {assertEquals} from "jsr:@std/assert@1.0.14";
+const source=await Deno.readTextFile("release/server-draft/upload-handler.ts");
+const start=source.indexOf(" const reader=req.body.getReader()");
+const end=source.indexOf(" try{const result=await storeUpload",start);
+if(start<0||end<0)throw Error("missing body reader");
+const run=new Function("req","limit","setTimeout","clearTimeout","return (async()=>{const reply=(status,body)=>({status,body});"+source.slice(start,end)+";return {status:200,size,bytes:Array.from(bytes.subarray(0,size))};})()");
+const invoke=(body:ReadableStream<Uint8Array>,limit=5,delay=1000)=>run({body},limit,(fn:()=>void,ms:number)=>{assertEquals(ms,15000);return setTimeout(fn,delay);},clearTimeout);
+Deno.test("upload body accepts exact limit",async()=>{const r=await invoke(new ReadableStream({start(c){c.enqueue(new Uint8Array([1,2,3]));c.enqueue(new Uint8Array([4,5]));c.close();}}));assertEquals(r,{status:200,size:5,bytes:[1,2,3,4,5]});});
+Deno.test("upload body rejects overflow and cancels",async()=>{let cancelled=false;const r=await invoke(new ReadableStream({start(c){c.enqueue(new Uint8Array(6));},cancel(){cancelled=true;}}));assertEquals(r.status,413);assertEquals(cancelled,true);});
+Deno.test("upload body cancels stalled stream",async()=>{let cancelled=false;const r=await invoke(new ReadableStream({cancel(){cancelled=true;}}),5,5);assertEquals(r.status,408);assertEquals(cancelled,true);});
+Deno.test("upload body handles read failure",async()=>{const r=await invoke(new ReadableStream({start(c){c.error(Error("network"));}}));assertEquals(r.status,400);});

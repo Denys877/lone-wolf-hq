@@ -1,0 +1,10 @@
+import {inspectJpeg} from "./jpeg-preflight.ts";
+const jpeg=Uint8Array.from(atob("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQoLDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDi6KKK+ZP3E//Z"),c=>c.charCodeAt(0));
+Deno.test("JPEG real dimensions",()=>{const r=inspectJpeg(jpeg);if(r.width!==2||r.height!==2)throw Error("wrong dimensions");});
+const sof=jpeg.findIndex((v,i)=>v===255&&jpeg[i+1]===192);
+const huge=jpeg.slice();new DataView(huge.buffer).setUint16(sof+7,16001);
+const unsupported=jpeg.slice();unsupported[sof+1]=195;
+for(const [name,b] of [["truncated",jpeg.slice(0,-1)],["oversized",huge],["unsupported frame",unsupported],["missing scan",jpeg.slice(0,sof)],["bad segment length",Uint8Array.from([255,216,255,224,255,255,0,0,0,0,255,217])]] as const)Deno.test("JPEG reject "+name,()=>{let rejected=false;try{inspectJpeg(b);}catch{rejected=true;}if(!rejected)throw Error("accepted invalid JPEG");});
+
+Deno.test("JPEG reject concatenated images",()=>{const b=new Uint8Array(jpeg.length*2);b.set(jpeg);b.set(jpeg,jpeg.length);let rejected=false;try{inspectJpeg(b);}catch{rejected=true;}if(!rejected)throw Error("accepted concatenated JPEG");});
+Deno.test("JPEG reject trailing bytes after first EOI",()=>{const b=new Uint8Array(jpeg.length+4);b.set(jpeg);b.set([0,0,255,217],jpeg.length);let rejected=false;try{inspectJpeg(b);}catch{rejected=true;}if(!rejected)throw Error("accepted trailing bytes");});

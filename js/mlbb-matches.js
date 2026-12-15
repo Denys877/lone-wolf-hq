@@ -1,0 +1,94 @@
+/* Release 9.0: authenticated upload, restricted to explicit project endpoints. */
+function lwMatchPayload(fields) {
+ return {
+  battle_id:fields.battle.value.trim(),
+  hero:fields.hero.value.trim() || "UNKNOWN",
+  kills:Number(fields.kills.value),
+  deaths:Number(fields.deaths.value),
+  assists:Number(fields.assists.value),
+  win:fields.result.value==="win",
+  mvp:fields.mvp.checked
+ };
+}
+function lwMountMatchForm(container, testConfig=null) {
+ if (!container || container.querySelector("[data-lw-match-form]")) return;
+ const form=document.createElement("form");
+ form.dataset.lwMatchForm="1";
+ const heading=document.createElement("h3"); heading.className="gold"; heading.textContent="MLBB · "+tr("Результат матча","Результат матчу");
+ form.append(heading);
+ const fields={};
+ function field(key,label,type,attrs={}) {
+  const l=document.createElement("label"); l.textContent=label;
+  const input=document.createElement("input"); input.type=type;
+  for(const [k,v] of Object.entries(attrs)) input.setAttribute(k,v);
+  l.append(input); form.append(l); fields[key]=input;
+ }
+ field("evidence",tr("Скриншот","Скриншот"),"file",{accept:"image/png,image/jpeg,image/webp",required:""});
+ const hint=document.createElement("p"); hint.textContent=tr("Проверь распознанные данные. Ручной ввод — резервный режим.","Перевір розпізнані дані. Ручне введення — резервний режим."); form.append(hint);
+ field("battle",tr("ID матча","ID матчу"),"text",{inputmode:"numeric",maxlength:"30",required:"",pattern:"[0-9]{1,30}"});
+ field("hero",tr("Герой (необязательно)","Герой (необов’язково)"),"text",{maxlength:"80",placeholder:tr("Не определён","Не визначено")});
+ for(const key of ["kills","deaths","assists"]) field(key,key.toUpperCase(),"number",{min:"0",max:"999",step:"1",required:""});
+ const resultLabel=document.createElement("label");resultLabel.textContent=tr("Результат","Результат");
+ const result=document.createElement("select");result.required=true;
+ for(const [value,label] of [["",tr("Выбери результат","Обери результат")],["win",tr("Победа","Перемога")],["loss",tr("Поражение","Поразка")]]){const option=document.createElement("option");option.value=value;option.textContent=label;result.append(option);}
+ resultLabel.append(result);form.append(resultLabel);fields.result=result;
+ const statsHint=document.createElement("p");statsHint.textContent=tr("Процент побед рассчитывается только по загруженным и подтверждённым матчам. Загружай также поражения.","Відсоток перемог розраховується лише за завантаженими й підтвердженими матчами. Завантажуй також поразки.");form.append(statsHint);
+ field("mvp","MVP","checkbox");
+
+ const status=document.createElement("p"); status.setAttribute("role","status");
+ const button=document.createElement("button"); button.type="submit"; button.textContent=testConfig?tr("Отправить результат","Надіслати результат"):tr("Проверить форму","Перевірити форму");
+ form.append(button,status);
+ let generation=0, recognizing=false, sending=false;
+ fields.evidence.addEventListener("change",async()=>{
+  const current=++generation;
+  fields.battle.value="";fields.hero.value="";fields.result.value="";fields.mvp.checked=false;for(const key of ["kills","deaths","assists"])fields[key].value="";
+  const file=fields.evidence.files?.[0];
+  if(!file || recognizing) {
+   status.textContent=tr("Дождись завершения обработки или выбери файл снова","Дочекайся завершення обробки або обери файл знову");
+   return;
+  }
+  recognizing=true; button.disabled=true; fields.evidence.disabled=true;
+  const initial=fields.battle.value;
+  try {
+   if(typeof lwRecognizeBattleId!=="function") throw Error("ocr_unavailable");
+   status.textContent=tr("Распознавание…","Розпізнавання…");
+   const id=await lwRecognizeBattleId(file,p=>{
+    if(current===generation) status.textContent=tr("Распознавание: ","Розпізнавання: ")+Math.round(p*100)+"%";
+   });
+   if(current!==generation)return;
+   if(id && fields.battle.value===initial) fields.battle.value=id;
+   status.textContent=id?tr("Проверь ID матча","Перевір ID матчу"):tr("ID не найден. Можно ввести вручную.","ID не знайдено. Можна ввести вручну.");
+  } catch {
+   if(current===generation) status.textContent=tr("Распознавание недоступно. Можно ввести ID вручную.","Розпізнавання недоступне. Можна ввести ID вручну.");
+  } finally {recognizing=false;button.disabled=false;fields.evidence.disabled=false;}
+ });
+
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(sending||recognizing)return;
+  const file=fields.evidence.files?.[0];
+  if(!file || file.size<12 || file.size>5242880 || !["image/png","image/jpeg","image/webp"].includes(file.type)){
+   status.textContent=tr("Выбери PNG, JPEG или WebP до 5 МиБ","Обери PNG, JPEG або WebP до 5 МіБ"); return;
+  }
+  if(!/^[0-9]{1,30}$/.test(fields.battle.value)||!form.checkValidity()){
+   status.textContent=tr("Проверь данные матча","Перевір дані матчу"); return;
+  }
+  const payload=lwMatchPayload(fields);
+  if(payload.hero.length>80 || ![payload.kills,payload.deaths,payload.assists].every(n=>Number.isInteger(n)&&n>=0&&n<=999)) { status.textContent=tr("Проверь данные матча","Перевір дані матчу"); return; }
+  if(!testConfig){status.textContent=tr("Тестовая отправка не настроена.","Тестове надсилання не налаштовано.");return;}
+  sending=true;button.disabled=true;fields.evidence.disabled=true;
+  try{
+   if(!["https://muuljcthjwwcmahyryry.supabase.co/functions/v1/mlbb-upload-release9","https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-upload-release9"].includes(testConfig.endpoint)||!testConfig.publicJwt||!testConfig.initData)throw Error("test_config");
+   status.textContent=tr("Отправка…","Надсилання…");
+   const response=await fetch(testConfig.endpoint,{method:"POST",headers:{"Authorization":"Bearer "+testConfig.publicJwt,"Content-Type":file.type,"x-telegram-init-data":testConfig.initData,"x-match-data":encodeURIComponent(JSON.stringify(payload))},body:file,signal:AbortSignal.timeout(30000)});
+   const result=await response.json();
+   if(response.status===503){status.textContent=tr("Загрузка временно закрыта.","Завантаження тимчасово закрито.");return;}
+   if(response.status===403){status.textContent=tr("Доступ к загрузке ограничен.","Доступ до завантаження обмежено.");return;}
+   if(response.status===408){status.textContent=tr("Истекло время загрузки. Попробуй снова.","Час завантаження вичерпано. Спробуй знову.");return;}
+   if(!response.ok||result.ok!==true||typeof result.match_id!=="string"||result.status!=="pending")throw Error("upload_not_confirmed");
+   form.reset();status.textContent=tr("Матч отправлен на проверку офицеру.","Матч надіслано на перевірку офіцеру.");
+  }catch{status.textContent=tr("Отправка не подтверждена. Проверь статус перед повтором.","Надсилання не підтверджено. Перевір статус перед повтором.");}
+  finally{sending=false;button.disabled=false;fields.evidence.disabled=false;}
+ });
+ container.append(form);
+}

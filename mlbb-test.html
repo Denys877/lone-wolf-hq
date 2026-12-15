@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LONE WOLF HQ · TEST LAB</title>
+<style>body{background:#121212;color:#eee;font:16px system-ui;margin:20px}h1,.gold{color:#d4af37}label{display:block;margin:12px 0}input:not([type=checkbox]),select,button{display:block;box-sizing:border-box;width:100%;padding:10px;margin-top:6px;background:#222;color:#fff;border:1px solid #777;border-radius:6px}button{border-color:#d4af37}p{line-height:1.5}</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script defer src="js/mlbb-ocr.js?v=900"></script><script defer src="js/mlbb-matches.js?v=902"></script></head>
+<body><h1>LONE WOLF HQ · TEST LAB</h1><p>Только тестовая база. Не влияет на очки основного клана.</p><div id="test-status" role="status"></div><div id="mlbb-match-panel"></div>
+<script>
+const tr=(ru,uk)=>document.documentElement.lang==="uk"?uk:ru;
+document.addEventListener("DOMContentLoaded",()=>{
+ const tg=window.Telegram?.WebApp;
+ const jwt=window.LW_TEST_PUBLIC_JWT;
+ const status=document.getElementById("test-status");
+ if(!tg?.initData||!jwt){status.textContent="Тестовая авторизация не настроена. Отправка отключена.";lwMountMatchForm(document.getElementById("mlbb-match-panel"));return;}
+ lwMountMatchForm(document.getElementById("mlbb-match-panel"),{endpoint:"https://muuljcthjwwcmahyryry.supabase.co/functions/v1/mlbb-upload-release9",publicJwt:jwt,initData:tg.initData});
+ tg.ready();
+});
+</script></body></html>

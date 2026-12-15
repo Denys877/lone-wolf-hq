@@ -1,0 +1,11 @@
+-- DRAFT ONLY. Do not execute before approval, worker deployment and rehearsal.
+-- SQL jobs (UTC); enable pg_cron through supported Supabase configuration first.
+-- SELECT cron.schedule('mlbb-guardian-measure','* * * * *','select public.mlbb_guardian_refresh();');
+-- SELECT cron.schedule('mlbb-data-archive','30 3 * * *','select public.mlbb_archive_batch();');
+-- HTTP jobs require separately verified authenticated scheduling:
+-- mlbb-guardian-recovery: */5 * * * * -> recovery worker
+-- mlbb-storage-cleanup: 15 * * * * -> cleanup worker
+-- mlbb-guardian-alert: * * * * * -> guardian-alert-delivery
+-- Never copy test endpoints, credentials or job commands. Keep JWT verification enabled.
+-- Verify successful executions and HTTP responses before release.
+SELECT jobname,schedule,active FROM cron.job WHERE jobname LIKE 'mlbb-%' ORDER BY jobname;
