@@ -14,8 +14,8 @@ function voiceLoadSdk(){
 }
 const voiceRooms=[["general","Общий канал","Загальний канал",30],["command","Командование","Командування",10],["alpha","Отряд ALPHA","Загін ALPHA",10],["bravo","Отряд BRAVO","Загін BRAVO",10],["charlie","Отряд CHARLIE","Загін CHARLIE",10],["training","Тренировочная","Тренувальна",10],["afk","AFK","AFK",30]];
 let voiceRoom=null,voiceId=null,voiceBusy=false;
-let voiceSoundContext=null,voiceSoundEnabled=true,voiceSoundVolume=0.35;
-try{voiceSoundEnabled=localStorage.getItem("lw_voice_sound")!=="off";const v=localStorage.getItem("lw_voice_volume");if(v!==null&&Number.isFinite(Number(v)))voiceSoundVolume=Math.max(0,Math.min(1,Number(v)));}catch{}
+let voiceSoundContext=null,voiceSoundEnabled=true,voiceSoundVolume=0.75;
+try{voiceSoundEnabled=localStorage.getItem("lw_voice_sound")!=="off";const v=localStorage.getItem("lw_voice_volume");if(localStorage.getItem("lw_voice_volume_default_v2")!=="1"){if(v===null||Number(v)===0.33||Number(v)===0.35)localStorage.setItem("lw_voice_volume","0.75");localStorage.setItem("lw_voice_volume_default_v2","1");}const saved=localStorage.getItem("lw_voice_volume");if(saved!==null&&Number.isFinite(Number(saved)))voiceSoundVolume=Math.max(0,Math.min(1,Number(saved)));}catch{}
 function voiceSoundUnlock(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C||!voiceSoundEnabled)return;if(!voiceSoundContext)voiceSoundContext=new C();if(voiceSoundContext.state==="suspended")voiceSoundContext.resume().catch(()=>{});}catch{}}
 function voiceSound(kind){try{const c=voiceSoundContext;if(!voiceSoundEnabled||!c||c.state!=="running"||!voiceSoundVolume)return;const tones={join:[440,660],leave:[660,440],selfJoin:[392,523,659],selfLeave:[659,523,392]}[kind];if(!tones)return;const t=c.currentTime;tones.forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),a=t+i*0.075;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(0.13*voiceSoundVolume,a+0.012);g.gain.exponentialRampToValueAtTime(0.0001,a+0.09);o.connect(g);g.connect(c.destination);o.start(a);o.stop(a+0.1);o.onended=()=>{o.disconnect();g.disconnect();};});}catch{}}
 
