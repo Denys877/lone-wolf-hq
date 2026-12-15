@@ -52,10 +52,11 @@ function lwMountMatchForm(container, testConfig=null) {
   try {
    if(typeof lwRecognizeBattleId!=="function") throw Error("ocr_unavailable");
    status.textContent=tr("Распознавание…","Розпізнавання…");
-   const id=await lwRecognizeBattleId(file,p=>{
+   const recognized=await lwRecognizeMatch(file,p=>{
     if(current===generation) status.textContent=tr("Распознавание: ","Розпізнавання: ")+Math.round(p*100)+"%";
    });
    if(current!==generation)return;
+   const id=recognized.id;if(recognized.result&&!fields.result.value)fields.result.value=recognized.result;
    if(id && fields.battle.value===initial) fields.battle.value=id;
    status.textContent=id?tr("Проверь ID матча","Перевір ID матчу"):tr("ID не найден. Можно ввести вручную.","ID не знайдено. Можна ввести вручну.");
   } catch {
