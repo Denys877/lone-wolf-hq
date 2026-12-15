@@ -75,12 +75,12 @@ const LWCheckers=(()=>{
  const opts=available();if(!opts.length)return;
  const m=choose(opts);
  selected=m.from;play(m.to);
- },300);
+ },60);
  }
  function setMode(value){mode=[0,1,2,3,4,5].includes(Number(value))?Number(value):0;reset();}
  function render(){
-  const board=document.getElementById('checkers-board');if(!board)return;board.replaceChildren();const opts=available();
-  for(let i=0;i<64;i++){const cell=document.createElement('button');const dark=(i%8+Math.floor(i/8))%2===1;cell.className='lw-square '+(dark?'dark':'light');cell.disabled=!dark||(mode>0&&side===-1);cell.setAttribute('aria-label','abcdefgh'[i%8]+(8-Math.floor(i/8)));if(i===selected)cell.classList.add('selected');if(opts.some(x=>x.from===selected&&x.to===i))cell.classList.add('target');if(b[i]){const piece=document.createElement('span');piece.className='lw-piece '+(b[i]>0?'white':'black');piece.textContent=Math.abs(b[i])===2?'♛':'';if(blocked.includes(i))piece.style.opacity='.25';cell.append(piece);}cell.onclick=()=>{if(!mode||side===1)play(i);};board.append(cell);}
+  const board=document.getElementById('checkers-board');if(!board)return;const opts=available();const targets=new Set(opts.filter(x=>x.from===selected).map(x=>x.to));if(board.children.length!==64)board.replaceChildren();
+  for(let i=0;i<64;i++){const existing=board.children[i];const cell=existing||document.createElement('button');const dark=(i%8+Math.floor(i/8))%2===1;cell.className='lw-square '+(dark?'dark':'light');cell.disabled=!dark||(mode>0&&side===-1);cell.setAttribute('aria-label','abcdefgh'[i%8]+(8-Math.floor(i/8)));if(i===selected)cell.classList.add('selected');if(targets.has(i))cell.classList.add('target');const signature=b[i]+':'+blocked.includes(i);if(cell.dataset.piece!==signature){cell.dataset.piece=signature;cell.replaceChildren();if(b[i]){const piece=document.createElement('span');piece.className='lw-piece '+(b[i]>0?'white':'black');piece.textContent=Math.abs(b[i])===2?'♛':'';if(blocked.includes(i))piece.style.opacity='.25';cell.append(piece);}}cell.onclick=()=>{if(!mode||side===1)play(i);};if(!existing)board.append(cell);}
   schedule();
   const name=s=>s===1?tr('Белые','Білі'):tr('Чёрные','Чорні');
   document.getElementById('checkers-status').textContent=winner?name(winner)+tr(' победили',' перемогли'):draw?tr('Ничья','Нічия'):name(side)+tr(' — ход',' — хід')+(chain?tr(' · продолжите взятие',' · продовжіть взяття'):opts.some(x=>x.take>=0)?tr(' · взятие обязательно',' · взяття обов’язкове'):'');
