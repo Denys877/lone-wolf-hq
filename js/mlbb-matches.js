@@ -10,7 +10,7 @@ function lwMatchPayload(fields) {
   mvp:fields.mvp.checked
  };
 }
-function lwMountMatchForm(container) {
+function lwMountMatchForm(container, testConfig=null) {
  if (!container || container.querySelector("[data-lw-match-form]")) return;
  const form=document.createElement("form");
  form.dataset.lwMatchForm="1";
@@ -36,9 +36,9 @@ function lwMountMatchForm(container) {
  field("mvp","MVP","checkbox");
 
  const status=document.createElement("p"); status.setAttribute("role","status");
- const button=document.createElement("button"); button.type="submit"; button.textContent=tr("Проверить форму","Перевірити форму");
+ const button=document.createElement("button"); button.type="submit"; button.textContent=testConfig?tr("Отправить результат","Надіслати результат"):tr("Проверить форму","Перевірити форму");
  form.append(button,status);
- let generation=0, recognizing=false;
+ let generation=0, recognizing=false, sending=false;
  fields.evidence.addEventListener("change",async()=>{
   const current=++generation;
   fields.battle.value="";fields.hero.value="";fields.result.value="";fields.mvp.checked=false;for(const key of ["kills","deaths","assists"])fields[key].value="";
@@ -63,8 +63,9 @@ function lwMountMatchForm(container) {
   } finally {recognizing=false;button.disabled=false;fields.evidence.disabled=false;}
  });
 
- form.addEventListener("submit",event=>{
+ form.addEventListener("submit",async event=>{
   event.preventDefault();
+  if(sending||recognizing)return;
   const file=fields.evidence.files?.[0];
   if(!file || file.size<12 || file.size>5242880 || !["image/png","image/jpeg","image/webp"].includes(file.type)){
    status.textContent=tr("Выбери PNG, JPEG или WebP до 5 МиБ","Обери PNG, JPEG або WebP до 5 МіБ"); return;
@@ -74,7 +75,17 @@ function lwMountMatchForm(container) {
   }
   const payload=lwMatchPayload(fields);
   if(payload.hero.length>80 || ![payload.kills,payload.deaths,payload.assists].every(n=>Number.isInteger(n)&&n>=0&&n<=999)) { status.textContent=tr("Проверь данные матча","Перевір дані матчу"); return; }
-  status.textContent=tr("Форма проверена. Отправка пока отключена.","Форму перевірено. Надсилання поки вимкнено.");
+  if(!testConfig){status.textContent=tr("Тестовая отправка не настроена.","Тестове надсилання не налаштовано.");return;}
+  sending=true;button.disabled=true;fields.evidence.disabled=true;
+  try{
+   if(testConfig.endpoint!=="https://muuljcthjwwcmahyryry.supabase.co/functions/v1/mlbb-upload-release9"||!testConfig.publicJwt||!testConfig.initData)throw Error("test_config");
+   status.textContent=tr("Отправка…","Надсилання…");
+   const response=await fetch(testConfig.endpoint,{method:"POST",headers:{"Authorization":"Bearer "+testConfig.publicJwt,"Content-Type":file.type,"x-telegram-init-data":testConfig.initData,"x-match-data":encodeURIComponent(JSON.stringify(payload))},body:file,signal:AbortSignal.timeout(30000)});
+   const result=await response.json();
+   if(!response.ok||result.ok!==true||typeof result.match_id!=="string"||result.status!=="pending")throw Error("upload_not_confirmed");
+   form.reset();status.textContent=tr("Матч отправлен на проверку офицеру.","Матч надіслано на перевірку офіцеру.");
+  }catch{status.textContent=tr("Отправка не подтверждена. Проверь статус перед повтором.","Надсилання не підтверджено. Перевір статус перед повтором.");}
+  finally{sending=false;button.disabled=false;fields.evidence.disabled=false;}
  });
  container.append(form);
 }
