@@ -1,0 +1,10 @@
+import {assertEquals} from "jsr:@std/assert@1.0.14";
+import {canReview} from "./review-policy.ts";
+const member=(id:number,rank:string,is_active=true)=>({id,rank,is_active});
+Deno.test("review rejects self approval",()=>assertEquals(canReview(member(1,"ALPHA"),member(1,"ALPHA"),null),false));
+Deno.test("review alpha may review other active members",()=>assertEquals(canReview(member(1,"ALPHA"),member(2,"OFFICER"),null),true));
+Deno.test("review designated officer may review alpha",()=>assertEquals(canReview(member(2,"OFFICER"),member(1,"ALPHA"),2),true));
+Deno.test("review undesignated officer cannot review alpha",()=>assertEquals(canReview(member(2,"OFFICER"),member(1,"ALPHA"),null),false));
+Deno.test("review officer cannot review peer",()=>assertEquals(canReview(member(2,"OFFICER"),member(3,"OFFICER"),2),false));
+Deno.test("review officer may review lower ranks",()=>{for(const rank of ["ELITA","VÉTÉRAN","RECRUE"])assertEquals(canReview(member(2,"OFFICER"),member(3,rank),null),true);});
+Deno.test("review recruit and inactive members denied",()=>{assertEquals(canReview(member(2,"RECRUE"),member(3,"RECRUE"),null),false);assertEquals(canReview(member(1,"ALPHA",false),member(3,"RECRUE"),null),false);assertEquals(canReview(member(1,"ALPHA"),member(3,"RECRUE",false),null),false);});
