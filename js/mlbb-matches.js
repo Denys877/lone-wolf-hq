@@ -34,6 +34,31 @@ function lwMountMatchForm(container) {
  const status=document.createElement("p"); status.setAttribute("role","status");
  const button=document.createElement("button"); button.type="submit"; button.textContent=tr("Проверить форму","Перевірити форму");
  form.append(button,status);
+ let generation=0, recognizing=false;
+ fields.evidence.addEventListener("change",async()=>{
+  const current=++generation;
+  fields.battle.value="";
+  const file=fields.evidence.files?.[0];
+  if(!file || recognizing) {
+   status.textContent=tr("Дождись завершения обработки или выбери файл снова","Дочекайся завершення обробки або обери файл знову");
+   return;
+  }
+  recognizing=true; button.disabled=true; fields.evidence.disabled=true;
+  const initial=fields.battle.value;
+  try {
+   if(typeof lwRecognizeBattleId!=="function") throw Error("ocr_unavailable");
+   status.textContent=tr("Распознавание…","Розпізнавання…");
+   const id=await lwRecognizeBattleId(file,p=>{
+    if(current===generation) status.textContent=tr("Распознавание: ","Розпізнавання: ")+Math.round(p*100)+"%";
+   });
+   if(current!==generation)return;
+   if(id && fields.battle.value===initial) fields.battle.value=id;
+   status.textContent=id?tr("Проверь ID матча","Перевір ID матчу"):tr("ID не найден. Можно ввести вручную.","ID не знайдено. Можна ввести вручну.");
+  } catch {
+   if(current===generation) status.textContent=tr("Распознавание недоступно. Можно ввести ID вручную.","Розпізнавання недоступне. Можна ввести ID вручну.");
+  } finally {recognizing=false;button.disabled=false;fields.evidence.disabled=false;}
+ });
+
  form.addEventListener("submit",event=>{
   event.preventDefault();
   const file=fields.evidence.files?.[0];
