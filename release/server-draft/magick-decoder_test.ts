@@ -36,3 +36,17 @@ Deno.test("decode smartphone-sized PNG",async()=>{
  const png=ImageMagick.read(input,img=>img.write(MagickFormat.Png,b=>b.slice()));
  await validateWithMagick(png,"image/png");
 });
+
+Deno.test("decode detailed smartphone JPEG and WebP",async()=>{
+ const {ImageMagick,initializeImageMagick,MagickFormat}=await import("npm:@imagemagick/magick-wasm@0.0.30");
+ await initializeImageMagick(await Deno.readFile(new URL("magick.wasm",import.meta.resolve("npm:@imagemagick/magick-wasm@0.0.30"))));
+ const width=3120,height=1440;
+ const header=new TextEncoder().encode("P6\n"+width+" "+height+"\n255\n");
+ const input=new Uint8Array(header.length+width*height*3);input.set(header);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=header.length+(y*width+x)*3;input[i]=(x^y)&255;input[i+1]=(x*3+y)&255;input[i+2]=(x+y*5)&255;}
+ for(const [format,mime] of [[MagickFormat.Jpeg,"image/jpeg"],[MagickFormat.WebP,"image/webp"]] as const){
+ const bytes=ImageMagick.read(input,img=>img.write(format,b=>b.slice()));
+ const start=performance.now();await validateWithMagick(bytes,mime);
+ console.log(JSON.stringify({mime,bytes:bytes.length,elapsed_ms:Math.round(performance.now()-start),rss:Deno.memoryUsage().rss}));
+ }
+});
