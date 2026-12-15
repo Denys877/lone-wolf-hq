@@ -1,0 +1,16 @@
+name: Release 9 metadata tests
+on:
+  push:
+    branches: ['release/9.0']
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test release/server-draft/match-validation_test.ts
