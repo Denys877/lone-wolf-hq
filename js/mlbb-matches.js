@@ -15,7 +15,7 @@ function lwMountMatchForm(container) {
  field("evidence",tr("Скриншот","Скриншот"),"file",{accept:"image/png,image/jpeg,image/webp",required:""});
  const hint=document.createElement("p"); hint.textContent=tr("Автораспознавание пока недоступно. Ручной ввод — резервный режим.","Авторозпізнавання поки недоступне. Ручне введення — резервний режим."); form.append(hint);
  field("battle",tr("ID матча","ID матчу"),"text",{inputmode:"numeric",maxlength:"30",required:"",pattern:"[0-9]{1,30}"});
- field("hero",tr("Герой","Герой"),"text",{maxlength:"80",required:""});
+ field("hero",tr("Герой (необязательно)","Герой (необов’язково)"),"text",{maxlength:"80",placeholder:tr("Не определён","Не визначено")});
  for(const key of ["kills","deaths","assists"]) field(key,key.toUpperCase(),"number",{min:"0",max:"999",step:"1",required:""});
  field("win",tr("Победа","Перемога"),"checkbox");
  field("mvp","MVP","checkbox");
@@ -29,7 +29,7 @@ function lwMountMatchForm(container) {
   if(!file || file.size<12 || file.size>5242880 || !["image/png","image/jpeg","image/webp"].includes(file.type)){
    status.textContent=tr("Выбери PNG, JPEG или WebP до 5 МиБ","Обери PNG, JPEG або WebP до 5 МіБ"); return;
   }
-  if(!/^[0-9]{1,30}$/.test(fields.battle.value)||!fields.hero.value.trim()||!form.checkValidity()){
+  if(!/^[0-9]{1,30}$/.test(fields.battle.value)||!form.checkValidity()){
    status.textContent=tr("Проверь данные матча","Перевір дані матчу"); return;
   }
   status.textContent=tr("Форма проверена. Отправка пока отключена.","Форму перевірено. Надсилання поки вимкнено.");
