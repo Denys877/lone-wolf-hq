@@ -6,7 +6,7 @@ function lwMatchPayload(fields) {
   kills:Number(fields.kills.value),
   deaths:Number(fields.deaths.value),
   assists:Number(fields.assists.value),
-  win:fields.win.checked,
+  win:fields.result.value==="win",
   mvp:fields.mvp.checked
  };
 }
@@ -24,11 +24,15 @@ function lwMountMatchForm(container) {
   l.append(input); form.append(l); fields[key]=input;
  }
  field("evidence",tr("Скриншот","Скриншот"),"file",{accept:"image/png,image/jpeg,image/webp",required:""});
- const hint=document.createElement("p"); hint.textContent=tr("Автораспознавание пока недоступно. Ручной ввод — резервный режим.","Авторозпізнавання поки недоступне. Ручне введення — резервний режим."); form.append(hint);
+ const hint=document.createElement("p"); hint.textContent=tr("Проверь распознанные данные. Ручной ввод — резервный режим.","Перевір розпізнані дані. Ручне введення — резервний режим."); form.append(hint);
  field("battle",tr("ID матча","ID матчу"),"text",{inputmode:"numeric",maxlength:"30",required:"",pattern:"[0-9]{1,30}"});
  field("hero",tr("Герой (необязательно)","Герой (необов’язково)"),"text",{maxlength:"80",placeholder:tr("Не определён","Не визначено")});
  for(const key of ["kills","deaths","assists"]) field(key,key.toUpperCase(),"number",{min:"0",max:"999",step:"1",required:""});
- field("win",tr("Победа","Перемога"),"checkbox");
+ const resultLabel=document.createElement("label");resultLabel.textContent=tr("Результат","Результат");
+ const result=document.createElement("select");result.required=true;
+ for(const [value,label] of [["",tr("Выбери результат","Обери результат")],["win",tr("Победа","Перемога")],["loss",tr("Поражение","Поразка")]]){const option=document.createElement("option");option.value=value;option.textContent=label;result.append(option);}
+ resultLabel.append(result);form.append(resultLabel);fields.result=result;
+ const statsHint=document.createElement("p");statsHint.textContent=tr("Процент побед рассчитывается только по загруженным и подтверждённым матчам. Загружай также поражения.","Відсоток перемог розраховується лише за завантаженими й підтвердженими матчами. Завантажуй також поразки.");form.append(statsHint);
  field("mvp","MVP","checkbox");
 
  const status=document.createElement("p"); status.setAttribute("role","status");
@@ -37,7 +41,7 @@ function lwMountMatchForm(container) {
  let generation=0, recognizing=false;
  fields.evidence.addEventListener("change",async()=>{
   const current=++generation;
-  fields.battle.value="";
+  fields.battle.value="";fields.hero.value="";fields.result.value="";fields.mvp.checked=false;for(const key of ["kills","deaths","assists"])fields[key].value="";
   const file=fields.evidence.files?.[0];
   if(!file || recognizing) {
    status.textContent=tr("Дождись завершения обработки или выбери файл снова","Дочекайся завершення обробки або обери файл знову");
