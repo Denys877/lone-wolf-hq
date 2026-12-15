@@ -101,7 +101,7 @@
 <script>lwMountMatchForm(document.getElementById("mlbb-match-panel"),{endpoint:"https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-upload-release9",publicJwt:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jYnN1ZW9lbmdqcnFlb3Z1c2hsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNjc4ODQsImV4cCI6MjExMjY0Mzg4NH0.3KIRaioRq-kwaWjqhshTiU9slpW1YyRXQ1hhXnaoUDo",initData:window.Telegram?.WebApp?.initData||""});</script>
 
 <script type="module">
-import {mountDragon} from "./js/dragon.js?v=943";
+import {mountDragon} from "./js/dragon.js?v=944";
 let dragonStop=null;
 window.closeDragon=()=>{dragonStop?.();show("home");};
 window.openDragon=()=>{dragonStop?.();show("dragon");const root=document.getElementById("dragon-root");dragonStop=mountDragon(root);};
