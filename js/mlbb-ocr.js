@@ -28,4 +28,4 @@ async function lwRecognizeBattleId(file,onProgress){return (await lwRecognizeMat
 
 function lwParseExplicitKda(text){const found=new Set();for(const m of text.matchAll(/(?:^|\n)[ \t]*(?:KDA|KILLS\s*\/\s*DEATHS\s*\/\s*ASSISTS)[ \t]*[:：]?[ \t]*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})[ \t]*(?=\r?\n|$)/giu))found.add([m[1],m[2],m[3]].map(Number).join("/"));return found.size===1?[...found][0].split("/").map(Number):null;}
 
-function lwNicknameSeen(lines,nickname){const norm=x=>x.normalize("NFC").trim().toLowerCase();return typeof nickname==="string"&&nickname.trim().length>0&&Array.isArray(lines)&&lines.some(x=>norm(x)===norm(nickname));}
+function lwNicknameSeen(lines,nickname){const norm=x=>x.normalize("NFC").trim().toLowerCase().replace(/\s+/gu," ");if(typeof nickname!=="string"||!nickname.trim()||!Array.isArray(lines))return false;const n=norm(nickname);return lines.some(x=>{if(typeof x!=="string")return false;const line=norm(x);if(line===n)return true;if(n.length<3||!line.startsWith(n))return false;return /^\s+\d{1,2}(?:\s*\/\s*|\s+)\d{1,2}(?:\s*\/\s*|\s+)\d{1,2}(?:\s|$)/u.test(line.slice(n.length));});}
