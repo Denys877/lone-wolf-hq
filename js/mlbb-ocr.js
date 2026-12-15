@@ -23,5 +23,7 @@ async function lwRecognizeMatch(file, onProgress=()=>{}) {
  }
 }
 
-function lwParseMatchText(text){const lines=text.split(/\r?\n/).map(x=>x.trim());const win=lines.some(x=>/^(VICTORY|ПОБЕДА|ПЕРЕМОГА|VICTOIRE)$/iu.test(x));const loss=lines.some(x=>/^(DEFEAT|ПОРАЖЕНИЕ|ПОРАЗКА|DÉFAITE)$/iu.test(x));return {id:lwParseBattleId(text),result:win===loss?null:win?"win":"loss"};}
+function lwParseMatchText(text){const lines=text.split(/\r?\n/).map(x=>x.trim());const win=lines.some(x=>/^(VICTORY|ПОБЕДА|ПЕРЕМОГА|VICTOIRE)$/iu.test(x));const loss=lines.some(x=>/^(DEFEAT|ПОРАЖЕНИЕ|ПОРАЗКА|DÉFAITE)$/iu.test(x));return {id:lwParseBattleId(text),result:win===loss?null:win?"win":"loss",kda:lwParseExplicitKda(text)};}
 async function lwRecognizeBattleId(file,onProgress){return (await lwRecognizeMatch(file,onProgress)).id;}
+
+function lwParseExplicitKda(text){const found=new Set();for(const m of text.matchAll(/(?:^|\n)[ \t]*(?:KDA|KILLS\s*\/\s*DEATHS\s*\/\s*ASSISTS)[ \t]*[:：]?[ \t]*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})[ \t]*(?=\r?\n|$)/giu))found.add([m[1],m[2],m[3]].map(Number).join("/"));return found.size===1?[...found][0].split("/").map(Number):null;}
