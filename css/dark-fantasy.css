@@ -129,3 +129,14 @@ header .logo{display:none}
 #ranking .lw-member:nth-child(1){border-color:#d9b36a99;background:linear-gradient(110deg,#5b472b77,var(--surface-2) 75%)}
 #ranking .lw-member:nth-child(2){border-color:#b5c8e088;background:linear-gradient(110deg,#50607855,var(--surface-2) 75%)}
 #ranking .lw-member:nth-child(3){border-color:#b9845999;background:linear-gradient(110deg,#70452d55,var(--surface-2) 75%)}
+
+/* Checkers: match the HQ menu palette, cards and controls. */
+:is(#checkers-board,#online-board){display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:100%;max-width:480px;margin:12px auto;padding:5px;border:1px solid var(--gold-dim);border-radius:var(--r-card);overflow:hidden;background:var(--surface);box-shadow:none}
+:is(#checkers-board,#online-board) .lw-square.light{background:#56504a}
+:is(#checkers-board,#online-board) .lw-square.dark{background:var(--surface-2)}
+:is(#checkers-board,#online-board) .lw-square.selected{box-shadow:inset 0 0 0 2px var(--gold)}
+:is(#checkers-board,#online-board) .lw-square.target{box-shadow:inset 0 0 0 2px var(--live)}
+:is(#checkers-board,#online-board) .lw-piece.white{background:linear-gradient(145deg,#f0d7a1,var(--gold) 55%,#a48147);color:#322719;border-color:#e8c98a}
+:is(#checkers-board,#online-board) .lw-piece.black{background:linear-gradient(145deg,#414751,var(--surface) 65%,var(--bg));color:var(--gold);border-color:var(--gold-dim)}
+:is(#checkers,#online-checkers) button:not(.lw-square){border-radius:12px;clip-path:none;background:linear-gradient(115deg,#d9b36a10,transparent),var(--surface-2);box-shadow:none;border:1px solid var(--gold-dim);font-size:14px;color:var(--text)}
+:is(#checkers-status,#online-status){color:var(--gold);font-weight:600;text-align:center}
