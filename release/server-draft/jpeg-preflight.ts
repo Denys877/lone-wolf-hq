@@ -3,12 +3,13 @@ import {validateDecodedImage} from "./image-policy.ts";
 export function inspectJpeg(bytes:Uint8Array){
  validateImageHeader(bytes,"image/jpeg");
  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
- let p=2,width=0,height=0;
+ let p=2,width=0,height=0,scans=0;
  while(p<bytes.length){
   if(bytes[p++]!==255)throw Error("invalid_jpeg_marker");
   while(p<bytes.length&&bytes[p]===255)p++;
   const marker=bytes[p++];
-  if(marker===217||marker===216||marker===0||marker===1||(marker>=208&&marker<=215))throw Error("invalid_jpeg_marker");
+  if(marker===217){if(!scans||p!==bytes.length)throw Error("invalid_jpeg_end");return {width,height,frames:1,mime:"image/jpeg"};}
+  if(marker===216||marker===0||marker===1||(marker>=208&&marker<=215))throw Error("invalid_jpeg_marker");
   if(p+2>bytes.length)throw Error("truncated_jpeg");
   const n=v.getUint16(p);
   if(n<2||n>bytes.length-p)throw Error("truncated_jpeg");
@@ -19,8 +20,16 @@ export function inspectJpeg(bytes:Uint8Array){
    if(n!==8+3*bytes[p+7])throw Error("invalid_jpeg_frame");
   }
   if(marker===218){
-   if(!width||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)throw Error("invalid_jpeg_scan");
-   return {width,height,frames:1,mime:"image/jpeg"};
+   if(!width||n<6||n!==6+2*bytes[p+2]||++scans>256)throw Error("invalid_jpeg_scan");
+   p+=n;
+   while(p<bytes.length){
+    if(bytes[p]!==255){p++;continue;}
+    const start=p++;while(p<bytes.length&&bytes[p]===255)p++;
+    if(p>=bytes.length)throw Error("truncated_jpeg_scan");
+    const m=bytes[p];if(m===0||(m>=208&&m<=215)){p++;continue;}
+    p=start;break;
+   }
+   continue;
   }
   p+=n;
  }
