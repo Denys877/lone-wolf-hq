@@ -5,3 +5,6 @@ const sof=jpeg.findIndex((v,i)=>v===255&&jpeg[i+1]===192);
 const huge=jpeg.slice();new DataView(huge.buffer).setUint16(sof+7,16001);
 const unsupported=jpeg.slice();unsupported[sof+1]=195;
 for(const [name,b] of [["truncated",jpeg.slice(0,-1)],["oversized",huge],["unsupported frame",unsupported],["missing scan",jpeg.slice(0,sof)],["bad segment length",Uint8Array.from([255,216,255,224,255,255,0,0,0,0,255,217])]] as const)Deno.test("JPEG reject "+name,()=>{let rejected=false;try{inspectJpeg(b);}catch{rejected=true;}if(!rejected)throw Error("accepted invalid JPEG");});
+
+Deno.test("JPEG reject concatenated images",()=>{const b=new Uint8Array(jpeg.length*2);b.set(jpeg);b.set(jpeg,jpeg.length);let rejected=false;try{inspectJpeg(b);}catch{rejected=true;}if(!rejected)throw Error("accepted concatenated JPEG");});
+Deno.test("JPEG reject trailing bytes after first EOI",()=>{const b=new Uint8Array(jpeg.length+4);b.set(jpeg);b.set([0,0,255,217],jpeg.length);let rejected=false;try{inspectJpeg(b);}catch{rejected=true;}if(!rejected)throw Error("accepted trailing bytes");});
