@@ -1,3 +1,5 @@
+async function voiceNoticeRequest(action,room="general",enabled){const r=await fetch("https://ncbsueoengjrqeovushl.supabase.co/functions/v1/voice-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,room,action,enabled}),signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error("notice");return r.json();}
+async function voiceNoticeToggle(b){b.disabled=true;try{const current=await voiceNoticeRequest("notice_settings");const next=await voiceNoticeRequest("notice_settings","general",!current.enabled);b.textContent=next.enabled?tr("Telegram-уведомления: ВКЛ","Telegram-сповіщення: УВІМК"):tr("Telegram-уведомления: ВЫКЛ","Telegram-сповіщення: ВИМК");}catch{b.textContent=tr("Не удалось изменить уведомления","Не вдалося змінити сповіщення");}finally{b.disabled=false;}}
 let voiceSdkPromise=null;
 function voiceLoadSdk(){
  if(window.LivekitClient?.Room)return Promise.resolve(window.LivekitClient);
@@ -58,7 +60,7 @@ async function voiceJoin(id){if(voiceBusy)return;voiceSoundUnlock();voiceBusy=tr
  r.on(L.RoomEvent.Reconnecting,()=>{reconnecting=true;if(voiceRoom===r)voiceStatus(tr("Переподключение…","Перепідключення…"));});
  r.on(L.RoomEvent.Reconnected,()=>{reconnecting=false;if(voiceRoom===r){voiceStatus(tr("Связь восстановлена","Зв’язок відновлено"));voiceRender();}});
  r.on(L.RoomEvent.Disconnected,()=>{if(voiceRoom===r){voiceRoom=null;voiceId=null;document.getElementById("voice-audio").replaceChildren();voiceStatus(tr("Связь завершена","Зв’язок завершено"));voiceRender();}});
- await r.connect(d.url,d.token);if(voiceRoom!==r)throw Error("disconnected");try{await r.startAudio();}catch{}if(voiceRoom!==r)throw Error("disconnected");soundReady=true;voiceSound("selfJoin");voiceStatus(tr("Подключено · микрофон выключен","Підключено · мікрофон вимкнено"));
+ await r.connect(d.url,d.token);if(voiceRoom!==r)throw Error("disconnected");try{await r.startAudio();}catch{}if(voiceRoom!==r)throw Error("disconnected");soundReady=true;voiceSound("selfJoin");if(["general","alpha","bravo","charlie","training"].includes(id))setTimeout(()=>{if(voiceRoom===r)voiceNoticeRequest("connected",id).catch(()=>{});},1200);voiceStatus(tr("Подключено · микрофон выключен","Підключено · мікрофон вимкнено"));
  }catch(e){await voiceDisconnect();voiceStatus(voiceError(e));}finally{voiceBusy=false;voiceRender();}}
 
 async function voiceCopy(){
