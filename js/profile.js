@@ -12,7 +12,7 @@ function renderProfile(){
  const el=document.getElementById("profile-history");el.replaceChildren();
  const history=state?.history??[];
  if(!history.length)el.textContent=m?tr("История пока пуста","Історія поки порожня"):"—";
- for(const h of history){const row=document.createElement("div");row.style.cssText="padding:12px 0;border-bottom:1px solid #333;overflow-wrap:anywhere";const amount=document.createElement("strong");amount.style.color=h.points>=0?"#81c995":"#f28b82";amount.textContent=(h.points>0?"+":"")+h.points+" pts";const reason=document.createElement("p");reason.textContent=h.reason??"—";const meta=document.createElement("small");meta.textContent=date(h.created_at)+" · "+(h.actor_name??"—");row.append(amount,reason,meta);el.append(row);}
+ for(const h of history){const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr);align-items:center;gap:3px 10px;padding:8px 10px;margin:6px 0;border:1px solid #ffffff12;border-radius:9px;background:#ffffff04;overflow-wrap:anywhere";const amount=document.createElement("strong");amount.style.color=h.points>=0?"#81c995":"#f28b82";amount.textContent=(h.points>0?"+":"")+h.points+" pts";amount.style.cssText+=";font-size:13px;grid-row:span 2;align-self:center;white-space:nowrap";const reason=document.createElement("p");reason.textContent=h.reason??"—";reason.style.cssText="margin:0;font-size:13px;line-height:1.3";const meta=document.createElement("small");meta.textContent=date(h.created_at)+" · "+(h.actor_name??"—");meta.style.cssText="font-size:11px;line-height:1.2;opacity:.8";row.append(amount,reason,meta);el.append(row);}
 }
 let mlbbBusy=false;
 async function mlbbIdentity(save=false){
