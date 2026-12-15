@@ -56,7 +56,7 @@ function lwMountMatchForm(container, testConfig=null) {
     if(current===generation) status.textContent=tr("Распознавание: ","Розпізнавання: ")+Math.round(p*100)+"%";
    });
    if(current!==generation)return;
-   const id=recognized.id;if(recognized.result&&!fields.result.value)fields.result.value=recognized.result;
+   const id=recognized.id;if(recognized.result&&!fields.result.value)fields.result.value=recognized.result;if(recognized.kda&&["kills","deaths","assists"].every(k=>fields[k].value===""))["kills","deaths","assists"].forEach((k,i)=>fields[k].value=String(recognized.kda[i]));
    if(id && fields.battle.value===initial) fields.battle.value=id;
    status.textContent=id?tr("ID распознан и заполнен. Сверь цифры со скриншотом.","ID розпізнано й заповнено. Звір цифри зі скриншотом."):tr("ID не найден. Можно ввести вручную.","ID не знайдено. Можна ввести вручну.");
   } catch {
