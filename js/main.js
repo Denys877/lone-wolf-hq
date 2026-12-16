@@ -21,18 +21,18 @@ function render(){
  document.querySelectorAll('button[onclick="show(\'admin\')"]').forEach(b=>b.hidden=!admin);
 }
 async function load(language){
- if(busy)return false;busy=true;document.querySelectorAll("#lang-uk,#lang-ru,#refresh").forEach(b=>b.disabled=true);
+ if(busy)return false;busy=true;document.querySelectorAll("#lang-uk,#lang-ru,#lang-en,#refresh").forEach(b=>b.disabled=true);
  const status=document.getElementById("status");status.textContent=tr("Загрузка…","Завантаження…");
  try{
  if(!tg?.initData)throw Error("telegram_auth");
  const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(12000),body:JSON.stringify({initData:tg.initData,...(language?{language}:{})})});
  const d=await r.json();if(!r.ok)throw Error(d.error??"server");
- state=d;applyLanguage(d.language);render();if(document.getElementById('profile').classList.contains('active')){mlbbIdentity();birthdayProfile();}if(new URLSearchParams(location.search).get('arena')==='1'&&!window.lwArenaOpened){window.lwArenaOpened=true;LWOnline.open();}status.textContent=tr("Данные обновлены","Дані оновлено");setTimeout(()=>{if(status.textContent===tr("Данные обновлены","Дані оновлено"))status.textContent="";},2200);return true;
+ state=d;applyLanguage(localStorage.getItem('lw-language')==='en'?'en':d.language);render();if(document.getElementById('profile').classList.contains('active')){mlbbIdentity();birthdayProfile();}if(new URLSearchParams(location.search).get('arena')==='1'&&!window.lwArenaOpened){window.lwArenaOpened=true;LWOnline.open();}status.textContent=tr("Данные обновлены","Дані оновлено");setTimeout(()=>{if(status.textContent===tr("Данные обновлены","Дані оновлено"))status.textContent="";},2200);return true;
  }catch(e){if(!state)render();status.textContent=e.message==="not_linked"?tr("Привяжите Telegram к профилю через командира.","Прив’яжіть Telegram до профілю через командира."):e.message==="telegram_auth"?tr("Откройте приложение из Telegram заново.","Відкрийте застосунок із Telegram знову."):tr("Не удалось загрузить данные. Повторите попытку.","Не вдалося завантажити дані. Спробуйте ще раз.");return false;}
- finally{busy=false;document.querySelectorAll("#lang-uk,#lang-ru,#refresh").forEach(b=>b.disabled=false);}
+ finally{busy=false;document.querySelectorAll("#lang-uk,#lang-ru,#lang-en,#refresh").forEach(b=>b.disabled=false);}
 }
-function setLanguage(lang){if(!busy)load(lang);}
+function setLanguage(lang){if(busy)return;if(lang==='en'){applyLanguage('en');render();return;}applyLanguage(lang);load(lang);}
 translations.push(["Зал славы","Зала слави"],["Награды","Нагороди"],["Мой профиль","Мій профіль"],["Профиль","Профіль"],["Прогресс звания","Прогрес звання"],["История очков","Історія балів"],["Последние 30 операций","Останні 30 операцій"],["Всего очков","Усього балів"],["Участники","Учасники"],["Обновить","Оновити"],["От 600 очков","Від 600 балів"],["от 100 очков","від 100 балів"],["от 0 очков","від 0 балів"],["Управление очками пока доступно в чат-боте.","Керування балами поки доступне в чат-боті."]);
-applyLanguage(tg?.initDataUnsafe?.user?.language_code?.startsWith("uk")?"uk":"ru");render();load();
+applyLanguage(localStorage.getItem("lw-language")==="en"?"en":tg?.initDataUnsafe?.user?.language_code?.startsWith("uk")?"uk":"ru");render();load();
 
 async function lwRefreshProfile(button){if(button.disabled)return;button.disabled=true;button.textContent=tr("Обновление…","Оновлення…");try{const ok=await load();button.textContent=ok?tr("✓ Данные обновлены","✓ Дані оновлено"):tr("Не удалось обновить","Не вдалося оновити");}catch{button.textContent=tr("Ошибка обновления","Помилка оновлення");}finally{button.disabled=false;setTimeout(()=>{if(!button.disabled)button.textContent="↻ "+tr("Обновить","Оновити");},2500);}}
