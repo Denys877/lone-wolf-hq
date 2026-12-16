@@ -7,10 +7,24 @@ function lwParseBattleId(text) {
  return matches.size===1?[...matches][0]:null;
 }
 
-/* Runtime adapter. The pinned Tesseract bundle must be supplied separately. */
+let lwOcrRuntimePromise;
+function lwLoadOcrRuntime(){
+ if(typeof globalThis.Tesseract?.createWorker==="function")return Promise.resolve();
+ if(lwOcrRuntimePromise)return lwOcrRuntimePromise;
+ lwOcrRuntimePromise=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+  let timer;
+  const finish=ok=>{clearTimeout(timer);script.onload=script.onerror=null;if(ok&&typeof globalThis.Tesseract?.createWorker==="function")resolve();else{script.remove();reject(new Error("ocr_unavailable"));}};
+  script.onload=()=>finish(true);script.onerror=()=>finish(false);
+  timer=setTimeout(()=>finish(false),30000);document.head.appendChild(script);
+ }).catch(error=>{lwOcrRuntimePromise=undefined;throw error;});
+ return lwOcrRuntimePromise;
+}
+
 async function lwRecognizeMatch(file, onProgress=()=>{}) {
  if(!(file instanceof Blob)||file.size<12||file.size>5242880||!["image/png","image/jpeg","image/webp"].includes(file.type)) throw new Error("invalid_image");
- if(typeof globalThis.Tesseract?.createWorker!=="function") throw new Error("ocr_unavailable");
+ await lwLoadOcrRuntime();
  let worker;
  try {
   worker=await globalThis.Tesseract.createWorker("eng+rus+ukr+fra",1,{logger:m=>{
