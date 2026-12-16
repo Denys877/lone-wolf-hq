@@ -15,7 +15,7 @@ function renderCommand(){
  function input(placeholder,type="text"){const i=make("input");i.type=type;i.placeholder=placeholder;i.style.cssText="width:100%;padding:12px;margin:6px 0;background:#19191c;color:#eee;border:1px solid #594923;border-radius:8px";fields.append(i);return i;}
  function draw(){
  fields.replaceChildren();const a=action.value;
- if(a==="revokeaward"){award=make("select");award.style.cssText=action.style.cssText;for(const x of state.awards??[]){const o=make("option",awardTitle(x.kind)+" · "+(state.members.find(m=>m.id===x.member_id)?.name??"—")+" · #"+x.id);o.value=String(x.id);award.append(o);}fields.append(award);return;}
+ if(a==="revokeaward"){award=make("select");award.style.cssText=action.style.cssText;for(const x of (state.awards??[]).filter(x=>x.kind!=="croix_du_loup")){const o=make("option",awardTitle(x.kind)+" · "+(state.members.find(m=>m.id===x.member_id)?.name??"—")+" · #"+x.id);o.value=String(x.id);award.append(o);}fields.append(award);return;}
  if(a==="addmember"){name=input(label("Имя участника","Ім’я учасника"));name.maxLength=50;return;}
  member=make("select");member.style.cssText=action.style.cssText;
  let list=a==="restore"?(state.archive??[]):state.members;
