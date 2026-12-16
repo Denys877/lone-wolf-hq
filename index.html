@@ -19,7 +19,7 @@
 <div class="lw-langs"><button id="lang-uk" onclick="setLanguage('uk')">UA</button><button id="lang-ru" onclick="setLanguage('ru')">RU</button><button id="lang-en" onclick="setLanguage('en')">EN</button></div></header>
 
 <section id="security58"><div class="card"><h2 class="gold">FORTRESS SECURITY</h2><button onclick="openSecurity58()">↻</button><div id="security58events"></div><button onclick="show('home')">← HQ</button></div></section>
-<section id="home" class="active">
+<section id="home" class="active"><p id="lw-presence-count" style="color:#4ade80;text-align:right;font-size:13px" aria-live="polite">● —</p>
 <div class="card lw-player"><div id="lw-player-badge"></div><h3 id="username">—</h3><div id="lw-player-meta" class="gold"></div><p id="status" role="status"></p><button id="refresh" onclick="load()" aria-label="Обновить"><svg class="lw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5 M20 12a8 8 0 1 0-2 6"/></svg></button></div>
 <div class="stats"><div class="card"><div class="number" id="count">—</div><small>Участники</small></div><div class="card"><div class="number" id="total">—</div><small>Всего очков</small></div></div>
 <button  class="lw-tile lw-wide lw-voice" onclick="show('voice');voiceRender()"><img src="assets/card-voice.webp" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"><span>Голосовой чат</span></button>
@@ -96,7 +96,7 @@
 <script src="js/voice.js?v=1004"></script>
 <script src="js/security.js?v=602"></script>
 <script src="js/checkers.js?v=922"></script>
-<script src="js/checkers-online.js?v=961"></script><script src="js/main.js?v=999"></script><script src="js/tournaments.js?v=966"></script><script src="js/game-invite-sound.js?v=961"></script>
+<script src="js/checkers-online.js?v=961"></script><script src="js/main.js?v=1006"></script><script src="js/tournaments.js?v=966"></script><script src="js/game-invite-sound.js?v=961"></script>
 <script>lwMountMatchForm(document.getElementById("mlbb-match-panel"),{endpoint:"https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-upload-release9",publicJwt:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jYnN1ZW9lbmdqcnFlb3Z1c2hsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNjc4ODQsImV4cCI6MjExMjY0Mzg4NH0.3KIRaioRq-kwaWjqhshTiU9slpW1YyRXQ1hhXnaoUDo",initData:window.Telegram?.WebApp?.initData||""});</script>
 
 <script type="module">
