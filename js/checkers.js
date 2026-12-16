@@ -20,7 +20,7 @@ const LWCheckers=(()=>{
   }return out;
  }
  function legal(b,side){const own=b.map((p,i)=>Math.sign(p)===side?i:-1).filter(i=>i>=0);const caps=own.flatMap(i=>moves(b,i,true));return caps.length?caps:own.flatMap(i=>moves(b,i,false));}
- let mode=0, generation=0, pending=false;
+ let mode=0, generation=0, pending=false,streakGeneration=-1;
  let b=initial(),side=1,selected=-1,chain=false,blocked=[],winner=0,quiet=0,draw=false,seen=new Map();
  function reset(){generation++;pending=false;b=initial();side=1;selected=-1;chain=false;blocked=[];winner=0;quiet=0;draw=false;seen=new Map([[b.join(',')+':'+side,1]]);render();}
  function available(){return winner||draw?[]:chain?moves(b,selected,true,blocked):legal(b,side);}
@@ -78,7 +78,7 @@ const LWCheckers=(()=>{
  },60);
  }
  function setMode(value){mode=[0,1,2,3,4,5].includes(Number(value))?Number(value):0;reset();}
- function render(){
+ function render(){if((winner||draw)&&streakGeneration!==generation){streakGeneration=generation;window.lwTrainingStreak?.('checkers');}
   const board=document.getElementById('checkers-board');if(!board)return;const opts=available();const targets=new Set(opts.filter(x=>x.from===selected).map(x=>x.to));if(board.children.length!==64)board.replaceChildren();
   for(let i=0;i<64;i++){const existing=board.children[i];const cell=existing||document.createElement('button');const dark=(i%8+Math.floor(i/8))%2===1;cell.className='lw-square '+(dark?'dark':'light');cell.disabled=!dark||(mode>0&&side===-1);cell.setAttribute('aria-label','abcdefgh'[i%8]+(8-Math.floor(i/8)));if(i===selected)cell.classList.add('selected');if(targets.has(i))cell.classList.add('target');const signature=b[i]+':'+blocked.includes(i);if(cell.dataset.piece!==signature){cell.dataset.piece=signature;cell.replaceChildren();if(b[i]){const piece=document.createElement('span');piece.className='lw-piece '+(b[i]>0?'white':'black');piece.textContent=Math.abs(b[i])===2?'♛':'';if(blocked.includes(i))piece.style.opacity='.25';cell.append(piece);}}cell.onclick=()=>{if(!mode||side===1)play(i);};if(!existing)board.append(cell);}
   schedule();
