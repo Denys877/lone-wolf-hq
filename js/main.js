@@ -48,3 +48,6 @@ translations.push(["Зал славы","Зала слави"],["Награды",
 applyLanguage(localStorage.getItem("lw-language")==="en"?"en":tg?.initDataUnsafe?.user?.language_code?.startsWith("uk")?"uk":"ru");render();load();
 
 async function lwRefreshProfile(button){if(button.disabled)return;button.disabled=true;button.textContent=tr("Обновление…","Оновлення…");try{const ok=await load();button.textContent=ok?tr("✓ Данные обновлены","✓ Дані оновлено"):tr("Не удалось обновить","Не вдалося оновити");}catch{button.textContent=tr("Ошибка обновления","Помилка оновлення");}finally{button.disabled=false;setTimeout(()=>{if(!button.disabled)button.textContent="↻ "+tr("Обновить","Оновити");},2500);}}
+
+window.lwTrainingStreak=async function(source){try{if(!tg?.initData||!state?.me)return;const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,training_streak:source}),signal:AbortSignal.timeout(8000)});if(r.ok)lwPresenceTick();}catch{}};
+window.lwDragonRequest=async function(a){if(!tg?.initData||!state?.me)return null;const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,dragon:a}),signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error("dragon");return r.json();};
