@@ -43,7 +43,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)voiceRefre
 setInterval(voiceRefreshCounts,15000);
 function voiceRender(){
  if(Date.now()-voiceCountsAt>5000)void voiceRefreshCounts();
- const status=document.getElementById("voice-status");if(status&&!document.getElementById("lw-voice-build")){const build=document.createElement("small");build.id="lw-voice-build";build.textContent="LONE WOLF VOICE · 1.2";build.style.cssText="display:block;color:#a89b80;font-size:10px;text-align:right;margin-bottom:6px";status.before(build);const note=document.createElement("small");note.textContent=tr("После снятия мута ранее включённый микрофон восстановится автоматически.","Після зняття муту раніше увімкнений мікрофон відновиться автоматично.");note.style.cssText="display:block;font-size:11px;color:#a89b80;margin-bottom:6px";status.before(note);}
+ const status=document.getElementById("voice-status");if(status&&!document.getElementById("lw-voice-build")){const build=document.createElement("small");build.id="lw-voice-build";build.textContent="LONE WOLF VOICE · 1.0";build.style.cssText="display:block;color:#a89b80;font-size:10px;text-align:right;margin-bottom:6px";status.before(build);const note=document.createElement("small");note.textContent=tr("После снятия мута ранее включённый микрофон восстановится автоматически.","Після зняття муту раніше увімкнений мікрофон відновиться автоматично.");note.style.cssText="display:block;font-size:11px;color:#a89b80;margin-bottom:6px";status.before(note);}
  voiceSoundSettings();
  const el=document.getElementById("voice-rooms");el.replaceChildren();const reserve=document.getElementById("voice-reserve-rooms");if(reserve)reserve.replaceChildren();
  const connected=!!voiceRoom&&!voiceBusy;
