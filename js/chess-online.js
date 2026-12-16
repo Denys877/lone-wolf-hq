@@ -1,4 +1,4 @@
-import {paintRoyal} from "./chess-royal.js?v=976";
+import {paintRoyal} from "./chess-royal.js?v=1007";
 import {createChessGame} from "./chess-engine.js";
 const chessText=(ru,en)=>document.documentElement.lang==="en"?en:ru;
 export async function mountOnlineChess(root,{request,me,members}){
