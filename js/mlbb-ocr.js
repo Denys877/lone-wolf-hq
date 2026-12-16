@@ -30,4 +30,15 @@ function lwParseExplicitKda(text){const found=new Set();for(const m of text.matc
 
 function lwNicknameSeen(lines,nickname){const norm=x=>x.normalize("NFC").trim().toLowerCase().replace(/\s+/gu," ");if(typeof nickname!=="string"||!nickname.trim()||!Array.isArray(lines))return false;const n=norm(nickname);return lines.some(x=>{if(typeof x!=="string")return false;const line=norm(x).replace(/^(?:[♂♀]\s*)?lw\s+/u,"");if(line===n)return true;if(n.length<3||!line.startsWith(n))return false;return /^\s+\d{1,2}(?:\s*\/\s*|\s+)\d{1,2}(?:\s*\/\s*|\s+)\d{1,2}(?:\s|$)/u.test(line.slice(n.length));});}
 
-function lwPlayerKda(lines,nickname){if(typeof nickname!=="string"||nickname.trim().length<3||!Array.isArray(lines))return null;const norm=x=>x.normalize("NFC").trim().toLowerCase().replace(/\s+/gu," ");const n=norm(nickname);const found=new Set();for(const x of lines){if(typeof x!=="string")continue;const line=norm(x).replace(/^(?:[♂♀]\s*)?lw\s+/u,"");if(!line.startsWith(n))continue;const m=line.slice(n.length).match(/^\s+(\d{1,2})(?:\s*\/\s*|\s+)(\d{1,2})(?:\s*\/\s*|\s+)(\d{1,2})(?:\s|$)/u);if(m)found.add(m.slice(1).map(Number).join("/"));}return found.size===1?[...found][0].split("/").map(Number):null;}
+function lwPlayerKda(lines,nickname){
+ if(typeof nickname!=="string"||nickname.trim().length<3||!Array.isArray(lines))return null;
+ const norm=x=>x.normalize("NFC").trim().toLowerCase().replace(/\s+/gu," ");
+ const n=norm(nickname),found=[];
+ for(const x of lines){if(typeof x!=="string")continue;
+ const line=norm(x).replace(/^(?:[♂♀]\s*)?lw\s+/u,"");
+ if(!line.startsWith(n))continue;
+ const m=line.slice(n.length).match(/^\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{3,6})(?=\s|$)/u);
+ if(m)found.push(m.slice(1,4).map(Number));
+ }
+ return found.length===1?found[0]:null;
+}
