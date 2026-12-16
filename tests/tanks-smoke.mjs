@@ -1,0 +1,31 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const source=readFileSync(new URL('../js/tanks.js',import.meta.url),'utf8');
+const {mountTanks}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const nodes=new Map(),buttons=[];
+const ctx=new Proxy({}, {get:()=>()=>{},set:()=>true});
+function node(s){if(!nodes.has(s))nodes.set(s,{textContent:'',dataset:{},setAttribute(){},setPointerCapture(){},hasAttribute(a){return s==='[data-fire]'&&a==='data-fire'},getContext(){return ctx}});return nodes.get(s)}
+for(let i=0;i<4;i++){const b=node('dir'+i);b.dataset.d=String(i);buttons.push(b)}buttons.push(node('[data-fire]'));
+let tick,cleared=false;
+globalThis.document={documentElement:{lang:'en'},hidden:false,addEventListener(){},removeEventListener(){}};
+globalThis.localStorage={getItem(){return '0'},setItem(){}};
+globalThis.MutationObserver=class{observe(){}disconnect(){}};
+globalThis.setInterval=f=>{tick=f;return 1};globalThis.clearInterval=()=>{cleared=true};
+const root={querySelector:node,querySelectorAll:()=>buttons};
+const stop=mountTanks(root);
+assert.equal(node('[data-start]').textContent,'Start');
+assert.equal(node('[data-fire]').textContent,'Fire');
+assert.ok(!node('[data-status]').textContent.includes('Game over'));
+node('[data-start]').onclick();
+const event={preventDefault(){},pointerId:1};
+buttons[0].onpointerdown(event);buttons[4].onpointerdown(event);
+for(let i=0;i<100;i++)tick();
+buttons[0].onpointerup();buttons[4].onpointerup();
+node('[data-start]').onclick();
+node('[data-pause]').onclick();
+const before=node('[data-status]').textContent;
+for(let i=0;i<30;i++)tick();
+assert.equal(node('[data-status]').textContent,before);
+node('[data-pause]').onclick();
+for(const [lang,fire] of [['uk','Вогонь'],['ru','Огонь'],['en','Fire']]){document.documentElement.lang=lang;node('[data-start]').onclick();assert.equal(node('[data-fire]').textContent,fire)}
+stop();assert.ok(cleared);console.log('Tank Battle smoke tests passed');
