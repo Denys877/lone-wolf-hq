@@ -64,7 +64,7 @@ async function voiceJoin(id){if(voiceBusy)return;voiceSoundUnlock();voiceBusy=tr
  await voiceDisconnect();voiceStatus(tr("Подключение…","Підключення…"));
  const L=await voiceLoadSdk();
  const res=await fetch("https://ncbsueoengjrqeovushl.supabase.co/functions/v1/voice-api",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(20000),body:JSON.stringify({initData:tg.initData,room:id})});const d=await res.json();if(!res.ok)throw Error(d.error||"server");
- const r=new L.Room({webAudioMix:!voiceGaming,audioCaptureDefaults:{noiseSuppression:true,echoCancellation:true,autoGainControl:true,channelCount:1}});voiceRoom=r;voiceId=id;let restoreMic=false,wasBlocked=false,micWanted=false;
+ const r=new L.Room({webAudioMix:!voiceGaming,audioCaptureDefaults:{noiseSuppression:!/Android/i.test(navigator.userAgent),echoCancellation:true,autoGainControl:true,channelCount:1}});voiceRoom=r;voiceId=id;let restoreMic=false,wasBlocked=false,micWanted=false;
  r.on(L.RoomEvent.LocalTrackPublished,()=>{if(!wasBlocked&&r.localParticipant.permissions?.canPublish!==false)micWanted=!!r.localParticipant.isMicrophoneEnabled;});
  r.on(L.RoomEvent.TrackMuted,(_pub,p)=>{if(p===r.localParticipant&&!wasBlocked&&p.permissions?.canPublish!==false)micWanted=!!p.isMicrophoneEnabled;});
  r.on(L.RoomEvent.TrackUnmuted,(_pub,p)=>{if(p===r.localParticipant&&!wasBlocked&&p.permissions?.canPublish!==false)micWanted=!!p.isMicrophoneEnabled;});
