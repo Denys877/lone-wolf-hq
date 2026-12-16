@@ -39,6 +39,7 @@ let voiceCounts={},voicePresenceBusy=false;
 async function voiceRefreshCounts(){if(voicePresenceBusy||document.hidden||!state?.me||!document.getElementById("voice-rooms")?.closest("section.active"))return;voicePresenceBusy=true;try{const d=await voiceNoticeRequest("presence");voiceCounts=d.counts||{};}catch{voiceCounts={};}finally{voicePresenceBusy=false;for(const [id,,,cap] of voiceRooms){const el=document.querySelector(`#voice-rooms [data-room="${id}"] small`);if(el)el.textContent=voiceRoom&&voiceId===id?(1+voiceRoom.remoteParticipants.size)+"/"+cap:Number.isInteger(voiceCounts[id])?voiceCounts[id]+"/"+cap:Number.isInteger(voiceCounts[id])?voiceCounts[id]+"/"+cap:tr("До ","До ")+cap;}}}
 setInterval(voiceRefreshCounts,15000);
 function voiceRender(){
+ const status=document.getElementById("voice-status");if(status&&!document.getElementById("lw-voice-build")){const build=document.createElement("small");build.id="lw-voice-build";build.textContent="VOICE · 983";build.style.cssText="display:block;color:#a89b80;font-size:10px;text-align:right;margin-bottom:6px";status.before(build);}
  voiceSoundSettings();
  const el=document.getElementById("voice-rooms");el.replaceChildren();const reserve=document.getElementById("voice-reserve-rooms");if(reserve)reserve.replaceChildren();
  const connected=!!voiceRoom&&!voiceBusy;
