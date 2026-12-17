@@ -30,8 +30,13 @@ function lwMountMatchForm(container, testConfig=null) {
  for(const key of ["hero","kills","deaths","assists"]){const input=document.createElement("input");input.type="hidden";input.value=key==="hero"?"UNKNOWN":"0";input.defaultValue=input.value;fields[key]=input;form.append(input);}
  divider(tr("ИТОГ СРАЖЕНИЯ","ПІДСУМОК БИТВИ"));const resultLabel=document.createElement("label");resultLabel.textContent=tr("Результат","Результат");
  const result=document.createElement("select");result.required=true;result.className="lw-result";
+ const cards=document.createElement("div");cards.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0";
  for(const [value,label] of [["",tr("Выбери результат","Обери результат")],["win",tr("Победа","Перемога")],["loss",tr("Поражение","Поразка")]]){const option=document.createElement("option");option.value=value;option.textContent=label;result.append(option);}
- resultLabel.append(result);form.append(resultLabel);fields.result=result;
+ result.style.cssText="position:absolute;width:1px;height:1px;opacity:0;padding:0;pointer-events:none";
+ resultLabel.append(result);form.append(resultLabel,cards);fields.result=result;
+ const controls=[];const refreshResult=()=>{for(const [v,el] of controls){const active=result.value===v;el.setAttribute("aria-pressed",String(active));el.style.boxShadow=active?"inset 0 0 0 2px currentColor,0 0 10px #d4af3744":"none";el.style.opacity=active||!result.value?"1":".65";}};
+ for(const [v,label,symbol,color,bg] of [["win",tr("Победа","Перемога"),"♜","#8bd5a0","#172b1e"],["loss",tr("Поражение","Поразка"),"⚔","#f09a91","#301b1b"]]){const el=document.createElement("button");el.type="button";el.textContent=symbol+" "+label;el.style.cssText="min-width:0;min-height:80px;padding:8px;border:2px solid #a68b55;border-radius:4px;background:"+bg+";color:"+color+";font-weight:bold;white-space:normal";el.onclick=()=>{result.value=v;result.dispatchEvent(new Event("change",{bubbles:true}));};controls.push([v,el]);cards.append(el);}
+ result.addEventListener("change",refreshResult);result.addEventListener("invalid",()=>{controls[0][1].focus();});refreshResult();
  const statsHint=document.createElement("p");statsHint.textContent=tr("Процент побед рассчитывается только по загруженным и подтверждённым матчам. Загружай также поражения.","Відсоток перемог розраховується лише за завантаженими й підтвердженими матчами. Завантажуй також поразки.");form.append(statsHint);
  field("mvp","✦ MVP","checkbox");fields.mvp.parentElement.className="lw-mvp";
 
@@ -41,7 +46,7 @@ function lwMountMatchForm(container, testConfig=null) {
  let generation=0, recognizing=false, sending=false;
  fields.evidence.addEventListener("change",async()=>{
   const current=++generation;identityHint.textContent="";
-  fields.battle.value="";fields.hero.value="UNKNOWN";fields.result.value="";fields.mvp.checked=false;for(const key of ["kills","deaths","assists"])fields[key].value="0";
+  fields.battle.value="";fields.hero.value="UNKNOWN";fields.result.value="";refreshResult();fields.mvp.checked=false;for(const key of ["kills","deaths","assists"])fields[key].value="0";
   const file=fields.evidence.files?.[0];
   if(!file || recognizing) {
    status.textContent=tr("Дождись завершения обработки или выбери файл снова","Дочекайся завершення обробки або обери файл знову");
@@ -56,7 +61,7 @@ function lwMountMatchForm(container, testConfig=null) {
     if(current===generation) status.textContent=tr("Распознавание: ","Розпізнавання: ")+Math.round(p*100)+"%";
    });
    if(current!==generation)return;
-   const id=recognized.id;if(recognized.result&&!fields.result.value)fields.result.value=recognized.result;
+   const id=recognized.id;if(recognized.result&&!fields.result.value){fields.result.value=recognized.result;refreshResult();}
    if(id && fields.battle.value===initial) fields.battle.value=id;
    try{const res=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,mlbb:{type:"get"}}),signal:AbortSignal.timeout(5000)});const d=await res.json();if(current===generation){const nick=res.ok?d.identity?.nickname:null;const ownKda=lwPlayerKda(recognized.lines,nick);if(ownKda)["kills","deaths","assists"].forEach((k,i)=>fields[k].value=String(ownKda[i]));identityHint.textContent=nick?(lwNicknameSeen(recognized.lines,nick)?tr("Твой никнейм найден: ","Твій нікнейм знайдено: ")+nick+tr(" · требуется проверка командованием"," · потрібна перевірка командуванням"):tr("Твой никнейм не распознан. Проверь принадлежность скриншота.","Твій нікнейм не розпізнано. Перевір належність скриншота.")):tr("Профиль MLBB не найден. Проверь привязку.","Профіль MLBB не знайдено. Перевір прив’язку.");}}catch{identityHint.textContent=tr("Не удалось проверить никнейм.","Не вдалося перевірити нікнейм.");}
    status.textContent=id?tr("ID распознан и заполнен. Сверь цифры со скриншотом.","ID розпізнано й заповнено. Звір цифри зі скриншотом."):tr("ID не найден. Можно ввести вручную.","ID не знайдено. Можна ввести вручну.");
