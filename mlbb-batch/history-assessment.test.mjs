@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {assessHistory} from "./history-assessment.mjs";
+const now=new Date("2026-12-17T08:00:00Z");
+const row={hero:"fixture",mode:"ranked",played_at:"2026-12-16T20:58:00+01:00",kills:19,deaths:8,assists:9,win:true,mvp:true};
+const sample={nickname:"Lone Wolf",complete:true,ambiguous:false,rows:[row]};
+test("exact nickname and complete row pass preliminary gate",()=>{const r=assessHistory(sample,{nickname:"Lone Wolf"},now);assert.equal(r.eligible_for_further_verification,true);assert.equal(r.proposed_points,15);assert.equal(r.review_required,true);});
+test("different nickname fails",()=>assert.equal(assessHistory(sample,{nickname:"Other"},now).eligible_for_further_verification,false));
+test("missing nickname fails",()=>assert.equal(assessHistory({...sample,nickname:""},{nickname:"Lone Wolf"},now).eligible_for_further_verification,false));
+test("ambiguous image fails",()=>assert.equal(assessHistory({...sample,ambiguous:true},{nickname:"Lone Wolf"},now).eligible_for_further_verification,false));
+test("missing KDA fails",()=>assert.equal(assessHistory({...sample,rows:[{...row,assists:null}]},{nickname:"Lone Wolf"},now).eligible_for_further_verification,false));
