@@ -45,3 +45,22 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
  start.onclick=async()=>{start.disabled=true;try{await api.start(showError);await refresh();}catch(e){showError(e);}finally{start.disabled=false;}};
 });
+
+/* Scoped transport adapter: only first-party authenticated API calls. */
+(()=>{
+ const original=window.fetch.bind(window);
+ const origin="https://ncbsueoengjrqeovushl.supabase.co";
+ const jsonPaths=new Set(["/functions/v1/mini-app-api","/functions/v1/voice-api"]);
+ const uploadPaths=new Set(["/functions/v1/mlbb-upload-release9","/functions/v1/mlbb-history-upload"]);
+ window.fetch=function(input,init){
+  if(typeof input!=="string"&&!(input instanceof URL))return original(input,init);
+  let u;try{u=new URL(input,location.href);}catch{return original(input,init);}
+  if(u.origin!==origin||!init||String(init.method).toUpperCase()!=="POST")return original(input,init);
+  if(jsonPaths.has(u.pathname)&&typeof init.body==="string"){
+   let b;try{b=JSON.parse(init.body);}catch{return original(input,init);}
+   if(b&&typeof b.initData==="string"&&b.initData){return original(input,{...init,body:JSON.stringify({...b,sessionToken:window.LWMultiSession.credential()})});}
+  }
+  if(uploadPaths.has(u.pathname)){const h=new Headers(init.headers);if(h.has("x-telegram-init-data")){h.set("x-lw-session",window.LWMultiSession.credential());return original(input,{...init,headers:h});}}
+  return original(input,init);
+ };
+})();
