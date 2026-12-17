@@ -9,6 +9,25 @@ function lwPresenceLabel(ru,uk,en){return document.documentElement.lang==="en"?e
 function lwPresencePaint(){const fresh=lwPresenceMap&&Date.now()-lwPresenceAt<70000;const count=document.getElementById("lw-presence-count");if(count)count.textContent="● "+(fresh?Object.values(lwPresenceMap).filter(x=>x==="online").length:"—")+" "+lwPresenceLabel("онлайн","онлайн","online");document.querySelectorAll("[data-lw-presence]").forEach(el=>{const status=fresh?(lwPresenceMap[el.dataset.lwPresence]||"offline"):"unknown";el.style.color=status==="online"?"#4ade80":status==="recent"?"#d4af37":"#9ca3af";el.textContent="● "+(status==="online"?lwPresenceLabel("В штабе","У штабі","In HQ"):status==="recent"?lwPresenceLabel("Недавно активен","Нещодавно активний","Recently active"):status==="offline"?lwPresenceLabel("Не в сети","Не в мережі","Offline"):"—");});}
 async function lwPresenceTick(){if(document.hidden||!state?.me||!tg?.initData||lwPresenceBusy)return;lwPresenceBusy=true;try{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(8000),body:JSON.stringify({initData:tg.initData,presence:true})});if(!r.ok)throw Error();const d=await r.json();if(!Array.isArray(d.presence))throw Error();lwPresenceMap=Object.fromEntries(d.presence.map(x=>[String(x.id),x.status]));lwPresenceAt=Date.now();if(d.streak){lwStreakData=d.streak;lwStreakPaint();}window.lwGameEndStreak?.();}catch{}finally{lwPresenceBusy=false;lwPresencePaint();}}
 setInterval(lwPresenceTick,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)lwPresenceTick();});
+let lwRosterOpen=null;
+function lwRosterDetails(m){
+ const panel=document.createElement("div");panel.style.cssText="margin:-6px 0 12px;padding:14px 16px;border:1px solid #554b39;border-radius:0 0 12px 12px;background:#17191e;display:grid;gap:8px;font-size:13px";
+ const label=(ru,uk,en)=>lwPresenceLabel(ru,uk,en);
+ const add=(k,v)=>{const line=document.createElement("div");line.style.cssText="display:flex;justify-content:space-between;gap:12px";const a=document.createElement("span"),b=document.createElement("strong");a.textContent=k;b.textContent=v;line.append(a,b);panel.append(line);};
+ add(label("Звание","Звання","Rank"),rankTitle(m.rank));
+ add(label("Очки","Бали","Points"),m.points+" pts");
+ const pos=state.members.findIndex(x=>String(x.id)===String(m.id));add(label("Место в рейтинге","Місце в рейтингу","Ranking"),pos<0?"—":String(pos+1));
+ const target=m.rank==="RECRUE"?100:m.rank==="VÉTÉRAN"?600:0;
+ if(target)add(label("До следующего звания","До наступного звання","Next rank"),Math.max(0,target-m.points)+" pts");
+ const status=document.createElement("small");status.dataset.lwPresence=String(m.id);panel.append(status);
+ const note=document.createElement("small");note.textContent=label("Статистика матчей пока недоступна","Статистика матчів поки недоступна","Match statistics unavailable");panel.append(note);
+ return panel;
+}
+function lwRosterToggle(row,panel,id){
+ const wasOpen=lwRosterOpen===id;lwRosterOpen=wasOpen?null:id;
+ document.querySelectorAll("#roster [data-lw-roster-toggle]").forEach(x=>{x.setAttribute("aria-expanded","false");x.nextElementSibling.hidden=true;x.nextElementSibling.style.display="none";});
+ if(!wasOpen){row.setAttribute("aria-expanded","true");panel.hidden=false;panel.style.display="grid";if(!matchMedia("(prefers-reduced-motion: reduce)").matches)panel.animate([{opacity:0,transform:"translateY(-8px)"},{opacity:1,transform:"translateY(0)"}],{duration:180,easing:"ease-out"});lwPresencePaint();}
+}
 function render(preserveVoice=false){
  const matchPanel=document.getElementById("mlbb-match-panel");if(matchPanel){const allowed=!!state?.me;matchPanel.hidden=!allowed;if(allowed)matchPanel.style.removeProperty("display");else matchPanel.style.setProperty("display","none","important");}
 
@@ -26,7 +45,7 @@ function render(preserveVoice=false){
  for(const [id,ranked] of [["roster",false],["ranking",true]]){
  const el=document.getElementById(id);el.replaceChildren();
  const members=state?[...state.members]:[];if(!ranked)members.sort((a,b)=>a.name.localeCompare(b.name));
- members.forEach((m,i)=>{const row=document.createElement("div");row.className="member lw-member";row.dataset.rank=lwRankKey(m.rank);const name=document.createElement("span");name.textContent=(ranked?(i+1)+". ":"")+m.name;const info=document.createElement("span");info.className="gold";info.textContent=rankTitle(m.rank)+" · "+m.points+" pts";const identity=document.createElement("div");identity.className="lw-member-name";identity.append(lwInsignia(m.rank),name);if(!ranked){const dot=document.createElement("small");dot.dataset.lwPresence=String(m.id);dot.style.cssText="display:block;font-size:11px";name.append(dot);}row.append(identity,info);el.append(row);});
+ members.forEach((m,i)=>{const row=document.createElement("div");row.className="member lw-member";row.dataset.rank=lwRankKey(m.rank);const name=document.createElement("span");name.textContent=(ranked?(i+1)+". ":"")+m.name;const info=document.createElement("span");info.className="gold";info.textContent=rankTitle(m.rank)+" · "+m.points+" pts";const identity=document.createElement("div");identity.className="lw-member-name";identity.append(lwInsignia(m.rank),name);if(!ranked){const dot=document.createElement("small");dot.dataset.lwPresence=String(m.id);dot.style.cssText="display:block;font-size:11px";name.append(dot);}row.append(identity,info);el.append(row);if(!ranked){const key=String(m.id),panel=lwRosterDetails(m);panel.id="lw-roster-profile-"+key;row.dataset.lwRosterToggle=key;row.setAttribute("role","button");row.tabIndex=0;row.style.cursor="pointer";row.setAttribute("aria-controls",panel.id);const open=lwRosterOpen===key;row.setAttribute("aria-expanded",String(open));panel.hidden=!open;panel.style.display=open?"grid":"none";row.onclick=()=>lwRosterToggle(row,panel,key);row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();lwRosterToggle(row,panel,key);}};el.append(panel);}});
  }
  lwPresencePaint();lwStreakPaint();
  const admin=state&&["ALPHA","OFFICER"].includes(state.me.rank);
