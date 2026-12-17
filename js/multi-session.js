@@ -56,7 +56,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  const original=window.fetch.bind(window);
  const origin="https://ncbsueoengjrqeovushl.supabase.co";
  const jsonPaths=new Set(["/functions/v1/mini-app-api","/functions/v1/voice-api"]);
- const uploadPaths=new Set(["/functions/v1/mlbb-upload-release9","/functions/v1/mlbb-history-upload","/functions/v1/mlbb-history-review"]);
+ const uploadPaths=new Set(["/functions/v1/mlbb-upload-release9","/functions/v1/mlbb-history-upload","/functions/v1/mlbb-history-review","/functions/v1/mlbb-compact-upload","/functions/v1/mlbb-compact-review"]);
  window.fetch=function(input,init){
   if(typeof input!=="string"&&!(input instanceof URL))return original(input,init);
   let u;try{u=new URL(input,location.href);}catch{return original(input,init);}
