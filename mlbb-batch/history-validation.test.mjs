@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {validateHistory,proposedPoints} from "./history-validation.mjs";
+const now=new Date("2026-12-17T08:00:00Z");
+const rows=[[19,8,9,true,"20:58"],[18,3,5,true,"20:46"],[8,5,16,false,"20:34"],[0,1,20,true,"20:03"],[1,8,9,false,"19:47"]].map(([kills,deaths,assists,win,t],i)=>({kills,deaths,assists,win,mvp:true,hero:"fixture-"+i,mode:"ranked",played_at:"2026-12-16T"+t+":00+01:00"}));
+test("five history rows score 55",()=>assert.equal(validateHistory(rows,now).reduce((s,r)=>s+proposedPoints(r),0),55));
+test("duplicate minute requires review",()=>assert.throws(()=>validateHistory([rows[0],rows[0]],now),/ambiguous_duplicate/));
+test("obscured KDA cannot be guessed",()=>assert.throws(()=>validateHistory([{...rows[0],assists:null}],now),/invalid_kda/));
+test("non ranked rejected",()=>assert.throws(()=>validateHistory([{...rows[0],mode:"classic"}],now),/invalid_mode/));
+test("six rows rejected",()=>assert.throws(()=>validateHistory([...rows,rows[0]],now),/invalid_count/));
+test("missing MVP rejected",()=>assert.throws(()=>validateHistory([{...rows[0],mvp:null}],now),/invalid_result/));
