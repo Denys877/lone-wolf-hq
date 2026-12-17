@@ -16,7 +16,7 @@ function voiceLoadSdk(){
 }
 const voiceRooms=[["general","Общий канал","Загальний канал",30],["command","Командование","Командування",2],["alpha","Отряд ALPHA","Загін ALPHA",10],["bravo","Отряд BRAVO","Загін BRAVO",10],["charlie","Отряд CHARLIE","Загін CHARLIE",10],["training","Тренировочная","Тренувальна",10]];
 let voiceRoom=null,voiceId=null,voiceBusy=false;
-const voiceGaming=true;
+let voiceGaming=false;try{voiceGaming=localStorage.getItem("lw_voice_mode")==="gaming";}catch{}
 function voiceIsAlpha(id){return state?.members?.some(m=>"member-"+m.id===id&&m.rank==="ALPHA")||id==="member-7";}
 function voicePeerVolume(id){if(voiceGaming)return 1;if(voiceIsAlpha(id))return 1.5;try{const v=localStorage.getItem("lw_voice_peer_"+id);if(v!==null&&Number.isFinite(Number(v)))return Math.max(0,Math.min(2,Number(v)));}catch{}return 1.5;}
 function voiceApplyVolume(p){for(const pub of p.audioTrackPublications.values()){try{pub.track?.setVolume(voicePeerVolume(p.identity));}catch{}}}
@@ -43,7 +43,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)voiceRefre
 setInterval(voiceRefreshCounts,15000);
 function voiceRender(){
  if(Date.now()-voiceCountsAt>5000)void voiceRefreshCounts();
- const status=document.getElementById("voice-status");if(status&&!document.getElementById("lw-voice-build")){const build=document.createElement("small");build.id="lw-voice-build";build.textContent="LONE WOLF VOICE · 1.0";build.style.cssText="display:block;color:#a89b80;font-size:10px;text-align:right;margin-bottom:6px";status.before(build);const note=document.createElement("small");note.textContent=tr("После снятия мута ранее включённый микрофон восстановится автоматически.","Після зняття муту раніше увімкнений мікрофон відновиться автоматично.");note.style.cssText="display:block;font-size:11px;color:#a89b80;margin-bottom:6px";status.before(note);}
+ const status=document.getElementById("voice-status");if(status&&!document.getElementById("lw-voice-build")){const build=document.createElement("small");build.id="lw-voice-build";build.textContent="LONE WOLF VOICE · 1.3";build.style.cssText="display:block;color:#a89b80;font-size:10px;text-align:right;margin-bottom:6px";status.before(build);const note=document.createElement("small");note.textContent=tr("После снятия мута ранее включённый микрофон восстановится автоматически.","Після зняття муту раніше увімкнений мікрофон відновиться автоматично.");note.style.cssText="display:block;font-size:11px;color:#a89b80;margin-bottom:6px";status.before(note);}
+ const modeStatus=document.getElementById("voice-status");if(modeStatus){let mode=document.getElementById("lw-voice-mode");if(!mode){mode=document.createElement("button");mode.id="lw-voice-mode";mode.type="button";mode.style.cssText="display:block;width:100%;margin:8px 0;color:#d4b16a";modeStatus.before(mode);}mode.textContent=voiceGaming?"GAMING · "+tr("Совместимость","Сумісність"):"STANDARD · "+tr("Усиление звука","Підсилення звуку");mode.disabled=!!voiceRoom||voiceBusy;mode.onclick=()=>{if(voiceRoom||voiceBusy)return;voiceGaming=!voiceGaming;try{localStorage.setItem("lw_voice_mode",voiceGaming?"gaming":"standard");}catch{}if(voiceGaming&&voiceSoundContext){voiceSoundContext.close().catch(()=>{});voiceSoundContext=null;}voiceRender();};}
  voiceSoundSettings();
  const el=document.getElementById("voice-rooms");el.replaceChildren();const reserve=document.getElementById("voice-reserve-rooms");if(reserve)reserve.replaceChildren();
  const connected=!!voiceRoom&&!voiceBusy;
@@ -64,7 +65,7 @@ async function voiceJoin(id){if(voiceBusy)return;voiceSoundUnlock();voiceBusy=tr
  await voiceDisconnect();voiceStatus(tr("Подключение…","Підключення…"));
  const L=await voiceLoadSdk();
  const res=await fetch("https://ncbsueoengjrqeovushl.supabase.co/functions/v1/voice-api",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(20000),body:JSON.stringify({initData:tg.initData,room:id})});const d=await res.json();if(!res.ok)throw Error(d.error||"server");
- const r=new L.Room({webAudioMix:!voiceGaming,audioCaptureDefaults:{noiseSuppression:!/Android/i.test(navigator.userAgent),echoCancellation:true,autoGainControl:true,channelCount:1}});voiceRoom=r;voiceId=id;let restoreMic=false,wasBlocked=false,micWanted=false;
+ const r=new L.Room({webAudioMix:!voiceGaming,audioCaptureDefaults:{noiseSuppression:true,echoCancellation:true,autoGainControl:true,channelCount:1}});voiceRoom=r;voiceId=id;let restoreMic=false,wasBlocked=false,micWanted=false;
  r.on(L.RoomEvent.LocalTrackPublished,()=>{if(!wasBlocked&&r.localParticipant.permissions?.canPublish!==false)micWanted=!!r.localParticipant.isMicrophoneEnabled;});
  r.on(L.RoomEvent.TrackMuted,(_pub,p)=>{if(p===r.localParticipant&&!wasBlocked&&p.permissions?.canPublish!==false)micWanted=!!p.isMicrophoneEnabled;});
  r.on(L.RoomEvent.TrackUnmuted,(_pub,p)=>{if(p===r.localParticipant&&!wasBlocked&&p.permissions?.canPublish!==false)micWanted=!!p.isMicrophoneEnabled;});
