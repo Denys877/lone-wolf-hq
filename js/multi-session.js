@@ -44,6 +44,9 @@ document.addEventListener("DOMContentLoaded",()=>{
   }
  }
  start.onclick=async()=>{start.disabled=true;try{await api.start(showError);await refresh();}catch(e){showError(e);}finally{start.disabled=false;}};
+ if(window.Telegram?.WebApp?.initData)void start.onclick();
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.Telegram?.WebApp?.initData&&!start.disabled)void start.onclick();});
+
 });
 
 /* Scoped transport adapter: only first-party authenticated API calls. */
