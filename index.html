@@ -138,9 +138,9 @@
 <script src="js/profile.js?v=973-rank-locales"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="js/mlbb-ocr.js?v=998"></script>
-<script src="js/mlbb-matches.js?v=locales-2"></script>
+<script src="js/mlbb-matches.js?v=locales-3"></script>
 <script src="js/awards.js?v=1034"></script>
-<script src="js/hq-music.js?v=1"></script>
+<script src="js/hq-music.js?v=2"></script>
 <script src="js/command.js?v=1033"></script>
 <script src="js/statistics.js?v=803"></script>
 <script src="js/voice.js?v=voice-1-anti-radio-1"></script>
@@ -176,16 +176,5 @@ const panel=document.createElement("details");panel.className="card";panel.inner
 document.addEventListener("click",ev=>{const b=ev.target.closest("button,nav a,summary,[role=button]");if(!b||b.disabled||panel.contains(b)||b.closest("#voice,#tetris-root,#tanks-root,#dragon-root,#chess-root,#checkers-board,#online-board"))return;const action=b.getAttribute("onclick")||"";if(/lwStreakToggle|lwRadio/.test(action))return;play(/show\(['"]leisure/.test(action)?"leisure":/show\(['"]profile/.test(action)?"profile":b.matches(".lw-tile,nav *")?"nav":"click");},true);
 })();
 </script><script>
-(()=>{const section=document.getElementById("rules");if(!section)return;let ctx,bus,timer=null,next=0,bar=0,nodes=new Set(),enabled=true,volume=window.LWAudio?.getVolume()??20;
-const melody=[[[55,2],[60,1],[62,1]],[[63,3],[62,1]],[[60,2],[55,2]],[[58,3],[55,1]],[[60,2],[63,1],[67,1]],[[65,3],[63,1]],[[62,2],[58,2]],[[60,4]],[[67,2],[65,1],[63,1]],[[65,2],[70,2]],[[67,3],[63,1]],[[65,4]],[[63,2],[60,1],[58,1]],[[60,2],[63,2]],[[62,2],[55,2]],[[60,4]],[[60,2],[65,2]],[[67,3],[65,1]],[[63,2],[67,2]],[[70,4]],[[68,2],[67,2]],[[65,3],[63,1]],[[62,2],[58,2]],[[60,4]]];const chords=[[48,51,55],[48,51,55],[48,51,55],[46,50,53],[48,51,55],[41,44,48],[43,47,50],[48,51,55],[48,51,55],[46,50,53],[48,51,55],[41,44,48],[44,48,51],[48,51,55],[43,47,50],[48,51,55],[41,44,48],[48,51,55],[48,51,55],[46,50,53],[44,48,51],[41,44,48],[43,47,50],[48,51,55]];const beat=60/88;
-const allowed=()=>enabled&&volume>0&&!document.hidden&&!(typeof voiceRoom!=="undefined"&&voiceRoom)&&!document.body.classList.contains("lw-radio-playing");
-function note(m,t,d,amp,type){const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type=type;o.frequency.value=440*2**((m-69)/12);f.type="lowpass";f.frequency.value=type==="sawtooth"?1050:650;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.045);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(f);f.connect(g);g.connect(bus);nodes.add(o);o.onended=()=>{nodes.delete(o);o.disconnect();f.disconnect();g.disconnect()};o.start(t);o.stop(t+d+.02);}
-function drum(t,strong){const n=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.12),ctx.sampleRate),a=n.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.exp(-i/a.length*6);const o=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.buffer=n;f.type="bandpass";f.frequency.value=strong?900:1800;g.gain.value=strong?.10:.055;o.connect(f);f.connect(g);g.connect(bus);nodes.add(o);o.onended=()=>{nodes.delete(o);o.disconnect();f.disconnect();g.disconnect()};o.start(t);}
-function tick(){if(!allowed()){stop();return;}while(next<ctx.currentTime+1){const i=bar%melody.length;let t=next;for(const [m,d] of melody[i]){note(m,t,d*beat*.94,.075,"sawtooth");note(m-12,t,d*beat*.92,.09,"triangle");note(m,t+.012,d*beat*.85,.045,"triangle");t+=d*beat;}for(let b=0;b<4;b++){note(chords[i][0]-12,next+b*beat,beat*.8,.08,"triangle");if(b%2===0)for(const m of chords[i])note(m,next+b*beat,beat*1.7,.035,"triangle");drum(next+b*beat,b%2===0);if(b===3)drum(next+b*beat+beat*.5,false);}next+=4*beat;bar++;}}
-function stop(){if(timer!==null){clearInterval(timer);timer=null;}if(!ctx||!bus)return;const oldBus=bus;bus=null;const t=ctx.currentTime;oldBus.gain.cancelScheduledValues(t);oldBus.gain.setTargetAtTime(0,t,.09);setTimeout(()=>{try{oldBus.disconnect()}catch{}},450);const old=[...nodes];for(const o of old){try{o.stop(t+.35)}catch{}}}
-function start(){if(!allowed()||timer!==null)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ctx ||= new A();ctx.resume().then(()=>{if(!allowed()||timer!==null||ctx.state!=="running")return;bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination);bus.gain.setTargetAtTime(volume/100,ctx.currentTime,.25);next=ctx.currentTime+.06;timer=setInterval(tick,180);tick();}).catch(()=>{});}catch{}}
-function sync(){if(allowed())start();else stop();}
-const controls=document.createElement("div");controls.className="card";controls.innerHTML='<strong style="color:#d4af37">♫ LONE WOLF ANTHEM</strong><p style="font-size:12px">HONNEUR &amp; FIDÉLITÉ</p><label><input type="checkbox" checked> Music</label>';section.append(controls);const check=controls.querySelector("input");check.onchange=()=>{enabled=check.checked;sync()};window.addEventListener("lw-volume-change",()=>{volume=window.LWAudio.getVolume();if(bus&&ctx)bus.gain.setTargetAtTime(volume/100,ctx.currentTime,.03);sync();});document.addEventListener("visibilitychange",sync);for(const event of ["pointerdown","touchend","click","keydown"])document.addEventListener(event,()=>{if(allowed())start()},{passive:true});setInterval(sync,500);sync();
-})();
 </script></body>
 </html>
