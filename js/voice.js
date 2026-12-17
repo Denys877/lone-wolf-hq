@@ -42,6 +42,7 @@ async function voiceRefreshCounts(){if(voicePresenceBusy||document.hidden||!stat
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)voiceRefreshCounts();});
 setInterval(voiceRefreshCounts,15000);
 function voiceRender(){
+ window.LWVoiceRadio?.setRoom(voiceRoom);
  if(Date.now()-voiceCountsAt>5000)void voiceRefreshCounts();
  const status=document.getElementById("voice-status");if(status&&!document.getElementById("lw-voice-build")){const build=document.createElement("small");build.id="lw-voice-build";build.textContent="LONE WOLF VOICE · 1.0";build.style.cssText="display:block;color:#a89b80;font-size:10px;text-align:right;margin-bottom:6px";status.before(build);const note=document.createElement("small");note.textContent=tr("После снятия мута ранее включённый микрофон восстановится автоматически.","Після зняття муту раніше увімкнений мікрофон відновиться автоматично.");note.style.cssText="display:block;font-size:11px;color:#a89b80;margin-bottom:6px";status.before(note);}
  voiceSoundSettings();
@@ -61,7 +62,7 @@ function voiceSpeaking(r){if(voiceRoom!==r)return;const participants=new Map([r.
 let lwVoiceLeaseTimer;
 function lwVoiceLeaseStop(){clearInterval(lwVoiceLeaseTimer);lwVoiceLeaseTimer=undefined;void window.LWMultiSession?.voiceRelease().catch(()=>{});}
 function lwVoiceLeaseStart(r){clearInterval(lwVoiceLeaseTimer);lwVoiceLeaseTimer=setInterval(()=>{if(voiceRoom===r)void window.LWMultiSession?.voiceAcquire().catch(()=>{});},60000);}
-async function voiceDisconnect(){const r=voiceRoom;voiceRoom=null;voiceId=null;if(r){try{await voiceDeadline(r.disconnect(),5000);}catch{}lwVoiceLeaseStop();}document.getElementById("voice-audio").replaceChildren();}
+async function voiceDisconnect(){const r=voiceRoom;voiceRoom=null;voiceId=null;window.LWVoiceRadio?.setRoom(null);if(r){try{await voiceDeadline(r.disconnect(),5000);}catch{}lwVoiceLeaseStop();}document.getElementById("voice-audio").replaceChildren();}
 async function voiceLeave(){if(voiceBusy)return;voiceSoundUnlock();const hadRoom=!!voiceRoom;voiceBusy=true;try{await voiceDisconnect();if(hadRoom)voiceSound('selfLeave');voiceStatus(tr("Отключено","Відключено"));}finally{voiceBusy=false;voiceRender();}}
 async function voiceJoin(id){if(voiceBusy)return;voiceSoundUnlock();voiceBusy=true;voiceRender();try{
  await voiceDisconnect();voiceStatus(tr("Подключение…","Підключення…"));
@@ -80,7 +81,7 @@ async function voiceJoin(id){if(voiceBusy)return;voiceSoundUnlock();voiceBusy=tr
  for(const event of [L.RoomEvent.ParticipantConnected,L.RoomEvent.ParticipantDisconnected,L.RoomEvent.TrackMuted,L.RoomEvent.TrackUnmuted,L.RoomEvent.TrackPublished,L.RoomEvent.TrackUnpublished,L.RoomEvent.LocalTrackPublished,L.RoomEvent.LocalTrackUnpublished].filter(Boolean))r.on(event,()=>{if(voiceRoom===r)voiceRender();});
  if(L.RoomEvent.AudioPlaybackStatusChanged)r.on(L.RoomEvent.AudioPlaybackStatusChanged,()=>{if(voiceRoom===r&&!r.canPlaybackAudio)voiceStatus(tr("Нажмите динамик для включения звука","Натисніть динамік для увімкнення звуку"));});
  r.on(L.RoomEvent.ActiveSpeakersChanged,()=>voiceSpeaking(r));
- r.on(L.RoomEvent.Reconnecting,()=>{reconnecting=true;if(voiceRoom===r)voiceStatus(tr("Переподключение…","Перепідключення…"));});
+ r.on(L.RoomEvent.Reconnecting,()=>{reconnecting=true;if(voiceRoom===r)window.LWVoiceRadio?.setRoom(null);if(voiceRoom===r)voiceStatus(tr("Переподключение…","Перепідключення…"));});
  r.on(L.RoomEvent.Reconnected,()=>{reconnecting=false;if(voiceRoom===r){voiceStatus(tr("Связь восстановлена","Зв’язок відновлено"));for(const p of r.remoteParticipants.values())voiceApplyVolume(p);voiceDeadline(r.startAudio(),4000).catch(()=>{});voiceRender();}});
  r.on(L.RoomEvent.Disconnected,()=>{if(voiceRoom===r){lwVoiceLeaseStop();voiceRoom=null;voiceId=null;document.getElementById("voice-audio").replaceChildren();voiceStatus(tr("Связь завершена","Зв’язок завершено"));voiceRender();}});
  await voiceDeadline(r.connect(d.url,d.token),20000);if(voiceRoom!==r)throw Error("disconnected");try{await voiceDeadline(r.startAudio(),4000);}catch{}if(voiceRoom!==r)throw Error("disconnected");soundReady=true;lwVoiceLeaseStart(r);setTimeout(()=>{if(voiceRoom===r)voiceSound("selfJoin");},250);if(["general","alpha","bravo","charlie","training"].includes(id))setTimeout(async()=>{for(const delay of [0,2000,4000]){if(delay)await new Promise(resolve=>setTimeout(resolve,delay));if(voiceRoom!==r||voiceId!==id)return;try{const result=await voiceNoticeRequest("connected",id);if(result.retry!==true)return;}catch(e){console.warn("Voice notification request failed",e);}}},1200);voiceStatus(tr("Подключено · микрофон выключен","Підключено · мікрофон вимкнено"));
