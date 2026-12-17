@@ -34,6 +34,11 @@
       stop("unavailable");
       if(index+1<sources.length){index++;sync();}
     }
+    function nextTrack(){
+      if(disposed || !enabled || !solo || !sources.length)return;
+      stop("loading");index=(index+1)%sources.length;sync();
+    }
+    audio.addEventListener("ended",nextTrack);
     audio.addEventListener("error",fallback);
     return {
       setSources(urls){
@@ -49,7 +54,7 @@
       },
       setVolume(value){audio.volume=Math.max(0,Math.min(1,Number(value)||0));},
       retry(){index=0;sync();},
-      dispose(){disposed=true;audio.removeEventListener("error",fallback);stop("off");}
+      dispose(){disposed=true;audio.removeEventListener("ended",nextTrack);audio.removeEventListener("error",fallback);stop("off");}
     };
   }
   root.LWSmartRadio={createSmartRadio};
