@@ -9,7 +9,20 @@
 <link rel="stylesheet" href="css/style.css?v=702">
 <link rel="stylesheet" href="css/checkers.css?v=923">
 <style>#online-board .lw-square{aspect-ratio:1;width:100%;min-width:0;padding:0;margin:0;border:0;border-radius:0;display:grid;place-items:center;opacity:1}#online-board .light{background:#d8bc82}#online-board .dark{background:#292929}#online-board .selected{box-shadow:inset 0 0 0 3px #ffd65a}</style><style>body{padding-top:calc(20px + var(--lw-top,0px));padding-bottom:calc(110px + max(env(safe-area-inset-bottom),var(--lw-bottom,0px)))}nav{padding-bottom:calc(8px + max(env(safe-area-inset-bottom),var(--lw-bottom,0px)))}</style><link rel="stylesheet" href="css/dark-fantasy.css?v=924"><link rel="stylesheet" href="css/chess.css?v=1007">
-<style>#rules .card > div[style*="display:flex"]{display:grid!important;grid-template-columns:46px minmax(0,1fr)!important;gap:12px!important}#rules .card > div[style*="display:flex"] > strong:first-child{width:46px!important;min-width:46px!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important;letter-spacing:0!important;font-size:22px!important}</style><style>header .lw-lang-compact{flex:0 0 auto;margin-left:auto;position:relative}header .lw-lang-compact select{width:72px;height:36px;margin:0;padding:0 6px;border:1px solid #b99a50;border-radius:8px;background:#191b21;color:#d5b16a;font:600 14px system-ui;box-sizing:border-box;color-scheme:dark}header .lw-lang-compact select:disabled{opacity:.55}header .lw-lang-compact [hidden]{display:none!important}</style></head>
+<style>#rules .card > div[style*="display:flex"]{display:grid!important;grid-template-columns:46px minmax(0,1fr)!important;gap:12px!important}#rules .card > div[style*="display:flex"] > strong:first-child{width:46px!important;min-width:46px!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important;letter-spacing:0!important;font-size:22px!important}</style><style>header .lw-lang-compact{flex:0 0 auto;margin-left:auto;position:relative}header .lw-lang-compact select{width:72px;height:36px;margin:0;padding:0 6px;border:1px solid #b99a50;border-radius:8px;background:#191b21;color:#d5b16a;font:600 14px system-ui;box-sizing:border-box;color-scheme:dark}header .lw-lang-compact select:disabled{opacity:.55}header .lw-lang-compact [hidden]{display:none!important}</style><style id="lw-exigo-profile">
+/* Profile-only medieval strategy skin; no functional changes. */
+#profile .card{position:relative;border:1px solid #9a7944;border-radius:4px;padding:20px 15px;margin-bottom:18px;background:radial-gradient(ellipse at 50% 0%,#39342b 0%,transparent 65%),repeating-linear-gradient(117deg,#ffffff03 0 1px,transparent 1px 5px),linear-gradient(145deg,#222323,#101417 75%);box-shadow:inset 0 0 0 3px #101114,inset 0 0 0 4px #655333,inset 0 0 22px #000b,0 5px 12px #0008}
+#profile .card::before,#profile .card::after{content:"";position:absolute;width:18px;height:18px;pointer-events:none;z-index:1;border-color:#d6b36b;border-style:solid}
+#profile .card::before{top:5px;left:5px;border-width:2px 0 0 2px}
+#profile .card::after{bottom:5px;right:5px;border-width:0 2px 2px 0}
+#profile .card h3{font-family:Georgia,"Times New Roman",serif;letter-spacing:.035em;color:#e0bf79;text-shadow:0 2px 2px #000;padding-bottom:12px;border-bottom:1px solid #8a6c3e;text-align:center}
+#profile .card label{color:#d7bc85}
+#profile .card input:not([type=checkbox]):not([type=radio]):not([type=file]),#profile .card select{border:1px solid #927446;border-radius:3px;background:#0d1012;color:#f0e5cf;box-shadow:inset 0 2px 7px #000b}
+#profile .card button{border:1px solid #b18b49;border-radius:4px;background:linear-gradient(180deg,#4c4030,#292821 48%,#171a1b 52%,#28251e);color:#e6c789;text-shadow:0 1px 2px #000;box-shadow:inset 0 0 0 2px #191713,inset 0 0 0 3px #75603b,0 3px 5px #0008}
+#profile .card button:active{filter:brightness(1.25);transform:translateY(1px)}
+#profile .card button:disabled{opacity:.55}
+#profile .card small{color:#bdb5a5}
+</style></head>
 <body>
 
 <header>
