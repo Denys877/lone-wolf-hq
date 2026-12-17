@@ -1,4 +1,4 @@
-/* Multi Session 1.0: explicit opt-in; no automatic requests. */
+/* Multi Session 1.0: automatic registration and recovery. */
 window.LWMultiSession=(()=>{
  const endpoint="https://ncbsueoengjrqeovushl.supabase.co/functions/v1/multi-session-api";
  const key="lw.multi.session.v1";
@@ -23,7 +23,7 @@ window.LWMultiSession=(()=>{
  function stop(){clearInterval(timer);timer=undefined;}
  async function start(onError=()=>{}){
   if(pending)return pending;
-  pending=(async()=>{const result=await request("open",{label:String(window.Telegram?.WebApp?.platform||"Device").slice(0,120)});stop();timer=setInterval(()=>request("touch").catch(e=>{stop();onError(e);}),60000);return result;})();
+  pending=(async()=>{const result=await request("open",{label:String(window.Telegram?.WebApp?.platform||"Device").slice(0,120)});stop();timer=setInterval(async()=>{try{await request("touch");}catch(e){if(e.message==="session_expired"){try{await request("open",{label:String(window.Telegram?.WebApp?.platform||"Device").slice(0,120)});}catch(err){onError(err);}}else onError(e);}},60000);return result;})();
   try{return await pending;}finally{pending=null;}
  }
  return Object.freeze({start,stop,list:()=>request("list"),revoke:target=>request("revoke",{target}),voiceAcquire:()=>request("voice_acquire"),voiceRelease:()=>request("voice_release"),credential});
@@ -46,6 +46,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  start.onclick=async()=>{start.disabled=true;try{await api.start(showError);await refresh();}catch(e){showError(e);}finally{start.disabled=false;}};
  if(window.Telegram?.WebApp?.initData)void start.onclick();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.Telegram?.WebApp?.initData&&!start.disabled)void start.onclick();});
+ window.addEventListener("online",()=>{if(window.Telegram?.WebApp?.initData&&!start.disabled)void start.onclick();});
 
 });
 
