@@ -28,3 +28,20 @@ window.LWMultiSession=(()=>{
  }
  return Object.freeze({start,stop,list:()=>request("list"),revoke:target=>request("revoke",{target}),voiceAcquire:()=>request("voice_acquire"),voiceRelease:()=>request("voice_release"),credential});
 })();
+
+document.addEventListener("DOMContentLoaded",()=>{
+ const root=document.getElementById("lw-session-panel");if(!root)return;
+ const status=root.querySelector("[data-session-status]"),list=root.querySelector("[data-session-list]"),start=root.querySelector("[data-session-start]");
+ const api=window.LWMultiSession;
+ const showError=e=>{status.textContent=e.message==="device_limit"?"Лимит: 3 устройства. Отключите одно на другом устройстве.":"Сессия недоступна. Повторите вход.";};
+ async function refresh(){
+  const data=await api.list();list.replaceChildren();
+  status.textContent=data.devices.length+" / 3 активных подключений";
+  for(const d of data.devices){
+   const row=document.createElement("div"),label=document.createElement("p");label.textContent=d.device_label+(d.current?" · Это устройство":"");row.append(label);
+   if(!d.current){const b=document.createElement("button");b.type="button";b.textContent="Отключить";b.onclick=async()=>{if(!confirm("Отключить устройство?"))return;try{await api.revoke(d.id);await refresh();}catch(e){showError(e);}};row.append(b);}
+   list.append(row);
+  }
+ }
+ start.onclick=async()=>{start.disabled=true;try{await api.start(showError);await refresh();}catch(e){showError(e);}finally{start.disabled=false;}};
+});
