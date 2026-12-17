@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --prefix mlbb-batch --no-save --ignore-scripts tesseract.js@6.0.1
+      - run: python -m pip install Pillow==11.3.0
       - run: |
           python - <<'PY'
           from PIL import Image, ImageDraw, ImageFont
