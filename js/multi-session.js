@@ -2,7 +2,7 @@
 window.LWMultiSession=(()=>{
  const endpoint="https://ncbsueoengjrqeovushl.supabase.co/functions/v1/multi-session-api";
  const key="lw.multi.session.v1";
- let token, timer, pending;
+ let token, timer, pending, lastOpen=0;
  function credential(){
   if(token)return token;
   try{token=localStorage.getItem(key);}catch{}
@@ -23,7 +23,8 @@ window.LWMultiSession=(()=>{
  function stop(){clearInterval(timer);timer=undefined;}
  async function start(onError=()=>{}){
   if(pending)return pending;
-  pending=(async()=>{const result=await request("open",{label:String(window.Telegram?.WebApp?.platform||"Device").slice(0,120)});stop();timer=setInterval(async()=>{try{await request("touch");}catch(e){if(e.message==="session_expired"){try{await request("open",{label:String(window.Telegram?.WebApp?.platform||"Device").slice(0,120)});}catch(err){onError(err);}}else {if(e.message==="session_revoked")stop();onError(e);}}},60000);return result;})();
+  if(timer&&Date.now()-lastOpen<45000)return {allowed:true};
+  pending=(async()=>{const result=await request("open",{label:String(window.Telegram?.WebApp?.platform||"Device").slice(0,120)});lastOpen=Date.now();stop();timer=setInterval(async()=>{try{await request("touch");}catch(e){if(e.message==="session_expired"){try{await request("open",{label:String(window.Telegram?.WebApp?.platform||"Device").slice(0,120)});}catch(err){onError(err);}}else {if(e.message==="session_revoked")stop();onError(e);}}},60000);return result;})();
   try{return await pending;}finally{pending=null;}
  }
  return Object.freeze({start,stop,list:()=>request("list"),revoke:target=>request("revoke",{target}),voiceAcquire:()=>request("voice_acquire"),voiceRelease:()=>request("voice_release"),credential});
@@ -62,7 +63,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(u.origin!==origin||!init||String(init.method).toUpperCase()!=="POST")return original(input,init);
   if(jsonPaths.has(u.pathname)&&typeof init.body==="string"){
    let b;try{b=JSON.parse(init.body);}catch{return original(input,init);}
-   if(b&&typeof b.initData==="string"&&b.initData){return original(input,{...init,body:JSON.stringify({...b,sessionToken:window.LWMultiSession.credential()})});}
+   if(b&&typeof b.initData==="string"&&b.initData){return window.LWMultiSession.start().catch(()=>{}).then(()=>original(input,{...init,body:JSON.stringify({...b,sessionToken:window.LWMultiSession.credential()})}));}
   }
   if(uploadPaths.has(u.pathname)){const h=new Headers(init.headers);if(h.has("x-telegram-init-data")){h.set("x-lw-session",window.LWMultiSession.credential());return original(input,{...init,headers:h});}}
   return original(input,init);
