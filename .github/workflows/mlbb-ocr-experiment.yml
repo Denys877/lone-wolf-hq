@@ -1,0 +1,29 @@
+name: MLBB OCR experiment
+on:
+  push:
+    branches: [feature/mlbb-batch-auto-review]
+    paths: ['mlbb-batch/ocr-*', '.github/workflows/mlbb-ocr-experiment.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix mlbb-batch --no-save --ignore-scripts tesseract.js@6.0.1
+      - run: |
+          python - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          im=Image.new('RGB',(1000,220),'white')
+          d=ImageDraw.Draw(im)
+          d.text((30,30),'VICTORY 19/8/9 MVP',font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',55),fill='black')
+          im.save('/tmp/mlbb-ocr-fixture.png')
+          PY
+        env:
+          PYTHONUNBUFFERED: '1'
+      - run: |
+          node --input-type=module -e 'import {readFile} from "node:fs/promises"; import {recognizeHistoryText} from "./mlbb-batch/ocr-experiment.mjs"; const r=await recognizeHistoryText(await readFile("/tmp/mlbb-ocr-fixture.png")); if(!r.text.includes("19/8/9")) throw Error("KDA not recognized"); console.log(r);'
