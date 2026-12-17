@@ -27,8 +27,7 @@ function lwMountMatchForm(container, testConfig=null) {
  field("evidence",tr("Скриншот","Скриншот"),"file",{accept:"image/png,image/jpeg,image/webp",required:""});
  const hint=document.createElement("p"); hint.textContent=tr("Проверь распознанные данные. Ручной ввод — резервный режим.","Перевір розпізнані дані. Ручне введення — резервний режим."); form.append(hint);const identityHint=document.createElement("p");identityHint.setAttribute("role","status");form.append(identityHint);
  field("battle",tr("ID матча","ID матчу"),"text",{inputmode:"numeric",maxlength:"30",required:"",pattern:"[0-9]{1,30}"});
- field("hero",tr("Герой (необязательно)","Герой (необов’язково)"),"text",{maxlength:"80",placeholder:tr("Не определён","Не визначено")});
- divider(tr("БОЕВАЯ СТАТИСТИКА","БОЙОВА СТАТИСТИКА"));const kda=document.createElement("div");kda.className="lw-kda";form.append(kda);fieldRoot=kda;for(const key of ["kills","deaths","assists"]) field(key,key.toUpperCase(),"number",{min:"0",max:"999",step:"1",required:""});fieldRoot=form;
+ for(const key of ["hero","kills","deaths","assists"]){const input=document.createElement("input");input.type="hidden";input.value=key==="hero"?"UNKNOWN":"0";input.defaultValue=input.value;fields[key]=input;form.append(input);}
  divider(tr("ИТОГ СРАЖЕНИЯ","ПІДСУМОК БИТВИ"));const resultLabel=document.createElement("label");resultLabel.textContent=tr("Результат","Результат");
  const result=document.createElement("select");result.required=true;result.className="lw-result";
  for(const [value,label] of [["",tr("Выбери результат","Обери результат")],["win",tr("Победа","Перемога")],["loss",tr("Поражение","Поразка")]]){const option=document.createElement("option");option.value=value;option.textContent=label;result.append(option);}
@@ -42,7 +41,7 @@ function lwMountMatchForm(container, testConfig=null) {
  let generation=0, recognizing=false, sending=false;
  fields.evidence.addEventListener("change",async()=>{
   const current=++generation;identityHint.textContent="";
-  fields.battle.value="";fields.hero.value="";fields.result.value="";fields.mvp.checked=false;for(const key of ["kills","deaths","assists"])fields[key].value="";
+  fields.battle.value="";fields.hero.value="UNKNOWN";fields.result.value="";fields.mvp.checked=false;for(const key of ["kills","deaths","assists"])fields[key].value="0";
   const file=fields.evidence.files?.[0];
   if(!file || recognizing) {
    status.textContent=tr("Дождись завершения обработки или выбери файл снова","Дочекайся завершення обробки або обери файл знову");
@@ -59,7 +58,7 @@ function lwMountMatchForm(container, testConfig=null) {
    if(current!==generation)return;
    const id=recognized.id;if(recognized.result&&!fields.result.value)fields.result.value=recognized.result;
    if(id && fields.battle.value===initial) fields.battle.value=id;
-   try{const res=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,mlbb:{type:"get"}}),signal:AbortSignal.timeout(5000)});const d=await res.json();if(current===generation){const nick=res.ok?d.identity?.nickname:null;const ownKda=lwPlayerKda(recognized.lines,nick);if(ownKda&&["kills","deaths","assists"].every(k=>fields[k].value===""))["kills","deaths","assists"].forEach((k,i)=>fields[k].value=String(ownKda[i]));identityHint.textContent=nick?(lwNicknameSeen(recognized.lines,nick)?tr("Твой никнейм найден: ","Твій нікнейм знайдено: ")+nick+tr(" · требуется проверка командованием"," · потрібна перевірка командуванням"):tr("Твой никнейм не распознан. Проверь принадлежность скриншота.","Твій нікнейм не розпізнано. Перевір належність скриншота.")):tr("Профиль MLBB не найден. Проверь привязку.","Профіль MLBB не знайдено. Перевір прив’язку.");}}catch{identityHint.textContent=tr("Не удалось проверить никнейм.","Не вдалося перевірити нікнейм.");}
+   try{const res=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,mlbb:{type:"get"}}),signal:AbortSignal.timeout(5000)});const d=await res.json();if(current===generation){const nick=res.ok?d.identity?.nickname:null;const ownKda=lwPlayerKda(recognized.lines,nick);if(ownKda)["kills","deaths","assists"].forEach((k,i)=>fields[k].value=String(ownKda[i]));identityHint.textContent=nick?(lwNicknameSeen(recognized.lines,nick)?tr("Твой никнейм найден: ","Твій нікнейм знайдено: ")+nick+tr(" · требуется проверка командованием"," · потрібна перевірка командуванням"):tr("Твой никнейм не распознан. Проверь принадлежность скриншота.","Твій нікнейм не розпізнано. Перевір належність скриншота.")):tr("Профиль MLBB не найден. Проверь привязку.","Профіль MLBB не знайдено. Перевір прив’язку.");}}catch{identityHint.textContent=tr("Не удалось проверить никнейм.","Не вдалося перевірити нікнейм.");}
    status.textContent=id?tr("ID распознан и заполнен. Сверь цифры со скриншотом.","ID розпізнано й заповнено. Звір цифри зі скриншотом."):tr("ID не найден. Можно ввести вручную.","ID не знайдено. Можна ввести вручну.");
   } catch {
    if(current===generation) status.textContent=tr("Распознавание недоступно. Можно ввести ID вручную.","Розпізнавання недоступне. Можна ввести ID вручну.");
