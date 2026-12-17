@@ -1,0 +1,6 @@
+alter table public.mlbb_history_batch add column review_status text not null default 'pending' check(review_status in ('pending','approved','rejected')), add column reviewed_at timestamptz, add column evidence_path text, add column evidence_deleted_at timestamptz, add constraint history_review_time check ((review_status='pending' and reviewed_at is null) or (review_status<>'pending' and reviewed_at is not null));
+alter table public.mlbb_history_row add column legacy_match_id uuid unique;
+create index mlbb_history_cleanup_idx on public.mlbb_history_batch(reviewed_at) where review_status='approved' and evidence_deleted_at is null and evidence_path is not null;
+create view public.mlbb_history_cleanup_due with (security_invoker=true) as select id,evidence_path from public.mlbb_history_batch where review_status='approved' and reviewed_at<=now()-interval '1 hour' and evidence_deleted_at is null and evidence_path is not null;
+revoke all on public.mlbb_history_cleanup_due from public,anon,authenticated;
+grant select on public.mlbb_history_cleanup_due to service_role;
