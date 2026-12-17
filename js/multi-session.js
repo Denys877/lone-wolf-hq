@@ -23,7 +23,7 @@ window.LWMultiSession=(()=>{
  function stop(){clearInterval(timer);timer=undefined;}
  async function start(onError=()=>{}){
   if(pending)return pending;
-  pending=(async()=>{const result=await request("open",{label:String(window.Telegram?.WebApp?.platform||"Device").slice(0,120)});stop();timer=setInterval(async()=>{try{await request("touch");}catch(e){if(e.message==="session_expired"){try{await request("open",{label:String(window.Telegram?.WebApp?.platform||"Device").slice(0,120)});}catch(err){onError(err);}}else onError(e);}},60000);return result;})();
+  pending=(async()=>{const result=await request("open",{label:String(window.Telegram?.WebApp?.platform||"Device").slice(0,120)});stop();timer=setInterval(async()=>{try{await request("touch");}catch(e){if(e.message==="session_expired"){try{await request("open",{label:String(window.Telegram?.WebApp?.platform||"Device").slice(0,120)});}catch(err){onError(err);}}else {if(e.message==="session_revoked")stop();onError(e);}}},60000);return result;})();
   try{return await pending;}finally{pending=null;}
  }
  return Object.freeze({start,stop,list:()=>request("list"),revoke:target=>request("revoke",{target}),voiceAcquire:()=>request("voice_acquire"),voiceRelease:()=>request("voice_release"),credential});
@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  const root=document.getElementById("lw-session-panel");if(!root)return;
  const status=root.querySelector("[data-session-status]"),list=root.querySelector("[data-session-list]"),start=root.querySelector("[data-session-start]");
  const api=window.LWMultiSession;
- const showError=e=>{status.textContent=e.message==="device_limit"?"Лимит: 3 устройства. Отключите одно на другом устройстве.":"Сессия недоступна. Повторите вход.";};
+ const showError=e=>{status.textContent=e.message==="session_revoked"?"Это устройство отключено с другого устройства.":e.message==="device_limit"?"Лимит: 3 устройства. Отключите одно на другом устройстве.":"Сессия недоступна. Повторите вход.";};
  async function refresh(){
   const data=await api.list();list.replaceChildren();
   status.textContent=data.devices.length+" / 3 активных подключений";
