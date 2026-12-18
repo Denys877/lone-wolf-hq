@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const levels=[0,1000,5000,10000,25000],roman=["I","II","III","IV","V"];
+const levels=[0,10000,50000,100000,250000],roman=["I","II","III","IV","V"];
 const names={ru:["Волчий лагерь","Форпост","Крепость","Цитадель","Империя LONE WOLF"],uk:["Вовчий табір","Форпост","Фортеця","Цитадель","Імперія LONE WOLF"],en:["Wolf Camp","Outpost","Fortress","Citadel","LONE WOLF Empire"]};
 const labels={ru:["Развитие крепости","Следующий уровень","Высший уровень","Данные недоступны"],uk:["Розвиток фортеці","Наступний рівень","Найвищий рівень","Дані недоступні"],en:["Citadel development","Next level","Maximum level","Data unavailable"]};
 let xp=null;
