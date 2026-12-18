@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const scripts=["estate-catalog.js","estate-view.js","estate-read-client.js"].map(p=>readFileSync(new URL("../../js/"+p,import.meta.url),"utf8"));
+class Element{
+ constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.textContent="";this.classList={contains:()=>true};}
+ append(...nodes){this.children.push(...nodes);}
+ replaceChildren(...nodes){this.children=nodes;}
+ setAttribute(){}
+}
+function fixture(){
+ const root=new Element("div"),profile=new Element("span"),docEl=new Element("html");
+ docEl.lang="ru";root.dataset.readEnabled="false";
+ const calls=[];let now=100000;
+ const window={Telegram:{WebApp:{initData:"signed-test-identity"}},LWMultiSession:{start:async()=>({allowed:true}),credential:()=>"a".repeat(64)},addEventListener(){}};
+ const document={documentElement:docEl,readyState:"complete",getElementById:id=>id==="lw-estates"?root:null,querySelector:()=>profile,createElement:tag=>new Element(tag),addEventListener(){}};
+ const snapshot={fang_balance:70,levels:{},costs:[{building_id:"alpha-throne",target_level:2,cost:30}]};
+ const context=vm.createContext({window,document,MutationObserver:class{observe(){}},AbortController,setTimeout,clearTimeout,Date:{now:()=>now},fetch:async(url,init)=>{calls.push({url,init});return {ok:true,json:async()=>({ok:true,snapshot})};}});
+ for(const source of scripts)vm.runInContext(source,context);
+ for(const b of window.LWEstateCatalog)snapshot.levels[b.id]=1;
+ return {root,profile,window,context,calls,snapshot,advance:()=>{now+=6000;},enable:()=>{root.dataset.readEnabled="true";}};
+}
+test("catalog contains eight buildings and forty distinct artwork paths",()=>{
+ const f=fixture(),catalog=f.window.LWEstateCatalog;
+ assert.equal(catalog.length,8);assert.equal(new Set(catalog.flatMap(b=>b.levels.map(l=>l.artwork))).size,40);
+});
+test("disabled rollout makes no request and no balance",async()=>{
+ const f=fixture();assert.equal(await f.window.lwEstateRefresh(),false);assert.equal(f.calls.length,0);assert.equal(f.window.lwEstateBalance(),null);
+});
+test("validated snapshot renders balance, all buildings and price",async()=>{
+ const f=fixture();f.enable();assert.equal(await f.window.lwEstateRefresh(),true);
+ assert.equal(f.window.lwEstateBalance(),70);assert.equal(f.root.children[2].children.length,8);
+ assert.match(f.profile.textContent,/70/);assert.match(f.root.children[2].children[0].children[3].textContent,/30/);
+ assert.equal(f.calls.length,1);assert.equal(f.calls[0].init.headers["x-telegram-init-data"],"signed-test-identity");assert.equal(f.calls[0].init.body,undefined);
+});
+test("invalid snapshot clears existing balance and hides levels",()=>{
+ const f=fixture();assert.equal(f.window.lwEstateApplyReadModel(f.snapshot),true);
+ assert.equal(f.window.lwEstateApplyReadModel({...f.snapshot,fang_balance:-1}),false);
+ assert.equal(f.window.lwEstateBalance(),null);assert.match(f.profile.textContent,/—/);
+ assert.equal(f.root.children[2].children[0].children[2].hidden,true);
+});
+test("partial level map is rejected",()=>{
+ const f=fixture();assert.equal(f.window.lwEstateApplyReadModel({...f.snapshot,levels:{"alpha-throne":1}}),false);
+});
+test("network failure clears previous balance",async()=>{
+ const f=fixture();f.enable();await f.window.lwEstateRefresh();f.advance();f.context.fetch=async()=>{throw Error("offline");};
+ assert.equal(await f.window.lwEstateRefresh(),false);assert.equal(f.window.lwEstateBalance(),null);
+});
+test("logout clears balance even inside refresh throttle",async()=>{
+ const f=fixture();f.enable();await f.window.lwEstateRefresh();f.window.Telegram.WebApp.initData="";
+ assert.equal(await f.window.lwEstateRefresh(),false);assert.equal(f.window.lwEstateBalance(),null);
+});
+test("concurrent refreshes share one network request",async()=>{
+ const f=fixture();f.enable();const a=f.window.lwEstateRefresh(),b=f.window.lwEstateRefresh();assert.equal(a,b);await a;assert.equal(f.calls.length,1);
+});
+test("identity changed during response cannot display previous balance",async()=>{
+ const f=fixture();f.enable();let resolve;const waiting=new Promise(r=>resolve=r);f.context.fetch=()=>waiting;
+ const p=f.window.lwEstateRefresh();await new Promise(r=>setImmediate(r));f.window.Telegram.WebApp.initData="different-identity";resolve({ok:true,json:async()=>({ok:true,snapshot:f.snapshot})});
+ assert.equal(await p,false);assert.equal(f.window.lwEstateBalance(),null);
+});
+test("disabled rollout clears a previously displayed balance",async()=>{
+ const f=fixture();f.enable();await f.window.lwEstateRefresh();f.root.dataset.readEnabled="false";assert.equal(await f.window.lwEstateRefresh(),false);assert.equal(f.window.lwEstateBalance(),null);
+});
