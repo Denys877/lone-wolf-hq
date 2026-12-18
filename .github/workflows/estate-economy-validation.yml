@@ -78,5 +78,6 @@ jobs:
           node --check js/estate-catalog.js
           node --check js/estate-view.js
           node --check js/profile.js
+          node --check js/estate-read-client.js
       - name: Estate read authorization tests
         run: node --test release/server-draft/estate-read-handler.test.mjs
