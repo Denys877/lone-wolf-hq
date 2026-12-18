@@ -73,4 +73,27 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION lw_internal.treasury_actor(bigint,boolean),lw_internal.contribute_fangs(bigint,integer,uuid),lw_internal.upgrade_from_treasury(bigint,text,integer,integer,uuid) FROM PUBLIC,anon,authenticated,service_role;
 -- Do not wire either function to a client before the funding model is approved.
+CREATE OR REPLACE FUNCTION lw_internal.confirm_estate_upgrade(p_member bigint,p_building text,p_level integer,p_cost integer,p_event uuid)
+RETURNS integer LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+DECLARE actor_rank text; actual_level integer; actual_cost integer; prior public.lw_fang_ledger%ROWTYPE;
+BEGIN
+ -- Mutually exclusive funding modes; lock before member/building.
+ PERFORM 1 FROM lw_internal.treasury_control WHERE id AND NOT enabled FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'treasury_funding_required'; END IF;
+ IF p_event IS NULL OR p_building IS NULL OR p_level IS NULL OR p_level NOT BETWEEN 1 AND 4 OR p_cost IS NULL OR p_cost<=0 THEN RAISE EXCEPTION 'invalid_request'; END IF;
+ SELECT rank::text INTO actor_rank FROM public."Members" WHERE id=p_member AND is_active FOR UPDATE;
+ IF NOT FOUND OR actor_rank IS DISTINCT FROM 'ALPHA' THEN RAISE EXCEPTION 'upgrade_denied'; END IF;
+ SELECT * INTO prior FROM public.lw_fang_ledger WHERE event_key='estate:'||p_event::text;
+ IF FOUND THEN
+  IF prior.member_id=p_member AND prior.reason='upgrade:'||p_building||':'||(p_level+1) AND prior.delta=-p_cost THEN RETURN p_level+1; END IF;
+  RAISE EXCEPTION 'event_conflict';
+ END IF;
+ SELECT level INTO actual_level FROM public.lw_estate_levels WHERE building_id=p_building FOR UPDATE;
+ IF NOT FOUND OR actual_level<>p_level THEN RAISE EXCEPTION 'stale_level'; END IF;
+ SELECT cost INTO actual_cost FROM public.lw_estate_upgrade_cost WHERE building_id=p_building AND target_level=p_level+1 FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'price_unconfigured'; END IF;
+ IF actual_cost<>p_cost THEN RAISE EXCEPTION 'price_changed'; END IF;
+ RETURN lw_internal.upgrade_estate(p_member,p_building,p_level,p_event::text);
+END;
+$$;
 ROLLBACK;
