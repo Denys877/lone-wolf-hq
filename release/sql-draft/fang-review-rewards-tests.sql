@@ -30,6 +30,27 @@ DO $$ BEGIN
  IF NOT lw_internal.confirm_review_fangs(1,'compact','00000000-0000-4000-8000-000000000005','joint') THEN RAISE EXCEPTION 'joint reward failed'; END IF;
  IF lw_internal.confirm_review_fangs(1,'single','00000000-0000-4000-8000-000000000001','joint') THEN RAISE EXCEPTION 'joint duplicate rewarded'; END IF;
  IF (SELECT sum(delta) FROM public.lw_fang_ledger WHERE member_id=3)<>15 OR (SELECT count(*) FROM public.lw_fang_review_claim)<>2 THEN RAISE EXCEPTION 'reward audit mismatch'; END IF;
+ -- A designated officer may review the Alpha, but cannot reward himself.
+ INSERT INTO public.mlbb_compact_report VALUES ('00000000-0000-4000-8000-000000000006',1,repeat('e',64),'approved',now());
+ BEGIN
+  PERFORM lw_internal.confirm_review_fangs(4,'compact','00000000-0000-4000-8000-000000000006','unique');
+  RAISE EXCEPTION 'undesignated officer allowed';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'reward_denied' THEN RAISE; END IF; END;
+ UPDATE public.mlbb_review_config SET officer_id=4 WHERE id=1;
+ INSERT INTO public.fortress_blocks VALUES(4,now()+interval '1 hour');
+ BEGIN
+  PERFORM lw_internal.confirm_review_fangs(4,'compact','00000000-0000-4000-8000-000000000006','unique');
+  RAISE EXCEPTION 'blocked officer allowed';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'reward_denied' THEN RAISE; END IF; END;
+ DELETE FROM public.fortress_blocks WHERE member_id=4;
+ UPDATE public.fortress_state SET locked=true WHERE id=1;
+ BEGIN
+  PERFORM lw_internal.confirm_review_fangs(4,'compact','00000000-0000-4000-8000-000000000006','unique');
+  RAISE EXCEPTION 'locked fortress allowed';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'locked' THEN RAISE; END IF; END;
+ UPDATE public.fortress_state SET locked=false WHERE id=1;
+ IF NOT lw_internal.confirm_review_fangs(4,'compact','00000000-0000-4000-8000-000000000006','unique') THEN RAISE EXCEPTION 'designated officer denied'; END IF;
+ IF (SELECT sum(delta) FROM public.lw_fang_ledger WHERE member_id=1)<>5 THEN RAISE EXCEPTION 'officer reward mismatch'; END IF;
  IF has_function_privilege('service_role','lw_internal.confirm_review_fangs(bigint,text,uuid,text)','EXECUTE') OR has_function_privilege('anon','lw_internal.confirm_review_fangs(bigint,text,uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'reward exposed'; END IF;
 END $$;
 ROLLBACK;
