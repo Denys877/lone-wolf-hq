@@ -44,6 +44,22 @@ jobs:
           # Install only in disposable CI database for behavioral tests.
           sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-economy-staging.sql | psql -X -v ON_ERROR_STOP=1
           sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-read-model.sql | psql -X -v ON_ERROR_STOP=1
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-read-gateway.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE service_role;
+          DO $$ BEGIN
+            IF (public.lw_estate_snapshot_server(1)->>'fang_balance')::bigint<>0 THEN RAISE EXCEPTION 'gateway balance mismatch'; END IF;
+            BEGIN
+              PERFORM public.lw_estate_snapshot_server(2);
+              RAISE EXCEPTION 'inactive member exposed';
+            EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'inactive_member' THEN RAISE; END IF; END;
+          END $$;
+          RESET ROLE;
+          DO $$ BEGIN
+            IF has_function_privilege('anon','public.lw_estate_snapshot_server(bigint)','EXECUTE') OR has_function_privilege('authenticated','public.lw_estate_snapshot_server(bigint)','EXECUTE') THEN RAISE EXCEPTION 'gateway exposed'; END IF;
+            IF has_function_privilege('service_role','lw_internal.award_fangs(bigint,text,integer,text)','EXECUTE') THEN RAISE EXCEPTION 'award exposed'; END IF;
+          END $$;
+          SQL
           psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-economy-tests.sql
           psql -X -v ON_ERROR_STOP=1 <<'SQL'
           DO $$ BEGIN
