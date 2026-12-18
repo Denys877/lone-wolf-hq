@@ -109,4 +109,4 @@ jobs:
           node --check js/command.js
           node --check js/mlbb-compact-review.js
       - name: Estate read authorization tests
-        run: node --test release/server-draft/estate-read-handler.test.mjs release/server-draft/estate-client.test.mjs release/server-draft/estate-upgrade-handler.test.mjs release/server-draft/fang-review-handler.test.mjs
+        run: node --test release/server-draft/estate-read-handler.test.mjs release/server-draft/estate-client.test.mjs release/server-draft/estate-upgrade-handler.test.mjs release/server-draft/fang-review-handler.test.mjs release/server-draft/fang-review-client.test.mjs
