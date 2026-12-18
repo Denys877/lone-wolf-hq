@@ -36,6 +36,42 @@ window.lwEstateRefresh=()=>{
  pending=load(auth).finally(()=>{pending=null;});
  return pending;
 };
+// Separate opt-in: purchases remain disabled even when read-only rollout starts.
+let purchasePending=false, retryQuote=null;
+window.lwEstatePurchaseAvailable=()=>enabled()&&document.getElementById("lw-estates")?.dataset.upgradeEnabled==="true"&&!purchasePending;
+window.lwEstatePurchase=async(building,level,cost)=>{
+ if(!window.lwEstatePurchaseAvailable())return false;
+ const auth=window.Telegram?.WebApp?.initData,session=window.LWMultiSession;
+ if(!auth||!session||!Number.isInteger(level)||level<1||level>4||!Number.isInteger(cost)||cost<1)return false;
+ const lang=document.documentElement.lang;
+ const msg=lang==="en"?["Confirm upgrade for "," fangs?","Result unknown. Refresh before retrying.","Upgrade rejected. Refresh and check the price."]:lang==="uk"||lang==="ua"?["Підтвердити покращення за "," іклів?","Результат невідомий. Оновіть дані перед повтором.","Покращення відхилено. Перевірте ціну."]:["Подтвердить улучшение за "," клыков?","Результат неизвестен. Обновите данные перед повтором.","Улучшение отклонено. Проверьте цену."];
+ if(!window.confirm(msg[0]+cost+msg[1]))return false;
+ const key=JSON.stringify([auth,building,level,cost]);
+ if(!retryQuote||retryQuote.key!==key)retryQuote={key,event:crypto.randomUUID()};
+ const event=retryQuote.event;
+ purchasePending=true;window.lwEstateRender?.();
+ let success=false;
+ try{
+  await deadline(session.start(),12000);
+  if(window.Telegram?.WebApp?.initData!==auth||!enabled()||document.getElementById("lw-estates")?.dataset.upgradeEnabled!=="true")throw Error("stale");
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+   const response=await fetch(endpoint.replace(/estate-read$/,"estate-upgrade"),{method:"POST",headers:{"Content-Type":"application/json","x-telegram-init-data":auth,"x-lw-session":session.credential()},body:JSON.stringify({building,level,cost,event}),cache:"no-store",signal:controller.signal});
+   const data=await response.json();
+   if(window.Telegram?.WebApp?.initData!==auth)throw Error("stale");
+   if(response.ok&&data.ok===true&&data.level===level+1){success=true;retryQuote=null;}
+   else if(response.status===409||response.status===403||response.status===400){retryQuote=null;window.alert(msg[3]);}
+   else throw Error("unknown");
+  }finally{clearTimeout(timer);}
+ }catch{window.alert(msg[2]);}
+ finally{
+  window.lwEstateApplyReadModel(null);
+  if(pending)await pending;
+  lastAttempt=0;await window.lwEstateRefresh();
+  purchasePending=false;window.lwEstateRender?.();
+ }
+ return success;
+};
 function init(){
  if(!enabled())return;
  void window.lwEstateRefresh();
