@@ -13,10 +13,10 @@ function fixture(){
  const root=new Element("div"),profile=new Element("span"),docEl=new Element("html");
  docEl.lang="ru";root.dataset.readEnabled="false";
  const calls=[];let now=100000;
- const window={Telegram:{WebApp:{initData:"signed-test-identity"}},LWMultiSession:{start:async()=>({allowed:true}),credential:()=>"a".repeat(64)},addEventListener(){}};
+ const window={confirm:()=>true,alert:()=>{},Telegram:{WebApp:{initData:"signed-test-identity"}},LWMultiSession:{start:async()=>({allowed:true}),credential:()=>"a".repeat(64)},addEventListener(){}};
  const document={documentElement:docEl,readyState:"complete",getElementById:id=>id==="lw-estates"?root:null,querySelector:()=>profile,createElement:tag=>new Element(tag),addEventListener(){}};
  const snapshot={fang_balance:70,levels:{},costs:[{building_id:"alpha-throne",target_level:2,cost:30}]};
- const context=vm.createContext({window,document,MutationObserver:class{observe(){}},AbortController,setTimeout,clearTimeout,Date:{now:()=>now},fetch:async(url,init)=>{calls.push({url,init});return {ok:true,json:async()=>({ok:true,snapshot})};}});
+ const context=vm.createContext({window,document,MutationObserver:class{observe(){}},AbortController,crypto:{randomUUID:()=>"00000000-0000-4000-8000-000000000001"},setTimeout,clearTimeout,Date:{now:()=>now},fetch:async(url,init)=>{calls.push({url,init});return {ok:true,json:async()=>({ok:true,snapshot})};}});
  for(const source of scripts)vm.runInContext(source,context);
  for(const b of window.LWEstateCatalog)snapshot.levels[b.id]=1;
  return {root,profile,window,context,calls,snapshot,advance:()=>{now+=6000;},enable:()=>{root.dataset.readEnabled="true";}};
@@ -61,4 +61,25 @@ test("identity changed during response cannot display previous balance",async()=
 });
 test("disabled rollout clears a previously displayed balance",async()=>{
  const f=fixture();f.enable();await f.window.lwEstateRefresh();f.root.dataset.readEnabled="false";assert.equal(await f.window.lwEstateRefresh(),false);assert.equal(f.window.lwEstateBalance(),null);
+});
+
+test("construction button requires server permission and enabled rollout",()=>{
+ const f=fixture();f.enable();f.root.dataset.upgradeEnabled="true";
+ f.window.lwEstateApplyReadModel(f.snapshot);assert.equal(f.root.children[2].children[0].children.length,4);
+ f.window.lwEstateApplyReadModel({...f.snapshot,can_upgrade:true});assert.equal(f.root.children[2].children[0].children[4].tag,"button");
+ assert.equal(f.root.children[2].children[0].children[4].disabled,false);
+ f.window.lwEstateApplyReadModel({...f.snapshot,can_upgrade:true,fang_balance:0});assert.equal(f.root.children[2].children[0].children[4].disabled,true);
+});
+test("cancelled purchase never sends a request",async()=>{
+ const f=fixture();f.enable();f.root.dataset.upgradeEnabled="true";f.window.confirm=()=>false;
+ assert.equal(await f.window.lwEstatePurchase("alpha-throne",1,30),false);assert.equal(f.calls.length,0);
+});
+test("successful purchase refreshes server balance instead of local debit",async()=>{
+ const f=fixture();f.enable();f.root.dataset.upgradeEnabled="true";f.snapshot.can_upgrade=true;
+ await f.window.lwEstateRefresh();
+ let purchases=0;f.context.fetch=async(url,init)=>{
+  if(url.endsWith("estate-upgrade")){purchases++;const body=JSON.parse(init.body);assert.equal(body.cost,30);assert.equal(body.event,"00000000-0000-4000-8000-000000000001");assert.equal(f.window.lwEstateBalance(),70);f.snapshot.fang_balance=40;f.snapshot.levels["alpha-throne"]=2;return {ok:true,json:async()=>({ok:true,level:2})};}
+  return {ok:true,json:async()=>({ok:true,snapshot:f.snapshot})};
+ };
+ assert.equal(await f.window.lwEstatePurchase("alpha-throne",1,30),true);assert.equal(purchases,1);assert.equal(f.window.lwEstateBalance(),40);
 });
