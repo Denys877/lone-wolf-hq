@@ -75,6 +75,18 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-upgrade-gateway-tests.sql
           sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/fang-review-rewards.sql | psql -X -v ON_ERROR_STOP=1
           psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/fang-review-rewards-tests.sql
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/fang-review-gateway.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE service_role;
+          DO $$ BEGIN
+            IF has_function_privilege('anon','public.lw_fang_review_server(bigint,text,uuid,text)','EXECUTE') OR has_function_privilege('authenticated','public.lw_fang_review_server(bigint,text,uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'reward gateway exposed'; END IF;
+            BEGIN
+              PERFORM public.lw_fang_review_server(1,'single','00000000-0000-4000-8000-000000000001','unique');
+              RAISE EXCEPTION 'disabled gateway accepted';
+            EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'rewards_disabled' THEN RAISE; END IF; END;
+          END $$;
+          RESET ROLE;
+          SQL
           psql -X -v ON_ERROR_STOP=1 <<'SQL'
           DO $$ BEGIN
             IF EXISTS (SELECT 1 FROM public.lw_fang_ledger) THEN RAISE EXCEPTION 'test rollback failed'; END IF;
@@ -93,5 +105,8 @@ jobs:
           node --check js/estate-view.js
           node --check js/profile.js
           node --check js/estate-read-client.js
+          node --check js/fang-review.js
+          node --check js/command.js
+          node --check js/mlbb-compact-review.js
       - name: Estate read authorization tests
-        run: node --test release/server-draft/estate-read-handler.test.mjs release/server-draft/estate-client.test.mjs release/server-draft/estate-upgrade-handler.test.mjs
+        run: node --test release/server-draft/estate-read-handler.test.mjs release/server-draft/estate-client.test.mjs release/server-draft/estate-upgrade-handler.test.mjs release/server-draft/fang-review-handler.test.mjs
