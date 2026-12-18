@@ -29,6 +29,6 @@ export async function handleEstateRead(req,deps){
   const member=auth.member;
   const snapshot=await deps.readSnapshot(member.id);
   if(!snapshot||!Number.isSafeInteger(snapshot.fang_balance)||snapshot.fang_balance<0||!snapshot.levels||!Array.isArray(snapshot.costs))return reply(503,{ok:false});
-  return reply(200,{ok:true,snapshot});
+  return reply(200,{ok:true,snapshot:{...snapshot,can_upgrade:member.rank==="ALPHA"}});
  }catch{return reply(503,{ok:false});}
 }
