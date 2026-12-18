@@ -1,0 +1,64 @@
+name: Estate economy validation
+on:
+  push:
+    branches: ['feature/estate-economy']
+permissions:
+  contents: read
+jobs:
+  economy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: estate_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d estate_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+      PGDATABASE: estate_test
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install isolated fixtures and exercise draft schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          CREATE TABLE public."Members" (id bigint PRIMARY KEY, is_active boolean NOT NULL);
+          INSERT INTO public."Members" VALUES (1,true),(2,false);
+          SQL
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-economy-staging.sql
+          # Install only in disposable CI database for behavioral tests.
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-economy-staging.sql | psql -X -v ON_ERROR_STOP=1
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-read-model.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-economy-tests.sql
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM public.lw_fang_ledger) THEN RAISE EXCEPTION 'test rollback failed'; END IF;
+            IF EXISTS (SELECT 1 FROM public.lw_estate_levels WHERE level<>1) THEN RAISE EXCEPTION 'level rollback failed'; END IF;
+            BEGIN
+              PERFORM lw_internal.award_fangs(2,'inactive-test',10,'test');
+              RAISE EXCEPTION 'inactive member accepted';
+            EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'inactive_member' THEN RAISE; END IF; END;
+            IF has_schema_privilege('anon','lw_internal','USAGE') OR has_schema_privilege('authenticated','lw_internal','USAGE') THEN RAISE EXCEPTION 'internal schema exposed'; END IF;
+            IF has_table_privilege('anon','public.lw_fang_ledger','INSERT') OR has_table_privilege('authenticated','public.lw_fang_ledger','INSERT') THEN RAISE EXCEPTION 'ledger exposed'; END IF;
+          END $$;
+          SQL
+      - name: JavaScript syntax checks
+        run: |
+          node --check js/estate-catalog.js
+          node --check js/estate-view.js
+          node --check js/profile.js
