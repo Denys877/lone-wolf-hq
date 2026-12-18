@@ -1,0 +1,24 @@
+/* Wolf's Den 2.0 — presentation only; existing artwork and controls retained. */
+:root{--den-brass:#a48750;--den-light:#e4c487;--den-shadow:#101114}
+body{background-image:radial-gradient(ellipse at 50% 0,#30281b 0,transparent 380px),repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 7px)}
+header{border:3px double var(--den-brass);border-radius:4px;box-shadow:inset 0 0 12px #0009,0 3px 8px #0008}
+header h1{font-family:Georgia,serif;color:var(--den-light);letter-spacing:.045em}
+#home .lw-group{font-family:Georgia,serif;color:var(--den-light);letter-spacing:.035em;display:flex;align-items:center;gap:10px}
+#home .lw-group::after{content:"";flex:1;height:3px;border-block:1px solid #80683f}
+#home .lw-tile,#home .lw-admin button{border:3px double var(--den-brass)!important;border-radius:4px!important;box-shadow:inset 0 0 0 1px #17140f,0 3px 7px #0008!important;transition:transform 150ms,border-color 150ms,box-shadow 150ms!important}
+#home .lw-tile::after{display:block!important;content:"";position:absolute;inset:3px;border:1px solid #d6b36b55;pointer-events:none;clip-path:none;z-index:0}
+#home .lw-tile span{font-family:Georgia,serif;line-height:1.25;color:#f5e4c4;text-shadow:0 2px 3px #000,0 0 6px #000}
+#home .lw-tile:active:not(:disabled),#home .lw-admin button:active:not(:disabled){border-color:#f1ce86!important;box-shadow:inset 0 0 14px #d9b36a55,0 0 8px #d9b36a44!important}
+#home .lw-player,#home .stats .card{border:3px double var(--den-brass);border-radius:4px;box-shadow:inset 0 0 14px #0008,0 3px 8px #0008}
+#home .stats .card .number{font-family:Georgia,serif;color:var(--den-light)}
+:is(#members,#rating,#awards,#ranks,#rules,#events,#statistics,#admin,#security58,#voice)>h2,:is(#security58)>.card>h2{border:3px double var(--den-brass);border-radius:4px;font-family:Georgia,serif;color:var(--den-light);box-shadow:inset 0 0 18px #0008,0 4px 8px #0008}
+:is(#members,#rating,#awards,#ranks,#rules,#events,#statistics,#admin,#security58,#voice) .card{border-color:#80683f;border-radius:5px;box-shadow:inset 0 0 12px #0005}
+:is(#roster,#ranking) .lw-member{border-radius:4px;border-top-color:#80683f77;border-bottom-color:#80683f77}
+nav{border-top:3px double var(--den-brass);box-shadow:0 -4px 12px #0009}
+nav button[data-tab]{border-right:1px solid #80683f44!important}
+nav button[data-tab]:last-child{border-right:0!important}
+nav button[data-tab][aria-current="page"]{background:linear-gradient(180deg,#b99a5033,transparent)!important;color:var(--den-light);box-shadow:inset 0 2px 0 #e4c487!important;border-top:0}
+@keyframes den-enter{from{opacity:.82;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+:is(#home,#members,#rating,#awards,#ranks,#rules,#events,#statistics,#profile,#birthdays,#admin,#security58,#voice).active{animation:den-enter 180ms ease-out}
+@media(max-width:350px){#home .lw-tile{padding:9px!important;font-size:13px}header h1{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#home .lw-tile,#home .lw-admin button{transition:none!important}section.active{animation:none!important}}
