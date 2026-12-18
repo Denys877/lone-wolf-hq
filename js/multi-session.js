@@ -15,8 +15,10 @@ window.LWMultiSession=(()=>{
  async function request(action,extra={}){
   const initData=window.Telegram?.WebApp?.initData;
   if(!initData)throw Error("telegram_auth");
-  const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...extra,action,initData,token:credential()}),cache:"no-store"});
-  const data=await response.json();
+  const controller=new AbortController();
+  const deadline=setTimeout(()=>controller.abort(),10000);
+  let response,data;
+  try{response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...extra,action,initData,token:credential()}),cache:"no-store",signal:controller.signal});data=await response.json();}finally{clearTimeout(deadline);}
   if(!response.ok)throw Object.assign(Error(data.reason||data.error||"session_error"),{status:response.status});
   return data;
  }
