@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: postgres:15
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: local-test-only
           POSTGRES_DB: estate_test
