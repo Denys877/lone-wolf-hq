@@ -19,6 +19,14 @@ function render(){
  }
  root.replaceChildren(heading,list);
 }
+// Accept only a complete, validated server read model. No local currency mutation.
+window.lwEstateApplyReadModel=value=>{
+ const catalog=window.LWEstateCatalog;
+ if(!catalog||!value||!Number.isSafeInteger(value.fang_balance)||value.fang_balance<0||!value.levels||!catalog.every(b=>Number.isInteger(value.levels[b.id])&&value.levels[b.id]>=1&&value.levels[b.id]<=5)){
+  window.lwEstateSetSnapshot(null);return false;
+ }
+ window.lwEstateSetSnapshot(value.levels);return true;
+};
 window.lwEstateSetSnapshot=value=>{snapshot=value&&typeof value==="object"?Object.fromEntries(window.LWEstateCatalog.map(b=>[b.id,value[b.id]])):null;render();};
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render,{once:true});else render();
