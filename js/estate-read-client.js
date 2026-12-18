@@ -2,19 +2,19 @@
 (()=>{
 "use strict";
 const endpoint="https://ncbsueoengjrqeovushl.supabase.co/functions/v1/estate-read";
-let pending=null,lastAttempt=0;
+let pending=null,lastAttempt=0,lastIdentity=null;
 function enabled(){return document.getElementById("lw-estates")?.dataset.readEnabled==="true";}
 async function deadline(promise,ms){
  let timer;
  try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("timeout")),ms);})]);}
  finally{clearTimeout(timer);}
 }
-async function load(){
- const auth=window.Telegram?.WebApp?.initData;
+async function load(auth){
  const session=window.LWMultiSession;
  if(!auth||!session){window.lwEstateApplyReadModel(null);return false;}
  try{
   await deadline(session.start(),12000);
+  if(!enabled()||window.Telegram?.WebApp?.initData!==auth)throw Error("stale_identity");
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),15000);
   try{
@@ -27,11 +27,13 @@ async function load(){
  }catch{window.lwEstateApplyReadModel(null);return false;}
 }
 window.lwEstateRefresh=()=>{
- if(!enabled())return Promise.resolve(false);
+ const auth=window.Telegram?.WebApp?.initData||null;
+ if(auth!==lastIdentity){lastIdentity=auth;lastAttempt=0;window.lwEstateApplyReadModel(null);}
+ if(!enabled()||!auth){window.lwEstateApplyReadModel(null);return Promise.resolve(false);}
  if(pending)return pending;
  if(Date.now()-lastAttempt<5000)return Promise.resolve(false);
  lastAttempt=Date.now();
- pending=load().finally(()=>{pending=null;});
+ pending=load(auth).finally(()=>{pending=null;});
  return pending;
 };
 function init(){
