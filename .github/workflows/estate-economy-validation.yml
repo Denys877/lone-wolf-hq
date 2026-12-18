@@ -99,6 +99,15 @@ jobs:
             IF has_table_privilege('anon','public.lw_fang_ledger','INSERT') OR has_table_privilege('authenticated','public.lw_fang_ledger','INSERT') THEN RAISE EXCEPTION 'ledger exposed'; END IF;
           END $$;
           SQL
+      - name: Full economy progression rehearsal
+        run: |
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-price-policy.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-price-policy-tests.sql
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM public.lw_fang_ledger) OR EXISTS (SELECT 1 FROM public.lw_estate_levels WHERE level<>1) THEN RAISE EXCEPTION 'full progression rollback failed'; END IF;
+          END $$;
+          SQL
       - name: JavaScript syntax checks
         run: |
           node --check js/estate-catalog.js
