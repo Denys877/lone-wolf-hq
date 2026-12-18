@@ -39,6 +39,8 @@ jobs:
           CREATE ROLE service_role NOLOGIN BYPASSRLS;
           CREATE TABLE public."Members" (id bigint PRIMARY KEY, is_active boolean NOT NULL, rank text NOT NULL);
           INSERT INTO public."Members" VALUES (1,true,'ALPHA'),(2,false,'ALPHA'),(3,true,'RECRUE');
+          CREATE TABLE public.mlbb_battles(id uuid PRIMARY KEY,member_id bigint NOT NULL,evidence_sha256 text,status text,created_at timestamptz);
+          CREATE TABLE public.mlbb_compact_report(LIKE public.mlbb_battles INCLUDING ALL);
           SQL
           psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-economy-staging.sql
           # Install only in disposable CI database for behavioral tests.
@@ -63,6 +65,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-economy-tests.sql
           sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-upgrade-gateway.sql | psql -X -v ON_ERROR_STOP=1
           psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-upgrade-gateway-tests.sql
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/fang-review-rewards.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/fang-review-rewards-tests.sql
           psql -X -v ON_ERROR_STOP=1 <<'SQL'
           DO $$ BEGIN
             IF EXISTS (SELECT 1 FROM public.lw_fang_ledger) THEN RAISE EXCEPTION 'test rollback failed'; END IF;
