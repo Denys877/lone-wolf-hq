@@ -8,7 +8,8 @@ function lwMatchPayload(fields) {
   deaths:Number(fields.deaths.value),
   assists:Number(fields.assists.value),
   win:fields.result.value==="win",
-  mvp:fields.mvp.checked
+  mvp:fields.mvp.checked,
+  joint_matches:fields.joint.value==="yes"?1:0
  };
 }
 function lwMountMatchForm(container, testConfig=null) {
@@ -41,6 +42,7 @@ function lwMountMatchForm(container, testConfig=null) {
  const statsHint=document.createElement("p");statsHint.textContent=tr("Процент побед рассчитывается только по загруженным и подтверждённым матчам. Загружай также поражения.","Відсоток перемог розраховується лише за завантаженими й підтвердженими матчами. Завантажуй також поразки.");form.append(statsHint);
  field("mvp","✦ MVP","checkbox");fields.mvp.parentElement.className="lw-mvp";
 
+ const jl=document.createElement("label");jl.textContent=document.documentElement.lang==="en"?"Played with a clanmate?":tr("Совместный матч с соклановцем?","Спільний матч із сокланівцем?");const joint=document.createElement("select");joint.required=true;for(const [v,ru,uk,en] of [["","Выберите","Оберіть","Choose"],["yes","Да","Так","Yes"],["no","Нет","Ні","No"]]){const o=document.createElement("option");o.value=v;o.textContent=document.documentElement.lang==="en"?en:tr(ru,uk);joint.append(o)}jl.append(joint);form.append(jl);fields.joint=joint;
  const status=document.createElement("p"); status.setAttribute("role","status");
  const button=document.createElement("button"); button.type="submit"; button.textContent=testConfig?tr("Отправить результат","Надіслати результат"):tr("Проверить форму","Перевірити форму");
  form.append(button,status);const disclaimer=document.createElement("p");disclaimer.textContent=tr("LONE WOLF HQ — независимое фанатское приложение, не связанное с MOONTON.","LONE WOLF HQ — незалежний фанатський застосунок, не пов’язаний з MOONTON.");form.append(disclaimer);
