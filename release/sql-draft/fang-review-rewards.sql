@@ -22,22 +22,31 @@ ALTER TABLE public.lw_fang_review_claim ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.lw_fang_review_claim FROM PUBLIC,anon,authenticated,service_role;
 CREATE FUNCTION lw_internal.confirm_review_fangs(p_actor bigint,p_source text,p_report uuid,p_kind text)
 RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
-DECLARE policy public.lw_fang_reward_policy%ROWTYPE; recipient bigint; evidence text; report_status text; submitted_at timestamptz; amount integer; event_id text; actor_rank text;
+DECLARE policy public.lw_fang_reward_policy%ROWTYPE; recipient bigint; evidence text; report_status text; submitted_at timestamptz; amount integer; event_id text; actor_rank text; recipient_rank text; designated bigint; fortress_locked boolean; actor_telegram bigint;
 BEGIN
  IF p_source IS NULL OR p_source NOT IN ('single','compact') OR p_kind IS NULL OR p_kind NOT IN ('unique','joint') OR p_report IS NULL THEN RAISE EXCEPTION 'invalid_request'; END IF;
  SELECT * INTO policy FROM public.lw_fang_reward_policy WHERE id FOR SHARE;
  IF NOT FOUND OR NOT policy.enabled THEN RAISE EXCEPTION 'rewards_disabled'; END IF;
+ SELECT locked INTO fortress_locked FROM public.fortress_state WHERE id=1 FOR SHARE;
+ IF fortress_locked IS DISTINCT FROM false THEN RAISE EXCEPTION 'locked'; END IF;
+ SELECT officer_id INTO designated FROM public.mlbb_review_config WHERE id=1 FOR SHARE;
  IF p_source='single' THEN
   SELECT member_id,evidence_sha256,status,created_at INTO recipient,evidence,report_status,submitted_at FROM public.mlbb_battles WHERE id=p_report FOR SHARE;
  ELSE
   SELECT member_id,evidence_sha256,status,created_at INTO recipient,evidence,report_status,submitted_at FROM public.mlbb_compact_report WHERE id=p_report FOR SHARE;
  END IF;
  IF NOT FOUND OR report_status IS DISTINCT FROM 'approved' OR evidence IS NULL OR evidence !~ '^[0-9a-f]{64}$' OR submitted_at IS NULL OR submitted_at<policy.starts_at THEN RAISE EXCEPTION 'ineligible_report'; END IF;
- -- Lock participants consistently; only explicit Alpha confirmation in this draft.
+ -- Lock participants consistently; mirror existing command review permissions.
  PERFORM 1 FROM public."Members" WHERE id IN (p_actor,recipient) ORDER BY id FOR UPDATE;
- SELECT rank INTO actor_rank FROM public."Members" WHERE id=p_actor AND is_active;
- IF NOT FOUND OR actor_rank IS DISTINCT FROM 'ALPHA' OR p_actor=recipient THEN RAISE EXCEPTION 'reward_denied'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public."Members" WHERE id=recipient AND is_active) THEN RAISE EXCEPTION 'inactive_member'; END IF;
+ SELECT rank,telegram_id INTO actor_rank,actor_telegram FROM public."Members" WHERE id=p_actor AND is_active;
+ IF NOT FOUND OR actor_rank IS NULL OR actor_rank NOT IN ('ALPHA','OFFICER') OR actor_telegram IS NULL OR p_actor=recipient THEN RAISE EXCEPTION 'reward_denied'; END IF;
+ SELECT rank INTO recipient_rank FROM public."Members" WHERE id=recipient AND is_active;
+ IF NOT FOUND THEN RAISE EXCEPTION 'inactive_member'; END IF;
+ IF actor_rank='OFFICER' THEN
+  IF p_source='compact' AND designated IS DISTINCT FROM p_actor THEN RAISE EXCEPTION 'reward_denied'; END IF;
+  IF p_source='single' AND (recipient_rank IS NULL OR recipient_rank NOT IN ('ALPHA','ELITA','VÉTÉRAN','RECRUE') OR (recipient_rank='ALPHA' AND designated IS DISTINCT FROM p_actor)) THEN RAISE EXCEPTION 'reward_denied'; END IF;
+  IF EXISTS(SELECT 1 FROM public.fortress_blocks WHERE member_id=p_actor AND until_at>now()) THEN RAISE EXCEPTION 'reward_denied'; END IF;
+ END IF;
  amount:=CASE p_kind WHEN 'unique' THEN policy.unique_amount ELSE policy.joint_amount END;
  -- Same member + evidence + reward kind, regardless of report category.
  event_id:='review:'||recipient||':'||evidence||':'||p_kind;
