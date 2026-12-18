@@ -72,7 +72,7 @@
 <div class="card lw-player"><div id="lw-player-badge"></div><h3 id="username">—</h3><div id="lw-player-meta" class="gold"></div><p id="status" role="status"></p><button id="refresh" onclick="load(undefined,true)" aria-label="Обновить"><svg class="lw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5 M20 12a8 8 0 1 0-2 6"/></svg></button></div>
 <div class="stats"><div class="card"><div class="number" id="count">—</div><small>Участники</small></div><div class="card"><div class="number" id="total">—</div><small>Всего очков</small></div></div>
 <div id="lw-citadel" class="card" style="border:3px double #a48750;border-radius:4px;padding:12px;margin:12px 0;background:linear-gradient(160deg,#30281b,#141518);color:#e4c487"><h3 style="font-family:Georgia,serif;text-align:center">Развитие крепости</h3><div data-citadel-art style="text-align:center"><img alt="" hidden style="width:100%;height:auto"></div><strong data-stage style="display:block;text-align:center">—</strong><progress max="100" value="0" style="width:100%;accent-color:#c6a05b"></progress><p data-xp aria-live="polite"></p><small data-next></small><details><summary> I — V </summary><ol style="padding-left:24px"></ol></details></div>
-<div id="lw-estates" role="region" aria-label="Estates"></div>
+<div id="lw-estates" data-read-enabled="false" role="region" aria-label="Estates"></div>
 <button  class="lw-tile lw-wide lw-voice" onclick="show('voice');voiceRender()"><img src="assets/card-voice.webp" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"><span>Голосовой чат</span></button>
 <h3 class="lw-group">Клан</h3><div class="lw-grid"><button  class="lw-tile " onclick="show('members')"><img src="assets/tile-roster.webp" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"><span>Личный состав</span></button><button  class="lw-tile " onclick="show('rating')"><img src="assets/tile-rating.webp" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"><span>Рейтинг бойцов</span></button><button  class="lw-tile " onclick="show('awards')"><img src="assets/tile-fame.webp" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"><span>Зал славы</span></button><button  class="lw-tile " onclick="show('ranks')"><img src="assets/tile-ranks.webp" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"><span>Воинские звания</span></button><button  class="lw-tile lw-wide" onclick="show('rules')"><img src="assets/tile-charter.webp" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"><span>Устав клана</span></button></div>
 <h3 class="lw-group">Соревнования и игры</h3><div class="lw-grid"><button  class="lw-tile " onclick="show('events');lwCupLoad()"><img src="assets/tile-tournaments.webp" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"><span>Турниры</span></button><button class="lw-tile" onclick="show('leisure')"><img src="assets/tile-leisure.webp" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"><span>Досуг</span></button></div>
@@ -139,7 +139,7 @@
 
 <script src="js/multi-session.js?v=9"></script>
 <script src="js/core.js?v=1008-locales"></script>
-<script src="js/profile.js?v=fang-preview-1"></script>
+<script src="js/profile.js?v=fang-preview-2"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="js/mlbb-ocr.js?v=998"></script>
 <script src="js/mlbb-matches.js?v=locales-3"></script>
@@ -182,6 +182,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button,nav a,s
 </script><script>
 </script><script>(()=>{const labels=[["Общий голосовой канал клана","Спільний голосовий канал клану","Clan voice channel"],["Открыть голосовой чат в Telegram","Відкрити голосовий чат у Telegram","Open voice chat in Telegram"],["В группе нажмите на активный голосовой чат. Если звонок не запущен, его запускает администратор.","У групі натисніть на активний голосовий чат. Якщо дзвінок не розпочато, його запускає адміністратор.","In the group, join the active voice chat. An administrator starts the call if none is active."]];function sync(){const l=document.documentElement.lang;document.querySelectorAll('[data-lw-tg-voice]').forEach(e=>{e.textContent=labels[Number(e.dataset.lwTgVoice)][l==='uk'?1:l==='en'?2:0]})}new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});sync()})();</script><script src="js/citadel.js?v=9"></script>
 <script src="js/estate-catalog.js?v=1"></script>
-<script src="js/estate-view.js?v=2"></script>
+<script src="js/estate-view.js?v=3"></script>
+<script src="js/estate-read-client.js?v=1"></script>
 </body>
 </html>
