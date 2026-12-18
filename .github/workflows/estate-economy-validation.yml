@@ -39,6 +39,14 @@ jobs:
           CREATE ROLE service_role NOLOGIN BYPASSRLS;
           CREATE TABLE public."Members" (id bigint PRIMARY KEY, is_active boolean NOT NULL, rank text NOT NULL);
           INSERT INTO public."Members" VALUES (1,true,'ALPHA'),(2,false,'ALPHA'),(3,true,'RECRUE');
+          INSERT INTO public."Members" VALUES (4,true,'OFFICER');
+          ALTER TABLE public."Members" ADD COLUMN telegram_id bigint;
+          UPDATE public."Members" SET telegram_id=id+100;
+          CREATE TABLE public.fortress_state(id integer PRIMARY KEY,locked boolean);
+          INSERT INTO public.fortress_state VALUES(1,false);
+          CREATE TABLE public.mlbb_review_config(id integer PRIMARY KEY,officer_id bigint);
+          INSERT INTO public.mlbb_review_config VALUES(1,NULL);
+          CREATE TABLE public.fortress_blocks(member_id bigint,until_at timestamptz);
           CREATE TABLE public.mlbb_battles(id uuid PRIMARY KEY,member_id bigint NOT NULL,evidence_sha256 text,status text,created_at timestamptz);
           CREATE TABLE public.mlbb_compact_report(LIKE public.mlbb_battles INCLUDING ALL);
           SQL
