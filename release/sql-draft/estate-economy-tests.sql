@@ -39,5 +39,5 @@ BEGIN
  IF (lw_internal.estate_snapshot(m)->'levels'->>'alpha-throne')::integer<>2 THEN RAISE EXCEPTION 'snapshot level mismatch'; END IF;
  IF (SELECT count(*) FROM public.lw_fang_ledger WHERE member_id=m AND event_key IN ('test:estate:award','estate:test-upgrade'))<>2 THEN RAISE EXCEPTION 'ledger mismatch'; END IF;
  IF EXISTS(SELECT 1 FROM public.lw_fang_ledger WHERE event_key IN ('estate:test-too-expensive','estate:test-stale')) THEN RAISE EXCEPTION 'failed request debited'; END IF;
-END $;
+END $$;
 ROLLBACK;
