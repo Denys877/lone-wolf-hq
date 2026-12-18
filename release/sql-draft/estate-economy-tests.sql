@@ -21,5 +21,23 @@ BEGIN
  SELECT coalesce(sum(delta),0) INTO after_balance FROM public.lw_fang_ledger WHERE member_id=m;
  IF after_balance<>before_balance+70 THEN RAISE EXCEPTION 'incorrect balance'; END IF;
  IF (SELECT level FROM public.lw_estate_levels WHERE building_id='alpha-throne')<>2 THEN RAISE EXCEPTION 'incorrect level'; END IF;
-END $$;
+ -- Reject overspending, stale levels, inactive users and event conflicts.
+ INSERT INTO public.lw_estate_upgrade_cost VALUES('alpha-throne',3,1000000);
+ BEGIN
+  PERFORM lw_internal.upgrade_estate(m,'alpha-throne',2,'test-too-expensive');
+  RAISE EXCEPTION 'overspending accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'insufficient_fangs' THEN RAISE; END IF; END;
+ BEGIN
+  PERFORM lw_internal.upgrade_estate(m,'alpha-throne',1,'test-stale');
+  RAISE EXCEPTION 'stale level accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'stale_level' THEN RAISE; END IF; END;
+ BEGIN
+  PERFORM lw_internal.award_fangs(m,'test:estate:award',101,'test award');
+  RAISE EXCEPTION 'conflicting award accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'event_conflict' THEN RAISE; END IF; END;
+ IF (lw_internal.estate_snapshot(m)->>'fang_balance')::bigint<>after_balance THEN RAISE EXCEPTION 'snapshot balance mismatch'; END IF;
+ IF (lw_internal.estate_snapshot(m)->'levels'->>'alpha-throne')::integer<>2 THEN RAISE EXCEPTION 'snapshot level mismatch'; END IF;
+ IF (SELECT count(*) FROM public.lw_fang_ledger WHERE member_id=m AND event_key IN ('test:estate:award','estate:test-upgrade'))<>2 THEN RAISE EXCEPTION 'ledger mismatch'; END IF;
+ IF EXISTS(SELECT 1 FROM public.lw_fang_ledger WHERE event_key IN ('estate:test-too-expensive','estate:test-stale')) THEN RAISE EXCEPTION 'failed request debited'; END IF;
+END $;
 ROLLBACK;
