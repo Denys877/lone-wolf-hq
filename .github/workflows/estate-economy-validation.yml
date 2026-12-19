@@ -130,14 +130,19 @@ jobs:
             IF EXISTS (SELECT 1 FROM lw_internal.cosmetic_inventory) OR EXISTS (SELECT 1 FROM lw_internal.cosmetic_equipped) OR EXISTS (SELECT 1 FROM public.lw_fang_ledger) OR EXISTS (SELECT 1 FROM lw_internal.treasury_ledger) THEN RAISE EXCEPTION 'cosmetic rollback failed'; END IF;
           END $$;
           SQL
+      - name: Personal inventory read rehearsal
+        run: |
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/profile-cosmetics-read.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/profile-cosmetics-read-tests.sql
       - name: JavaScript syntax checks
         run: |
           node --check js/estate-catalog.js
           node --check js/estate-view.js
           node --check js/profile.js
+          node --check js/profile-cosmetics.js
           node --check js/estate-read-client.js
           node --check js/fang-review.js
           node --check js/command.js
           node --check js/mlbb-compact-review.js
       - name: Estate read authorization tests
-        run: node --test release/server-draft/estate-read-handler.test.mjs release/server-draft/estate-client.test.mjs release/server-draft/estate-upgrade-handler.test.mjs release/server-draft/fang-review-handler.test.mjs release/server-draft/fang-review-client.test.mjs release/server-draft/estate-treasury-handler.test.mjs
+        run: node --test release/server-draft/estate-read-handler.test.mjs release/server-draft/estate-client.test.mjs release/server-draft/estate-upgrade-handler.test.mjs release/server-draft/fang-review-handler.test.mjs release/server-draft/fang-review-client.test.mjs release/server-draft/estate-treasury-handler.test.mjs release/server-draft/profile-cosmetics-client.test.mjs
