@@ -208,7 +208,7 @@ function init(){
  void window.lwEstateRefresh();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void window.lwEstateRefresh();});
  window.addEventListener("online",()=>void window.lwEstateRefresh());
- for(const id of ["home","profile"]){
+ for(const id of ["home","profile","estates"]){
   const el=document.getElementById(id);
   if(el)new MutationObserver(()=>{if(el.classList.contains("active"))void window.lwEstateRefresh();}).observe(el,{attributes:true,attributeFilter:["class"]});
  }
