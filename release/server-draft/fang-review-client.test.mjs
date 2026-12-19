@@ -52,3 +52,21 @@ test("storage failure prevents sending confirmation",async()=>{
 test("discard only clears local record after explicit confirmation",async()=>{
  const storage=new Map(),f=fixture(storage);f.mount();f.context.fetch=async()=>{throw Error("offline");};await f.buttons()[0].onclick();f.window.confirm=()=>false;f.recovery.children[3].onclick();assert.equal(storage.size,1);f.window.confirm=()=>true;f.recovery.children[3].onclick();assert.equal(storage.size,0);assert.equal(f.recovery.hidden,true);
 });
+
+test("ineligible old report clears only its recovery and allows next reward",async()=>{
+ const storage=new Map(),f=fixture(storage);f.mount("compact");
+ f.context.fetch=async()=>({ok:false,status:409,json:async()=>({ok:false,error:"ineligible_report"})});
+ await f.buttons()[0].onclick();assert.equal(storage.size,0);assert.equal(f.recovery.hidden,true);assert.match(f.status().textContent,/не подходит/);assert.equal(f.buttons()[0].disabled,true);
+ f.context.fetch=async()=>({ok:true,status:200,json:async()=>({ok:true,awarded:true})});await f.buttons()[1].onclick();assert.match(f.status().textContent,/Награда начислена/);
+});
+test("saved old report resolves on retry without claiming a reward",async()=>{
+ const storage=new Map([["lw:fang-review:pending:v1:123",JSON.stringify({source:"compact",report:id,kind:"unique"})]]);
+ const f=fixture(storage);f.context.fetch=async()=>({ok:false,status:409,json:async()=>({ok:false,error:"ineligible_report"})});
+ await f.recovery.children[2].onclick();assert.equal(storage.size,0);assert.match(f.recovery.children[0].textContent,/не подходит/);
+});
+test("temporary disabled policy or unknown conflict keeps recovery",async()=>{
+ for(const error of ["rewards_disabled","unknown"]){const storage=new Map(),f=fixture(storage);f.mount();f.context.fetch=async()=>({ok:false,status:409,json:async()=>({ok:false,error})});await f.buttons()[0].onclick();assert.equal(storage.size,1);assert.equal(f.buttons()[0].disabled,false);}
+});
+test("definitive already-awarded and already-declined conflicts clear recovery",async()=>{
+ for(const error of ["already_awarded","already_declined"]){const storage=new Map(),f=fixture(storage);f.mount();f.context.fetch=async()=>({ok:false,status:409,json:async()=>({ok:false,error})});await f.buttons()[0].onclick();assert.equal(storage.size,0);assert.equal(f.buttons()[0].disabled,true);}
+});
