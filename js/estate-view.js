@@ -62,6 +62,9 @@ function render(){
     button.disabled=true;input.disabled=balance<1||!window.lwEstateTreasuryAvailable?.();
     input.oninput=()=>{const n=Number(input.value);button.disabled=!Number.isInteger(n)||n<1||n>balance||n>2147483647||!window.lwEstateTreasuryAvailable?.();};
     button.onclick=()=>window.lwEstateTreasurySubmit?.({action:"contribute",amount:Number(input.value)});panel.append(input,button);
+    const all=document.createElement("button");all.type="button";all.textContent=lang==="en"?"Contribute all":lang==="uk"?"Віддати все":"Отдать всё";
+    all.disabled=balance<1||balance>2147483647||!window.lwEstateTreasuryAvailable?.();
+    all.onclick=()=>window.lwEstateTreasurySubmit?.({action:"contribute",amount:balance});panel.append(all);
    }
   }
   root.replaceChildren(heading,wallet,panel,list);
