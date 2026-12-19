@@ -1,0 +1,17 @@
+name: Estate hosted staging smoke
+on:
+  push:
+    branches: ['feature/estate-economy']
+    paths:
+      - 'release/server-draft/estate-hosted-smoke.mjs'
+      - '.github/workflows/estate-hosted-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify test project CORS and invalid auth without secrets
+        run: node release/server-draft/estate-hosted-smoke.mjs
