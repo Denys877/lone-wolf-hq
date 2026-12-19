@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
-const scripts=["estate-catalog.js","estate-view.js","estate-read-client.js"].map(p=>readFileSync(new URL("../../js/"+p,import.meta.url),"utf8"));
+const scripts=["estate-catalog.js","profile-cosmetics.js","estate-view.js","estate-read-client.js"].map(p=>readFileSync(new URL("../../js/"+p,import.meta.url),"utf8"));
 class Element{
  constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.textContent="";this.classList={contains:()=>true};}
  append(...nodes){this.children.push(...nodes);}
@@ -10,16 +10,16 @@ class Element{
  setAttribute(){}
 }
 function fixture(){
- const root=new Element("div"),profile=new Element("span"),contribution=new Element("p"),docEl=new Element("html");
+ const root=new Element("div"),profile=new Element("span"),contribution=new Element("p"),cosmetics=new Element("div"),docEl=new Element("html");
  docEl.lang="ru";root.dataset.readEnabled="false";
  const calls=[];let now=100000;
  const window={confirm:()=>true,alert:()=>{},Telegram:{WebApp:{initData:"signed-test-identity"}},LWMultiSession:{start:async()=>({allowed:true}),credential:()=>"a".repeat(64)},addEventListener(){}};
- const document={documentElement:docEl,readyState:"complete",getElementById:id=>id==="lw-estates"?root:null,querySelector:selector=>selector==="[data-estate-fang-balance]"?profile:selector==="[data-estate-contributed]"?contribution:null,createElement:tag=>new Element(tag),addEventListener(){}};
+ const document={documentElement:docEl,readyState:"complete",getElementById:id=>id==="lw-estates"?root:id==="lw-profile-cosmetics"?cosmetics:null,querySelector:selector=>selector==="[data-estate-fang-balance]"?profile:selector==="[data-estate-contributed]"?contribution:null,createElement:tag=>new Element(tag),addEventListener(){}};
  const snapshot={fang_balance:70,levels:{},costs:[{building_id:"alpha-throne",target_level:2,cost:30}]};
  const context=vm.createContext({window,document,MutationObserver:class{observe(){}},AbortController,crypto:{randomUUID:()=>"00000000-0000-4000-8000-000000000001"},setTimeout,clearTimeout,Date:{now:()=>now},fetch:async(url,init)=>{calls.push({url,init});return {ok:true,json:async()=>({ok:true,snapshot})};}});
  for(const source of scripts)vm.runInContext(source,context);
  for(const b of window.LWEstateCatalog)snapshot.levels[b.id]=1;
- return {root,profile,contribution,window,context,calls,snapshot,advance:()=>{now+=6000;},enable:()=>{root.dataset.readEnabled="true";}};
+ return {root,profile,contribution,cosmetics,window,context,calls,snapshot,advance:()=>{now+=6000;},enable:()=>{root.dataset.readEnabled="true";}};
 }
 test("catalog contains eight buildings and forty distinct artwork paths",()=>{
  const f=fixture(),catalog=f.window.LWEstateCatalog;
@@ -131,4 +131,34 @@ test("contribute all submits exact displayed balance only after confirmation",as
  const all=()=>f.root.children[2].children.find(x=>x.textContent==="Отдать всё");
  assert.equal(all().disabled,false);f.window.confirm=()=>false;await all().onclick();assert.equal(sent,0);
  f.window.confirm=()=>true;await all().onclick();assert.equal(sent,1);assert.equal(f.window.lwEstateBalance(),0);assert.equal(all().disabled,true);
+});
+
+function shopFixture(){
+ const f=fixture();f.enable();f.cosmetics.dataset.enabled="true";f.cosmetics.dataset.writeEnabled="true";
+ f.snapshot.cosmetics={enabled:true,catalog:[{item_id:"frame-bronze",category:"frame",cost:25,available:true}],owned:[],equipped:{}};
+ return f;
+}
+test("cosmetic purchase confirms and refreshes without optimistic debit",async()=>{
+ const f=shopFixture();await f.window.lwEstateRefresh();let sent=0;
+ f.context.fetch=async(url,init)=>{if(url.endsWith("profile-cosmetics")){sent++;assert.equal(f.window.lwEstateBalance(),70);assert.equal(JSON.parse(init.body).cost,25);f.snapshot.fang_balance=45;f.snapshot.cosmetics.owned=["frame-bronze"];return {ok:true,json:async()=>({ok:true,applied:true})};}return {ok:true,json:async()=>({ok:true,snapshot:f.snapshot})};};
+ const buy={action:"buy",item:"frame-bronze",cost:25};
+ f.window.confirm=()=>false;assert.equal(await f.window.lwCosmeticsSubmit(buy),false);assert.equal(sent,0);
+ f.window.confirm=()=>true;assert.equal(await f.window.lwCosmeticsSubmit(buy),true);assert.equal(sent,1);assert.equal(f.window.lwEstateBalance(),45);
+ assert.equal(await f.window.lwCosmeticsSubmit(buy),false);assert.equal(sent,1);
+});
+test("cosmetic writes require independent rollout flag",async()=>{
+ const f=shopFixture();f.cosmetics.dataset.writeEnabled="false";await f.window.lwEstateRefresh();assert.equal(await f.window.lwCosmeticsSubmit({action:"buy",item:"frame-bronze",cost:25}),false);assert.equal(f.calls.length,1);
+});
+test("equip and remove are free and only owned items allowed",async()=>{
+ const f=shopFixture();f.snapshot.cosmetics.owned=["frame-bronze"];await f.window.lwEstateRefresh();let sent=0;
+ f.context.fetch=async(url,init)=>{if(url.endsWith("profile-cosmetics")){sent++;const body=JSON.parse(init.body);assert.equal(body.cost,undefined);assert.equal(body.event,undefined);f.snapshot.cosmetics.equipped=body.item?{frame:body.item}:{};return {ok:true,json:async()=>({ok:true})};}return {ok:true,json:async()=>({ok:true,snapshot:f.snapshot})};};
+ assert.equal(await f.window.lwCosmeticsSubmit({action:"equip",category:"frame",item:"frame-gold"}),false);
+ assert.equal(await f.window.lwCosmeticsSubmit({action:"equip",category:"frame",item:"frame-bronze"}),true);
+ assert.equal(await f.window.lwCosmeticsSubmit({action:"equip",category:"frame",item:null}),true);
+ assert.equal(f.window.lwEstateBalance(),70);assert.equal(sent,2);
+});
+test("lost cosmetic purchase response retries same event",async()=>{
+ const f=shopFixture();await f.window.lwEstateRefresh();const events=[];
+ f.context.fetch=async(url,init)=>{if(url.endsWith("profile-cosmetics")){events.push(JSON.parse(init.body).event);if(events.length===1)throw Error("offline");f.snapshot.fang_balance=45;f.snapshot.cosmetics.owned=["frame-bronze"];return {ok:true,json:async()=>({ok:true,applied:true})};}return {ok:true,json:async()=>({ok:true,snapshot:f.snapshot})};};
+ const buy={action:"buy",item:"frame-bronze",cost:25};assert.equal(await f.window.lwCosmeticsSubmit(buy),false);assert.equal(await f.window.lwCosmeticsSubmit(buy),true);assert.equal(events.length,2);assert.equal(events[0],events[1]);
 });
