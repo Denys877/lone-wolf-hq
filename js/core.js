@@ -36,6 +36,7 @@ function applyLanguage(lang){document.documentElement.lang=lang;for(const [n,ori
 const api="https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mini-app-api";
 let state=null,busy=false;
 const tr=(ru,uk)=>document.documentElement.lang==="uk"?uk:document.documentElement.lang==="en"?(lwEnglish[ru]??ru):ru;
+function lwDisplayRank(member){return member?.rank==="OFFICER"&&member.command_title==="WOLF_SECRETARY"?"WOLF_SECRETARY":member?.rank;}
 function rankTitle(rank){if(rank==="WOLF_SECRETARY")return ({ru:"ВОЛЧИЙ СЕКРЕТАРЬ",uk:"ВОВЧИЙ СЕКРЕТАР",en:"WOLF SECRETARY"})[document.documentElement.lang]||"ВОЛЧИЙ СЕКРЕТАРЬ";const titles={uk:{ALPHA:"КОМАНДИР",OFFICER:"ОФІЦЕР",ELITA:"ЕЛІТА","VÉTÉRAN":"ВЕТЕРАН",RECRUE:"РЕКРУТ"},ru:{ALPHA:"КОМАНДИР",OFFICER:"ОФИЦЕР",ELITA:"ЭЛИТА","VÉTÉRAN":"ВЕТЕРАН",RECRUE:"РЕКРУТ"},en:{ALPHA:"COMMANDER",OFFICER:"OFFICER",ELITA:"ELITE","VÉTÉRAN":"VETERAN",RECRUE:"RECRUIT"}};return (titles[document.documentElement.lang]||titles.ru)[rank]??rank;}
 function lwRankKey(rank){return ({ALPHA:"alpha",OFFICER:"officer",WOLF_SECRETARY:"secretary",ELITA:"elita","VÉTÉRAN":"veteran",RECRUE:"recrue"})[rank]||"unknown";}
 function lwInsignia(rank){
