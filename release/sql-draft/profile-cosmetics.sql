@@ -36,7 +36,8 @@ BEGIN
  IF mode IS DISTINCT FROM true THEN RAISE EXCEPTION 'cosmetics_disabled'; END IF;
  SELECT fortress_state.locked INTO locked FROM public.fortress_state WHERE id=1 FOR SHARE;
  IF locked IS DISTINCT FROM false THEN RAISE EXCEPTION 'locked'; END IF;
- SELECT rank::text INTO actor_rank FROM public."Members" WHERE id=p_member AND is_active AND telegram_id IS NOT NULL FOR UPDATE;
+ PERFORM lw_internal.lock_wallet(p_member);
+ SELECT rank::text INTO actor_rank FROM public."Members" WHERE id=p_member AND is_active AND telegram_id IS NOT NULL;
  IF NOT FOUND OR (actor_rank IS DISTINCT FROM 'ALPHA' AND EXISTS(SELECT 1 FROM public.fortress_blocks WHERE member_id=p_member AND until_at>now())) THEN RAISE EXCEPTION 'cosmetic_denied'; END IF;
 END $$;
 CREATE FUNCTION lw_internal.buy_cosmetic(p_member bigint,p_item text,p_cost integer,p_event uuid)
