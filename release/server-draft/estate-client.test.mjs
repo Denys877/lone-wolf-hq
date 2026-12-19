@@ -133,8 +133,8 @@ test("contribute all submits exact displayed balance only after confirmation",as
  f.window.confirm=()=>true;await all().onclick();assert.equal(sent,1);assert.equal(f.window.lwEstateBalance(),0);assert.equal(all().disabled,true);
 });
 
-function shopFixture(){
- const f=fixture();f.enable();f.cosmetics.dataset.enabled="true";f.cosmetics.dataset.writeEnabled="true";
+function shopFixture(storage){
+ const f=fixture(storage);f.enable();f.cosmetics.dataset.enabled="true";f.cosmetics.dataset.writeEnabled="true";
  f.snapshot.cosmetics={enabled:true,catalog:[{item_id:"frame-bronze",category:"frame",cost:25,available:true}],owned:[],equipped:{}};
  return f;
 }
@@ -180,4 +180,35 @@ test("treasury recovery is isolated by Telegram account",()=>{
 test("unavailable recovery storage prevents treasury debit",async()=>{
  const f=fixture();f.enable();f.root.dataset.treasuryWriteEnabled="true";f.snapshot.treasury={enabled:true,balance:0,contributed:0};await f.window.lwEstateRefresh();f.window.localStorage.setItem=()=>{throw Error("blocked");};
  assert.equal(await f.window.lwEstateTreasurySubmit({action:"contribute",amount:20}),false);assert.equal(f.calls.length,1);
+});
+
+test("cosmetic purchase survives restart after committed debit and lost response",async()=>{
+ const storage=new Map(),a=shopFixture(storage);await a.window.lwEstateRefresh();
+ let event;
+ a.context.fetch=async(url,init)=>{if(url.endsWith("profile-cosmetics")){event=JSON.parse(init.body).event;throw Error("response lost");}return {ok:true,json:async()=>({ok:true,snapshot:a.snapshot})};};
+ const buy={action:"buy",item:"frame-bronze",cost:25};
+ assert.equal(await a.window.lwCosmeticsSubmit(buy),false);assert.equal(storage.size,1);
+ assert.ok(![...storage.values()][0].includes("hash=test"));
+ const b=shopFixture(storage);b.context.crypto.randomUUID=()=>"00000000-0000-4000-8000-000000000099";
+ b.window.Telegram.WebApp.initData="user=%7B%22id%22%3A123%7D&hash=new";
+ b.snapshot.fang_balance=0;b.snapshot.cosmetics.owned=["frame-bronze"];b.snapshot.cosmetics.catalog[0].cost=40;
+ await b.window.lwEstateRefresh();
+ assert.equal(b.window.lwCosmeticsRetry().cost,25);
+ const panel=b.cosmetics.children.at(-1);assert.match(panel.children[1].textContent,/25/);
+ assert.equal(panel.children[2].disabled,false);
+ assert.equal(b.cosmetics.children[2].children[0].children[3].disabled,true);
+ let sent=0;
+ b.context.fetch=async(url,init)=>{if(url.endsWith("profile-cosmetics")){sent++;const body=JSON.parse(init.body);assert.equal(body.event,event);assert.equal(body.cost,25);return {ok:true,json:async()=>({ok:true,applied:false})};}return {ok:true,json:async()=>({ok:true,snapshot:b.snapshot})};};
+ assert.equal(await b.window.lwCosmeticsSubmit({action:"equip",category:"frame",item:"frame-bronze"}),false);
+ assert.equal(await panel.children[2].onclick(),true);assert.equal(sent,1);assert.equal(storage.size,0);assert.equal(b.window.lwCosmeticsRetry(),null);
+});
+test("cosmetic recovery is account scoped and malformed records are ignored",()=>{
+ const storage=new Map([["lw:cosmetic:pending:v1:123",JSON.stringify({input:{action:"buy",item:"frame-bronze",cost:25},event:"00000000-0000-4000-8000-000000000001"})]]);
+ const f=shopFixture(storage);f.window.Telegram.WebApp.initData="user=%7B%22id%22%3A456%7D";assert.equal(f.window.lwCosmeticsRetry(),null);
+ f.window.Telegram.WebApp.initData="user=%7B%22id%22%3A123%7D";assert.equal(f.window.lwCosmeticsRetry().cost,25);
+ storage.set("lw:cosmetic:pending:v1:123",JSON.stringify({input:{action:"buy",item:"rank-alpha",cost:1},event:"00000000-0000-4000-8000-000000000001"}));assert.equal(f.window.lwCosmeticsRetry(),null);
+});
+test("cosmetic purchase is not sent when recovery storage is unavailable",async()=>{
+ const f=shopFixture();await f.window.lwEstateRefresh();f.window.localStorage.setItem=()=>{throw Error("blocked");};
+ assert.equal(await f.window.lwCosmeticsSubmit({action:"buy",item:"frame-bronze",cost:25}),false);assert.equal(f.calls.length,1);
 });
