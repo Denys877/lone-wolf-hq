@@ -20,7 +20,7 @@ async function load(){
   const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","x-telegram-init-data":identity,"x-lw-session":session.credential()},body:JSON.stringify({action:"queue"}),cache:"no-store",signal:controller.signal});
   const data=await res.json();if(!enabled()||auth()!==identity||version!==requestVersion)return;
   const q=data.queue;if(!res.ok||data.ok!==true||!Array.isArray(q?.reports)||q.reports.length>50)throw Error("queue");
-  reset();
+  reset();const pageVersion=version;
   if(!q.reports.length)el.append(node("p",l[2]));
   for(const r of q.reports){
    const card=node("article");card.className="lw-fang-queue-item";card.append(node("strong",r.member_name),node("p",l[r.source==="single"?3:4]+" · "+new Date(r.created_at).toLocaleDateString()+" · "+r.report.slice(-8)));
@@ -29,7 +29,7 @@ async function load(){
     line.append(node("p",l[kind==="unique"?5:6]+" · "+amount+" · "+l[status==="awarded"?8:status==="declined"?9:7]));
     if(status==="pending")for(const decline of [false,true]){
      const b=node("button",l[decline?11:10]);b.type="button";
-     b.onclick=async()=>{if(busy||!enabled()||auth()!==identity||!window.lwFangQueueDecide)return;busy=true;let result;try{result=await window.lwFangQueueDecide({source:r.source,report:r.report,kind:decline?"decline_"+kind:kind});}finally{busy=false;}if(auth()!==identity||!enabled())return;if(result?.done)await load();else if(result?.message)line.append(node("p",result.message));};
+     b.onclick=async()=>{if(busy||!enabled()||auth()!==identity||version!==pageVersion||!window.lwFangQueueDecide)return;busy=true;let result;try{result=await window.lwFangQueueDecide({source:r.source,report:r.report,kind:decline?"decline_"+kind:kind});}finally{busy=false;}if(auth()!==identity||!enabled()||version!==pageVersion)return;if(result?.done)await load();else if(result?.message)line.append(node("p",result.message));};
      line.append(b);
     }
     card.append(line);
