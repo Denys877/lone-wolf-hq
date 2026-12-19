@@ -225,6 +225,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f "$package/install-rehearsal.sql"
           psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f release/sql-draft/estate-integrated-tests.sql
           psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f release/sql-draft/estate-access-audit.sql
+          # Existing HQ features must retain their data and grants.
+          test "$(psql -X -At -d estate_release_test -c "SELECT has_table_privilege('authenticated','public.lw_legacy_fixture','SELECT') AND has_function_privilege('authenticated','public.lw_legacy_fixture()','EXECUTE') AND (SELECT count(*) FROM public.lw_legacy_fixture)=1")" = t
           # A second install must fail rather than overwrite any existing economy.
           if psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f "$package/install-rehearsal.sql" >"$RUNNER_TEMP/reinstall.log" 2>&1; then exit 1; fi
           grep -q rehearsal_database_not_empty "$RUNNER_TEMP/reinstall.log"
