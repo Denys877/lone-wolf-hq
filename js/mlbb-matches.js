@@ -51,7 +51,7 @@ function lwMountMatchForm(container, testConfig=null) {
  let generation=0, recognizing=false, sending=false;
  fields.evidence.addEventListener("change",async()=>{
   const current=++generation;identityHint.textContent="";
-  fields.battle.value="";fields.hero.value="UNKNOWN";fields.result.value="";refreshResult();fields.mvp.checked=false;for(const key of ["kills","deaths","assists"])fields[key].value="0";
+  fields.battle.value="";fields.hero.value="UNKNOWN";fields.result.value="";refreshResult();fields.mvp.checked=false;fields.joint.checked=false;for(const key of ["kills","deaths","assists"])fields[key].value="0";
   const file=fields.evidence.files?.[0];
   if(!file || recognizing) {
    status.textContent=tr("Дождись завершения обработки или выбери файл снова","Дочекайся завершення обробки або обери файл знову");
@@ -90,7 +90,7 @@ function lwMountMatchForm(container, testConfig=null) {
   if(!testConfig){status.textContent=tr("Тестовая отправка не настроена.","Тестове надсилання не налаштовано.");return;}
   sending=true;button.disabled=true;fields.evidence.disabled=true;
   try{
-   if(!["https://muuljcthjwwcmahyryry.supabase.co/functions/v1/mlbb-upload-release9","https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-upload-release9"].includes(testConfig.endpoint)||!testConfig.publicJwt||!testConfig.initData)throw Error("test_config");
+   if(!["https://muuljcthjwwcmahyryry.supabase.co/functions/v1/mlbb-upload-release9","https://muuljcthjwwcmahyryry.supabase.co/functions/v1/mlbb-upload-release9-joint-test","https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-upload-release9"].includes(testConfig.endpoint)||!testConfig.publicJwt||!testConfig.initData)throw Error("test_config");
    status.textContent=tr("Отправка…","Надсилання…");
    const sendFile=async(file)=>fetch(testConfig.endpoint,{method:"POST",headers:{"Authorization":"Bearer "+testConfig.publicJwt,"Content-Type":file.type,"x-telegram-init-data":testConfig.initData,"x-match-data":encodeURIComponent(JSON.stringify(payload))},body:file,signal:AbortSignal.timeout(30000)});
    let response=await sendFile(file);let result=await response.json();
