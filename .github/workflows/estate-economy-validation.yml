@@ -229,3 +229,15 @@ jobs:
           if psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f "$package/install-rehearsal.sql" >"$RUNNER_TEMP/reinstall.log" 2>&1; then exit 1; fi
           grep -q rehearsal_database_not_empty "$RUNNER_TEMP/reinstall.log"
           npx --yes deno@2.5.6 check "$package"/functions/*/index.ts
+  mobile-layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install pinned browser test runtime
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lw-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/lw-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Mobile Chromium and WebKit layout rehearsal
+        run: |
+          LW_PLAYWRIGHT_MODULE="$RUNNER_TEMP/lw-browser/node_modules/playwright/index.mjs" node release/server-draft/estate-mobile-browser.test.mjs
