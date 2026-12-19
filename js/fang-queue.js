@@ -24,6 +24,10 @@ async function load(){
   if(!q.reports.length)el.append(node("p",l[2]));
   for(const r of q.reports){
    const card=node("article");card.className="lw-fang-queue-item";card.append(node("strong",r.member_name),node("p",l[r.source==="single"?3:4]+" · "+new Date(r.created_at).toLocaleDateString()+" · "+r.report.slice(-8)));
+   const lang=document.documentElement.lang;
+   const declaration=r.joint_match_declared===true?0:r.joint_match_declared===false?1:2;
+   const declarationWords=lang==="en"?["Player reports joint match","Player reports no joint match","Joint match not specified"]:lang==="uk"||lang==="ua"?["Гравець заявив спільний матч","Гравець не заявив спільний матч","Спільний матч не вказано"]:["Игрок указал совместный матч","Игрок указал, что совместного матча нет","Совместный матч не указан"];
+   card.append(node("p",declarationWords[declaration]));
    for(const kind of ["unique","joint"]){
     const status=r[kind+"_status"],line=node("div"),amount=q[kind+"_amount"];
     line.append(node("p",l[kind==="unique"?5:6]+" · "+amount+" · "+l[status==="awarded"?8:status==="declined"?9:7]));
