@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {handleEstateUpgrade} from "./estate-upgrade-handler.mjs";
+const input={building:"alpha-throne",level:1,cost:30,event:"00000000-0000-4000-8000-000000000001"};
+const request=(body=input,auth="signed")=>new Request("https://example.test/estate-upgrade",{method:"POST",headers:{origin:"https://denys877.github.io","content-type":"application/json","x-telegram-init-data":auth,"x-lw-session":"a".repeat(64)},body:JSON.stringify(body)});
+function fixture(){const calls=[];return {calls,deps:{verifyIdentity:async raw=>{if(raw!=="signed")throw Error();return 123;},checkSession:async()=>true,lookupMember:async()=>({id:7,rank:"ALPHA",is_active:true}),checkAccess:async()=>200,upgrade:async(id,data)=>{calls.push([id,data]);return 2;}}};}
+test("confirmed quote forwarded with verified member only",async()=>{const {calls,deps}=fixture();assert.equal((await handleEstateUpgrade(request(),deps)).status,200);assert.deepEqual(calls,[[7,input]]);});
+for(const [name,body] of [["injected member",{...input,member_id:99}],["negative cost",{...input,cost:-1}],["unknown building",{...input,building:"fake"}],["invalid level",{...input,level:5}],["invalid event",{...input,event:"fake"}],["oversized body",{...input,extra:"x".repeat(3000)}]])test(name,async()=>{const {calls,deps}=fixture();assert.equal((await handleEstateUpgrade(request(body),deps)).status,400);assert.equal(calls.length,0);});
+test("ordinary member denied",async()=>{const {calls,deps}=fixture();deps.lookupMember=async()=>({id:7,rank:"RECRUE",is_active:true});assert.equal((await handleEstateUpgrade(request(),deps)).status,403);assert.equal(calls.length,0);});
+test("forged identity denied",async()=>{const {calls,deps}=fixture();assert.equal((await handleEstateUpgrade(request(input,"fake"),deps)).status,401);assert.equal(calls.length,0);});
+test("changed price requires confirmation",async()=>{const {deps}=fixture();deps.upgrade=async()=>{throw Error("price_changed");};const r=await handleEstateUpgrade(request(),deps);assert.equal(r.status,409);assert.equal((await r.json()).error,"price_changed");});
+test("unexpected errors hidden",async()=>{const {deps}=fixture();deps.upgrade=async()=>{throw Error("private database detail");};const r=await handleEstateUpgrade(request(),deps);assert.equal(r.status,503);assert.ok(!(await r.text()).includes("private"));});

@@ -1,0 +1,251 @@
+name: Estate economy validation
+on:
+  push:
+    branches: ['feature/estate-economy']
+permissions:
+  contents: read
+jobs:
+  economy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: estate_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d estate_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+      PGDATABASE: estate_test
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install isolated fixtures and exercise draft schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          CREATE TABLE public."Members" (id bigint PRIMARY KEY, is_active boolean NOT NULL, rank text NOT NULL);
+          INSERT INTO public."Members" VALUES (1,true,'ALPHA'),(2,false,'ALPHA'),(3,true,'RECRUE');
+          INSERT INTO public."Members" VALUES (4,true,'OFFICER');
+          ALTER TABLE public."Members" ADD COLUMN telegram_id bigint;
+          ALTER TABLE public."Members" ADD COLUMN name text;
+          ALTER TABLE public."Members" ADD COLUMN points integer NOT NULL DEFAULT 0;
+          UPDATE public."Members" SET name='Fixture '||id;
+          UPDATE public."Members" SET telegram_id=id+100;
+          CREATE TABLE public.fortress_state(id integer PRIMARY KEY,locked boolean);
+          INSERT INTO public.fortress_state VALUES(1,false);
+          CREATE TABLE public.mlbb_review_config(id integer PRIMARY KEY,officer_id bigint);
+          INSERT INTO public.mlbb_review_config VALUES(1,NULL);
+          CREATE TABLE public.fortress_blocks(member_id bigint,until_at timestamptz);
+          CREATE TABLE public.mlbb_battles(id uuid PRIMARY KEY,member_id bigint NOT NULL,evidence_sha256 text,status text,created_at timestamptz);
+          CREATE TABLE public.mlbb_compact_report(LIKE public.mlbb_battles INCLUDING ALL);
+          -- Reproduce the production postgres default table grants.
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT TRUNCATE,REFERENCES,TRIGGER,MAINTAIN ON TABLES TO anon,authenticated,service_role;
+          SQL
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-economy-staging.sql
+          # Install only in disposable CI database for behavioral tests.
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-economy-staging.sql | psql -X -v ON_ERROR_STOP=1
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-read-model.sql | psql -X -v ON_ERROR_STOP=1
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-read-gateway.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE service_role;
+          DO $$ BEGIN
+            IF (public.lw_estate_snapshot_server(1)->>'fang_balance')::bigint<>0 THEN RAISE EXCEPTION 'gateway balance mismatch'; END IF;
+            BEGIN
+              PERFORM public.lw_estate_snapshot_server(2);
+              RAISE EXCEPTION 'inactive member exposed';
+            EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'inactive_member' THEN RAISE; END IF; END;
+          END $$;
+          RESET ROLE;
+          DO $$ BEGIN
+            IF has_function_privilege('anon','public.lw_estate_snapshot_server(bigint)','EXECUTE') OR has_function_privilege('authenticated','public.lw_estate_snapshot_server(bigint)','EXECUTE') THEN RAISE EXCEPTION 'gateway exposed'; END IF;
+            IF has_function_privilege('service_role','lw_internal.award_fangs(bigint,text,integer,text)','EXECUTE') THEN RAISE EXCEPTION 'award exposed'; END IF;
+          END $$;
+          SQL
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-economy-tests.sql
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-upgrade-gateway.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-upgrade-gateway-tests.sql
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/fang-review-rewards.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/fang-review-rewards-tests.sql
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/fang-review-gateway.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE service_role;
+          DO $$ BEGIN
+            IF has_function_privilege('anon','public.lw_fang_review_server(bigint,text,uuid,text)','EXECUTE') OR has_function_privilege('authenticated','public.lw_fang_review_server(bigint,text,uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'reward gateway exposed'; END IF;
+            BEGIN
+              PERFORM public.lw_fang_review_server(1,'single','00000000-0000-4000-8000-000000000001','unique');
+              RAISE EXCEPTION 'disabled gateway accepted';
+            EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'rewards_disabled' THEN RAISE; END IF; END;
+          END $$;
+          RESET ROLE;
+          SQL
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM public.lw_fang_ledger) THEN RAISE EXCEPTION 'test rollback failed'; END IF;
+            IF EXISTS (SELECT 1 FROM public.lw_estate_levels WHERE level<>1) THEN RAISE EXCEPTION 'level rollback failed'; END IF;
+            BEGIN
+              PERFORM lw_internal.award_fangs(2,'inactive-test',10,'test');
+              RAISE EXCEPTION 'inactive member accepted';
+            EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'inactive_member' THEN RAISE; END IF; END;
+            IF has_schema_privilege('anon','lw_internal','USAGE') OR has_schema_privilege('authenticated','lw_internal','USAGE') THEN RAISE EXCEPTION 'internal schema exposed'; END IF;
+            IF has_table_privilege('anon','public.lw_fang_ledger','INSERT') OR has_table_privilege('authenticated','public.lw_fang_ledger','INSERT') THEN RAISE EXCEPTION 'ledger exposed'; END IF;
+          END $$;
+          SQL
+      - name: Full economy progression rehearsal
+        run: |
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-price-policy.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-price-policy-tests.sql
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM public.lw_fang_ledger) OR EXISTS (SELECT 1 FROM public.lw_estate_levels WHERE level<>1) THEN RAISE EXCEPTION 'full progression rollback failed'; END IF;
+          END $$;
+          SQL
+      - name: Shared treasury rehearsal
+        run: |
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-treasury.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-treasury-tests.sql
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM lw_internal.treasury_ledger) OR EXISTS (SELECT 1 FROM public.lw_fang_ledger) OR EXISTS (SELECT 1 FROM public.lw_estate_levels WHERE level<>1) OR EXISTS (SELECT 1 FROM lw_internal.treasury_control WHERE enabled) THEN RAISE EXCEPTION 'treasury rollback failed'; END IF;
+          END $$;
+          SQL
+      - name: Treasury read model rehearsal
+        run: |
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-treasury-read.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-treasury-read-tests.sql
+      - name: Personal cosmetic economy rehearsal
+        run: |
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/profile-cosmetics.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/profile-cosmetics-tests.sql
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM lw_internal.cosmetic_inventory) OR EXISTS (SELECT 1 FROM lw_internal.cosmetic_equipped) OR EXISTS (SELECT 1 FROM public.lw_fang_ledger) OR EXISTS (SELECT 1 FROM lw_internal.treasury_ledger) THEN RAISE EXCEPTION 'cosmetic rollback failed'; END IF;
+          END $$;
+          SQL
+      - name: Personal inventory read rehearsal
+        run: |
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/profile-cosmetics-read.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/profile-cosmetics-read-tests.sql
+      - name: Trusted write gateway rehearsal
+        run: |
+          # Match the existing production role: Members read-only, fortress_state lockable.
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          GRANT SELECT,UPDATE ON public.fortress_state TO service_role;
+          GRANT SELECT ON public.fortress_blocks TO service_role;
+          SQL
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-write-gateways.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-write-gateways-tests.sql
+      - name: Command reward queue rehearsal
+        run: |
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/fang-review-queue.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/fang-review-queue-tests.sql
+      - name: Integrated economy and access audit
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-integrated-tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-access-audit.sql
+      - name: Concurrent purchase and donation
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE lw_internal.treasury_control SET enabled=true;
+          UPDATE lw_internal.cosmetic_control SET enabled=true;
+          SELECT lw_internal.award_fangs(3,'race-fixture',100,'test');
+          SQL
+          psql -X -v ON_ERROR_STOP=1 <<'SQL' &
+          SET ROLE service_role;
+          DO $$ BEGIN
+            PERFORM public.lw_cosmetic_buy_server(3,'frame-silver',60,'60000000-0000-4000-8000-000000000001');
+            PERFORM pg_sleep(0.5);
+          EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'insufficient_fangs' THEN RAISE; END IF; END $$;
+          SQL
+          first=$!
+          psql -X -v ON_ERROR_STOP=1 <<'SQL' &
+          SET ROLE service_role;
+          DO $$ BEGIN
+            PERFORM public.lw_treasury_contribute_server(3,60,'60000000-0000-4000-8000-000000000002');
+            PERFORM pg_sleep(0.5);
+          EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'insufficient_fangs' THEN RAISE; END IF; END $$;
+          SQL
+          second=$!
+          wait "$first"
+          wait "$second"
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF (SELECT sum(delta) FROM public.lw_fang_ledger WHERE member_id=3) IS DISTINCT FROM 40::bigint OR (SELECT count(*) FROM public.lw_fang_ledger WHERE member_id=3 AND delta<0)<>1 THEN RAISE EXCEPTION 'concurrent overspend'; END IF;
+            IF (SELECT count(*) FROM lw_internal.cosmetic_inventory)+(SELECT count(*) FROM lw_internal.treasury_ledger)<>1 THEN RAISE EXCEPTION 'race side effects mismatch'; END IF;
+          END $$;
+          SQL
+      - name: JavaScript syntax checks
+        run: |
+          node --check js/estate-catalog.js
+          node --check js/estate-view.js
+          node --check js/profile.js
+          node --check js/profile-cosmetics.js
+          node --check js/estate-read-client.js
+          node --check js/fang-review.js
+          node --check js/fang-queue.js
+          node --check js/command.js
+          node --check js/mlbb-compact-review.js
+      - name: Estate read authorization tests
+        run: node --test release/server-draft/estate-read-handler.test.mjs release/server-draft/estate-client.test.mjs release/server-draft/estate-upgrade-handler.test.mjs release/server-draft/fang-review-handler.test.mjs release/server-draft/fang-review-client.test.mjs release/server-draft/fang-queue-client.test.mjs release/server-draft/estate-treasury-handler.test.mjs release/server-draft/profile-cosmetics-client.test.mjs release/server-draft/profile-cosmetics-handler.test.mjs
+      - name: Deno edge entrypoint checks and real Telegram signature tests
+        run: |
+          npx --yes deno@2.5.6 check release/server-draft/estate-read-index.ts release/server-draft/estate-upgrade-index.ts release/server-draft/estate-treasury-index.ts release/server-draft/profile-cosmetics-index.ts release/server-draft/fang-review-index.ts
+          npx --yes deno@2.5.6 test release/server-draft/telegram-auth.test.ts
+      - name: Fresh atomic release rehearsal and bundle checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          node release/build-estate-rehearsal.mjs "$RUNNER_TEMP/estate-rehearsal"
+          package="$RUNNER_TEMP/estate-rehearsal"
+          createdb estate_release_test
+          psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f release/sql-draft/estate-ci-fixtures.sql
+          # Refuse the wrong database, before creating anything.
+          if psql -X -v ON_ERROR_STOP=1 -d estate_test -f "$package/install-rehearsal.sql" >"$RUNNER_TEMP/wrong-db.log" 2>&1; then exit 1; fi
+          grep -q rehearsal_database_required "$RUNNER_TEMP/wrong-db.log"
+          # Inject a failure just before commit and verify the whole install rolled back.
+          sed 's/^COMMIT;$/SELECT 1\/0;\nCOMMIT;/' "$package/install-rehearsal.sql" >"$RUNNER_TEMP/failing-install.sql"
+          if psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f "$RUNNER_TEMP/failing-install.sql" >"$RUNNER_TEMP/failing-install.log" 2>&1; then exit 1; fi
+          grep -q 'division by zero' "$RUNNER_TEMP/failing-install.log"
+          test "$(psql -X -At -d estate_release_test -c "SELECT to_regnamespace('lw_internal') IS NULL AND to_regclass('public.lw_fang_ledger') IS NULL")" = t
+          psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f "$package/install-rehearsal.sql"
+          psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f release/sql-draft/estate-integrated-tests.sql
+          psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f release/sql-draft/estate-access-audit.sql
+          # Existing HQ features must retain their data and grants.
+          test "$(psql -X -At -d estate_release_test -c "SELECT has_table_privilege('authenticated','public.lw_legacy_fixture','SELECT') AND has_function_privilege('authenticated','public.lw_legacy_fixture()','EXECUTE') AND (SELECT count(*) FROM public.lw_legacy_fixture)=1")" = t
+          # A second install must fail rather than overwrite any existing economy.
+          if psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f "$package/install-rehearsal.sql" >"$RUNNER_TEMP/reinstall.log" 2>&1; then exit 1; fi
+          grep -q rehearsal_database_not_empty "$RUNNER_TEMP/reinstall.log"
+          npx --yes deno@2.5.6 check "$package"/functions/*/index.ts
+  mobile-layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install pinned browser test runtime
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lw-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/lw-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Artwork inventory (missing assets allowed until art production)
+        run: node release/check-estate-art.mjs
+      - name: Mobile Chromium and WebKit layout rehearsal
+        run: |
+          LW_PLAYWRIGHT_MODULE="$RUNNER_TEMP/lw-browser/node_modules/playwright/index.mjs" node release/server-draft/estate-mobile-browser.test.mjs
+      - name: Build and exercise staging-only QA client (no live requests)
+        run: |
+          node release/build-estate-staging-ui.mjs "$RUNNER_TEMP/estate-staging-ui"
+          LW_PLAYWRIGHT_MODULE="$RUNNER_TEMP/lw-browser/node_modules/playwright/index.mjs" node release/server-draft/estate-staging-ui.test.mjs "$RUNNER_TEMP/estate-staging-ui"
