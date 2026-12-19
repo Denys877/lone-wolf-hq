@@ -49,3 +49,13 @@ jobs:
           });
           TS
           npx --yes deno@2.5.6 test "$RUNNER_TEMP/mlbb-upload-release9/joint-test.ts"
+
+  mobile-forms:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/lw-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/lw-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - run: LW_PLAYWRIGHT_MODULE="$RUNNER_TEMP/lw-browser/node_modules/playwright/index.mjs" node release/server-draft/joint-match-browser.test.mjs
