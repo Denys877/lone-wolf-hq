@@ -1,0 +1,12 @@
+name: Fang recovery validation
+on:
+  push:
+    branches: ['fix/fang-recovery-conflict']
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node --check js/fang-review.js && node --test release/server-draft/fang-review-client.test.mjs release/server-draft/fang-review-handler.test.mjs release/server-draft/fang-queue-client.test.mjs
