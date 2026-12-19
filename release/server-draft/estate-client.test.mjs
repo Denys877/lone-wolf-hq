@@ -102,3 +102,25 @@ test("malformed treasury fails closed",()=>{
  const f=fixture();assert.equal(f.window.lwEstateApplyReadModel({...f.snapshot,treasury:{enabled:true,balance:-1,contributed:20}}),false);
  assert.equal(f.window.lwEstateBalance(),null);assert.equal(f.window.lwEstateTreasury(),null);
 });
+
+test("treasury writes disabled until separately enabled",async()=>{
+ const f=fixture();f.enable();f.snapshot.treasury={enabled:true,balance:50,contributed:20};await f.window.lwEstateRefresh();
+ assert.equal(await f.window.lwEstateTreasurySubmit({action:"contribute",amount:10}),false);assert.equal(f.calls.length,1);
+});
+test("treasury contribution refreshes balances only after confirmed response",async()=>{
+ const f=fixture();f.enable();f.root.dataset.treasuryWriteEnabled="true";f.snapshot.treasury={enabled:true,balance:50,contributed:20};await f.window.lwEstateRefresh();
+ f.context.fetch=async(url,init)=>{if(url.endsWith("estate-treasury")){assert.equal(f.window.lwEstateBalance(),70);assert.equal(JSON.parse(init.body).amount,10);f.snapshot.fang_balance=60;f.snapshot.treasury={enabled:true,balance:60,contributed:30};return {ok:true,json:async()=>({ok:true,applied:true})};}return {ok:true,json:async()=>({ok:true,snapshot:f.snapshot})};};
+ assert.equal(await f.window.lwEstateTreasurySubmit({action:"contribute",amount:10}),true);assert.equal(f.window.lwEstateBalance(),60);assert.equal(f.window.lwEstateTreasury().balance,60);
+});
+test("uncertain contribution retries same event even after balance changes",async()=>{
+ const f=fixture();f.enable();f.root.dataset.treasuryWriteEnabled="true";f.snapshot.treasury={enabled:true,balance:50,contributed:20};await f.window.lwEstateRefresh();const events=[];
+ f.context.fetch=async(url,init)=>{if(url.endsWith("estate-treasury")){events.push(JSON.parse(init.body).event);if(events.length===1){f.snapshot.fang_balance=0;f.snapshot.treasury={enabled:true,balance:120,contributed:90};throw Error("lost response");}return {ok:true,json:async()=>({ok:true,applied:false})};}return {ok:true,json:async()=>({ok:true,snapshot:f.snapshot})};};
+ const input={action:"contribute",amount:70};assert.equal(await f.window.lwEstateTreasurySubmit(input),false);assert.equal(f.window.lwEstateBalance(),0);
+ assert.equal(await f.window.lwEstateTreasurySubmit({action:"contribute",amount:1}),false);
+ assert.equal(await f.window.lwEstateTreasurySubmit(f.window.lwEstateTreasuryRetry()),true);assert.equal(events.length,2);assert.equal(events[0],events[1]);
+});
+test("treasury spending button requires explicit server permission",()=>{
+ const f=fixture();f.enable();f.root.dataset.treasuryWriteEnabled="true";f.snapshot.treasury={enabled:true,balance:50,contributed:20};
+ f.window.lwEstateApplyReadModel(f.snapshot);assert.equal(f.root.children[3].children[0].children.length,4);
+ f.window.lwEstateApplyReadModel({...f.snapshot,can_spend_treasury:true});assert.equal(f.root.children[3].children[0].children[4].disabled,false);
+});
