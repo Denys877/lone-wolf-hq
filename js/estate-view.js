@@ -1,7 +1,7 @@
 // Read-only estate view. Does not grant levels or spend currency.
 (()=>{"use strict";
 const labels={ru:["Владения","Уровень","Данные недоступны"],uk:["Володіння","Рівень","Дані недоступні"],en:["Estates","Level","Data unavailable"]};
-let snapshot=null, balance=null, costs=[], canUpgrade=false, treasury=null;
+let snapshot=null, balance=null, costs=[], canUpgrade=false, treasury=null, canSpendTreasury=false;
 window.lwEstateTreasury=()=>treasury?{...treasury}:null;
 window.lwEstateBalance=()=>balance;
 function render(){
@@ -36,6 +36,11 @@ function render(){
     button.onclick=()=>window.lwEstatePurchase?.(building.id,level,price.cost);card.append(button);
    }
   }
+  if(price&&treasury&&canSpendTreasury&&root.dataset.treasuryWriteEnabled==="true"){
+   const button=document.createElement("button");button.type="button";button.textContent=lang==="en"?"Upgrade from treasury":lang==="uk"?"Покращити з казни":"Улучшить из казны";
+   button.disabled=treasury.balance<price.cost||!window.lwEstateTreasuryAvailable?.()||!!window.lwEstateTreasuryRetry?.();
+   button.onclick=()=>window.lwEstateTreasurySubmit?.({action:"upgrade",building:building.id,level,cost:price.cost});card.append(button);
+  }
   list.append(card);
  }
  const wallet=document.createElement("p");wallet.textContent=currency+": "+(balance===null?"—":balance.toLocaleString());
@@ -44,7 +49,22 @@ function render(){
   const name=document.createElement("h4");name.textContent=tLabels[0];
   const total=document.createElement("p");total.textContent=currency+": "+treasury.balance.toLocaleString();
   const own=document.createElement("p");own.textContent=tLabels[1]+": "+treasury.contributed.toLocaleString();
-  panel.append(name,total,own);root.replaceChildren(heading,wallet,panel,list);
+  panel.append(name,total,own);
+  if(root.dataset.treasuryWriteEnabled==="true"){
+   const retry=window.lwEstateTreasuryRetry?.();
+   if(retry){
+    const button=document.createElement("button");button.type="button";button.textContent=(lang==="en"?"Retry operation":lang==="uk"?"Повторити операцію":"Повторить операцию")+" · "+(retry.amount??retry.cost);
+    button.disabled=!window.lwEstateTreasuryAvailable?.();button.onclick=()=>window.lwEstateTreasurySubmit?.(retry);panel.append(button);
+   }else{
+    const input=document.createElement("input");input.type="number";input.min="1";input.max=String(Math.min(balance,2147483647));input.step="1";
+    input.setAttribute("aria-label",lang==="en"?"Contribution amount":lang==="uk"?"Сума внеску":"Сумма взноса");
+    const button=document.createElement("button");button.type="button";button.textContent=lang==="en"?"Contribute fangs":lang==="uk"?"Внести ікла":"Внести клыки в казну";
+    button.disabled=true;input.disabled=balance<1||!window.lwEstateTreasuryAvailable?.();
+    input.oninput=()=>{const n=Number(input.value);button.disabled=!Number.isInteger(n)||n<1||n>balance||n>2147483647||!window.lwEstateTreasuryAvailable?.();};
+    button.onclick=()=>window.lwEstateTreasurySubmit?.({action:"contribute",amount:Number(input.value)});panel.append(input,button);
+   }
+  }
+  root.replaceChildren(heading,wallet,panel,list);
  }else root.replaceChildren(heading,wallet,list);
 }
 // Accept only a complete, validated server read model. No local currency mutation.
@@ -53,9 +73,9 @@ window.lwEstateApplyReadModel=value=>{
  const t=value?.treasury;
  const invalidTreasury=t!==undefined&&(!t||typeof t.enabled!=="boolean"||(t.enabled&&(!Number.isSafeInteger(t.balance)||t.balance<0||!Number.isSafeInteger(t.contributed)||t.contributed<0)));
  if(invalidTreasury||!catalog||!value||!Number.isSafeInteger(value.fang_balance)||value.fang_balance<0||!value.levels||!catalog.every(b=>Number.isInteger(value.levels[b.id])&&value.levels[b.id]>=1&&value.levels[b.id]<=5)){
-  balance=null;costs=[];canUpgrade=false;treasury=null;window.lwEstateSetSnapshot(null);return false;
+  balance=null;costs=[];canUpgrade=false;treasury=null;canSpendTreasury=false;window.lwEstateSetSnapshot(null);return false;
  }
- balance=value.fang_balance;treasury=t?.enabled===true?{balance:t.balance,contributed:t.contributed}:null;canUpgrade=value.can_upgrade===true&&!treasury;
+ balance=value.fang_balance;treasury=t?.enabled===true?{balance:t.balance,contributed:t.contributed}:null;canUpgrade=value.can_upgrade===true&&!treasury;canSpendTreasury=value.can_spend_treasury===true&&!!treasury;
  costs=Array.isArray(value.costs)?value.costs.filter(c=>c&&catalog.some(b=>b.id===c.building_id)&&Number.isInteger(c.target_level)&&c.target_level>=2&&c.target_level<=5&&Number.isSafeInteger(c.cost)&&c.cost>0).map(c=>({...c})):[];
  window.lwEstateSetSnapshot(value.levels);return true;
 };
