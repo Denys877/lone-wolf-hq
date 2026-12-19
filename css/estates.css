@@ -26,3 +26,7 @@
 #profile-name[data-lw-cosmetic-frame="frame-bronze"]{border-color:#ad8050}
 #profile-name[data-lw-cosmetic-frame="frame-silver"]{border-color:#bcc5cd}
 @media(max-width:340px){#lw-profile-cosmetics .lw-cosmetic-grid{grid-template-columns:1fr}}
+
+#lw-profile-cosmetics .lw-cosmetic-recovery{margin-top:12px;padding:12px;border:1px solid #89734d;border-radius:8px;background:#23231e;overflow-wrap:anywhere}
+#lw-profile-cosmetics .lw-cosmetic-recovery p{margin:8px 0}
+#lw-profile-cosmetics .lw-cosmetic-recovery button{width:100%}
