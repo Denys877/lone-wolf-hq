@@ -206,3 +206,26 @@ jobs:
         run: |
           npx --yes deno@2.5.6 check release/server-draft/estate-read-index.ts release/server-draft/estate-upgrade-index.ts release/server-draft/estate-treasury-index.ts release/server-draft/profile-cosmetics-index.ts release/server-draft/fang-review-index.ts
           npx --yes deno@2.5.6 test release/server-draft/telegram-auth.test.ts
+      - name: Fresh atomic release rehearsal and bundle checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          node release/build-estate-rehearsal.mjs "$RUNNER_TEMP/estate-rehearsal"
+          package="$RUNNER_TEMP/estate-rehearsal"
+          createdb estate_release_test
+          psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f release/sql-draft/estate-ci-fixtures.sql
+          # Refuse the wrong database, before creating anything.
+          if psql -X -v ON_ERROR_STOP=1 -d estate_test -f "$package/install-rehearsal.sql" >"$RUNNER_TEMP/wrong-db.log" 2>&1; then exit 1; fi
+          grep -q rehearsal_database_required "$RUNNER_TEMP/wrong-db.log"
+          # Inject a failure just before commit and verify the whole install rolled back.
+          sed 's/^COMMIT;$/SELECT 1\/0;\nCOMMIT;/' "$package/install-rehearsal.sql" >"$RUNNER_TEMP/failing-install.sql"
+          if psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f "$RUNNER_TEMP/failing-install.sql" >"$RUNNER_TEMP/failing-install.log" 2>&1; then exit 1; fi
+          grep -q 'division by zero' "$RUNNER_TEMP/failing-install.log"
+          test "$(psql -X -At -d estate_release_test -c "SELECT to_regnamespace('lw_internal') IS NULL AND to_regclass('public.lw_fang_ledger') IS NULL")" = t
+          psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f "$package/install-rehearsal.sql"
+          psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f release/sql-draft/estate-integrated-tests.sql
+          psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f release/sql-draft/estate-access-audit.sql
+          # A second install must fail rather than overwrite any existing economy.
+          if psql -X -v ON_ERROR_STOP=1 -d estate_release_test -f "$package/install-rehearsal.sql" >"$RUNNER_TEMP/reinstall.log" 2>&1; then exit 1; fi
+          grep -q rehearsal_database_not_empty "$RUNNER_TEMP/reinstall.log"
+          npx --yes deno@2.5.6 check "$package"/functions/*/index.ts
