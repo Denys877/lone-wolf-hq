@@ -65,7 +65,7 @@ test("disabled rollout clears a previously displayed balance",async()=>{
 
 test("construction button requires server permission and enabled rollout",()=>{
  const f=fixture();f.enable();f.root.dataset.upgradeEnabled="true";
- f.window.lwEstateApplyReadModel(f.snapshot);assert.equal(f.root.children[2].children[0].children.length,4);
+ f.window.lwEstateApplyReadModel(f.snapshot);assert.equal(f.root.children[2].children[0].children.length,5);
  f.window.lwEstateApplyReadModel({...f.snapshot,can_upgrade:true});assert.equal(f.root.children[2].children[0].children[4].tag,"button");
  assert.equal(f.root.children[2].children[0].children[4].disabled,false);
  f.window.lwEstateApplyReadModel({...f.snapshot,can_upgrade:true,fang_balance:0});assert.equal(f.root.children[2].children[0].children[4].disabled,true);
@@ -90,7 +90,7 @@ test("treasury displays shared balance and own contributions without personal pu
  assert.equal(f.root.children[2].className,"lw-estate-treasury");
  assert.match(f.root.children[2].children[1].textContent,/50/);
  assert.match(f.contribution.textContent,/20/);
- assert.equal(f.root.children[3].children[0].children.length,4);
+ assert.equal(f.root.children[3].children[0].children.length,5);
  assert.equal(f.window.lwEstateBalance(),70);
 });
 test("disabled treasury clears own contribution and preserves personal wallet",()=>{
@@ -121,7 +121,7 @@ test("uncertain contribution retries same event even after balance changes",asyn
 });
 test("treasury spending button requires explicit server permission",()=>{
  const f=fixture();f.enable();f.root.dataset.treasuryWriteEnabled="true";f.snapshot.treasury={enabled:true,balance:50,contributed:20};
- f.window.lwEstateApplyReadModel(f.snapshot);assert.equal(f.root.children[3].children[0].children.length,4);
+ f.window.lwEstateApplyReadModel(f.snapshot);assert.equal(f.root.children[3].children[0].children.length,5);
  f.window.lwEstateApplyReadModel({...f.snapshot,can_spend_treasury:true});assert.equal(f.root.children[3].children[0].children[4].disabled,false);
 });
 
@@ -211,4 +211,22 @@ test("cosmetic recovery is account scoped and malformed records are ignored",()=
 test("cosmetic purchase is not sent when recovery storage is unavailable",async()=>{
  const f=shopFixture();await f.window.lwEstateRefresh();f.window.localStorage.setItem=()=>{throw Error("blocked");};
  assert.equal(await f.window.lwCosmeticsSubmit({action:"buy",item:"frame-bronze",cost:25}),false);assert.equal(f.calls.length,1);
+});
+
+test("all eight buildings select each of their five authoritative level artworks",()=>{
+ const f=fixture(),catalog=f.window.LWEstateCatalog;
+ for(let level=1;level<=5;level++){
+  const levels=Object.fromEntries(catalog.map(b=>[b.id,level]));
+  assert.equal(f.window.lwEstateApplyReadModel({...f.snapshot,levels}),true);
+  const cards=f.root.children[2].children;
+  for(let i=0;i<8;i++){
+   const frame=cards[i].children.at(-1),image=frame.children[0],placeholder=frame.children[1];
+   assert.equal(frame.className,"lw-estate-art");assert.equal(frame.dataset.level,String(level));
+   assert.equal(image.src,catalog[i].levels[level-1].artwork);assert.equal(image.hidden,true);
+   image.onload();assert.equal(image.hidden,false);assert.equal(placeholder.hidden,true);assert.equal(frame.dataset.state,"ready");
+   image.onerror();assert.equal(image.hidden,true);assert.equal(placeholder.hidden,false);assert.equal(frame.dataset.state,"unavailable");
+  }
+ }
+ f.window.lwEstateApplyReadModel(null);
+ assert.ok(f.root.children[2].children.every(card=>!card.children.some(x=>x.className==="lw-estate-art")));
 });
