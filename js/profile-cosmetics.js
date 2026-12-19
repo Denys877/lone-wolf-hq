@@ -24,6 +24,13 @@ function valid(v){
  if(owned.size!==v.owned.length||v.owned.some(x=>typeof x!=="string"||!seen.has(x)))return false;
  return Object.entries(v.equipped).every(([category,id])=>owned.has(id)&&items[id][0]===category);
 }
+window.lwCosmeticsAllows=input=>{
+ if(!model||!object(input))return false;
+ const x=model.catalog.find(c=>c.item_id===input.item);
+ if(input.action==="buy")return !!x&&x.available&&!model.owned.includes(x.item_id)&&input.cost===x.cost;
+ if(input.action==="equip")return input.item===null?has(model.equipped,input.category):!!x&&x.category===input.category&&model.owned.includes(x.item_id)&&model.equipped[x.category]!==x.item_id;
+ return false;
+};
 function node(tag,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;}
 function render(){
  const root=document.getElementById("lw-profile-cosmetics");if(!root)return;
@@ -34,6 +41,8 @@ function render(){
  if(!visible){root.replaceChildren();return;}
  const lang=document.documentElement.lang.replace(/^ua$/,"uk").split("-")[0],i=lang==="en"?3:lang==="uk"?2:1;
  const l=i===3?["Wolf shop","Shop","Inventory","Owned","Equipped","Not available","No items yet","fangs","Preview only"]:i===2?["Вовча крамниця","Крамниця","Інвентар","Придбано","Одягнено","Недоступно","Поки немає предметів","іклів","Лише перегляд"]:["Волчья лавка","Лавка","Инвентарь","Куплено","Надето","Недоступно","Пока нет предметов","клыков","Только просмотр"];
+ const writes=root.dataset.writeEnabled==="true";
+ const actions=i===3?["Buy","Equip","Remove","Not enough fangs"]:i===2?["Купити","Одягнути","Зняти","Недостатньо іклів"]:["Купить","Надеть","Снять","Недостаточно клыков"];
  const heading=node("h3",l[0]),nav=node("div");nav.className="lw-cosmetic-tabs";
  for(const [key,label] of [["shop",l[1]],["inventory",l[2]]]){const b=node("button",label);b.type="button";b.setAttribute("aria-pressed",String(tab===key));b.onclick=()=>{tab=key;render();};nav.append(b);}
  const list=node("div");list.className="lw-cosmetic-grid";
@@ -42,11 +51,20 @@ function render(){
   const card=node("article");card.className="lw-cosmetic-item";card.dataset.item=x.item_id;
   const icon=node("span",items[x.item_id][4]);icon.className="lw-cosmetic-icon";icon.setAttribute("aria-hidden","true");
   const owned=model.owned.includes(x.item_id),equipped=model.equipped[x.category]===x.item_id;
-  card.append(icon,node("strong",items[x.item_id][i]),node("small",equipped?l[4]:owned?l[3]:x.available?x.cost+" "+l[7]:l[5]));list.append(card);
+  card.append(icon,node("strong",items[x.item_id][i]),node("small",equipped?l[4]:owned?l[3]:x.available?x.cost+" "+l[7]:l[5]));
+  if(writes){
+   const enough=Number.isSafeInteger(window.lwEstateBalance?.())&&window.lwEstateBalance()>=x.cost;
+   const b=node("button",owned?(equipped?actions[2]:actions[1]):enough?actions[0]:actions[3]);b.type="button";
+   b.disabled=!window.lwCosmeticsAvailable?.()||(!owned&&(!x.available||!enough));
+   b.onclick=()=>window.lwCosmeticsSubmit?.(owned?{action:"equip",category:x.category,item:equipped?null:x.item_id}:{action:"buy",item:x.item_id,cost:x.cost});
+   card.append(b);
+  }
+  list.append(card);
  }
  if(!visibleItems.length)list.append(node("p",l[6]));
- root.replaceChildren(heading,nav,list,node("small",l[8]));
+ root.replaceChildren(heading,nav,list);if(!writes)root.append(node("small",l[8]));
 }
+window.lwCosmeticsRender=render;
 window.lwCosmeticsApply=value=>{
  model=valid(value)?{catalog:value.catalog.map(x=>({...x})),owned:[...value.owned],equipped:{...value.equipped}}:null;
  if(!model)tab="shop";render();return !!model;
