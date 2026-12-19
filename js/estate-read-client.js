@@ -38,7 +38,7 @@ window.lwEstateRefresh=()=>{
 };
 // Separate opt-in: purchases remain disabled even when read-only rollout starts.
 let purchasePending=false, retryQuote=null;
-window.lwEstatePurchaseAvailable=()=>enabled()&&document.getElementById("lw-estates")?.dataset.upgradeEnabled==="true"&&!purchasePending;
+window.lwEstatePurchaseAvailable=()=>enabled()&&document.getElementById("lw-estates")?.dataset.upgradeEnabled==="true"&&!purchasePending&&!window.lwEstateTreasury?.();
 window.lwEstatePurchase=async(building,level,cost)=>{
  if(!window.lwEstatePurchaseAvailable())return false;
  const auth=window.Telegram?.WebApp?.initData,session=window.LWMultiSession;
@@ -64,6 +64,50 @@ window.lwEstatePurchase=async(building,level,cost)=>{
    else throw Error("unknown");
   }finally{clearTimeout(timer);}
  }catch{window.alert(msg[2]);}
+ finally{
+  window.lwEstateApplyReadModel(null);
+  if(pending)await pending;
+  lastAttempt=0;await window.lwEstateRefresh();
+  purchasePending=false;window.lwEstateRender?.();
+ }
+ return success;
+};
+// Treasury writes are separately disabled until the trusted server is deployed.
+let treasuryRetry=null;
+const treasuryEnabled=()=>enabled()&&document.getElementById("lw-estates")?.dataset.treasuryWriteEnabled==="true";
+window.lwEstateTreasuryAvailable=()=>treasuryEnabled()&&!purchasePending&&!!window.lwEstateTreasury?.();
+window.lwEstateTreasuryRetry=()=>treasuryRetry?.auth===window.Telegram?.WebApp?.initData?{...treasuryRetry.input}:null;
+window.lwEstateTreasurySubmit=async(input)=>{
+ if(!window.lwEstateTreasuryAvailable())return false;
+ const auth=window.Telegram?.WebApp?.initData,session=window.LWMultiSession;
+ if(!auth||!session||!input)return false;
+ const old=window.lwEstateTreasuryRetry();
+ const retry=old&&JSON.stringify(old)===JSON.stringify(input);
+ if(old&&!retry)return false;
+ if(input.action==="contribute"){
+  if(!Number.isInteger(input.amount)||input.amount<1||input.amount>2147483647||(!retry&&input.amount>window.lwEstateBalance()))return false;
+ }else if(input.action==="upgrade"){
+  if(!window.LWEstateCatalog?.some(b=>b.id===input.building)||!Number.isInteger(input.level)||input.level<1||input.level>4||!Number.isInteger(input.cost)||input.cost<1||input.cost>2147483647||(!retry&&input.cost>window.lwEstateTreasury().balance))return false;
+ }else return false;
+ const lang=document.documentElement.lang;
+ const l=lang==="en"?["Confirm treasury operation: "," fangs?","Result unknown. Retry the same operation.","Operation rejected. Check balance."]:lang==="uk"||lang==="ua"?["Підтвердити операцію казни: "," іклів?","Результат невідомий. Повторіть ту саму операцію.","Операцію відхилено. Перевірте баланс."]:["Подтвердить операцию казны: "," клыков?","Результат неизвестен. Повторите ту же операцию.","Операция отклонена. Проверьте баланс."];
+ if(!window.confirm(l[0]+(input.amount??input.cost)+l[1]))return false;
+ if(!retry)treasuryRetry={auth,input:{...input},event:crypto.randomUUID()};
+ const event=treasuryRetry.event;
+ purchasePending=true;window.lwEstateRender?.();let success=false;
+ try{
+  await deadline(session.start(),12000);
+  if(!treasuryEnabled()||window.Telegram?.WebApp?.initData!==auth)throw Error("stale");
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+   const res=await fetch(endpoint.replace(/estate-read$/,"estate-treasury"),{method:"POST",headers:{"Content-Type":"application/json","x-telegram-init-data":auth,"x-lw-session":session.credential()},body:JSON.stringify({...input,event}),cache:"no-store",signal:controller.signal});
+   const data=await res.json();
+   if(window.Telegram?.WebApp?.initData!==auth||!treasuryEnabled())throw Error("stale");
+   if(res.ok&&data.ok===true&&(input.action==="contribute"?typeof data.applied==="boolean":data.level===input.level+1)){success=true;treasuryRetry=null;}
+   else if([400,403,409,423].includes(res.status)){treasuryRetry=null;window.alert(l[3]);}
+   else throw Error("unknown");
+  }finally{clearTimeout(timer);}
+ }catch{window.alert(l[2]);}
  finally{
   window.lwEstateApplyReadModel(null);
   if(pending)await pending;
