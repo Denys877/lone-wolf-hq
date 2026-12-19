@@ -40,3 +40,8 @@ Emergency pause: set all three server enabled columns false in one transaction (
 - Frontend activation commit 5d38e8f6d7d941bb3872cf724b4c772e70b7b226 enables treasury writes, cosmetic writes, command reward queue. Direct personal upgrades remain disabled.
 - Existing report upload has no dedicated joint-match flag in its database schema; command can manually confirm joint match from evidence. This input enhancement is a separate follow-up, not part of this activation.
 - No full backup, no paid plan, no synthetic production awards. First real reward/contribution/upgrade still needs observation.
+
+## Reward recovery incident
+- Report suffix f6582819 was approved, submitted 18:40:43 UTC, before original activation 18:49:14 UTC. Repeated POST returned 409. No claim existed.
+- Guarded migration estate_reward_launch_boundary_single_report moved starts_at to that report's exact creation timestamp; interval contained only that compact report and zero single reports. No automatic award, no changes to PTS. Verified both authorized command queues contain pending unique reward.
+- PR #6 merged f563de4440f3bacbef3690f9bfb43c186ff6fff9 after CI 50527499292 success. Client clears local recovery on definitive ineligible/already-awarded/already-declined conflicts, retains it on unknown/temporary/network failures. Actual retry remains to be verified by command.
