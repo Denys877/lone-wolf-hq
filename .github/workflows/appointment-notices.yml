@@ -1,0 +1,33 @@
+name: Appointment notification validation
+on:
+  push:
+    branches: ['feature/appointment-notices']
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Validate fixed message templates and Telegram response handling
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          const b=JSON.parse(fs.readFileSync('release/server-draft/appointment-notice-worker.json','utf8'));
+          for(const f of b.files)fs.writeFileSync(process.env.RUNNER_TEMP+'/'+f.name,f.content);
+          const {appointmentMessage,deliverAppointment}=await import(pathToFileURL(process.env.RUNNER_TEMP+'/appointment-message.mjs'));
+          const item={id:1,name:'Tito',title:'WOLF_SECRETARY',telegram_id:123};
+          assert.match(appointmentMessage(item.name,item.title),/Волчий секретарь/);
+          assert.match(appointmentMessage('QA','OFFICER'),/Офицер/);
+          assert.throws(()=>appointmentMessage('QA','ALPHA'));
+          let sends=0;
+          assert.equal(await deliverAppointment(item,'test',async(url,opts)=>{sends++;const b=JSON.parse(opts.body);assert.equal(b.chat_id,123);assert.match(b.text,/Tito/);return {ok:true,status:200,json:async()=>({ok:true})}}),'sent');
+          assert.equal(sends,1);
+          assert.equal(await deliverAppointment(item,'test',async()=>({ok:false,status:403,json:async()=>({ok:false})})),'failed');
+          assert.equal(await deliverAppointment(item,'test',async()=>{throw Error('timeout')}),'uncertain');
+          JS
+      - name: Type-check worker
+        run: npx --yes deno@2.5.6 check "$RUNNER_TEMP/index.ts"
