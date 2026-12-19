@@ -238,6 +238,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/lw-browser" --no-audit --no-fund playwright@1.51.1
           "$RUNNER_TEMP/lw-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Artwork inventory (missing assets allowed until art production)
+        run: node release/check-estate-art.mjs
       - name: Mobile Chromium and WebKit layout rehearsal
         run: |
           LW_PLAYWRIGHT_MODULE="$RUNNER_TEMP/lw-browser/node_modules/playwright/index.mjs" node release/server-draft/estate-mobile-browser.test.mjs
