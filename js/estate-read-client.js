@@ -76,7 +76,7 @@ window.lwEstatePurchase=async(building,level,cost)=>{
 let treasuryRetry=null;
 const treasuryEnabled=()=>enabled()&&document.getElementById("lw-estates")?.dataset.treasuryWriteEnabled==="true";
 window.lwEstateTreasuryAvailable=()=>treasuryEnabled()&&!purchasePending&&!!window.lwEstateTreasury?.();
-window.lwEstateTreasuryRetry=()=>treasuryRetry?.auth===window.Telegram?.WebApp?.initData?{...treasuryRetry.input}:null;
+window.lwEstateTreasuryRetry=()=>treasuryRetry&&treasuryRetry.auth===window.Telegram?.WebApp?.initData?{...treasuryRetry.input}:null;
 window.lwEstateTreasurySubmit=async(input)=>{
  if(!window.lwEstateTreasuryAvailable())return false;
  const auth=window.Telegram?.WebApp?.initData,session=window.LWMultiSession;
