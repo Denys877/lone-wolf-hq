@@ -30,3 +30,20 @@
 #lw-profile-cosmetics .lw-cosmetic-recovery{margin-top:12px;padding:12px;border:1px solid #89734d;border-radius:8px;background:#23231e;overflow-wrap:anywhere}
 #lw-profile-cosmetics .lw-cosmetic-recovery p{margin:8px 0}
 #lw-profile-cosmetics .lw-cosmetic-recovery button{width:100%}
+
+/* Scoped mobile layout; never alter global navigation or screenshot forms. */
+#lw-estates,#lw-profile-cosmetics,#lw-fang-queue,#lw-fang-recovery{min-width:0;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box}
+#lw-estates .lw-estate-card,#lw-profile-cosmetics .lw-cosmetic-item{min-width:0;max-width:100%;box-sizing:border-box}
+#lw-estates .lw-estate-card small{display:block;margin:6px 0}
+:is(#lw-estates,#lw-profile-cosmetics,#lw-fang-queue,#lw-fang-recovery) button:not(.lw-square){display:block;width:100%;min-width:0;max-width:100%;min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding:9px 6px;margin:6px 0;box-sizing:border-box}
+#lw-estates .lw-estate-treasury input{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;font-size:16px;box-sizing:border-box;margin:8px 0}
+#lw-profile-cosmetics .lw-cosmetic-tabs button{flex:1 1 0;width:auto;min-width:0}
+#lw-profile-cosmetics .lw-cosmetic-item button{margin-top:auto}
+#lw-fang-queue .lw-fang-queue-item{border:1px solid #89734d;border-radius:4px;padding:12px;margin:12px 0;background:#23231e;text-align:left;min-width:0}
+#lw-fang-queue .lw-fang-queue-item>div{border-top:1px solid #89734d66;padding-top:8px;margin-top:8px}
+#lw-fang-queue .lw-fang-queue-item p{margin:4px 0}
+#lw-fang-recovery[hidden],#lw-fang-queue[hidden]{display:none!important}
+#lw-profile-ornaments{display:flex;flex-wrap:wrap;gap:6px}
+#lw-profile-ornaments[hidden]{display:none!important}
+#lw-profile-ornaments .lw-cosmetic-mark{border:1px solid #89734d;border-radius:4px;padding:4px 8px;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:360px){#lw-estates .lw-estate-grid,#lw-profile-cosmetics .lw-cosmetic-grid{grid-template-columns:1fr}#lw-estates{padding:8px}}
