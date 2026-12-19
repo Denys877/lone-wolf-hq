@@ -28,7 +28,8 @@ BEGIN
  IF active_mode IS DISTINCT FROM true THEN RAISE EXCEPTION 'treasury_disabled'; END IF;
  SELECT fortress_state.locked INTO locked FROM public.fortress_state WHERE id=1 FOR SHARE;
  IF locked IS DISTINCT FROM false THEN RAISE EXCEPTION 'locked'; END IF;
- SELECT rank::text INTO actor_rank FROM public."Members" WHERE id=p_actor AND is_active AND telegram_id IS NOT NULL FOR UPDATE;
+ PERFORM lw_internal.lock_wallet(p_actor);
+ SELECT rank::text INTO actor_rank FROM public."Members" WHERE id=p_actor AND is_active AND telegram_id IS NOT NULL;
  IF NOT FOUND OR (p_alpha AND actor_rank IS DISTINCT FROM 'ALPHA') THEN RAISE EXCEPTION 'treasury_denied'; END IF;
  IF actor_rank IS DISTINCT FROM 'ALPHA' AND EXISTS(SELECT 1 FROM public.fortress_blocks WHERE member_id=p_actor AND until_at>now()) THEN RAISE EXCEPTION 'treasury_denied'; END IF;
 END $$;
@@ -81,6 +82,7 @@ BEGIN
  PERFORM 1 FROM lw_internal.treasury_control WHERE id AND NOT enabled FOR SHARE;
  IF NOT FOUND THEN RAISE EXCEPTION 'treasury_funding_required'; END IF;
  IF p_event IS NULL OR p_building IS NULL OR p_level IS NULL OR p_level NOT BETWEEN 1 AND 4 OR p_cost IS NULL OR p_cost<=0 THEN RAISE EXCEPTION 'invalid_request'; END IF;
+ PERFORM lw_internal.lock_wallet(p_member);
  SELECT rank::text INTO actor_rank FROM public."Members" WHERE id=p_member AND is_active FOR UPDATE;
  IF NOT FOUND OR actor_rank IS DISTINCT FROM 'ALPHA' THEN RAISE EXCEPTION 'upgrade_denied'; END IF;
  SELECT * INTO prior FROM public.lw_fang_ledger WHERE event_key='estate:'||p_event::text;
