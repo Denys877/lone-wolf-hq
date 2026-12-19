@@ -143,20 +143,43 @@ window.lwEstateTreasurySubmit=async(input)=>{
 };
 // Personal cosmetics share the same in-flight currency lock as treasury and estates.
 let cosmeticRetry=null;
+const cosmeticStorageKey=auth=>treasuryStorageKey(auth)?.replace("lw:treasury:","lw:cosmetic:")??null;
+function validCosmeticRecord(r){
+ const x=r?.input;
+ return !!x&&Object.keys(x).sort().join(",")==="action,cost,item"&&x.action==="buy"&&typeof x.item==="string"&&["frame-bronze","frame-silver","frame-gold","crest-moon","crest-forest","ornament-rune"].includes(x.item)&&Number.isInteger(x.cost)&&x.cost>0&&x.cost<=2147483647&&typeof r.event==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.event);
+}
+function restoreCosmetic(auth){
+ if(cosmeticRetry?.auth===auth)return cosmeticRetry;
+ const key=cosmeticStorageKey(auth);if(!key)return null;
+ try{const r=JSON.parse(window.localStorage.getItem(key)||"null");return validCosmeticRecord(r)?{...r,auth}:null;}catch{return null;}
+}
+function persistCosmetic(r){
+ const key=cosmeticStorageKey(r.auth);if(!key||!validCosmeticRecord(r))return false;
+ try{window.localStorage.setItem(key,JSON.stringify({input:r.input,event:r.event}));return true;}catch{return false;}
+}
+function clearCosmetic(auth){
+ const key=cosmeticStorageKey(auth);try{if(key)window.localStorage.removeItem(key);}catch{}
+ cosmeticRetry=null;
+}
+window.lwCosmeticsRetry=()=>{const r=restoreCosmetic(window.Telegram?.WebApp?.initData);return r?{...r.input}:null;};
 const cosmeticsEnabled=()=>enabled()&&document.getElementById("lw-profile-cosmetics")?.dataset.enabled==="true"&&document.getElementById("lw-profile-cosmetics")?.dataset.writeEnabled==="true";
 window.lwCosmeticsAvailable=()=>cosmeticsEnabled()&&!purchasePending&&window.lwEstateBalance()!==null;
 window.lwCosmeticsSubmit=async(input)=>{
- if(!window.lwCosmeticsAvailable()||!window.lwCosmeticsAllows?.(input))return false;
+ if(!window.lwCosmeticsAvailable()||!input)return false;
  const auth=window.Telegram?.WebApp?.initData,session=window.LWMultiSession;
  if(!auth||!session)return false;
+ const old=restoreCosmetic(auth);
+ const retry=!!old&&input.action==="buy"&&input.item===old.input.item&&input.cost===old.input.cost&&Object.keys(input).sort().join(",")==="action,cost,item";
+ if(old&&!retry)return false;
+ if(!retry&&!window.lwCosmeticsAllows?.(input))return false;
  const lang=document.documentElement.lang.replace(/^ua$/,"uk").split("-")[0];
  const l=lang==="en"?["Buy for "," fangs?","Result unknown. Refresh or retry.","Operation rejected."]:lang==="uk"?["Купити за "," іклів?","Результат невідомий. Оновіть або повторіть.","Операцію відхилено."]:["Купить за "," клыков?","Результат неизвестен. Обновите или повторите.","Операция отклонена."];
  let body={...input};
  if(input.action==="buy"){
-  if(input.cost>window.lwEstateBalance()||!window.confirm(l[0]+input.cost+l[1]))return false;
-  const key=JSON.stringify([auth,input.item,input.cost]);
-  if(cosmeticRetry?.key!==key)cosmeticRetry={key,event:crypto.randomUUID()};
-  body.event=cosmeticRetry.event;
+  if((!retry&&input.cost>window.lwEstateBalance())||!window.confirm(l[0]+input.cost+l[1]))return false;
+  cosmeticRetry=retry?old:{auth,input:{action:"buy",item:input.item,cost:input.cost},event:crypto.randomUUID()};
+  if(!persistCosmetic(cosmeticRetry)){cosmeticRetry=null;window.alert(lang==="en"?"Recovery storage unavailable. Purchase not sent.":lang==="uk"?"Сховище відновлення недоступне. Покупку не надіслано.":"Хранилище восстановления недоступно. Покупка не отправлена.");return false;}
+  body={...cosmeticRetry.input,event:cosmeticRetry.event};
  }
  purchasePending=true;renderEconomy();let success=false;
  try{
@@ -167,8 +190,8 @@ window.lwCosmeticsSubmit=async(input)=>{
    const res=await fetch(endpoint.replace(/estate-read$/,"profile-cosmetics"),{method:"POST",headers:{"Content-Type":"application/json","x-telegram-init-data":auth,"x-lw-session":session.credential()},body:JSON.stringify(body),cache:"no-store",signal:controller.signal});
    const data=await res.json();
    if(window.Telegram?.WebApp?.initData!==auth||!cosmeticsEnabled())throw Error("stale");
-   if(res.ok&&data.ok===true&&(input.action==="equip"||typeof data.applied==="boolean")){success=true;if(input.action==="buy")cosmeticRetry=null;}
-   else if([400,403,409,423].includes(res.status)){if(input.action==="buy")cosmeticRetry=null;window.alert(l[3]);}
+   if(res.ok&&data.ok===true&&(input.action==="equip"||typeof data.applied==="boolean")){success=true;if(input.action==="buy")clearCosmetic(auth);}
+   else if([400,403,409,423].includes(res.status)){if(input.action==="buy")clearCosmetic(auth);window.alert(l[3]);}
    else throw Error("unknown");
   }finally{clearTimeout(timer);}
  }catch{window.alert(l[2]);}
