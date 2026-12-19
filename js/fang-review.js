@@ -41,7 +41,11 @@ function renderRecovery(){
  const status=node("p");status.setAttribute("role","status");
  const b=node("button",l[7]);b.type="button";b.disabled=inFlight;
  b.onclick=async()=>{if(inFlight||identity()!==auth||!enabled()||!same(read(auth),input)||!window.confirm(label+" — "+l[5]))return;const result=await submit(auth,input);if(identity()===auth){if(result.done){root.hidden=false;root.replaceChildren(node("p",result.message));}else{const current=root.children[root.children.length-1];if(current)current.textContent=result.message;}}};
- root.append(node("strong",l[6]),node("p",l[input.source==="single"?10:11]+" · "+input.report.slice(-8)+" · "+label),b,status);
+ const lang=document.documentElement.lang;
+ const discardLabels=lang==="en"?["Remove recovery record","Remove only the local recovery record? This does not cancel a reward already granted."]:lang==="uk"||lang==="ua"?["Видалити запис відновлення","Видалити лише локальний запис? Це не скасовує вже нараховану нагороду."]:["Удалить запись восстановления","Удалить только локальную запись? Это не отменяет уже начисленную награду."];
+ const discard=node("button",discardLabels[0]);discard.type="button";discard.disabled=inFlight;
+ discard.onclick=()=>{if(inFlight||identity()!==auth||!enabled()||!same(read(auth),input)||!window.confirm(discardLabels[1]))return;clear(auth,input);renderRecovery();};
+ root.append(node("strong",l[6]),node("p",l[input.source==="single"?10:11]+" · "+input.report.slice(-8)+" · "+label),b,discard,status);
 }
 window.lwFangRecoveryRender=renderRecovery;
 window.lwMountFangReview=(parent,source,report)=>{
