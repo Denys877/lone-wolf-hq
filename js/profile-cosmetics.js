@@ -17,7 +17,7 @@ function valid(v){
  if(v.catalog.length>Object.keys(items).length||v.owned.length>v.catalog.length)return false;
  const seen=new Set();
  for(const x of v.catalog){
-  if(!object(x)||!has(items,x.item_id)||seen.has(x.item_id)||x.category!==items[x.item_id][0]||!Number.isSafeInteger(x.cost)||x.cost<1||x.cost>2147483647||typeof x.available!=="boolean")return false;
+  if(!object(x)||typeof x.item_id!=="string"||!has(items,x.item_id)||seen.has(x.item_id)||x.category!==items[x.item_id][0]||!Number.isSafeInteger(x.cost)||x.cost<1||x.cost>2147483647||typeof x.available!=="boolean")return false;
   seen.add(x.item_id);
  }
  const owned=new Set(v.owned);
