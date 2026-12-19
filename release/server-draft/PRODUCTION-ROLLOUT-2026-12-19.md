@@ -45,3 +45,5 @@ Emergency pause: set all three server enabled columns false in one transaction (
 - Report suffix f6582819 was approved, submitted 18:40:43 UTC, before original activation 18:49:14 UTC. Repeated POST returned 409. No claim existed.
 - Guarded migration estate_reward_launch_boundary_single_report moved starts_at to that report's exact creation timestamp; interval contained only that compact report and zero single reports. No automatic award, no changes to PTS. Verified both authorized command queues contain pending unique reward.
 - PR #6 merged f563de4440f3bacbef3690f9bfb43c186ff6fff9 after CI 50527499292 success. Client clears local recovery on definitive ineligible/already-awarded/already-declined conflicts, retains it on unknown/temporary/network failures. Actual retry remains to be verified by command.
+
+- Production follow-up: published recovery cache version confirmed HTTP 200. At 19:37:09 UTC a real authorized POST succeeded; exactly one claim and one ledger credit of +5 for the affected report, recipient matched. 21 active members, 2250 total PTS. Incident resolved; no manual credit.
