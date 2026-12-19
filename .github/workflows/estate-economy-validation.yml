@@ -245,3 +245,7 @@ jobs:
       - name: Mobile Chromium and WebKit layout rehearsal
         run: |
           LW_PLAYWRIGHT_MODULE="$RUNNER_TEMP/lw-browser/node_modules/playwright/index.mjs" node release/server-draft/estate-mobile-browser.test.mjs
+      - name: Build and exercise staging-only QA client (no live requests)
+        run: |
+          node release/build-estate-staging-ui.mjs "$RUNNER_TEMP/estate-staging-ui"
+          LW_PLAYWRIGHT_MODULE="$RUNNER_TEMP/lw-browser/node_modules/playwright/index.mjs" node release/server-draft/estate-staging-ui.test.mjs "$RUNNER_TEMP/estate-staging-ui"
