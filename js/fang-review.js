@@ -33,7 +33,20 @@ async function submit(auth,input){
   if(!enabled()||identity()!==auth)throw Error("identity");
   timer=setTimeout(()=>controller.abort(),15000);
   const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","x-telegram-init-data":auth,"x-lw-session":session.credential()},body:JSON.stringify(input),cache:"no-store",signal:controller.signal});
-  const d=await res.json();if(!enabled()||identity()!==auth||!res.ok||d.ok!==true||typeof d[input.kind.startsWith("decline_")?"declined":"awarded"]!=="boolean")throw Error("unconfirmed");
+  const d=await res.json();if(!enabled()||identity()!==auth)throw Error("unconfirmed");
+  if(res.status===409&&d?.ok===false){
+   const lang=document.documentElement.lang;
+   const messages={
+    ineligible_report:["Отчёт не подходит для награды: проверьте дату запуска, статус и скриншот. Клыки не начислены.","Звіт не відповідає умовам нагороди: перевірте дату запуску, статус і скриншот. Ікла не нараховано.","Report is not eligible: check launch date, status and screenshot. No fangs granted."],
+    already_awarded:["Награда уже начислена. Отменить её этим действием нельзя.","Нагороду вже нараховано. Скасувати її цією дією неможливо.","Reward already granted. This action cannot reverse it."],
+    already_declined:["Награда ранее отклонена. Повторное начисление запрещено.","Нагороду раніше відхилено. Повторне нарахування заборонено.","Reward was declined. Re-awarding is not allowed."]
+   };
+   if(Object.prototype.hasOwnProperty.call(messages,d.error)){
+    clear(auth,input);
+    return {terminal:true,message:messages[d.error][lang==="en"?2:lang==="uk"||lang==="ua"?1:0]};
+   }
+  }
+  if(!res.ok||d.ok!==true||typeof d[input.kind.startsWith("decline_")?"declined":"awarded"]!=="boolean")throw Error("unconfirmed");
   clear(auth,input);
   const lang=document.documentElement.lang;
   return {done:true,message:input.kind.startsWith("decline_")?(lang==="en"?"Decline recorded":lang==="uk"||lang==="ua"?"Відмову записано":"Отказ сохранён"):d.awarded?l[2]:l[3]};
@@ -47,7 +60,7 @@ function renderRecovery(){
  const l=labels(),label=decisionLabel(input.kind);
  const status=node("p");status.setAttribute("role","status");
  const b=node("button",l[7]);b.type="button";b.disabled=inFlight;
- b.onclick=async()=>{if(inFlight||identity()!==auth||!enabled()||!same(read(auth),input)||!window.confirm(label+" — "+l[5]))return;const result=await submit(auth,input);if(identity()===auth){if(result.done){root.hidden=false;root.replaceChildren(node("p",result.message));}else{const current=root.children[root.children.length-1];if(current)current.textContent=result.message;}}};
+ b.onclick=async()=>{if(inFlight||identity()!==auth||!enabled()||!same(read(auth),input)||!window.confirm(label+" — "+l[5]))return;const result=await submit(auth,input);if(identity()===auth){if(result.done||result.terminal){root.hidden=false;root.replaceChildren(node("p",result.message));}else{const current=root.children[root.children.length-1];if(current)current.textContent=result.message;}}};
  const lang=document.documentElement.lang;
  const discardLabels=lang==="en"?["Remove recovery record","Remove only the local recovery record? This does not cancel a reward already granted."]:lang==="uk"||lang==="ua"?["Видалити запис відновлення","Видалити лише локальний запис? Це не скасовує вже нараховану нагороду."]:["Удалить запись восстановления","Удалить только локальную запись? Это не отменяет уже начисленную награду."];
  const discard=node("button",discardLabels[0]);discard.type="button";discard.disabled=inFlight;
@@ -69,7 +82,7 @@ window.lwMountFangReview=(parent,source,report)=>{
   button.onclick=async()=>{
    if(busy||inFlight||button.disabled||button.dataset.fangDone==="true"||!enabled()||identity()!==auth||!window.confirm(label+" — "+l[5]))return;
    busy=true;for(const b of buttons)b.disabled=true;
-   try{const result=await submit(auth,{source,report,kind});status.textContent=result.message;if(result.done){button.dataset.fangDone="true";button.textContent=label+" · "+result.message;}}
+   try{const result=await submit(auth,{source,report,kind});status.textContent=result.message;if(result.done||result.terminal){button.dataset.fangDone="true";button.textContent=label+" · "+result.message;}}
    finally{busy=false;for(const b of buttons)b.disabled=b.dataset.fangDone==="true";}
   };
   buttons.push(button);box.append(button);
