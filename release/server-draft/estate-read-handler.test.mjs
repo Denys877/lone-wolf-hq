@@ -23,3 +23,13 @@ for(const [name,opts,status] of [["bad origin",{origin:"https://evil.test"},403]
 for(const [name,overrides,status] of [["revoked session",{checkSession:async()=>false},401],["inactive member",{lookupMember:async()=>({id:7,is_active:false})},403],["not a member",{lookupMember:async()=>null},403],["fortress locked",{checkAccess:async()=>423},423],["rate limit",{checkAccess:async()=>429},429],["blocked member",{checkAccess:async()=>403},403],["database error",{checkSession:async()=>{throw Error("secret database error");}},503]]){
  test(name,async()=>{const {calls,deps}=fixture();const res=await handleEstateRead(request(),{...deps,...overrides});assert.equal(res.status,status);assert.deepEqual(calls,[]);assert.ok(!(await res.text()).includes("secret database error"));});
 }
+
+test("treasury mode suppresses personal upgrade permission even for Alpha",async()=>{
+ const {deps}=fixture();deps.lookupMember=async()=>({id:7,is_active:true,rank:"ALPHA"});
+ deps.readSnapshot=async()=>({fang_balance:70,levels:{"alpha-throne":2},costs:[],treasury:{enabled:true,balance:50,contributed:20}});
+ const res=await handleEstateRead(request(),deps);assert.equal(res.status,200);const d=await res.json();assert.equal(d.snapshot.can_upgrade,false);assert.equal(d.snapshot.treasury.balance,50);
+});
+test("invalid treasury data is rejected",async()=>{
+ const {deps}=fixture();deps.readSnapshot=async()=>({fang_balance:70,levels:{"alpha-throne":2},costs:[],treasury:{enabled:true,balance:-1,contributed:20}});
+ assert.equal((await handleEstateRead(request(),deps)).status,503);
+});
