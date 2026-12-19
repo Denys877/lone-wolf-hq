@@ -5,7 +5,7 @@ const enabled=()=>document.getElementById("admin")?.dataset.fangReviewEnabled===
 const endpoint="https://ncbsueoengjrqeovushl.supabase.co/functions/v1/fang-review";
 const identity=()=>window.Telegram?.WebApp?.initData||"";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const valid=x=>!!x&&Object.keys(x).sort().join(",")==="kind,report,source"&&["single","compact"].includes(x.source)&&["unique","joint"].includes(x.kind)&&typeof x.report==="string"&&uuid.test(x.report);
+const valid=x=>!!x&&Object.keys(x).sort().join(",")==="kind,report,source"&&["single","compact"].includes(x.source)&&["unique","joint","decline_unique","decline_joint"].includes(x.kind)&&typeof x.report==="string"&&uuid.test(x.report);
 const key=auth=>{try{const id=JSON.parse(new URLSearchParams(auth).get("user")||"null")?.id;return Number.isSafeInteger(id)&&id>0?"lw:fang-review:pending:v1:"+id:null;}catch{return null;}};
 const same=(a,b)=>a&&b&&a.source===b.source&&a.report===b.report&&a.kind===b.kind;
 function read(auth){try{const k=key(auth),x=k?JSON.parse(window.localStorage.getItem(k)||"null"):null;return valid(x)?x:null;}catch{return null;}}
@@ -14,6 +14,11 @@ function clear(auth,x){try{const k=key(auth);if(k&&same(read(auth),x))window.loc
 function labels(){
  const lang=document.documentElement.lang;
  return lang==="en"?["Confirm unique screenshot","Confirm joint match","Reward granted","Already granted","Not confirmed. Retry if needed.","Confirm reward?","Unconfirmed reward","Retry confirmation","Recovery storage unavailable. Request not sent.","Resolve the previous confirmation first.","Single screenshot","Five-match report"]:lang==="uk"||lang==="ua"?["Підтвердити унікальний скриншот","Підтвердити спільний матч","Нагороду нараховано","Вже нараховано","Не підтверджено. За потреби повторіть.","Підтвердити нагороду?","Непідтверджена нагорода","Повторити підтвердження","Сховище відновлення недоступне. Запит не надіслано.","Спочатку завершіть попереднє підтвердження.","Один скриншот","Звіт п’яти матчів"]:["Подтвердить уникальный скриншот","Подтвердить совместный матч","Награда начислена","Уже начислено","Не подтверждено. При необходимости повторите.","Подтвердить награду?","Неподтверждённая награда","Повторить подтверждение","Хранилище восстановления недоступно. Запрос не отправлен.","Сначала завершите предыдущее подтверждение.","Один скриншот","Отчёт пяти матчей"];
+}
+function decisionLabel(kind){
+ const l=labels(),lang=document.documentElement.lang;
+ const base=l[kind.endsWith("unique")?0:1];
+ return kind.startsWith("decline_")?(lang==="en"?"Decline: ":lang==="uk"||lang==="ua"?"Відхилити: ":"Отклонить: ")+base:base;
 }
 let inFlight=false;
 async function submit(auth,input){
@@ -28,8 +33,10 @@ async function submit(auth,input){
   if(!enabled()||identity()!==auth)throw Error("identity");
   timer=setTimeout(()=>controller.abort(),15000);
   const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","x-telegram-init-data":auth,"x-lw-session":session.credential()},body:JSON.stringify(input),cache:"no-store",signal:controller.signal});
-  const d=await res.json();if(!enabled()||identity()!==auth||!res.ok||d.ok!==true||typeof d.awarded!=="boolean")throw Error("unconfirmed");
-  clear(auth,input);return {done:true,message:d.awarded?l[2]:l[3]};
+  const d=await res.json();if(!enabled()||identity()!==auth||!res.ok||d.ok!==true||typeof d[input.kind.startsWith("decline_")?"declined":"awarded"]!=="boolean")throw Error("unconfirmed");
+  clear(auth,input);
+  const lang=document.documentElement.lang;
+  return {done:true,message:input.kind.startsWith("decline_")?(lang==="en"?"Decline recorded":lang==="uk"||lang==="ua"?"Відмову записано":"Отказ сохранён"):d.awarded?l[2]:l[3]};
  }catch{return {message:l[4]};}
  finally{clearTimeout(timer);inFlight=false;renderRecovery();}
 }
@@ -37,7 +44,7 @@ function node(tag,text){const el=document.createElement(tag);if(text!==undefined
 function renderRecovery(){
  const root=document.getElementById("lw-fang-recovery");if(!root)return;
  const auth=identity(),input=enabled()&&auth?read(auth):null;root.hidden=!input;root.replaceChildren();if(!input)return;
- const l=labels(),label=l[input.kind==="unique"?0:1];
+ const l=labels(),label=decisionLabel(input.kind);
  const status=node("p");status.setAttribute("role","status");
  const b=node("button",l[7]);b.type="button";b.disabled=inFlight;
  b.onclick=async()=>{if(inFlight||identity()!==auth||!enabled()||!same(read(auth),input)||!window.confirm(label+" — "+l[5]))return;const result=await submit(auth,input);if(identity()===auth){if(result.done){root.hidden=false;root.replaceChildren(node("p",result.message));}else{const current=root.children[root.children.length-1];if(current)current.textContent=result.message;}}};
@@ -48,6 +55,11 @@ function renderRecovery(){
  root.append(node("strong",l[6]),node("p",l[input.source==="single"?10:11]+" · "+input.report.slice(-8)+" · "+label),b,discard,status);
 }
 window.lwFangRecoveryRender=renderRecovery;
+window.lwFangQueueDecide=async(input)=>{
+ const auth=identity();
+ if(!valid(input)||!enabled()||!auth||inFlight||!window.confirm(decisionLabel(input.kind)+" — "+labels()[5]))return null;
+ return submit(auth,input);
+};
 window.lwMountFangReview=(parent,source,report)=>{
  if(!enabled()||!valid({source,report,kind:"unique"}))return false;
  const auth=identity(),l=labels(),box=node("div");box.className="lw-fang-review";
