@@ -230,7 +230,7 @@ jobs:
           grep -q rehearsal_database_not_empty "$RUNNER_TEMP/reinstall.log"
           npx --yes deno@2.5.6 check "$package"/functions/*/index.ts
   mobile-layout:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
