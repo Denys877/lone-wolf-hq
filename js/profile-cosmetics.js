@@ -38,9 +38,15 @@ function render(){
  const visible=root.dataset.enabled==="true"&&!!model;
  root.hidden=!visible;
  if(name){delete name.dataset.lwCosmeticFrame;if(visible&&model.equipped.frame)name.dataset.lwCosmeticFrame=model.equipped.frame;}
+ const ornaments=document.getElementById("lw-profile-ornaments");
+ if(ornaments){ornaments.hidden=!visible;ornaments.replaceChildren();}
  if(!visible){root.replaceChildren();return;}
  const lang=document.documentElement.lang.replace(/^ua$/,"uk").split("-")[0],i=lang==="en"?3:lang==="uk"?2:1;
  const l=i===3?["Wolf shop","Shop","Inventory","Owned","Equipped","Not available","No items yet","fangs","Preview only"]:i===2?["Вовча крамниця","Крамниця","Інвентар","Придбано","Одягнено","Недоступно","Поки немає предметів","іклів","Лише перегляд"]:["Волчья лавка","Лавка","Инвентарь","Куплено","Надето","Недоступно","Пока нет предметов","клыков","Только просмотр"];
+ if(ornaments){
+  for(const category of ["crest","ornament"]){const id=model.equipped[category];if(id){const mark=node("span",items[id][4]+" "+items[id][i]);mark.className="lw-cosmetic-mark";ornaments.append(mark);}}
+  ornaments.hidden=ornaments.children.length===0;
+ }
  const writes=root.dataset.writeEnabled==="true";
  const actions=i===3?["Buy","Equip","Remove","Not enough fangs"]:i===2?["Купити","Одягнути","Зняти","Недостатньо іклів"]:["Купить","Надеть","Снять","Недостаточно клыков"];
  const heading=node("h3",l[0]),nav=node("div");nav.className="lw-cosmetic-tabs";
