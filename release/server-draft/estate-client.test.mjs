@@ -124,3 +124,11 @@ test("treasury spending button requires explicit server permission",()=>{
  f.window.lwEstateApplyReadModel(f.snapshot);assert.equal(f.root.children[3].children[0].children.length,4);
  f.window.lwEstateApplyReadModel({...f.snapshot,can_spend_treasury:true});assert.equal(f.root.children[3].children[0].children[4].disabled,false);
 });
+
+test("contribute all submits exact displayed balance only after confirmation",async()=>{
+ const f=fixture();f.enable();f.root.dataset.treasuryWriteEnabled="true";f.snapshot.treasury={enabled:true,balance:50,contributed:20};await f.window.lwEstateRefresh();
+ let sent=0;f.context.fetch=async(url,init)=>{if(url.endsWith("estate-treasury")){sent++;assert.equal(JSON.parse(init.body).amount,70);f.snapshot.fang_balance=0;f.snapshot.treasury={enabled:true,balance:120,contributed:90};return {ok:true,json:async()=>({ok:true,applied:true})};}return {ok:true,json:async()=>({ok:true,snapshot:f.snapshot})};};
+ const all=()=>f.root.children[2].children.find(x=>x.textContent==="Отдать всё");
+ assert.equal(all().disabled,false);f.window.confirm=()=>false;await all().onclick();assert.equal(sent,0);
+ f.window.confirm=()=>true;await all().onclick();assert.equal(sent,1);assert.equal(f.window.lwEstateBalance(),0);assert.equal(all().disabled,true);
+});
