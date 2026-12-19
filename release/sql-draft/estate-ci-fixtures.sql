@@ -18,3 +18,11 @@ CREATE TABLE public.mlbb_compact_report(LIKE public.mlbb_battles INCLUDING ALL);
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT TRUNCATE,REFERENCES,TRIGGER,MAINTAIN ON TABLES TO anon,authenticated,service_role;
 GRANT SELECT,UPDATE ON public.fortress_state TO service_role;
 GRANT SELECT ON public.fortress_blocks TO service_role;
+
+-- A pre-existing HQ feature with a different access model. The economy audit
+-- must not mistake it for a new estate object or change its grants.
+CREATE TABLE public.lw_legacy_fixture(id integer PRIMARY KEY);
+INSERT INTO public.lw_legacy_fixture VALUES(1);
+GRANT SELECT ON public.lw_legacy_fixture TO authenticated;
+CREATE FUNCTION public.lw_legacy_fixture() RETURNS integer LANGUAGE sql AS 'SELECT 1';
+GRANT EXECUTE ON FUNCTION public.lw_legacy_fixture() TO authenticated;
