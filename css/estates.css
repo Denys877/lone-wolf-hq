@@ -9,3 +9,6 @@
 #lw-estates progress::-webkit-progress-bar { background:#101410;border:1px solid #6b6046; }
 #lw-estates progress::-webkit-progress-value { background:linear-gradient(#e0c47d,#80602e); }
 @media(max-width:340px){#lw-estates .lw-estate-grid{grid-template-columns:1fr}}
+
+#lw-estates .lw-estate-treasury { margin:0 0 12px;padding:12px;border:3px ridge #89734d;background:linear-gradient(145deg,#383025,#171b18); }
+#lw-estates .lw-estate-treasury p:last-child { margin-bottom:0; }
