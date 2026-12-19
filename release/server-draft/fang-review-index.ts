@@ -24,6 +24,11 @@ Deno.serve(req=>handleFangReview(req,{
   }
   return 200;
  },
+ queue:async(id:number)=>{
+  const result=await db.rpc("lw_fang_queue_server",{p_actor:id});
+  if(result.error)throw Error(result.error.message);
+  return result.data;
+ },
  confirmReward:async(id:number,input:{source:string,report:string,kind:string})=>{
   const result=await db.rpc("lw_fang_review_server",{p_actor:id,p_source:input.source,p_report:input.report,p_kind:input.kind});
   if(result.error)throw Error(result.error.message);
