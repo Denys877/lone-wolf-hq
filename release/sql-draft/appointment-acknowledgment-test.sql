@@ -23,7 +23,7 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public."Members" WHERE id=99005002 AND rank='OFFICER' AND points=600) THEN RAISE EXCEPTION 'rank changed'; END IF;
  FOR n IN 1..4 LOOP
   r:=public.lw_claim_appointment_alpha_report();
-  IF r IS NULL OR (r->>'telegram_id')::bigint<>alpha_id OR r->>'kind'<>CASE WHEN n<=2 THEN 'sent' ELSE 'acknowledged' END THEN RAISE EXCEPTION 'wrong alpha report'; END IF;
+  IF r IS NULL OR (r->>'telegram_id')::bigint<>alpha_id OR r->>'kind'<>(CASE WHEN n<=2 THEN 'sent' ELSE 'acknowledged' END) THEN RAISE EXCEPTION 'wrong alpha report'; END IF;
   IF NOT public.lw_finish_appointment_alpha_report((r->>'id')::bigint,'sent') OR public.lw_finish_appointment_alpha_report((r->>'id')::bigint,'sent') THEN RAISE EXCEPTION 'report finish'; END IF;
  END LOOP;
  IF public.lw_claim_appointment_alpha_report() IS NOT NULL OR public.lw_claim_appointment_delivery() IS NOT NULL THEN RAISE EXCEPTION 'duplicate queue'; END IF;
