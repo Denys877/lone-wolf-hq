@@ -121,6 +121,15 @@ jobs:
         run: |
           sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-treasury-read.sql | psql -X -v ON_ERROR_STOP=1
           psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-treasury-read-tests.sql
+      - name: Personal cosmetic economy rehearsal
+        run: |
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/profile-cosmetics.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/profile-cosmetics-tests.sql
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM lw_internal.cosmetic_inventory) OR EXISTS (SELECT 1 FROM lw_internal.cosmetic_equipped) OR EXISTS (SELECT 1 FROM public.lw_fang_ledger) OR EXISTS (SELECT 1 FROM lw_internal.treasury_ledger) THEN RAISE EXCEPTION 'cosmetic rollback failed'; END IF;
+          END $$;
+          SQL
       - name: JavaScript syntax checks
         run: |
           node --check js/estate-catalog.js
