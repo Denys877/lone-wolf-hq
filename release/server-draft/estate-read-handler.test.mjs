@@ -33,3 +33,21 @@ test("invalid treasury data is rejected",async()=>{
  const {deps}=fixture();deps.readSnapshot=async()=>({fang_balance:70,levels:{"alpha-throne":2},costs:[],treasury:{enabled:true,balance:-1,contributed:20}});
  assert.equal((await handleEstateRead(request(),deps)).status,503);
 });
+
+test("gateway empty body stream allows authorized read",async()=>{
+ const {calls,deps}=fixture();
+ const req=request({body:""});
+ assert.notEqual(req.body,null);
+ const res=await handleEstateRead(req,deps);
+ assert.equal(res.status,200);assert.deepEqual(calls,[7]);
+});
+test("gateway empty body still requires identity",async()=>{
+ const {calls,deps}=fixture();
+ assert.equal((await handleEstateRead(request({body:"",auth:"forged"}),deps)).status,401);
+ assert.deepEqual(calls,[]);
+});
+test("whitespace payload is rejected, not treated as empty",async()=>{
+ const {calls,deps}=fixture();
+ assert.equal((await handleEstateRead(request({body:" "}),deps)).status,400);
+ assert.deepEqual(calls,[]);
+});
