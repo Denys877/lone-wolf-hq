@@ -1,0 +1,49 @@
+name: Estate production smoke (read-only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/estate-production-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check published assets and reject unsigned requests
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const origin='https://denys877.github.io';
+          const site=origin+'/lone-wolf-hq/';
+          const host='https://ncbsueoengjrqeovushl.supabase.co/functions/v1/';
+          const get=async(url,options={})=>fetch(url,{...options,signal:AbortSignal.timeout(15000)});
+          const page=await get(site+'?estate-smoke='+Date.now(),{headers:{'Cache-Control':'no-cache'}});
+          assert.equal(page.status,200);
+          const html=await page.text();
+          assert.match(html,/id="lw-estates" data-read-enabled="true"/);
+          for(const asset of ['css/estates.css','js/estate-catalog.js','js/estate-view.js','js/estate-read-client.js','js/profile-cosmetics.js','js/fang-review.js','js/fang-queue.js']){
+            assert.ok(html.includes(asset),asset+' reference');
+            const res=await get(site+asset);
+            assert.equal(res.status,200,asset);
+            assert.ok((await res.text()).length>100,asset+' content');
+          }
+          for(const slug of ['estate-read','estate-upgrade','estate-treasury','profile-cosmetics','fang-review']){
+            const url=host+slug;
+            const pre=await get(url,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,x-telegram-init-data,x-lw-session'}});
+            assert.equal(pre.status,204,slug+' preflight');
+            assert.equal(pre.headers.get('access-control-allow-origin'),origin);
+            assert.match(pre.headers.get('access-control-allow-methods')||'',/POST/i);
+            for(const h of ['x-telegram-init-data','x-lw-session'])assert.ok((pre.headers.get('access-control-allow-headers')||'').toLowerCase().includes(h));
+            const invalid=await get(url,{method:'POST',headers:{Origin:origin,'x-telegram-init-data':'invalid','x-lw-session':'a'.repeat(64),...(slug==='estate-read'?{}:{'Content-Type':'application/json'})},...(slug==='estate-read'?{}:{body:'{}'})});
+            assert.equal(invalid.status,401,slug+' invalid auth');
+            assert.equal((await invalid.json()).ok,false);
+            const foreign=await get(url,{method:'OPTIONS',headers:{Origin:'https://invalid.example','Access-Control-Request-Method':'POST'}});
+            assert.equal(foreign.status,403,slug+' foreign origin');
+            console.log('PASS',slug);
+          }
+          console.log('PASS published assets; no valid credentials or economy writes used');
+          JS
