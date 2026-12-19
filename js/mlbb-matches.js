@@ -8,7 +8,8 @@ function lwMatchPayload(fields) {
   deaths:Number(fields.deaths.value),
   assists:Number(fields.assists.value),
   win:fields.result.value==="win",
-  mvp:fields.mvp.checked
+  mvp:fields.mvp.checked,
+  joint_match:fields.joint?.checked===true
  };
 }
 function lwMountMatchForm(container, testConfig=null) {
@@ -39,6 +40,9 @@ function lwMountMatchForm(container, testConfig=null) {
  for(const [v,label,symbol,color,bg] of [["win",tr("Победа","Перемога"),"♜","#8bd5a0","#172b1e"],["loss",tr("Поражение","Поразка"),"⚔","#f09a91","#301b1b"]]){const el=document.createElement("button");el.type="button";el.textContent=symbol+" "+label;el.style.cssText="min-width:0;min-height:80px;padding:8px;border:2px solid #a68b55;border-radius:4px;background:"+bg+";color:"+color+";font-weight:bold;white-space:normal";el.onclick=()=>{result.value=v;result.dispatchEvent(new Event("change",{bubbles:true}));};controls.push([v,el]);cards.append(el);}
  result.addEventListener("change",refreshResult);result.addEventListener("invalid",()=>{controls[0][1].focus();});refreshResult();
  const statsHint=document.createElement("p");statsHint.textContent=tr("Процент побед рассчитывается только по загруженным и подтверждённым матчам. Загружай также поражения.","Відсоток перемог розраховується лише за завантаженими й підтвердженими матчами. Завантажуй також поразки.");form.append(statsHint);
+ const jointLabel=document.createElement("label"),joint=document.createElement("input"),jointText=document.createElement("span");
+ joint.type="checkbox";joint.style.cssText="width:auto;min-width:20px;margin:0 8px 0 0";jointLabel.style.cssText="display:flex;align-items:center;gap:4px";jointLabel.append(joint,jointText);form.append(jointLabel);fields.joint=joint;
+ const refreshJoint=()=>{jointText.textContent=document.documentElement.lang==="en"?"Played with clan members (command must confirm)":document.documentElement.lang==="uk"||document.documentElement.lang==="ua"?"Грав із сокланівцями (підтверджує командування)":"Играл с соклановцами (подтверждает командование)";};refreshJoint();const jointObserver=new MutationObserver(()=>{if(!form.isConnected){jointObserver.disconnect();return;}refreshJoint();});jointObserver.observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
  field("mvp","✦ MVP","checkbox");fields.mvp.parentElement.className="lw-mvp";
 
  const status=document.createElement("p"); status.setAttribute("role","status");
