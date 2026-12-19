@@ -18,11 +18,26 @@ export async function authorizeEstate(req,deps){
   return {status:200,member};
  }catch{return {status:503};}
 }
+// Some hosted gateways represent a zero-byte POST as an empty ReadableStream.
+// Accept only zero bytes, never parse or buffer a client-supplied payload.
+async function emptyReadBody(req){
+ if(req.body===null)return true;
+ const reader=req.body.getReader();
+ try{
+  for(let i=0;i<8;i++){
+   const {done,value}=await reader.read();
+   if(done)return true;
+   if(value?.byteLength>0)return false;
+  }
+  return false;
+ }catch{return false;}
+ finally{void reader.cancel().catch(()=>{});reader.releaseLock();}
+}
 export async function handleEstateRead(req,deps){
  if(req.headers.has("origin")&&req.headers.get("origin")!==origin)return reply(403,{ok:false});
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST")return reply(405,{ok:false});
- if(new URL(req.url).search||req.body!==null)return reply(400,{ok:false});
+ if(new URL(req.url).search||!await emptyReadBody(req))return reply(400,{ok:false});
  const auth=await authorizeEstate(req,deps);
  if(auth.status!==200)return reply(auth.status,{ok:false,...(auth.error?{error:auth.error}:{})});
  try{
