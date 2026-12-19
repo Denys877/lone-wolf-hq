@@ -45,7 +45,7 @@ function render(){
  }
  const wallet=document.createElement("p");wallet.textContent=currency+": "+(balance===null?"—":balance.toLocaleString());
  if(treasury){
-  const panel=document.createElement("section");panel.className="lw-estate-treasury";
+  const panel=document.createElement("div");panel.className="lw-estate-treasury";
   const name=document.createElement("h4");name.textContent=tLabels[0];
   const total=document.createElement("p");total.textContent=currency+": "+treasury.balance.toLocaleString();
   const own=document.createElement("p");own.textContent=tLabels[1]+": "+treasury.contributed.toLocaleString();
@@ -56,7 +56,7 @@ function render(){
     const button=document.createElement("button");button.type="button";button.textContent=(lang==="en"?"Retry operation":lang==="uk"?"Повторити операцію":"Повторить операцию")+" · "+(retry.amount??retry.cost);
     button.disabled=!window.lwEstateTreasuryAvailable?.();button.onclick=()=>window.lwEstateTreasurySubmit?.(retry);panel.append(button);
    }else{
-    const input=document.createElement("input");input.type="number";input.min="1";input.max=String(Math.min(balance,2147483647));input.step="1";
+    const input=document.createElement("input");input.type="number";input.inputMode="numeric";input.min="1";input.max=String(Math.min(balance,2147483647));input.step="1";
     input.setAttribute("aria-label",lang==="en"?"Contribution amount":lang==="uk"?"Сума внеску":"Сумма взноса");
     const button=document.createElement("button");button.type="button";button.textContent=lang==="en"?"Contribute fangs":lang==="uk"?"Внести ікла":"Внести клыки в казну";
     button.disabled=true;input.disabled=balance<1||!window.lwEstateTreasuryAvailable?.();
@@ -64,7 +64,8 @@ function render(){
     button.onclick=()=>window.lwEstateTreasurySubmit?.({action:"contribute",amount:Number(input.value)});panel.append(input,button);
     const all=document.createElement("button");all.type="button";all.textContent=lang==="en"?"Contribute all":lang==="uk"?"Віддати все":"Отдать всё";
     all.disabled=balance<1||balance>2147483647||!window.lwEstateTreasuryAvailable?.();
-    all.onclick=()=>window.lwEstateTreasurySubmit?.({action:"contribute",amount:balance});panel.append(all);
+    const displayedBalance=balance;
+    all.onclick=()=>window.lwEstateTreasurySubmit?.({action:"contribute",amount:displayedBalance});panel.append(all);
    }
   }
   root.replaceChildren(heading,wallet,panel,list);
