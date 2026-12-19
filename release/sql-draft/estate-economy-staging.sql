@@ -44,6 +44,15 @@ CREATE INDEX lw_fang_ledger_member_idx ON public.lw_fang_ledger(member_id);
 
 CREATE SCHEMA IF NOT EXISTS lw_internal;
 REVOKE ALL ON SCHEMA lw_internal FROM PUBLIC, anon, authenticated;
+-- Shared transaction lock for all personal currency mutations, including trusted RPCs.
+-- Does not require granting UPDATE on the existing Members table to service_role.
+CREATE FUNCTION lw_internal.lock_wallet(p_member bigint)
+RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+BEGIN
+ IF p_member IS NULL OR p_member<=0 THEN RAISE EXCEPTION 'invalid_member'; END IF;
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('lone-wolf-wallet:'||p_member::text,0));
+END $$;
+REVOKE ALL ON FUNCTION lw_internal.lock_wallet(bigint) FROM PUBLIC,anon,authenticated,service_role;
 CREATE FUNCTION lw_internal.award_fangs(p_member bigint,p_event text,p_amount integer,p_reason text)
 RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE inserted_id bigint;
@@ -51,6 +60,7 @@ BEGIN
  IF p_amount IS NULL OR p_amount<=0 OR p_event IS NULL OR length(p_event) NOT BETWEEN 1 AND 200 THEN
   RAISE EXCEPTION 'invalid_award';
  END IF;
+ PERFORM lw_internal.lock_wallet(p_member);
  PERFORM 1 FROM public."Members" WHERE id=p_member AND is_active FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'inactive_member'; END IF;
  INSERT INTO public.lw_fang_ledger(member_id,event_key,delta,reason)
@@ -85,6 +95,7 @@ BEGIN
  IF p_event IS NULL OR length(p_event) NOT BETWEEN 1 AND 160 OR p_expected_level IS NULL OR p_expected_level NOT BETWEEN 1 AND 4 THEN RAISE EXCEPTION 'invalid_request'; END IF;
  event_id:='estate:'||p_event;
  event_reason:='upgrade:'||p_building||':'||(p_expected_level+1);
+ PERFORM lw_internal.lock_wallet(p_member);
  PERFORM 1 FROM public."Members" WHERE id=p_member AND is_active FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'inactive_member'; END IF;
  SELECT * INTO prior FROM public.lw_fang_ledger WHERE event_key=event_id;
