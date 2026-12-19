@@ -20,7 +20,7 @@ function renderCommand(){
  member=make("select");member.style.cssText=action.style.cssText;
  let list=a==="restore"?(state.archive??[]):state.members;
  list=list.filter(m=>a==="award"?true:a==="points"?(alpha||!["ALPHA","OFFICER"].includes(m.rank)):m.rank!=="ALPHA"&&(a!=="promote"||m.rank!=="OFFICER")&&(a!=="demote"||m.rank==="OFFICER"));
- for(const m of list){const o=make("option",m.name+" · "+rankTitle(m.rank)+" · "+m.points);o.value=String(m.id);member.append(o);}fields.append(member);
+ for(const m of list){const o=make("option",m.name+" · "+rankTitle(m.rank,m)+" · "+m.points);o.value=String(m.id);member.append(o);}fields.append(member);
  if(a==="points"){delta=input(label("Очки: +100 или -50","Бали: +100 або -50"),"number");delta.step="1";reason=input(label("Причина","Причина"));reason.maxLength=500;}
  if(a==="award"){kind=make("select");kind.style.cssText=action.style.cssText;for(const [v,ru,uk] of awardKinds){const o=make("option",label(ru,uk));o.value=v;kind.append(o);}fields.append(kind);reason=input(label("Причина награждения","Причина нагородження"));reason.maxLength=500;}
  if(a==="bind")telegram=input("Telegram ID","text");
