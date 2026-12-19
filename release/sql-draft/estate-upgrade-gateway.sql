@@ -6,6 +6,7 @@ RETURNS integer LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE actor_rank text; actual_level integer; actual_cost integer; prior public.lw_fang_ledger%ROWTYPE;
 BEGIN
  IF p_event IS NULL OR p_building IS NULL OR p_level IS NULL OR p_level NOT BETWEEN 1 AND 4 OR p_cost IS NULL OR p_cost<=0 THEN RAISE EXCEPTION 'invalid_request'; END IF;
+ PERFORM lw_internal.lock_wallet(p_member);
  SELECT rank::text INTO actor_rank FROM public."Members" WHERE id=p_member AND is_active FOR UPDATE;
  IF NOT FOUND OR actor_rank IS DISTINCT FROM 'ALPHA' THEN RAISE EXCEPTION 'upgrade_denied'; END IF;
  SELECT * INTO prior FROM public.lw_fang_ledger WHERE event_key='estate:'||p_event::text;
