@@ -222,7 +222,7 @@ test("all eight buildings select each of their five authoritative level artworks
   for(let i=0;i<8;i++){
    const frame=cards[i].children.at(-1),image=frame.children[0],placeholder=frame.children[1];
    assert.equal(frame.className,"lw-estate-art");assert.equal(frame.dataset.level,String(level));
-   assert.equal(image.src,catalog[i].levels[level-1].artwork);assert.equal(image.hidden,true);
+   assert.equal(image.src,catalog[i].levels[level-1].artwork);assert.equal(frame.dataset.state,"loading");assert.equal(image.hidden,false);
    image.onload();assert.equal(image.hidden,false);assert.equal(placeholder.hidden,true);assert.equal(frame.dataset.state,"ready");
    image.onerror();assert.equal(image.hidden,true);assert.equal(placeholder.hidden,false);assert.equal(frame.dataset.state,"unavailable");
   }
