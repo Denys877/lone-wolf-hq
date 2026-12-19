@@ -13,6 +13,16 @@ const server=createServer((req,res)=>{
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port,staging="https://muuljcthjwwcmahyryry.supabase.co";
+// Poll via separate browser evaluations; waitForFunction internally uses eval, blocked by the QA CSP.
+async function waitForState(page,expectedBalance,expectedTreasury){
+ const end=Date.now()+15000;
+ while(Date.now()<end){
+  const state=await page.evaluate(()=>[window.lwEstateBalance?.(),window.lwEstateTreasury?.()?.balance]);
+  if(state[0]===expectedBalance&&state[1]===expectedTreasury)return;
+  await new Promise(r=>setTimeout(r,100));
+ }
+ throw Error("Expected wallet/treasury state not reached: "+expectedBalance+"/"+expectedTreasury);
+}
 const ids=["alpha-throne","fang-barracks","hunters-den","pack-treasury","fang-forge","watchtower","wolf-supplies","brotherhood-hall"];
 try{
  for(const [engine,type] of [["chromium",chromium],["webkit",webkit]]){
@@ -40,12 +50,12 @@ try{
    });
    page.on("dialog",d=>d.accept());
    await page.goto(origin+"/");
-   await page.waitForFunction(()=>window.lwEstateBalance?.()===100);
+   await waitForState(page,100,0);
    assert.equal(await page.locator(".lw-estate-card").count(),8);
    await page.getByRole("button",{name:"Отдать всё",exact:true}).click();
-   await page.waitForFunction(()=>window.lwEstateBalance?.()===0&&window.lwEstateTreasury?.()?.balance===100);
+   await waitForState(page,0,100);
    await page.reload();
-   await page.waitForFunction(()=>window.lwEstateBalance?.()===0&&window.lwEstateTreasury?.()?.balance===100);
+   await waitForState(page,0,100);
    const keys=await page.evaluate(()=>Object.keys(localStorage));
    assert.ok(keys.includes("lw.qa.multi.session.v1"));
    assert.ok(!keys.includes("lw.multi.session.v1"));
