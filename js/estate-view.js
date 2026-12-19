@@ -76,11 +76,11 @@ window.lwEstateApplyReadModel=value=>{
  const t=value?.treasury;
  const invalidTreasury=t!==undefined&&(!t||typeof t.enabled!=="boolean"||(t.enabled&&(!Number.isSafeInteger(t.balance)||t.balance<0||!Number.isSafeInteger(t.contributed)||t.contributed<0)));
  if(invalidTreasury||!catalog||!value||!Number.isSafeInteger(value.fang_balance)||value.fang_balance<0||!value.levels||!catalog.every(b=>Number.isInteger(value.levels[b.id])&&value.levels[b.id]>=1&&value.levels[b.id]<=5)){
-  balance=null;costs=[];canUpgrade=false;treasury=null;canSpendTreasury=false;window.lwEstateSetSnapshot(null);return false;
+  balance=null;costs=[];canUpgrade=false;treasury=null;canSpendTreasury=false;window.lwCosmeticsApply?.(null);window.lwEstateSetSnapshot(null);return false;
  }
  balance=value.fang_balance;treasury=t?.enabled===true?{balance:t.balance,contributed:t.contributed}:null;canUpgrade=value.can_upgrade===true&&!treasury;canSpendTreasury=value.can_spend_treasury===true&&!!treasury;
  costs=Array.isArray(value.costs)?value.costs.filter(c=>c&&catalog.some(b=>b.id===c.building_id)&&Number.isInteger(c.target_level)&&c.target_level>=2&&c.target_level<=5&&Number.isSafeInteger(c.cost)&&c.cost>0).map(c=>({...c})):[];
- window.lwEstateSetSnapshot(value.levels);return true;
+ window.lwCosmeticsApply?.(value.cosmetics);window.lwEstateSetSnapshot(value.levels);return true;
 };
 window.lwEstateSetSnapshot=value=>{snapshot=value&&typeof value==="object"?Object.fromEntries(window.LWEstateCatalog.map(b=>[b.id,value[b.id]])):null;render();};
 window.lwEstateRender=render;
