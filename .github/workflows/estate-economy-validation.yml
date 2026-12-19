@@ -190,6 +190,7 @@ jobs:
           node --check js/profile-cosmetics.js
           node --check js/estate-read-client.js
           node --check js/fang-review.js
+          node --check js/fang-queue.js
           node --check js/command.js
           node --check js/mlbb-compact-review.js
       - name: Estate read authorization tests
