@@ -20,11 +20,21 @@ CREATE TABLE public.lw_fang_review_claim(
 );
 ALTER TABLE public.lw_fang_review_claim ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.lw_fang_review_claim FROM PUBLIC,anon,authenticated,service_role;
+-- A declined decision is evidence-scoped, just like a granted reward.
+CREATE TABLE lw_internal.fang_review_decline(
+ event_key text PRIMARY KEY,
+ actor_id bigint NOT NULL REFERENCES public."Members"(id),
+ source text NOT NULL CHECK(source IN ('single','compact')),
+ report_id uuid NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE lw_internal.fang_review_decline ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON lw_internal.fang_review_decline FROM PUBLIC,anon,authenticated,service_role;
 CREATE FUNCTION lw_internal.confirm_review_fangs(p_actor bigint,p_source text,p_report uuid,p_kind text)
 RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
-DECLARE policy public.lw_fang_reward_policy%ROWTYPE; recipient bigint; evidence text; report_status text; submitted_at timestamptz; amount integer; event_id text; actor_rank text; recipient_rank text; designated bigint; fortress_locked boolean; actor_telegram bigint;
+DECLARE policy public.lw_fang_reward_policy%ROWTYPE; recipient bigint; evidence text; report_status text; submitted_at timestamptz; amount integer; event_id text; actor_rank text; recipient_rank text; designated bigint; fortress_locked boolean; actor_telegram bigint; decision_kind text; decline boolean;
 BEGIN
- IF p_source IS NULL OR p_source NOT IN ('single','compact') OR p_kind IS NULL OR p_kind NOT IN ('unique','joint') OR p_report IS NULL THEN RAISE EXCEPTION 'invalid_request'; END IF;
+ IF p_source IS NULL OR p_source NOT IN ('single','compact') OR p_kind IS NULL OR p_kind NOT IN ('unique','joint','decline_unique','decline_joint') OR p_report IS NULL THEN RAISE EXCEPTION 'invalid_request'; END IF;
  SELECT * INTO policy FROM public.lw_fang_reward_policy WHERE id FOR SHARE;
  IF NOT FOUND OR NOT policy.enabled THEN RAISE EXCEPTION 'rewards_disabled'; END IF;
  SELECT locked INTO fortress_locked FROM public.fortress_state WHERE id=1 FOR SHARE;
@@ -49,10 +59,23 @@ BEGIN
   IF p_source='single' AND (recipient_rank IS NULL OR recipient_rank NOT IN ('ALPHA','ELITA','VÉTÉRAN','RECRUE') OR (recipient_rank='ALPHA' AND designated IS DISTINCT FROM p_actor)) THEN RAISE EXCEPTION 'reward_denied'; END IF;
   IF EXISTS(SELECT 1 FROM public.fortress_blocks WHERE member_id=p_actor AND until_at>now()) THEN RAISE EXCEPTION 'reward_denied'; END IF;
  END IF;
- amount:=CASE p_kind WHEN 'unique' THEN policy.unique_amount ELSE policy.joint_amount END;
+ decline:=p_kind IN ('decline_unique','decline_joint');
+ decision_kind:=CASE p_kind WHEN 'decline_unique' THEN 'unique' WHEN 'decline_joint' THEN 'joint' ELSE p_kind END;
+ amount:=CASE decision_kind WHEN 'unique' THEN policy.unique_amount ELSE policy.joint_amount END;
  -- Same member + evidence + reward kind, regardless of report category.
- event_id:='review:'||recipient||':'||evidence||':'||p_kind;
- IF EXISTS(SELECT 1 FROM public.lw_fang_review_claim WHERE event_key=event_id) THEN RETURN false; END IF;
+ event_id:='review:'||recipient||':'||evidence||':'||decision_kind;
+ IF EXISTS(SELECT 1 FROM public.lw_fang_review_claim WHERE event_key=event_id) THEN
+  IF decline THEN RAISE EXCEPTION 'already_awarded'; END IF;
+  RETURN false;
+ END IF;
+ IF EXISTS(SELECT 1 FROM lw_internal.fang_review_decline WHERE event_key=event_id) THEN
+  IF NOT decline THEN RAISE EXCEPTION 'already_declined'; END IF;
+  RETURN false;
+ END IF;
+ IF decline THEN
+  INSERT INTO lw_internal.fang_review_decline(event_key,actor_id,source,report_id) VALUES(event_id,p_actor,p_source,p_report);
+  RETURN true;
+ END IF;
  IF NOT lw_internal.award_fangs(recipient,event_id,amount,'review:'||p_kind) THEN RAISE EXCEPTION 'missing_claim'; END IF;
  INSERT INTO public.lw_fang_review_claim(event_key,actor_id,source,report_id) VALUES(event_id,p_actor,p_source,p_report);
  RETURN true;
