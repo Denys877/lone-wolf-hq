@@ -38,6 +38,7 @@ window.lwEstateRefresh=()=>{
 };
 // Separate opt-in: purchases remain disabled even when read-only rollout starts.
 let purchasePending=false, retryQuote=null;
+function renderEconomy(){window.lwEstateRender?.();window.lwCosmeticsRender?.();}
 window.lwEstatePurchaseAvailable=()=>enabled()&&document.getElementById("lw-estates")?.dataset.upgradeEnabled==="true"&&!purchasePending&&!window.lwEstateTreasury?.();
 window.lwEstatePurchase=async(building,level,cost)=>{
  if(!window.lwEstatePurchaseAvailable())return false;
@@ -49,7 +50,7 @@ window.lwEstatePurchase=async(building,level,cost)=>{
  const key=JSON.stringify([auth,building,level,cost]);
  if(!retryQuote||retryQuote.key!==key)retryQuote={key,event:crypto.randomUUID()};
  const event=retryQuote.event;
- purchasePending=true;window.lwEstateRender?.();
+ purchasePending=true;renderEconomy();
  let success=false;
  try{
   await deadline(session.start(),12000);
@@ -68,7 +69,7 @@ window.lwEstatePurchase=async(building,level,cost)=>{
   window.lwEstateApplyReadModel(null);
   if(pending)await pending;
   lastAttempt=0;await window.lwEstateRefresh();
-  purchasePending=false;window.lwEstateRender?.();
+  purchasePending=false;renderEconomy();
  }
  return success;
 };
@@ -94,7 +95,7 @@ window.lwEstateTreasurySubmit=async(input)=>{
  if(!window.confirm(l[0]+(input.amount??input.cost)+l[1]))return false;
  if(!retry)treasuryRetry={auth,input:{...input},event:crypto.randomUUID()};
  const event=treasuryRetry.event;
- purchasePending=true;window.lwEstateRender?.();let success=false;
+ purchasePending=true;renderEconomy();let success=false;
  try{
   await deadline(session.start(),12000);
   if(!treasuryEnabled()||window.Telegram?.WebApp?.initData!==auth)throw Error("stale");
@@ -112,7 +113,46 @@ window.lwEstateTreasurySubmit=async(input)=>{
   window.lwEstateApplyReadModel(null);
   if(pending)await pending;
   lastAttempt=0;await window.lwEstateRefresh();
-  purchasePending=false;window.lwEstateRender?.();
+  purchasePending=false;renderEconomy();
+ }
+ return success;
+};
+// Personal cosmetics share the same in-flight currency lock as treasury and estates.
+let cosmeticRetry=null;
+const cosmeticsEnabled=()=>enabled()&&document.getElementById("lw-profile-cosmetics")?.dataset.enabled==="true"&&document.getElementById("lw-profile-cosmetics")?.dataset.writeEnabled==="true";
+window.lwCosmeticsAvailable=()=>cosmeticsEnabled()&&!purchasePending&&window.lwEstateBalance()!==null;
+window.lwCosmeticsSubmit=async(input)=>{
+ if(!window.lwCosmeticsAvailable()||!window.lwCosmeticsAllows?.(input))return false;
+ const auth=window.Telegram?.WebApp?.initData,session=window.LWMultiSession;
+ if(!auth||!session)return false;
+ const lang=document.documentElement.lang.replace(/^ua$/,"uk").split("-")[0];
+ const l=lang==="en"?["Buy for "," fangs?","Result unknown. Refresh or retry.","Operation rejected."]:lang==="uk"?["Купити за "," іклів?","Результат невідомий. Оновіть або повторіть.","Операцію відхилено."]:["Купить за "," клыков?","Результат неизвестен. Обновите или повторите.","Операция отклонена."];
+ let body={...input};
+ if(input.action==="buy"){
+  if(input.cost>window.lwEstateBalance()||!window.confirm(l[0]+input.cost+l[1]))return false;
+  const key=JSON.stringify([auth,input.item,input.cost]);
+  if(cosmeticRetry?.key!==key)cosmeticRetry={key,event:crypto.randomUUID()};
+  body.event=cosmeticRetry.event;
+ }
+ purchasePending=true;renderEconomy();let success=false;
+ try{
+  await deadline(session.start(),12000);
+  if(!cosmeticsEnabled()||window.Telegram?.WebApp?.initData!==auth)throw Error("stale");
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+   const res=await fetch(endpoint.replace(/estate-read$/,"profile-cosmetics"),{method:"POST",headers:{"Content-Type":"application/json","x-telegram-init-data":auth,"x-lw-session":session.credential()},body:JSON.stringify(body),cache:"no-store",signal:controller.signal});
+   const data=await res.json();
+   if(window.Telegram?.WebApp?.initData!==auth||!cosmeticsEnabled())throw Error("stale");
+   if(res.ok&&data.ok===true&&(input.action==="equip"||typeof data.applied==="boolean")){success=true;if(input.action==="buy")cosmeticRetry=null;}
+   else if([400,403,409,423].includes(res.status)){if(input.action==="buy")cosmeticRetry=null;window.alert(l[3]);}
+   else throw Error("unknown");
+  }finally{clearTimeout(timer);}
+ }catch{window.alert(l[2]);}
+ finally{
+  window.lwEstateApplyReadModel(null);
+  if(pending)await pending;
+  lastAttempt=0;await window.lwEstateRefresh();
+  purchasePending=false;renderEconomy();
  }
  return success;
 };
