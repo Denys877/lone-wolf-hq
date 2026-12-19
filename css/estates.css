@@ -12,3 +12,17 @@
 
 #lw-estates .lw-estate-treasury { margin:0 0 12px;padding:12px;border:3px ridge #89734d;background:linear-gradient(145deg,#383025,#171b18); }
 #lw-estates .lw-estate-treasury p:last-child { margin-bottom:0; }
+
+#lw-profile-cosmetics[hidden]{display:none!important}
+#lw-profile-cosmetics .lw-cosmetic-tabs{display:flex;gap:8px;margin-bottom:12px}
+#lw-profile-cosmetics .lw-cosmetic-tabs button{flex:1}
+#lw-profile-cosmetics .lw-cosmetic-tabs button[aria-pressed="true"]{border:2px solid #d4af37}
+#lw-profile-cosmetics .lw-cosmetic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#lw-profile-cosmetics .lw-cosmetic-item{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;border:1px solid #89734d;padding:10px 6px;background:#23231e;overflow-wrap:anywhere}
+#lw-profile-cosmetics .lw-cosmetic-icon{font-size:30px;color:#d4af37}
+#lw-profile-cosmetics [data-item="frame-bronze"] .lw-cosmetic-icon{color:#ad8050}
+#lw-profile-cosmetics [data-item="frame-silver"] .lw-cosmetic-icon{color:#bcc5cd}
+#profile-name[data-lw-cosmetic-frame]{border:2px solid #d4af37;border-radius:8px;padding:8px}
+#profile-name[data-lw-cosmetic-frame="frame-bronze"]{border-color:#ad8050}
+#profile-name[data-lw-cosmetic-frame="frame-silver"]{border-color:#bcc5cd}
+@media(max-width:340px){#lw-profile-cosmetics .lw-cosmetic-grid{grid-template-columns:1fr}}
