@@ -32,3 +32,11 @@ COMMIT;
 ```
 
 Emergency pause: set all three server enabled columns false in one transaction (retain starts_at, prices, balances and ledger), then disable frontend write flags. Never delete ledger or reset building levels as a rollback. A pause is not a full database backup or restore.
+
+## Activation executed
+- Three signed estate-read POST requests returned HTTP 200 at 18:40 UTC. No 503 observed. Public smoke 50522298189 passed.
+- Migration estate_economy_activate_treasury_only_20261219 committed at 18:49:14 UTC. Reward policy 5 unique / 10 joint, treasury and cosmetics enabled. Direct personal upgrade RPC execution revoked from service_role; treasury upgrade remains available. Staging privilege check passed before production.
+- Production verified 21/21 initial snapshots and 2/2 command queues under service_role. 21 active members, 2205 PTS, 8 buildings level I, zero personal and treasury ledger entries at activation.
+- Frontend activation commit 5d38e8f6d7d941bb3872cf724b4c772e70b7b226 enables treasury writes, cosmetic writes, command reward queue. Direct personal upgrades remain disabled.
+- Existing report upload has no dedicated joint-match flag in its database schema; command can manually confirm joint match from evidence. This input enhancement is a separate follow-up, not part of this activation.
+- No full backup, no paid plan, no synthetic production awards. First real reward/contribution/upgrade still needs observation.
