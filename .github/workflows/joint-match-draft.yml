@@ -1,4 +1,4 @@
-name: Joint match draft syntax
+name: Joint match draft validation
 on:
   push:
     branches: ['feature/joint-match-report']
@@ -7,6 +7,45 @@ permissions:
 jobs:
   syntax:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: node --check js/mlbb-matches.js && node --check js/mlbb-compact-form.js
+      - run: node --check js/mlbb-matches.js && node --check js/mlbb-compact-form.js && node --check js/fang-queue.js
+      - run: node --test release/server-draft/fang-review-handler.test.mjs release/server-draft/fang-review-client.test.mjs release/server-draft/fang-queue-client.test.mjs
+      - name: Reconstruct exact staged bundles
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          for(const slug of ['mlbb-upload-release9','mlbb-compact-upload']){
+            const b=JSON.parse(fs.readFileSync('release/joint-match-server/'+slug+'.json','utf8'));
+            const dest=path.join(process.env.RUNNER_TEMP,slug);
+            fs.mkdirSync(dest,{recursive:true});
+            for(const f of b.files){
+              if(!/^[a-zA-Z0-9._-]+$/.test(f.name))throw Error('invalid path');
+              fs.writeFileSync(path.join(dest,f.name),f.content);
+            }
+          }
+          JS
+      - name: Check Deno upload entrypoints
+        run: |
+          npx --yes deno@2.5.6 check "$RUNNER_TEMP/mlbb-upload-release9/index.ts" "$RUNNER_TEMP/mlbb-compact-upload/index.ts" release/server-draft/fang-review-index.ts
+      - name: Validate optional declaration and old client compatibility
+        run: |
+          cat > "$RUNNER_TEMP/mlbb-upload-release9/joint-test.ts" <<'TS'
+          import {validateMatch} from "./match-validation.ts";
+          const base={battle_id:"123",hero:"QA",kills:1,deaths:2,assists:3,win:true,mvp:false};
+          Deno.test("accept boolean and legacy omitted field",()=>{
+            for(const v of [true,false]){
+              if(validateMatch({...base,joint_match:v}).joint_match!==v)throw Error("wrong value");
+            }
+            if(validateMatch(base).joint_match!==null)throw Error("legacy");
+          });
+          Deno.test("reject invalid values",()=>{
+            for(const v of [null,0,1,"true",[],{}]){
+              let rejected=false;try{validateMatch({...base,joint_match:v});}catch{rejected=true;}
+              if(!rejected)throw Error("invalid accepted");
+            }
+          });
+          TS
+          npx --yes deno@2.5.6 test "$RUNNER_TEMP/mlbb-upload-release9/joint-test.ts"
