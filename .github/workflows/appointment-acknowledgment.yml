@@ -1,0 +1,53 @@
+name: Appointment acknowledgment validation
+on:
+  push:
+    branches: ['feature/appointment-acknowledgment']
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Test worker and callback with mock Telegram
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          for(const slug of ['appointment-notice-worker','telegram-bot']){
+            const b=JSON.parse(fs.readFileSync('release/appointment-acknowledgment/'+slug+'.json','utf8'));
+            const dest=process.env.RUNNER_TEMP+'/'+slug;fs.mkdirSync(dest,{recursive:true});
+            for(const f of b.files){assert.match(f.name,/^[a-zA-Z0-9._-]+$/);fs.writeFileSync(dest+'/'+f.name,f.content);}
+          }
+          const base=process.env.RUNNER_TEMP;
+          const {deliverAppointment,deliverAlphaReport}=await import(pathToFileURL(base+'/appointment-notice-worker/appointment-message.mjs'));
+          const {handleAppointmentCallback}=await import(pathToFileURL(base+'/telegram-bot/appointment-callback.mjs'));
+          const item={id:1,name:'QA',title:'WOLF_SECRETARY',telegram_id:123};
+          const sends=[];const send=async(url,opts)=>{sends.push(JSON.parse(opts.body));return {ok:true,status:200,json:async()=>({ok:true,result:{message_id:456}})}};
+          assert.deepEqual(await deliverAppointment(item,'test',send),{status:'sent',message_id:456});
+          assert.equal(sends[0].reply_markup.inline_keyboard[0][0].callback_data,'lwack:1');
+          assert.match(sends[0].text,/Волчий секретарь/);
+          await deliverAppointment({...item,title:'OFFICER'},'test',send);assert.match(sends[1].text,/Офицер/);
+          await deliverAlphaReport({...item,kind:'sent',telegram_id:999},'test',send);
+          await deliverAlphaReport({...item,kind:'acknowledged',telegram_id:999},'test',send);
+          assert.equal(sends[2].chat_id,999);assert.match(sends[2].text,/подтвердил отправку/);assert.match(sends[3].text,/ознакомлен/);
+          assert.equal(sends[3].reply_markup,undefined);
+          assert.equal((await deliverAppointment(item,'test',async()=>{throw Error('timeout')})).status,'uncertain');
+          assert.equal((await deliverAppointment(item,'test',async()=>({ok:false,status:403,json:async()=>({ok:false})}))).status,'failed');
+          const calls=[];let status='acknowledged',rpcCount=0;
+          const db={rpc:async(name,args)=>{rpcCount++;assert.equal(name,'lw_ack_appointment');assert.deepEqual(args,{p_id:1,p_actor:123,p_message_id:456});return {data:status}}};
+          const telegram=async(method,body)=>{calls.push({method,body})};
+          const u={callback_query:{id:'qa',data:'lwack:1',from:{id:123},message:{chat:{id:123,type:'private'},message_id:456}}};
+          assert.equal(await handleAppointmentCallback(u,db,telegram),true);assert.equal(calls[1].method,'editMessageReplyMarkup');
+          status='already';await handleAppointmentCallback(u,db,telegram);assert.equal(rpcCount,2);
+          const invalid=structuredClone(u);invalid.callback_query.message.chat.id=999;
+          await handleAppointmentCallback(invalid,db,telegram);assert.equal(rpcCount,2);
+          const group=structuredClone(u);group.callback_query.message.chat.type='group';
+          await handleAppointmentCallback(group,db,telegram);assert.equal(rpcCount,2);
+          assert.equal(await handleAppointmentCallback({callback_query:{data:'/start'}},db,telegram),false);
+          JS
+      - name: Type-check delivery worker and webhook
+        run: |
+          npx --yes deno@2.5.6 check "$RUNNER_TEMP/appointment-notice-worker/index.ts" "$RUNNER_TEMP/telegram-bot/index.ts"
