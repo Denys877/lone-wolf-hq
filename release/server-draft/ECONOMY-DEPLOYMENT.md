@@ -25,3 +25,8 @@ The SQL drafts intentionally roll back. CI installs them in disposable PostgreSQ
 - Command reward queue implemented; verify its behavior on a real Telegram device, including explicit irreversible declines and recovery after lost responses. Queue shows oldest 50 pending reports; resolving them reveals the next page.
 - Verify all forty building assets before enabling the estate view.
 - Enable read-only flags first; then explicitly approved write flags in stages. If any gate fails, leave flags disabled. Never change existing screenshot upload code or existing PTS balances.
+
+## Disposable installation package
+Run `node release/build-estate-rehearsal.mjs <new-output-directory>` to assemble the thirteen ordered SQL drafts into one guarded transaction and copy the five Edge Function bundles with a SHA-256 manifest. This is a rehearsal package, not a production migration. It refuses databases other than `estate_release_test` and refuses reinstalling over an existing economy. CI creates a fresh disposable database, injects a failure before commit to check rollback, installs successfully, repeats the integrated lifecycle, and type-checks the packaged entrypoints. No production credentials are needed or included.
+
+A separate Supabase development branch was not available at the time of this check. Do not create a billable branch or deploy to the live project just to run these tests. Actual Supabase Edge Runtime and Telegram device tests remain release gates. The 40 building illustrations and final economy policy are also outstanding.
