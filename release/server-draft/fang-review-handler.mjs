@@ -21,7 +21,8 @@ export async function handleFangReview(req,deps){
    if(!queue||!Array.isArray(queue.reports)||queue.reports.length>50||typeof queue.has_more!=="boolean"||![queue.unique_amount,queue.joint_amount].every(n=>Number.isInteger(n)&&n>=1&&n<=1000))throw Error("invalid_queue");
    const reports=queue.reports.map(r=>{
     if(!r||!["single","compact"].includes(r.source)||typeof r.report!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.report)||typeof r.member_name!=="string"||typeof r.created_at!=="string"||!["pending","awarded","declined"].includes(r.unique_status)||!["pending","awarded","declined"].includes(r.joint_status))throw Error("invalid_queue");
-    return {source:r.source,report:r.report,member_name:r.member_name,created_at:r.created_at,unique_status:r.unique_status,joint_status:r.joint_status};
+    if(r.joint_match_declared!==undefined&&r.joint_match_declared!==null&&typeof r.joint_match_declared!=="boolean")throw Error("invalid_queue");
+    return {source:r.source,report:r.report,member_name:r.member_name,created_at:r.created_at,unique_status:r.unique_status,joint_status:r.joint_status,...(r.joint_match_declared===undefined?{}:{joint_match_declared:r.joint_match_declared})};
    });
    return reply(200,{ok:true,queue:{reports,has_more:queue.has_more,unique_amount:queue.unique_amount,joint_amount:queue.joint_amount}});
   }catch(e){return reply(e?.message==="reward_denied"?403:e?.message==="locked"?423:e?.message==="rewards_disabled"?409:503,{ok:false});}
