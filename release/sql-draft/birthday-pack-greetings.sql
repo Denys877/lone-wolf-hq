@@ -1,0 +1,2 @@
+ALTER TABLE public.birthday_runs DROP CONSTRAINT birthday_runs_kind_check;
+ALTER TABLE public.birthday_runs ADD CONSTRAINT birthday_runs_kind_check CHECK (kind IN ('today','tomorrow','pack_greeting'));
