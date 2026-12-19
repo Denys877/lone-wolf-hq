@@ -128,6 +128,7 @@ nav button:last-child{border-right:0}
 /* Clan Identity */
 [data-rank="alpha"],.lw-alpha{--rank:#e7bc65}
 [data-rank="officer"],.lw-officer{--rank:#b5c8e0}
+[data-rank="secretary"],.lw-secretary{--rank:#d4b37b}
 [data-rank="elita"],.lw-elita{--rank:#c3a2f0}
 [data-rank="veteran"],.lw-veteran{--rank:#80b9a2}
 [data-rank="recrue"],.lw-recrue{--rank:#b7a18b}
