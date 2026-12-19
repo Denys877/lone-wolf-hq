@@ -46,7 +46,7 @@ function render(){
    const artwork=building.levels[level-1].artwork;
    const frame=document.createElement("div");frame.className="lw-estate-art";frame.dataset.level=String(level);frame.dataset.state="loading";
    const placeholder=document.createElement("span");placeholder.className="lw-estate-art-placeholder";placeholder.textContent=lang==="en"?"Illustration pending":lang==="uk"?"Ілюстрація готується":"Иллюстрация готовится";
-   const image=document.createElement("img");image.alt=name.textContent+" — "+status.textContent;image.loading="lazy";image.decoding="async";image.hidden=true;
+   const image=document.createElement("img");image.alt=name.textContent+" — "+status.textContent;image.loading="lazy";image.decoding="async";image.hidden=false;
    image.onload=()=>{frame.dataset.state="ready";image.hidden=false;placeholder.hidden=true;};
    image.onerror=()=>{frame.dataset.state="unavailable";image.hidden=true;placeholder.hidden=false;};
    frame.append(image,placeholder);image.src=artwork;card.append(frame);
