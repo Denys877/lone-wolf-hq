@@ -41,6 +41,8 @@ jobs:
           INSERT INTO public."Members" VALUES (1,true,'ALPHA'),(2,false,'ALPHA'),(3,true,'RECRUE');
           INSERT INTO public."Members" VALUES (4,true,'OFFICER');
           ALTER TABLE public."Members" ADD COLUMN telegram_id bigint;
+          ALTER TABLE public."Members" ADD COLUMN name text;
+          UPDATE public."Members" SET name='Fixture '||id;
           UPDATE public."Members" SET telegram_id=id+100;
           CREATE TABLE public.fortress_state(id integer PRIMARY KEY,locked boolean);
           INSERT INTO public.fortress_state VALUES(1,false);
@@ -143,6 +145,10 @@ jobs:
           SQL
           sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-write-gateways.sql | psql -X -v ON_ERROR_STOP=1
           psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-write-gateways-tests.sql
+      - name: Command reward queue rehearsal
+        run: |
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/fang-review-queue.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/fang-review-queue-tests.sql
       - name: Concurrent purchase and donation
         shell: bash
         run: |
