@@ -27,3 +27,16 @@ test("decline is a distinct decision and cannot change an awarded reward",async(
 test("malformed queue is rejected",async()=>{
  const {deps}=fixture();deps.queue=async()=>({reports:[{}],unique_amount:5,joint_amount:10,has_more:false});assert.equal((await handleFangReview(request({action:"queue"}),deps)).status,503);
 });
+
+test("queue exposes declaration only to command; does not award",async()=>{
+ const {deps,calls}=fixture();
+ const row={source:"single",report:input.report,member_name:"Wolf",created_at:"2026-12-19T10:00:00Z",unique_status:"pending",joint_status:"pending"};
+ for(const value of [true,false,null]){
+  deps.queue=async()=>({unique_amount:5,joint_amount:10,has_more:false,reports:[{...row,joint_match_declared:value,evidence_sha256:"secret"}]});
+  const res=await handleFangReview(request({action:"queue"}),deps);
+  assert.equal(res.status,200);const d=await res.json();assert.equal(d.queue.reports[0].joint_match_declared,value);assert.equal("evidence_sha256" in d.queue.reports[0],false);
+ }
+ deps.queue=async()=>({unique_amount:5,joint_amount:10,has_more:false,reports:[{...row,joint_match_declared:"true"}]});
+ assert.equal((await handleFangReview(request({action:"queue"}),deps)).status,503);
+ assert.equal(calls.length,0);
+});
