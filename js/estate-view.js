@@ -41,6 +41,16 @@ function render(){
    button.disabled=treasury.balance<price.cost||!window.lwEstateTreasuryAvailable?.()||!!window.lwEstateTreasuryRetry?.();
    button.onclick=()=>window.lwEstateTreasurySubmit?.({action:"upgrade",building:building.id,level,cost:price.cost});card.append(button);
   }
+  // Only the authoritative level selects artwork; never guess or reuse an older level.
+  if(valid){
+   const artwork=building.levels[level-1].artwork;
+   const frame=document.createElement("div");frame.className="lw-estate-art";frame.dataset.level=String(level);frame.dataset.state="loading";
+   const placeholder=document.createElement("span");placeholder.className="lw-estate-art-placeholder";placeholder.textContent=lang==="en"?"Illustration pending":lang==="uk"?"Ілюстрація готується":"Иллюстрация готовится";
+   const image=document.createElement("img");image.alt=name.textContent+" — "+status.textContent;image.loading="lazy";image.decoding="async";image.hidden=true;
+   image.onload=()=>{frame.dataset.state="ready";image.hidden=false;placeholder.hidden=true;};
+   image.onerror=()=>{frame.dataset.state="unavailable";image.hidden=true;placeholder.hidden=false;};
+   frame.append(image,placeholder);image.src=artwork;card.append(frame);
+  }
   list.append(card);
  }
  const wallet=document.createElement("p");wallet.textContent=currency+": "+(balance===null?"—":balance.toLocaleString());
