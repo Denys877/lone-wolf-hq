@@ -1,7 +1,8 @@
 // Read-only estate view. Does not grant levels or spend currency.
 (()=>{"use strict";
 const labels={ru:["Владения","Уровень","Данные недоступны"],uk:["Володіння","Рівень","Дані недоступні"],en:["Estates","Level","Data unavailable"]};
-let snapshot=null, balance=null, costs=[], canUpgrade=false;
+let snapshot=null, balance=null, costs=[], canUpgrade=false, treasury=null;
+window.lwEstateTreasury=()=>treasury?{...treasury}:null;
 window.lwEstateBalance=()=>balance;
 function render(){
  const root=document.getElementById("lw-estates");
@@ -12,6 +13,9 @@ function render(){
  const next=lang==="en"?"Next upgrade":lang==="uk"?"Наступне покращення":"Следующее улучшение";
  const profile=document.querySelector("[data-estate-fang-balance]");
  if(profile)profile.textContent=currency+": "+(balance===null?"—":balance.toLocaleString());
+ const tLabels=lang==="en"?["Pack treasury","Your contributions"]:lang==="uk"?["Скарбниця зграї","Ваші внески"]:["Казна стаи","Ваши взносы"];
+ const contribution=document.querySelector("[data-estate-contributed]");
+ if(contribution){contribution.hidden=!treasury;contribution.textContent=treasury?tLabels[1]+": "+treasury.contributed.toLocaleString():"";}
  const heading=document.createElement("h3");heading.textContent=l[0];
  const list=document.createElement("div");list.className="lw-estate-grid";
  for(const building of window.LWEstateCatalog){
@@ -35,15 +39,23 @@ function render(){
   list.append(card);
  }
  const wallet=document.createElement("p");wallet.textContent=currency+": "+(balance===null?"—":balance.toLocaleString());
- root.replaceChildren(heading,wallet,list);
+ if(treasury){
+  const panel=document.createElement("section");panel.className="lw-estate-treasury";
+  const name=document.createElement("h4");name.textContent=tLabels[0];
+  const total=document.createElement("p");total.textContent=currency+": "+treasury.balance.toLocaleString();
+  const own=document.createElement("p");own.textContent=tLabels[1]+": "+treasury.contributed.toLocaleString();
+  panel.append(name,total,own);root.replaceChildren(heading,wallet,panel,list);
+ }else root.replaceChildren(heading,wallet,list);
 }
 // Accept only a complete, validated server read model. No local currency mutation.
 window.lwEstateApplyReadModel=value=>{
  const catalog=window.LWEstateCatalog;
- if(!catalog||!value||!Number.isSafeInteger(value.fang_balance)||value.fang_balance<0||!value.levels||!catalog.every(b=>Number.isInteger(value.levels[b.id])&&value.levels[b.id]>=1&&value.levels[b.id]<=5)){
-  balance=null;costs=[];canUpgrade=false;window.lwEstateSetSnapshot(null);return false;
+ const t=value?.treasury;
+ const invalidTreasury=t!==undefined&&(!t||typeof t.enabled!=="boolean"||(t.enabled&&(!Number.isSafeInteger(t.balance)||t.balance<0||!Number.isSafeInteger(t.contributed)||t.contributed<0)));
+ if(invalidTreasury||!catalog||!value||!Number.isSafeInteger(value.fang_balance)||value.fang_balance<0||!value.levels||!catalog.every(b=>Number.isInteger(value.levels[b.id])&&value.levels[b.id]>=1&&value.levels[b.id]<=5)){
+  balance=null;costs=[];canUpgrade=false;treasury=null;window.lwEstateSetSnapshot(null);return false;
  }
- balance=value.fang_balance;canUpgrade=value.can_upgrade===true;
+ balance=value.fang_balance;treasury=t?.enabled===true?{balance:t.balance,contributed:t.contributed}:null;canUpgrade=value.can_upgrade===true&&!treasury;
  costs=Array.isArray(value.costs)?value.costs.filter(c=>c&&catalog.some(b=>b.id===c.building_id)&&Number.isInteger(c.target_level)&&c.target_level>=2&&c.target_level<=5&&Number.isSafeInteger(c.cost)&&c.cost>0).map(c=>({...c})):[];
  window.lwEstateSetSnapshot(value.levels);return true;
 };
