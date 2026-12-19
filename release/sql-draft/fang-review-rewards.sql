@@ -37,6 +37,8 @@ BEGIN
  END IF;
  IF NOT FOUND OR report_status IS DISTINCT FROM 'approved' OR evidence IS NULL OR evidence !~ '^[0-9a-f]{64}$' OR submitted_at IS NULL OR submitted_at<policy.starts_at THEN RAISE EXCEPTION 'ineligible_report'; END IF;
  -- Lock participants consistently; mirror existing command review permissions.
+ PERFORM lw_internal.lock_wallet(least(p_actor,recipient));
+ PERFORM lw_internal.lock_wallet(greatest(p_actor,recipient));
  PERFORM 1 FROM public."Members" WHERE id IN (p_actor,recipient) ORDER BY id FOR UPDATE;
  SELECT rank,telegram_id INTO actor_rank,actor_telegram FROM public."Members" WHERE id=p_actor AND is_active;
  IF NOT FOUND OR actor_rank IS NULL OR actor_rank NOT IN ('ALPHA','OFFICER') OR actor_telegram IS NULL OR p_actor=recipient THEN RAISE EXCEPTION 'reward_denied'; END IF;
