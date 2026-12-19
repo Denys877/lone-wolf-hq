@@ -29,6 +29,8 @@ export async function handleEstateRead(req,deps){
   const member=auth.member;
   const snapshot=await deps.readSnapshot(member.id);
   if(!snapshot||!Number.isSafeInteger(snapshot.fang_balance)||snapshot.fang_balance<0||!snapshot.levels||!Array.isArray(snapshot.costs))return reply(503,{ok:false});
-  return reply(200,{ok:true,snapshot:{...snapshot,can_upgrade:member.rank==="ALPHA"}});
+  const treasury=snapshot.treasury;
+  if(treasury!==undefined&&(!treasury||typeof treasury.enabled!=="boolean"||(treasury.enabled&&(!Number.isSafeInteger(treasury.balance)||treasury.balance<0||!Number.isSafeInteger(treasury.contributed)||treasury.contributed<0))))return reply(503,{ok:false});
+  return reply(200,{ok:true,snapshot:{...snapshot,can_upgrade:member.rank==="ALPHA"&&treasury?.enabled!==true}});
  }catch{return reply(503,{ok:false});}
 }
