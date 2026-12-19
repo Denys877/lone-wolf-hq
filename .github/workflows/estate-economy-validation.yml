@@ -42,6 +42,7 @@ jobs:
           INSERT INTO public."Members" VALUES (4,true,'OFFICER');
           ALTER TABLE public."Members" ADD COLUMN telegram_id bigint;
           ALTER TABLE public."Members" ADD COLUMN name text;
+          ALTER TABLE public."Members" ADD COLUMN points integer NOT NULL DEFAULT 0;
           UPDATE public."Members" SET name='Fixture '||id;
           UPDATE public."Members" SET telegram_id=id+100;
           CREATE TABLE public.fortress_state(id integer PRIMARY KEY,locked boolean);
@@ -51,6 +52,8 @@ jobs:
           CREATE TABLE public.fortress_blocks(member_id bigint,until_at timestamptz);
           CREATE TABLE public.mlbb_battles(id uuid PRIMARY KEY,member_id bigint NOT NULL,evidence_sha256 text,status text,created_at timestamptz);
           CREATE TABLE public.mlbb_compact_report(LIKE public.mlbb_battles INCLUDING ALL);
+          -- Reproduce the production postgres default table grants.
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT TRUNCATE,REFERENCES,TRIGGER,MAINTAIN ON TABLES TO anon,authenticated,service_role;
           SQL
           psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-economy-staging.sql
           # Install only in disposable CI database for behavioral tests.
@@ -149,6 +152,10 @@ jobs:
         run: |
           sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/fang-review-queue.sql | psql -X -v ON_ERROR_STOP=1
           psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/fang-review-queue-tests.sql
+      - name: Integrated economy and access audit
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-integrated-tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-access-audit.sql
       - name: Concurrent purchase and donation
         shell: bash
         run: |
