@@ -75,9 +75,31 @@ window.lwEstatePurchase=async(building,level,cost)=>{
 };
 // Treasury writes are separately disabled until the trusted server is deployed.
 let treasuryRetry=null;
+const treasuryStorageKey=auth=>{
+ try{const id=JSON.parse(new URLSearchParams(auth).get("user")||"null")?.id;return Number.isSafeInteger(id)&&id>0?"lw:treasury:pending:v1:"+id:null;}catch{return null;}
+};
+function validTreasuryRecord(r){
+ if(!r||typeof r.event!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.event)||!r.input)return false;
+ const x=r.input,keys=Object.keys(x).sort().join(","),positive=n=>Number.isInteger(n)&&n>0&&n<=2147483647;
+ return x.action==="contribute"?keys==="action,amount"&&positive(x.amount):x.action==="upgrade"&&keys==="action,building,cost,level"&&window.LWEstateCatalog?.some(b=>b.id===x.building)&&Number.isInteger(x.level)&&x.level>=1&&x.level<=4&&positive(x.cost);
+}
+function restoreTreasury(auth){
+ if(treasuryRetry?.auth===auth)return treasuryRetry;
+ const key=treasuryStorageKey(auth);if(!key)return null;
+ try{const r=JSON.parse(window.localStorage.getItem(key)||"null");return validTreasuryRecord(r)?{...r,auth}:null;}catch{return null;}
+}
+function persistTreasury(record){
+ const key=treasuryStorageKey(record.auth);if(!key)return false;
+ try{window.localStorage.setItem(key,JSON.stringify({input:record.input,event:record.event}));return true;}catch{return false;}
+}
+function clearTreasury(auth){
+ const key=treasuryStorageKey(auth);
+ try{if(key)window.localStorage.removeItem(key);}catch{}
+ treasuryRetry=null;
+}
 const treasuryEnabled=()=>enabled()&&document.getElementById("lw-estates")?.dataset.treasuryWriteEnabled==="true";
 window.lwEstateTreasuryAvailable=()=>treasuryEnabled()&&!purchasePending&&!!window.lwEstateTreasury?.();
-window.lwEstateTreasuryRetry=()=>treasuryRetry&&treasuryRetry.auth===window.Telegram?.WebApp?.initData?{...treasuryRetry.input}:null;
+window.lwEstateTreasuryRetry=()=>{const r=restoreTreasury(window.Telegram?.WebApp?.initData);return r?{...r.input}:null;};
 window.lwEstateTreasurySubmit=async(input)=>{
  if(!window.lwEstateTreasuryAvailable())return false;
  const auth=window.Telegram?.WebApp?.initData,session=window.LWMultiSession;
@@ -93,7 +115,9 @@ window.lwEstateTreasurySubmit=async(input)=>{
  const lang=document.documentElement.lang;
  const l=lang==="en"?["Confirm treasury operation: "," fangs?","Result unknown. Retry the same operation.","Operation rejected. Check balance."]:lang==="uk"||lang==="ua"?["Підтвердити операцію казни: "," іклів?","Результат невідомий. Повторіть ту саму операцію.","Операцію відхилено. Перевірте баланс."]:["Подтвердить операцию казны: "," клыков?","Результат неизвестен. Повторите ту же операцию.","Операция отклонена. Проверьте баланс."];
  if(!window.confirm(l[0]+(input.amount??input.cost)+l[1]))return false;
- if(!retry)treasuryRetry={auth,input:{...input},event:crypto.randomUUID()};
+ if(retry)treasuryRetry=restoreTreasury(auth);
+ else treasuryRetry={auth,input:{...input},event:crypto.randomUUID()};
+ if(!persistTreasury(treasuryRetry)){treasuryRetry=null;window.alert(lang==="en"?"Local recovery storage unavailable. Operation not sent.":lang==="uk"||lang==="ua"?"Сховище відновлення недоступне. Операцію не надіслано.":"Хранилище восстановления недоступно. Операция не отправлена.");return false;}
  const event=treasuryRetry.event;
  purchasePending=true;renderEconomy();let success=false;
  try{
@@ -104,8 +128,8 @@ window.lwEstateTreasurySubmit=async(input)=>{
    const res=await fetch(endpoint.replace(/estate-read$/,"estate-treasury"),{method:"POST",headers:{"Content-Type":"application/json","x-telegram-init-data":auth,"x-lw-session":session.credential()},body:JSON.stringify({...input,event}),cache:"no-store",signal:controller.signal});
    const data=await res.json();
    if(window.Telegram?.WebApp?.initData!==auth||!treasuryEnabled())throw Error("stale");
-   if(res.ok&&data.ok===true&&(input.action==="contribute"?typeof data.applied==="boolean":data.level===input.level+1)){success=true;treasuryRetry=null;}
-   else if([400,403,409,423].includes(res.status)){treasuryRetry=null;window.alert(l[3]);}
+   if(res.ok&&data.ok===true&&(input.action==="contribute"?typeof data.applied==="boolean":data.level===input.level+1)){success=true;clearTreasury(auth);}
+   else if([400,403,409,423].includes(res.status)){clearTreasury(auth);window.alert(l[3]);}
    else throw Error("unknown");
   }finally{clearTimeout(timer);}
  }catch{window.alert(l[2]);}
