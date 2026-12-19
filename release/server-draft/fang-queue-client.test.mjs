@@ -17,11 +17,20 @@ function fixture(enabled=true){
 }
 test("disabled rollout hides queue and makes no requests",()=>{const f=fixture(false);assert.equal(f.root.hidden,true);assert.equal(f.calls.length,0);});
 test("queue displays pending decision only and refreshes after decline",async()=>{
- const f=fixture();await f.load();assert.deepEqual(f.calls,[{action:"queue"}]);const card=f.root.children[2];assert.equal(card.children[0].textContent,"Wolf");assert.equal(card.children[2].children.length,1);assert.equal(card.children[3].children.length,3);
- await card.children[3].children[2].onclick();assert.deepEqual(f.decisions,[{source:"single",report:id,kind:"decline_joint"}]);assert.equal(f.calls.length,2);assert.match(f.root.children[2].textContent,/Нет отчётов/);
+ const f=fixture();await f.load();assert.deepEqual(f.calls,[{action:"queue"}]);const card=f.root.children[2];assert.equal(card.children[0].textContent,"Wolf");assert.match(card.children[2].textContent,/не указан/);const lines=card.children.filter(e=>e.tag==="div");assert.equal(lines[0].children.length,1);assert.equal(lines[1].children.length,3);
+ await lines[1].children[2].onclick();assert.deepEqual(f.decisions,[{source:"single",report:id,kind:"decline_joint"}]);assert.equal(f.calls.length,2);assert.match(f.root.children[2].textContent,/Нет отчётов/);
 });
 test("stale cards cannot submit after visibility reset or identity change",async()=>{
- const f=fixture();await f.load();const b=f.root.children[2].children[3].children[1];f.events.visibilitychange();await b.onclick();assert.equal(f.decisions.length,0);
- await f.load();const c=f.root.children[2].children[3].children[1];f.window.Telegram.WebApp.initData="different";await c.onclick();assert.equal(f.decisions.length,0);
+ const f=fixture();await f.load();const b=f.root.children[2].children.filter(e=>e.tag==="div")[1].children[1];f.events.visibilitychange();await b.onclick();assert.equal(f.decisions.length,0);
+ await f.load();const c=f.root.children[2].children.filter(e=>e.tag==="div")[1].children[1];f.window.Telegram.WebApp.initData="different";await c.onclick();assert.equal(f.decisions.length,0);
 });
 test("network failure displays unavailable without decisions",async()=>{const f=fixture();f.context.fetch=async()=>{throw Error("offline");};await f.load();assert.match(f.root.children[2].textContent,/недоступна/);assert.equal(f.decisions.length,0);});
+
+test("declared yes/no is visible without changing manual decision controls",async()=>{
+ for(const [flag,label] of [[true,/Игрок указал совместный матч/],[false,/совместного матча нет/],[null,/не указан/]]){
+  const f=fixture();f.q.reports[0].joint_match_declared=flag;await f.load();
+  const card=f.root.children[2];assert.match(card.children[2].textContent,label);
+  assert.equal(card.children.filter(e=>e.tag==="div")[1].children.length,3);
+  assert.equal(f.decisions.length,0);
+ }
+});
