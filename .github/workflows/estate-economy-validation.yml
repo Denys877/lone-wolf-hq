@@ -134,6 +134,48 @@ jobs:
         run: |
           sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/profile-cosmetics-read.sql | psql -X -v ON_ERROR_STOP=1
           psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/profile-cosmetics-read-tests.sql
+      - name: Trusted write gateway rehearsal
+        run: |
+          # Match the existing production role: Members read-only, fortress_state lockable.
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          GRANT SELECT,UPDATE ON public.fortress_state TO service_role;
+          GRANT SELECT ON public.fortress_blocks TO service_role;
+          SQL
+          sed 's/^ROLLBACK;$/COMMIT;/' release/sql-draft/estate-write-gateways.sql | psql -X -v ON_ERROR_STOP=1
+          psql -X -v ON_ERROR_STOP=1 -f release/sql-draft/estate-write-gateways-tests.sql
+      - name: Concurrent purchase and donation
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE lw_internal.treasury_control SET enabled=true;
+          UPDATE lw_internal.cosmetic_control SET enabled=true;
+          SELECT lw_internal.award_fangs(3,'race-fixture',100,'test');
+          SQL
+          psql -X -v ON_ERROR_STOP=1 <<'SQL' &
+          SET ROLE service_role;
+          DO $$ BEGIN
+            PERFORM public.lw_cosmetic_buy_server(3,'frame-silver',60,'60000000-0000-4000-8000-000000000001');
+            PERFORM pg_sleep(0.5);
+          EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'insufficient_fangs' THEN RAISE; END IF; END $$;
+          SQL
+          first=$!
+          psql -X -v ON_ERROR_STOP=1 <<'SQL' &
+          SET ROLE service_role;
+          DO $$ BEGIN
+            PERFORM public.lw_treasury_contribute_server(3,60,'60000000-0000-4000-8000-000000000002');
+            PERFORM pg_sleep(0.5);
+          EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'insufficient_fangs' THEN RAISE; END IF; END $$;
+          SQL
+          second=$!
+          wait "$first"
+          wait "$second"
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN
+            IF (SELECT sum(delta) FROM public.lw_fang_ledger WHERE member_id=3) IS DISTINCT FROM 40::bigint OR (SELECT count(*) FROM public.lw_fang_ledger WHERE member_id=3 AND delta<0)<>1 THEN RAISE EXCEPTION 'concurrent overspend'; END IF;
+            IF (SELECT count(*) FROM lw_internal.cosmetic_inventory)+(SELECT count(*) FROM lw_internal.treasury_ledger)<>1 THEN RAISE EXCEPTION 'race side effects mismatch'; END IF;
+          END $$;
+          SQL
       - name: JavaScript syntax checks
         run: |
           node --check js/estate-catalog.js
