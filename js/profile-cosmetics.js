@@ -1,4 +1,4 @@
-// Read-only shop and inventory preview. No client-side purchases or grants.
+// Server-authorized shop and inventory. No client-side grants.
 (()=>{
 "use strict";
 const items=Object.freeze({
@@ -48,6 +48,7 @@ function render(){
   ornaments.hidden=ornaments.children.length===0;
  }
  const writes=root.dataset.writeEnabled==="true";
+ const retry=writes?window.lwCosmeticsRetry?.():null;
  const actions=i===3?["Buy","Equip","Remove","Not enough fangs"]:i===2?["Купити","Одягнути","Зняти","Недостатньо іклів"]:["Купить","Надеть","Снять","Недостаточно клыков"];
  const heading=node("h3",l[0]),nav=node("div");nav.className="lw-cosmetic-tabs";
  for(const [key,label] of [["shop",l[1]],["inventory",l[2]]]){const b=node("button",label);b.type="button";b.setAttribute("aria-pressed",String(tab===key));b.onclick=()=>{tab=key;render();};nav.append(b);}
@@ -61,14 +62,21 @@ function render(){
   if(writes){
    const enough=Number.isSafeInteger(window.lwEstateBalance?.())&&window.lwEstateBalance()>=x.cost;
    const b=node("button",owned?(equipped?actions[2]:actions[1]):enough?actions[0]:actions[3]);b.type="button";
-   b.disabled=!window.lwCosmeticsAvailable?.()||(!owned&&(!x.available||!enough));
+   b.disabled=!!retry||!window.lwCosmeticsAvailable?.()||(!owned&&(!x.available||!enough));
    b.onclick=()=>window.lwCosmeticsSubmit?.(owned?{action:"equip",category:x.category,item:equipped?null:x.item_id}:{action:"buy",item:x.item_id,cost:x.cost});
    card.append(b);
   }
   list.append(card);
  }
  if(!visibleItems.length)list.append(node("p",l[6]));
- root.replaceChildren(heading,nav,list);if(!writes)root.append(node("small",l[8]));
+ root.replaceChildren(heading,nav,list);
+ if(retry&&has(items,retry.item)){
+  const panel=node("div");panel.className="lw-cosmetic-recovery";
+  const labels=i===3?["Unconfirmed purchase","Recover purchase"]:i===2?["Непідтверджена покупка","Відновити покупку"]:["Неподтверждённая покупка","Восстановить покупку"];
+  panel.append(node("strong",labels[0]),node("p",items[retry.item][i]+" — "+retry.cost+" "+l[7]));
+  const button=node("button",labels[1]);button.type="button";button.disabled=!window.lwCosmeticsAvailable?.();button.onclick=()=>window.lwCosmeticsSubmit?.(retry);panel.append(button);root.append(panel);
+ }
+ if(!writes)root.append(node("small",l[8]));
 }
 window.lwCosmeticsRender=render;
 window.lwCosmeticsApply=value=>{
