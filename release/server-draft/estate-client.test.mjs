@@ -9,14 +9,14 @@ class Element{
  replaceChildren(...nodes){this.children=nodes;}
  setAttribute(){}
 }
-function fixture(){
+function fixture(storage=new Map()){
  const root=new Element("div"),profile=new Element("span"),contribution=new Element("p"),cosmetics=new Element("div"),docEl=new Element("html");
  docEl.lang="ru";root.dataset.readEnabled="false";
  const calls=[];let now=100000;
- const window={confirm:()=>true,alert:()=>{},Telegram:{WebApp:{initData:"signed-test-identity"}},LWMultiSession:{start:async()=>({allowed:true}),credential:()=>"a".repeat(64)},addEventListener(){}};
+ const window={localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},confirm:()=>true,alert:()=>{},Telegram:{WebApp:{initData:"user=%7B%22id%22%3A123%7D&hash=test"}},LWMultiSession:{start:async()=>({allowed:true}),credential:()=>"a".repeat(64)},addEventListener(){}};
  const document={documentElement:docEl,readyState:"complete",getElementById:id=>id==="lw-estates"?root:id==="lw-profile-cosmetics"?cosmetics:null,querySelector:selector=>selector==="[data-estate-fang-balance]"?profile:selector==="[data-estate-contributed]"?contribution:null,createElement:tag=>new Element(tag),addEventListener(){}};
  const snapshot={fang_balance:70,levels:{},costs:[{building_id:"alpha-throne",target_level:2,cost:30}]};
- const context=vm.createContext({window,document,MutationObserver:class{observe(){}},AbortController,crypto:{randomUUID:()=>"00000000-0000-4000-8000-000000000001"},setTimeout,clearTimeout,Date:{now:()=>now},fetch:async(url,init)=>{calls.push({url,init});return {ok:true,json:async()=>({ok:true,snapshot})};}});
+ const context=vm.createContext({window,document,MutationObserver:class{observe(){}},AbortController,URLSearchParams,crypto:{randomUUID:()=>"00000000-0000-4000-8000-000000000001"},setTimeout,clearTimeout,Date:{now:()=>now},fetch:async(url,init)=>{calls.push({url,init});return {ok:true,json:async()=>({ok:true,snapshot})};}});
  for(const source of scripts)vm.runInContext(source,context);
  for(const b of window.LWEstateCatalog)snapshot.levels[b.id]=1;
  return {root,profile,contribution,cosmetics,window,context,calls,snapshot,advance:()=>{now+=6000;},enable:()=>{root.dataset.readEnabled="true";}};
@@ -32,7 +32,7 @@ test("validated snapshot renders balance, all buildings and price",async()=>{
  const f=fixture();f.enable();assert.equal(await f.window.lwEstateRefresh(),true);
  assert.equal(f.window.lwEstateBalance(),70);assert.equal(f.root.children[2].children.length,8);
  assert.match(f.profile.textContent,/70/);assert.match(f.root.children[2].children[0].children[3].textContent,/30/);
- assert.equal(f.calls.length,1);assert.equal(f.calls[0].init.headers["x-telegram-init-data"],"signed-test-identity");assert.equal(f.calls[0].init.body,undefined);
+ assert.equal(f.calls.length,1);assert.equal(f.calls[0].init.headers["x-telegram-init-data"],"user=%7B%22id%22%3A123%7D&hash=test");assert.equal(f.calls[0].init.body,undefined);
 });
 test("invalid snapshot clears existing balance and hides levels",()=>{
  const f=fixture();assert.equal(f.window.lwEstateApplyReadModel(f.snapshot),true);
@@ -161,4 +161,23 @@ test("lost cosmetic purchase response retries same event",async()=>{
  const f=shopFixture();await f.window.lwEstateRefresh();const events=[];
  f.context.fetch=async(url,init)=>{if(url.endsWith("profile-cosmetics")){events.push(JSON.parse(init.body).event);if(events.length===1)throw Error("offline");f.snapshot.fang_balance=45;f.snapshot.cosmetics.owned=["frame-bronze"];return {ok:true,json:async()=>({ok:true,applied:true})};}return {ok:true,json:async()=>({ok:true,snapshot:f.snapshot})};};
  const buy={action:"buy",item:"frame-bronze",cost:25};assert.equal(await f.window.lwCosmeticsSubmit(buy),false);assert.equal(await f.window.lwCosmeticsSubmit(buy),true);assert.equal(events.length,2);assert.equal(events[0],events[1]);
+});
+
+test("treasury restart restores exact event with refreshed Telegram identity",async()=>{
+ const storage=new Map(),a=fixture(storage);a.enable();a.root.dataset.treasuryWriteEnabled="true";a.snapshot.treasury={enabled:true,balance:0,contributed:0};await a.window.lwEstateRefresh();
+ let event;a.context.fetch=async(url,init)=>{if(url.endsWith("estate-treasury")){event=JSON.parse(init.body).event;throw Error("lost");}return {ok:true,json:async()=>({ok:true,snapshot:a.snapshot})};};
+ assert.equal(await a.window.lwEstateTreasurySubmit({action:"contribute",amount:70}),false);
+ assert.equal(storage.size,1);assert.ok(![...storage.values()][0].includes("hash=test"));
+ const b=fixture(storage);b.window.Telegram.WebApp.initData="user=%7B%22id%22%3A123%7D&hash=new";b.enable();b.root.dataset.treasuryWriteEnabled="true";b.snapshot.fang_balance=0;b.snapshot.treasury={enabled:true,balance:70,contributed:70};await b.window.lwEstateRefresh();
+ assert.equal(b.window.lwEstateTreasuryRetry().amount,70);
+ b.context.fetch=async(url,init)=>{if(url.endsWith("estate-treasury")){assert.equal(JSON.parse(init.body).event,event);return {ok:true,json:async()=>({ok:true,applied:false})};}return {ok:true,json:async()=>({ok:true,snapshot:b.snapshot})};};
+ assert.equal(await b.window.lwEstateTreasurySubmit(b.window.lwEstateTreasuryRetry()),true);assert.equal(storage.size,0);
+});
+test("treasury recovery is isolated by Telegram account",()=>{
+ const storage=new Map([["lw:treasury:pending:v1:123",JSON.stringify({input:{action:"contribute",amount:20},event:"00000000-0000-4000-8000-000000000001"})]]);
+ const f=fixture(storage);f.window.Telegram.WebApp.initData="user=%7B%22id%22%3A456%7D";assert.equal(f.window.lwEstateTreasuryRetry(),null);
+});
+test("unavailable recovery storage prevents treasury debit",async()=>{
+ const f=fixture();f.enable();f.root.dataset.treasuryWriteEnabled="true";f.snapshot.treasury={enabled:true,balance:0,contributed:0};await f.window.lwEstateRefresh();f.window.localStorage.setItem=()=>{throw Error("blocked");};
+ assert.equal(await f.window.lwEstateTreasurySubmit({action:"contribute",amount:20}),false);assert.equal(f.calls.length,1);
 });
