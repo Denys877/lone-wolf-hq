@@ -1,0 +1,12 @@
+name: Joint match draft syntax
+on:
+  push:
+    branches: ['feature/joint-match-report']
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node --check js/mlbb-matches.js && node --check js/mlbb-compact-form.js
