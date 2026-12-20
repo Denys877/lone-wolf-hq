@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readCompactEvidence} from './compact-upload/read-evidence.mjs';
+test('exact bytes and size cap',async()=>{const stream=new ReadableStream({start(c){c.enqueue(new Uint8Array([1,2,3]));c.close()}});assert.deepEqual(await readCompactEvidence(stream,100,10),new Uint8Array([1,2,3]));await assert.rejects(readCompactEvidence(new ReadableStream({start(c){c.enqueue(new Uint8Array(11));c.close()}}),100,10),/invalid_size/);});
+test('stalled stream terminates without waiting for cancel',async()=>{await assert.rejects(readCompactEvidence(new ReadableStream({pull(){return new Promise(()=>{})},cancel(){return new Promise(()=>{})}}),10,10),/upload_timeout/);});
