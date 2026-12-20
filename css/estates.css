@@ -51,7 +51,7 @@
 /* Level artwork is decorative, with a stable aspect ratio and a missing-file fallback. */
 #lw-estates .lw-estate-card{display:flex;flex-direction:column}
 #lw-estates .lw-estate-art{order:-1;position:relative;display:grid;place-items:center;aspect-ratio:1/1;width:calc(100% + 24px);max-width:none;flex:none;margin:0 -12px 10px;overflow:hidden;border:1px solid #89734d;box-sizing:border-box;background:radial-gradient(ellipse at center,#38342a,#141713)}
-#lw-estates .lw-estate-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;border:0;border-radius:0}
+#lw-estates .lw-estate-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block;border:0;border-radius:0}
 #lw-estates .lw-estate-art [hidden]{display:none!important}
 #lw-estates .lw-estate-art-placeholder{padding:8px;text-align:center;font-size:.75rem;color:#c9b99a}
 
