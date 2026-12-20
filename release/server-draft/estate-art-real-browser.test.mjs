@@ -9,7 +9,7 @@ const read=p=>readFileSync(resolve(root,p),"utf8");
 const {chromium,webkit}=await import(pathToFileURL(process.env.LW_PLAYWRIGHT_MODULE).href);
 const index=read("index.html");
 const box={window:{}};vm.runInNewContext(read("js/estate-catalog.js"),box);
-const catalog=box.window.LWEstateCatalog;
+const catalog=JSON.parse(JSON.stringify(box.window.LWEstateCatalog));
 const slots=catalog.flatMap(b=>b.levels.map(l=>l.artwork.split("?")[0]));
 assert.equal(slots.length,40);assert.equal(new Set(slots).size,40);
 const missing=slots.filter(p=>!existsSync(resolve(root,p)));
