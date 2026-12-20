@@ -1,0 +1,39 @@
+name: Birthday pack greeting validation
+on:
+  push:
+    branches: ['feature/birthday-pack-greetings']
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Test date matching, privacy, localization and duplicate prevention
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          const b=JSON.parse(fs.readFileSync('release/birthday-pack-greetings/birthday-worker.json','utf8'));
+          const dir=process.env.RUNNER_TEMP+'/birthday-worker';fs.mkdirSync(dir,{recursive:true});
+          for(const f of b.files)fs.writeFileSync(dir+'/'+f.name,f.content);
+          const {isBirthday,greeting,sendGreeting,greetPack}=await import(pathToFileURL(dir+'/pack-greeting.mjs'));
+          assert(isBirthday({month:2,day:29},new Date('2027-02-28T12:00Z')));
+          assert(!isBirthday({month:2,day:29},new Date('2028-02-28T12:00Z')));
+          assert(isBirthday({month:2,day:29},new Date('2028-02-29T12:00Z')));
+          assert.match(greeting('QA','ru'),/от всей стаи/);assert.match(greeting('QA','uk'),/від усієї зграї/);assert.match(greeting('QA','en'),/entire pack/);
+          const members=Array.from({length:6},(_,i)=>({id:i+1,name:'QA'+i,is_active:i!==3,telegram_id:i===4?null:100+i}));
+          const birthdays=members.map(m=>({member_id:m.id,month:12,day:m.id===6?21:20}));
+          const sent=[],keys=new Set(),finished=[];
+          const args={members,birthdays,preferences:[{member_id:3,news:false}],languages:[{telegram_id:101,language:'uk'}],day:'2026-12-20',today:new Date('2026-12-20T12:00Z'),claim:async k=>{const key=JSON.stringify(k);if(keys.has(key))return false;keys.add(key);return true;},finish:async(k,s)=>finished.push([k,s]),send:async(m,l)=>{sent.push([m.telegram_id,l]);return 'sent';}};
+          assert.deepEqual(await greetPack(args),{sent:2,failed:0,uncertain:0,skipped:3});
+          assert.deepEqual(sent,[[100,'ru'],[101,'uk']]);
+          assert.equal((await greetPack(args)).sent,0);assert.equal(finished.length,2);
+          let payload;const m=members[0];assert.equal(await sendGreeting(m,'ru','test',async(u,o)=>{payload=JSON.parse(o.body);return {ok:true,status:200,json:async()=>({ok:true})}}),'sent');assert.equal(payload.chat_id,100);assert.match(payload.text,/QA0/);
+          assert.equal(await sendGreeting(m,'ru','test',async()=>{throw Error('timeout')}),'uncertain');
+          assert.equal(await sendGreeting(m,'ru','test',async()=>({ok:false,status:403,json:async()=>({ok:false})})),'failed');
+          JS
+      - name: Type check
+        run: npx --yes deno@2.5.6 check "$RUNNER_TEMP/birthday-worker/index.ts"
