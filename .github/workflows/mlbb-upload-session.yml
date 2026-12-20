@@ -1,0 +1,18 @@
+name: MLBB upload session validation
+on:
+  pull_request:
+    paths:
+      - 'js/mlbb-matches.js'
+      - 'js/multi-session.js'
+      - 'release/server-draft/mlbb-upload-session.test.mjs'
+      - '.github/workflows/mlbb-upload-session.yml'
+  push:
+    branches: ['fix/mlbb-upload-session-20261220']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node --check js/mlbb-matches.js && node --check js/multi-session.js && node --test release/server-draft/mlbb-upload-session.test.mjs
