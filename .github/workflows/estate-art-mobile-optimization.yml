@@ -1,0 +1,40 @@
+name: Estate artwork mobile optimization
+on:
+  push:
+    branches: ['fix/estate-mobile-art-20261220']
+    paths: ['.github/workflows/estate-art-mobile-optimization.yml','release/optimize-estate-art.py','release/server-draft/estate-art-real-browser.test.mjs']
+permissions:
+  contents: write
+jobs:
+  verify-and-publish-test-branch:
+    if: github.ref == 'refs/heads/fix/estate-mobile-art-20261220'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install image and browser tooling
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lw-art"
+          "$RUNNER_TEMP/lw-art/bin/pip" install Pillow==11.3.0
+          npm install --prefix "$RUNNER_TEMP/lw-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/lw-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Convert and verify actual artwork
+        run: |
+          "$RUNNER_TEMP/lw-art/bin/python" release/optimize-estate-art.py
+          node --check js/estate-catalog.js
+          node --check js/estate-view.js
+          node release/check-estate-art.mjs
+          git diff --check
+      - name: Verify real artwork at mobile widths and all five levels
+        run: LW_PLAYWRIGHT_MODULE="$RUNNER_TEMP/lw-browser/node_modules/playwright/index.mjs" node release/server-draft/estate-art-real-browser.test.mjs
+      - name: Publish verified files to this test branch only
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/fix/estate-mobile-art-20261220
+          git add css/estates.css js/estate-catalog.js index.html release/check-estate-art.mjs
+          git add assets/hunters-den-{1,2,3,4,5}.webp assets/kazarmy-klykov-level-{1,3,4,5}.webp assets/estates/treasury-{1,2,3,4,5}.webp
+          git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Optimize estate PNG artwork and preserve full illustrations on mobile"
+          git push origin HEAD:refs/heads/fix/estate-mobile-art-20261220
