@@ -33,16 +33,19 @@ function lwRosterToggle(row,panel,id){
  document.querySelectorAll("#roster [data-lw-roster-toggle]").forEach(x=>{x.setAttribute("aria-expanded","false");x.nextElementSibling.hidden=true;x.nextElementSibling.style.display="none";});
  if(!wasOpen){row.setAttribute("aria-expanded","true");panel.hidden=false;panel.style.display="grid";void lwRosterStats(panel,id);if(!matchMedia("(prefers-reduced-motion: reduce)").matches)panel.animate([{opacity:0,transform:"translateY(-8px)"},{opacity:1,transform:"translateY(0)"}],{duration:180,easing:"ease-out"});lwPresencePaint();}
 }
+function lwCommandVisibility(){const admin=!!state?.me&&["ALPHA","OFFICER"].includes(state.me.rank);document.querySelectorAll('button[onclick="show(\'admin\')"]').forEach(b=>b.hidden=!admin);}
+function lwRenderPart(name,fn,errors){try{fn();}catch(e){errors.push(name);console.warn("HQ render module:",name,e?.name||"Error");}}
 function render(preserveVoice=false){
+ const errors=[];lwCommandVisibility();
  const matchPanel=document.getElementById("mlbb-match-panel");if(matchPanel){const allowed=!!state?.me;matchPanel.hidden=!allowed;if(allowed)matchPanel.style.removeProperty("display");else matchPanel.style.setProperty("display","none","important");}
 
  const securityButton=document.getElementById("security58button");document.getElementById("birthday-admin").hidden=state?.me.rank!=="ALPHA";if(state?.me.rank!=="ALPHA")document.getElementById("birthday-list").replaceChildren();
  securityButton.hidden=state?.me.rank!=="ALPHA";securityButton.style.display=state?.me.rank==="ALPHA"?"block":"none";
  if(state?.me.rank!=="ALPHA")document.getElementById("security58events").replaceChildren();
- if(!preserveVoice)voiceRender();
- renderStats54();
- renderCommand();
- renderProfile();renderAwards();
+ if(!preserveVoice)lwRenderPart("voice",()=>voiceRender(),errors);
+ lwRenderPart("statistics",()=>renderStats54(),errors);
+ lwRenderPart("command",()=>renderCommand(),errors);
+ lwRenderPart("profile",()=>renderProfile(),errors);lwRenderPart("awards",()=>renderAwards(),errors);
  document.getElementById("count").textContent=state?.members.length??"—";
  document.getElementById("total").textContent=state?state.members.reduce((a,m)=>a+m.points,0):"—";
  document.getElementById("username").textContent=state?state.me.name:"—";
@@ -53,8 +56,7 @@ function render(preserveVoice=false){
  members.forEach((m,i)=>{const row=document.createElement("div");row.className="member lw-member";row.dataset.rank=lwRankKey(lwDisplayRank(m));const name=document.createElement("span");name.textContent=(ranked?(i+1)+". ":"")+m.name;const info=document.createElement("span");info.className="gold";info.textContent=rankTitle(lwDisplayRank(m))+" · "+m.points+" pts";const identity=document.createElement("div");identity.className="lw-member-name";identity.append(lwInsignia(lwDisplayRank(m)),name);if(!ranked){const dot=document.createElement("small");dot.dataset.lwPresence=String(m.id);dot.style.cssText="display:block;font-size:11px";name.append(dot);}row.append(identity,info);el.append(row);if(!ranked){const key=String(m.id),panel=lwRosterDetails(m);panel.id="lw-roster-profile-"+key;row.dataset.lwRosterToggle=key;row.setAttribute("role","button");row.tabIndex=0;row.style.cursor="pointer";row.setAttribute("aria-controls",panel.id);const open=lwRosterOpen===key;row.setAttribute("aria-expanded",String(open));panel.hidden=!open;panel.style.display=open?"grid":"none";row.onclick=()=>lwRosterToggle(row,panel,key);row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();lwRosterToggle(row,panel,key);}};el.append(panel);if(open)void lwRosterStats(panel,key);}});
  }
  lwPresencePaint();lwStreakPaint();
- const admin=state&&["ALPHA","OFFICER"].includes(state.me.rank);
- document.querySelectorAll('button[onclick="show(\'admin\')"]').forEach(b=>b.hidden=!admin);
+ return errors;
 }
 async function load(language,soft=false){
  if(busy)return false;busy=true;document.querySelectorAll("#lang-uk,#lang-ru,#lang-en,#refresh").forEach(b=>b.disabled=true);
@@ -62,14 +64,15 @@ async function load(language,soft=false){
  try{
  if(!tg?.initData)throw Error("telegram_auth");
  const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(12000),body:JSON.stringify({initData:tg.initData,...(language?{language}:{})})});
- const d=await r.json();if(!r.ok)throw Error(d.error??"server");
- const preserveVoice=soft&&typeof voiceRoom!=='undefined'&&!!voiceRoom&&state?.me?.id===d.me?.id&&state?.me?.rank===d.me?.rank;state=d;void lwPresenceTick();if(!preserveVoice)applyLanguage(localStorage.getItem('lw-language')==='en'?'en':d.language);render(preserveVoice);if(document.getElementById('profile').classList.contains('active')){mlbbIdentity();birthdayProfile();}if(new URLSearchParams(location.search).get('arena')==='1'&&!window.lwArenaOpened){window.lwArenaOpened=true;LWOnline.open();}status.textContent=tr("Данные обновлены","Дані оновлено");setTimeout(()=>{if(status.textContent===tr("Данные обновлены","Дані оновлено"))status.textContent="";},2200);return true;
- }catch(e){if(!state)render();status.textContent=e.message==="not_linked"?tr("Привяжите Telegram к профилю через командира.","Прив’яжіть Telegram до профілю через командира."):e.message==="telegram_auth"?tr("Откройте приложение из Telegram заново.","Відкрийте застосунок із Telegram знову."):tr("Не удалось загрузить данные. Повторите попытку.","Не вдалося завантажити дані. Спробуйте ще раз.");return false;}
+ const d=await r.json();if(!r.ok)throw Error(d.error??"server");if(!d.me||!Array.isArray(d.members))throw Error("invalid_profile");
+ const preserveVoice=soft&&typeof voiceRoom!=='undefined'&&!!voiceRoom&&state?.me?.id===d.me?.id&&state?.me?.rank===d.me?.rank;state=d;void lwPresenceTick();lwCommandVisibility();const errors=[];if(!preserveVoice)lwRenderPart('language',()=>applyLanguage(window.lwReadPreference('lw-language')==='en'?'en':d.language),errors);lwRenderPart('interface',()=>errors.push(...render(preserveVoice)),errors);if(document.getElementById('profile').classList.contains('active')){mlbbIdentity();birthdayProfile();}if(new URLSearchParams(location.search).get('arena')==='1'&&!window.lwArenaOpened){window.lwArenaOpened=true;LWOnline.open();}status.textContent=errors.length?lwPresenceLabel("Часть интерфейса не загрузилась. Нажмите обновить.","Частина інтерфейсу не завантажилася. Натисніть оновити.","Some sections failed to load. Tap refresh."):tr("Данные обновлены","Дані оновлено");setTimeout(()=>{if(status.textContent===tr("Данные обновлены","Дані оновлено"))status.textContent="";},2200);return true;
+ }catch(e){if(["session_revoked","session_required","session_expired","device_limit","telegram_auth","not_linked"].includes(e.message)){state=null;lwCommandVisibility();}if(!state)lwRenderPart("empty",()=>render(),[]);status.textContent=e.message==="not_linked"?tr("Привяжите Telegram к профилю через командира.","Прив’яжіть Telegram до профілю через командира."):e.message==="telegram_auth"?tr("Откройте приложение из Telegram заново.","Відкрийте застосунок із Telegram знову."):tr("Не удалось загрузить данные. Повторите попытку.","Не вдалося завантажити дані. Спробуйте ще раз.");return false;}
  finally{busy=false;document.querySelectorAll("#lang-uk,#lang-ru,#lang-en,#refresh").forEach(b=>b.disabled=false);}
 }
 function setLanguage(lang){if(busy)return;if(lang==='en'){applyLanguage('en');render();return;}applyLanguage(lang);load(lang);}
 translations.push(["Зал славы","Зала слави"],["Награды","Нагороди"],["Мой профиль","Мій профіль"],["Профиль","Профіль"],["Прогресс звания","Прогрес звання"],["История очков","Історія балів"],["Последние 30 операций","Останні 30 операцій"],["Всего очков","Усього балів"],["Участники","Учасники"],["Обновить","Оновити"],["От 600 очков","Від 600 балів"],["от 100 очков","від 100 балів"],["от 0 очков","від 0 балів"],["Управление очками пока доступно в чат-боте.","Керування балами поки доступне в чат-боті."]);
-applyLanguage(localStorage.getItem("lw-language")==="en"?"en":tg?.initDataUnsafe?.user?.language_code?.startsWith("uk")?"uk":"ru");render();load();
+lwRenderPart("startup language",()=>applyLanguage(window.lwReadPreference("lw-language")==="en"?"en":tg?.initDataUnsafe?.user?.language_code?.startsWith("uk")?"uk":"ru"),[]);lwRenderPart("startup interface",()=>render(),[]);void load();
+window.addEventListener("online",()=>{if(!state&&!busy&&tg?.initData)void load();});document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!state&&!busy&&tg?.initData)void load();});
 
 async function lwRefreshProfile(button){if(button.disabled)return;button.disabled=true;button.textContent=tr("Обновление…","Оновлення…");try{const ok=await load(undefined,true);button.textContent=ok?tr("✓ Данные обновлены","✓ Дані оновлено"):tr("Не удалось обновить","Не вдалося оновити");}catch{button.textContent=tr("Ошибка обновления","Помилка оновлення");}finally{button.disabled=false;setTimeout(()=>{if(!button.disabled)button.textContent="↻ "+tr("Обновить","Оновити");},2500);}}
 
