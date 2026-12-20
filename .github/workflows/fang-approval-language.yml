@@ -1,0 +1,16 @@
+name: Fang approval and language validation
+on:
+  push:
+    branches: ['fix/fang-approval-language']
+  pull_request:
+    paths:
+      - 'js/mlbb-compact-review.js'
+      - 'release/server-draft/mlbb-compact-review-language.test.mjs'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node --check js/mlbb-compact-review.js && node --test release/server-draft/mlbb-compact-review-language.test.mjs release/server-draft/fang-review-client.test.mjs release/server-draft/fang-review-handler.test.mjs release/server-draft/fang-queue-client.test.mjs
