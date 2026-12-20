@@ -15,8 +15,8 @@ window.LWMultiSession=(()=>{
  async function request(action,extra={}){
   const initData=window.Telegram?.WebApp?.initData;
   if(!initData)throw Error("telegram_auth");
-  const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...extra,action,initData,token:credential()}),cache:"no-store"});
-  const data=await response.json();
+  const controller=new AbortController();const deadline=setTimeout(()=>controller.abort(),8000);
+  let response,data;try{response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...extra,action,initData,token:credential()}),cache:"no-store",signal:controller.signal});data=await response.json();}finally{clearTimeout(deadline);}
   if(!response.ok)throw Object.assign(Error(data.reason||data.error||"session_error"),{status:response.status});
   return data;
  }
@@ -63,7 +63,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(u.origin!==origin||!init||String(init.method).toUpperCase()!=="POST")return original(input,init);
   if(jsonPaths.has(u.pathname)&&typeof init.body==="string"){
    let b;try{b=JSON.parse(init.body);}catch{return original(input,init);}
-   if(b&&typeof b.initData==="string"&&b.initData){return window.LWMultiSession.start().catch(()=>{}).then(()=>original(input,{...init,body:JSON.stringify({...b,sessionToken:window.LWMultiSession.credential()})}));}
+   if(b&&typeof b.initData==="string"&&b.initData){return window.LWMultiSession.start().then(result=>{if(result?.allowed!==true)throw Error(result?.reason||"session_required");if(init.signal?.aborted)throw Error("timeout");return original(input,{...init,body:JSON.stringify({...b,sessionToken:window.LWMultiSession.credential()})});});}
   }
   if(uploadPaths.has(u.pathname)){const h=new Headers(init.headers);if(h.has("x-telegram-init-data")){return window.LWMultiSession.start().then(result=>{if(result?.allowed!==true)throw Error(result?.reason||"session_required");h.set("x-lw-session",window.LWMultiSession.credential());return original(input,{...init,headers:h});});}}
   return original(input,init);
