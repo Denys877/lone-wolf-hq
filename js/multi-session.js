@@ -65,7 +65,7 @@ document.addEventListener("DOMContentLoaded",()=>{
    let b;try{b=JSON.parse(init.body);}catch{return original(input,init);}
    if(b&&typeof b.initData==="string"&&b.initData){return window.LWMultiSession.start().catch(()=>{}).then(()=>original(input,{...init,body:JSON.stringify({...b,sessionToken:window.LWMultiSession.credential()})}));}
   }
-  if(uploadPaths.has(u.pathname)){const h=new Headers(init.headers);if(h.has("x-telegram-init-data")){h.set("x-lw-session",window.LWMultiSession.credential());return original(input,{...init,headers:h});}}
+  if(uploadPaths.has(u.pathname)){const h=new Headers(init.headers);if(h.has("x-telegram-init-data")){return window.LWMultiSession.start().then(result=>{if(result?.allowed!==true)throw Error(result?.reason||"session_required");h.set("x-lw-session",window.LWMultiSession.credential());return original(input,{...init,headers:h});});}}
   return original(input,init);
  };
 })();
