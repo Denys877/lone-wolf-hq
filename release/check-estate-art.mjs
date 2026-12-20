@@ -11,9 +11,15 @@ const expected=sandbox.window.LWEstateCatalog.flatMap(b=>b.levels.map(l=>l.artwo
 if(expected.length!==40||new Set(expected).size!==40)throw Error("Expected 40 distinct artwork slots");
 const missing=[],invalid=[],hashes=new Map();
 for(const name of expected){
- const path=resolve(root,name);
+ const path=resolve(root,name.split("?")[0]);
  if(!existsSync(path)){missing.push(name);continue;}
  const b=readFileSync(path);
+ if(process.argv.includes("--allow-legacy-png")&&name.endsWith(".png")){
+  if(b.length<24||b.subarray(0,8).toString("hex")!=="89504e470d0a1a0a"){invalid.push(name+": invalid PNG");continue;}
+  const hash=createHash("sha256").update(b).digest("hex");
+  if(hashes.has(hash))invalid.push(name+": duplicate of "+hashes.get(hash));else hashes.set(hash,name);
+  console.log("LEGACY PNG "+name+" "+b.length+" bytes");continue;
+ }
  if(b.length<20||b.toString("ascii",0,4)!=="RIFF"||b.toString("ascii",8,12)!=="WEBP"||b.readUInt32LE(4)+8!==b.length){invalid.push(name+": invalid WebP container");continue;}
  const hash=createHash("sha256").update(b).digest("hex");
  if(hashes.has(hash))invalid.push(name+": duplicate of "+hashes.get(hash));else hashes.set(hash,name);
