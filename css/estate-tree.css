@@ -1,5 +1,9 @@
 /* Scoped, read-only development tree. Native touch scrolling; no global layout changes. */
-#home #lw-estate-tree-entry{width:100%;min-height:54px;margin:12px 0;border:2px solid #b8944d;background:linear-gradient(145deg,#392c1b,#101010);color:#e9c77f}
+/* Use only the right-hand illustration of the uploaded banner: the embedded
+   Russian title stays outside the crop; the existing localized span is the label. */
+#home #lw-estate-tree-entry{width:100%;min-height:88px;margin:12px 0!important;background:#0b0d11!important}
+#home #lw-estate-tree-entry::before{inset:0 0 0 auto;width:min(54%,165px);background:linear-gradient(90deg,#0b0d11 0%,#0b0d1100 34%),url('../assets/a_detailed_fantasy_game_ui_banner_in_the_same_dark.png') 96% center/max(225%,330px) auto no-repeat;pointer-events:none}
+#home #lw-estate-tree-entry span{max-width:56%;white-space:normal;overflow-wrap:anywhere}
 #estate-tree,#lw-estate-tree{min-width:0;max-width:100%;box-sizing:border-box}
 #lw-estate-tree{padding:10px;border:2px solid #8e713d;background:linear-gradient(145deg,#252018,#101010);color:#e6c47e}
 #lw-estate-tree .lw-tree-hint{font-size:.85rem;color:#d4c2a0;margin:0 0 10px}
