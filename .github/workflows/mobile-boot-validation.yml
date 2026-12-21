@@ -1,7 +1,7 @@
 name: Mobile HQ boot validation
 on:
   pull_request:
-    paths: ['js/mobile-compat.js','js/main.js','js/core.js','js/multi-session.js','release/server-draft/mobile-boot.test.mjs']
+    paths: ['js/mobile-compat.js','js/main.js','js/core.js','js/multi-session.js','release/server-draft/mobile-boot.test.mjs','index.html','release/server-draft/splash.test.mjs','release/server-draft/splash-browser.mjs','.github/workflows/mobile-boot-validation.yml']
   push:
     branches: ['fix/android-hq-boot-20261220']
 permissions:
@@ -11,4 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: node --check js/mobile-compat.js && node --check js/core.js && node --check js/main.js && node --check js/multi-session.js && node --test release/server-draft/mobile-boot.test.mjs
+      - run: node --check js/mobile-compat.js && node --check js/core.js && node --check js/main.js && node --check js/multi-session.js && node --test release/server-draft/mobile-boot.test.mjs release/server-draft/splash.test.mjs
+  splash-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node release/server-draft/splash-browser.mjs

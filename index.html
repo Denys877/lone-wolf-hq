@@ -5,6 +5,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LONE WOLF HQ</title>
+<style id="lw-splash-style">
+#lw-splash{position:fixed;inset:0;z-index:2147483646;background:#0b0b0b;color:#e4c17b;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;overflow:hidden}
+#lw-splash[hidden]{display:none!important}
+#lw-splash .lw-splash-content{width:100%;max-width:320px;max-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#lw-splash .lw-splash-mark{display:block;width:144px;height:144px;max-width:46vw;max-height:32vh;flex-shrink:0}
+#lw-splash .lw-splash-title{font:700 26px/1.2 Georgia,serif;letter-spacing:3px;color:#e4c17b;margin:0}
+#lw-splash .lw-splash-track{width:112px;height:3px;background:#42351e;border-radius:4px;overflow:hidden}
+#lw-splash .lw-splash-track::after{content:"";display:block;width:40%;height:100%;background:#e4c17b;border-radius:4px;animation:lw-splash-sweep 1.15s ease-in-out infinite alternate}
+@keyframes lw-splash-sweep{from{transform:translateX(0)}to{transform:translateX(150%)}}
+@media(prefers-reduced-motion:reduce){#lw-splash .lw-splash-track::after{animation:none;width:100%}}
+@media(max-height:350px){#lw-splash .lw-splash-content{gap:7px}#lw-splash .lw-splash-title{font-size:20px}}
+</style>
 <script src="js/mobile-compat.js?v=1"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="css/style.css?v=702-secretary2-high-elite1">
@@ -61,6 +73,35 @@
 <link rel="stylesheet" href="css/estates.css?v=20261220-cover-art5">
 </head>
 <body>
+<div id="lw-splash" role="status" aria-live="polite">
+  <div class="lw-splash-content">
+    <svg class="lw-splash-mark" viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+      <defs><linearGradient id="lw-splash-gold" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#ffe4a3"/><stop offset=".5" stop-color="#d4aa59"/><stop offset="1" stop-color="#916329"/></linearGradient></defs>
+      <path d="M80 5 145 29 141 88Q132 125 80 155 28 125 19 88L15 29Z" fill="none" stroke="#70542d" stroke-width="1.5"/>
+      <path d="M80 12 138 34 134 87Q126 119 80 147 34 119 26 87L22 34Z" fill="none" stroke="#d4aa59" stroke-width="1"/>
+      <path fill="url(#lw-splash-gold)" fill-rule="evenodd" d="M33 30 60 49 80 44 100 49 127 30 121 72 132 89 109 111 80 137 51 111 28 89 39 72ZM43 47 48 67 57 57ZM117 47 103 57 112 67ZM44 79 72 87 62 96 48 90ZM116 79 112 90 98 96 88 87ZM66 107 80 101 94 107 80 119Z"/>
+    </svg>
+    <div class="lw-splash-title">LONE WOLF HQ</div>
+    <div class="lw-splash-track" aria-hidden="true"></div>
+  </div>
+</div>
+<script id="lw-splash-controller">
+(function(){
+  var splash=document.getElementById("lw-splash");
+  var started=false,finished=false;
+  // Fail open if an unrelated script fails or startup never settles.
+  var watchdog=setTimeout(finish,20000);
+  function finish(){
+    if(finished)return;
+    finished=true;
+    clearTimeout(watchdog);
+    if(splash){splash.hidden=true;}
+  }
+  window.LWSplash={begin:function(){started=true;},finish:finish};
+  document.addEventListener("DOMContentLoaded",function(){if(!started)finish();});
+})();
+</script>
+<noscript><style>#lw-splash{display:none!important}</style></noscript>
 
 <header>
 <div class="logo"><img src="data:image/webp;base64,UklGRgwKAABXRUJQVlA4IAAKAADQNwCdASqWAJEAPxF2sFEsJySirrXsIYAiCWcA1Xa7vsZs1sqLXvOLCrLceyODsBvCrTZzx/go/b0Bd7fI+VucjHeXZE2aevp5wN0+bdDXWbo/JczUObRv2qjtpe58wliD6viL9lNc7P2ETuwQo9xq+AdOU3L/Tgxs2bwn/xqoHCpaqpSp5SC8GQQLmB92uLIMqhZtjd83PAsjmJxcnkv0Mk+nvh6uIS8JEe5bZniUHU3/FQX9wdODbhKo9PERyJzU+kgHEV/sbSbGaJKAggsv55iIs7hZSaNntQUsg/ZevmZVeVx86dCuzGy5q/AiEMgMu78wyl6C0YqTNsN6qZMWDDQzDion1sQzFjbcVP+1KDWmZ8LZ8bndUFXAGWsVH4gFNTaQCoQaVlZRKHPqLShyfsSJON0IAaZwQzcbaIlnsexkifiMV/IQzB2SE6/bRn9F8CmeMeL3Z1VfXHlCVAPSAqXGn/ib/5QY7u3tQU8f/RymTso+bKEvihB9M+gNTr+3VUSPJ5+uYCZX41KaqnjEzZmyRMMseFJaM7kFORXzU2dSlRykW26cyp9s7eizShqlJJTxNMO4cbj3QE4woXc/I0T2Dj3oAAD+9IGUsHVUJYKnuK6i9t0Sj80cVjIp8dQ/jmGpxvl4qG39ZWbHEdvpJH6Za6WIjCTtxITF26VeOKMyE7IZcUDSbNtfNZaEdrUx+OaUtuLR1ofVJgy1bYtaA8NnMQ+DVucghXmusbu3Me8Md0FaKP7RqLPPdtam/9IuQftNHGreLfhYNKCwElb+uazZaUjbk6HfnZ4LMPtbbfniwoIoe9fUORO8Qz3+9eGan9N+bOnBSBdh54sV3C3Pi5Y0l2a7kNLGv7CnIQG7SMI+vMhYIHWYegsyQ+UFf8zUbst1EPSqZdrINPje5IRmQgWebq0Rut/4qnIauxCL4TEd6wUgG7Po8d4y8ma8YSlTreo0BWtbjXP4NVGY+mhdWgwllXMMuJDNjNrMj/TEcEUlmkO+MUkVv0zwdvp1KWrLClVU76HFfB+46En8yYDaJVSZVnIqMO/vBBa4LZH4U2/tAQVKlfnL9lkmaFN/1OO643SPj1MvsCrKIBdZ9LPpxdWP8R6PoWRG42Z4MKu0UKpprl3lnHOaPdwmdyD4d/r2Nlrwfw452ouU7z+QhedM14zmeS5f1Xjm28DJDatcbapPWVsGrCdwFQ8VV/XAL14KBAJ4PXdDB7TK2IOAyzjYbaEbehBuDkWiD9F3aakoLhKPJhyKMhMaWH0Il2v7jo89i+zRlwamb1mm+tWJWgvx8PykIyAncvE1CNi8NcrL4c+xJpxYLqc8YiKs0+pWA1XIFSWB3J382q7krK+S7O1V8w2jKjzsKLcznY/wsbpVHGW+OaE/om5jmPzCu2eefvE7+EPqXhHBgPWfH/Y8MrNLBxYWtBr4XO4vhHAkvsIniNcorYhbryZ0xwolaho9v0yXE3xxFjV2Tj/WOk9pj7nJUNV8O1TxsgvrfDtEi+jFP4DJiyrwcGFFzxN4xp0OjdJDKxgZbhLWzu2j8o5KwHeNnuPx0pp/yRvnoKK9HEy3SM2bylrVAgpd8A0iekLfGHizdMCONZNMqIHyX23cx5Qfc0MBAakMvaOxx5YeC3lpV+m277RlM32PdKTufObjzstbyS+G1C2wGct+9Qz38QuM48yjUN0JjDsuy9ZQqNIsZcDGIN6AkDTD+/D7jWJrlCa05kWM8P1wMBwvSSlvlPwEKijQkfbgFuPjbnZzE/SMPfyzBLeUhFuynnquww4BN35pvNj/K6OcUtSlQF10X/uOcMuVvkXT2QCEAXHa5X7L0PDKiCGFJBcnwVL3oU532egC6ScQiBkhH37YOkw51jBiX9C3UDfZsEOgseVknqM15JFFzp6pLsf9r2Yfp7KBePDuISkZ2qfIjcrXxtnJTYOlMNDlyRQyUUPUMyREH+oy+ciNYGhdBdtPIFLK8RmciCwh82u6gP5qBEsUGPRPIHkDkhW+Kif/kK7R/8Jafmq7m0H9zqrdhsoIMfAHG8ZYevM+OLqG/g9AGUdYR2vYEGCXbNSgrwygJauP8m1y1Map/Jilviayvp9YlQsCwkrSDQ9RQ8En5AbvsbeVICOyDLoqBHa/l0s8BSFVcK2ol4ElmY2FzR5+8DvWI8juJKiO5khfZonma0VLcCP0qJMNVOVzA+7xxKpaUwU3ip6kXZa96Ojm1VnEJOAkPf630+GqYvXeJN2E8VuuSGFaelKTDZe63QrfVN7f7NotQPfYTTjgeG1/FZTFTNVKEBCPSkMBIuGou7K0xL2L9OVDVwZHvEa9rYnQ7nuUgOJZyiIMpHj6vIwzJi8oVbOwnL5XbUxZQ6TxTLhvg7hX9YhU1QLHqgoyvYpwAi7CPFir4Jl1gOLUGnAeo5l/7XTJIk14HM5lHKJFm8XN4Tgg0ui6ShWqFOTtOGylyMk43OvBKaFAHawByGrNqFyIV7lbz+GJWDrIL1J1y6Nek0ITYSQml2eFKg+BEjP3o01BooAiUjoE0QI7g9dd9p4uJC0MUnwD/3O6Sc2wnbnejP0DSiyvO++8OGZxzoDqCip9BezsSG5SW91tRYZK1ErKgUonmT94FWrK13lsacTlijH8TyyLt3vgS2hXbJjKRrCzm+Ywai5EiPW+OrKjuOpi+1ukFs74FEtQ/VLjFPzp4Ho369mf9jG7Jh7g6Covxp0FLxjZULJzFvtwxljWBSKzZ8JSNMYwVbyem/drBaFnUHvL6wY6Anrzn22lNnVWQUUrjWOs7WboJjh3X8VylRnJDB0UvMxQaOO4PwszqmVt3JPbniT2ut7t+MeBcsIj9WZLRt4u1Dyku9VcsLCBMyRUT5CE5EC8/MyxiezIQ5fLuj1LNgzdM8Rz2InXt1GLGG0KrfSs/Ct/0+HbMHqWI+B+pXjm+R9FtOZAETaaWwzP83Av9sAGiYVpEVuNo2L8qiSaJG4O3DTtLEDaPI3llhGzbfAshMQXlZCoUEn/P744gfKgZ6PgyCnyIy8rPI+bQ7YTuldfQSIOeZecJc2qdp047r6txsHVPFczsHG0jnxIj7xowVDvZDl3c3jS3xUbiLzlPuo1ZLBmCubemHzJZJiqTQ7NTifMyAa+RRwdzkvP5wnuqxQhMRjVaqoUSt0FH4V3HcEfBxx3vqEtkxbutHZB9OIfTr4pTvkDmN/39ngGtOExu1acnPoAaEPMRFQbGhxuhERagBWI7wkylbO82mAxwtE5kclNDlqSs49sdzVeIJrEr3g3gKnGEpXwRSp5BATr/Xe1xxhDCzYba/BjgOSs3lwinLPDLrqPzzGp5EpUbdSyanDOKXf0xTmPdpyvnLrFQ+mcApzrp3/hBfz9XfrLezFu7qqu6ZMMErittHYMNm+1IJXrTgAAAAAA" alt="LONE WOLF CLAN" width="150" height="145" style="display:block;margin:auto;max-width:100%;height:auto;border-radius:50%"></div>
@@ -152,7 +193,7 @@
 <script src="js/voice.js?v=voice-1-anti-radio-1"></script>
 <script src="js/security.js?v=602"></script>
 <script src="js/checkers.js?v=1013"></script>
-<script src="js/checkers-online.js?v=1013"></script><script src="js/main.js?v=mobile-boot-1-high-elite1"></script><script src="js/tournaments.js?v=966"></script><script src="js/game-invite-sound.js?v=961"></script>
+<script src="js/checkers-online.js?v=1013"></script><script src="js/main.js?v=mobile-boot-1-high-elite1-splash1"></script><script src="js/tournaments.js?v=966"></script><script src="js/game-invite-sound.js?v=961"></script>
 <script>lwMountMatchForm(document.getElementById("mlbb-match-panel"),{endpoint:"https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-upload-release9",publicJwt:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jYnN1ZW9lbmdqcnFlb3Z1c2hsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNjc4ODQsImV4cCI6MjExMjY0Mzg4NH0.3KIRaioRq-kwaWjqhshTiU9slpW1YyRXQ1hhXnaoUDo",initData:window.Telegram?.WebApp?.initData||""});</script><script src="js/mlbb-compact-form.js?v=receipt-6"></script><script>if(typeof lwMountHistoryForm==="function")lwMountHistoryForm(document.getElementById("mlbb-history-panel"),{endpoint:"https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-compact-upload",publicJwt:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jYnN1ZW9lbmdqcnFlb3Z1c2hsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNjc4ODQsImV4cCI6MjExMjY0Mzg4NH0.3KIRaioRq-kwaWjqhshTiU9slpW1YyRXQ1hhXnaoUDo",initData:window.Telegram?.WebApp?.initData||""});</script><script src="js/mlbb-history-review.js?v=2"></script><script>if(typeof lwMountHistoryReview==="function")lwMountHistoryReview(document.getElementById("mlbb-history-review-panel"),{endpoint:"https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-history-review",publicJwt:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jYnN1ZW9lbmdqcnFlb3Z1c2hsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNjc4ODQsImV4cCI6MjExMjY0Mzg4NH0.3KIRaioRq-kwaWjqhshTiU9slpW1YyRXQ1hhXnaoUDo",initData:window.Telegram?.WebApp?.initData||""});</script><script src="js/mlbb-compact-review.js?v=fang-language-3"></script><script>if(typeof lwMountCompactReview==="function")lwMountCompactReview(document.getElementById("mlbb-compact-review-panel"),{endpoint:"https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-compact-review",publicJwt:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jYnN1ZW9lbmdqcnFlb3Z1c2hsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNjc4ODQsImV4cCI6MjExMjY0Mzg4NH0.3KIRaioRq-kwaWjqhshTiU9slpW1YyRXQ1hhXnaoUDo",initData:window.Telegram?.WebApp?.initData||""});</script>
 
 <script type="module">
