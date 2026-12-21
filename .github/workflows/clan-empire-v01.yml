@@ -2,7 +2,7 @@ name: Clan Empire 0.1 rules validation
 on:
   push:
     branches: ['feature/clan-empire-v0.1']
-    paths: ['server/clan-empire/**', '.github/workflows/clan-empire-v01.yml']
+    paths: ['server/clan-empire/**', 'release/sql-draft/clan-empire-v01-accounts.sql', '.github/workflows/clan-empire-v01.yml']
 permissions:
   contents: read
 jobs:
@@ -12,3 +12,23 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: node --check server/clan-empire/rules.mjs && node --test server/clan-empire/rules.test.mjs
+  accounts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: empire_ci
+        options: >-
+          --health-cmd "pg_isready -U postgres -d empire_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Validate isolated schema and backup rehearsal
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash server/clan-empire/accounts-ci.sh
