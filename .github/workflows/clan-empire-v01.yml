@@ -83,3 +83,11 @@ jobs:
           for file in release/sql-draft/clan-empire-v02-hunt-receipts.sql release/sql-draft/clan-empire-v02-hunt-receipts.test.sql; do
             docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
           done
+
+      - name: Test hunting persistence on disposable PostgreSQL
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < release/sql-draft/clan-empire-v02-health-clock.sql
+          node server/clan-empire/hunt-store.integration.mjs
