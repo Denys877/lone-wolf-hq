@@ -1,3 +1,4 @@
+import {renderWallet} from "./wallet-view.mjs";
 import {createQuestController} from "./quest-controller.mjs";
 import {renderQuests} from "./quest-view.mjs";
 import {labels,renderAppearance} from "./appearance.mjs";
@@ -11,7 +12,18 @@ const messages={
 };
 const el=id=>document.getElementById(id);
 let entry=null,state={phase:"disabled",character:null,error:null};
-let questController=null,questsOpen=false;
+let questController=null,questsOpen=false,wallet=null,walletEpoch=0;
+function drawWallet(){
+ const ready=state.phase==="ready";
+ el("resources").hidden=!ready;
+ if(ready)renderWallet(el("resources"),{lang:el("lang").value,wallet,character:state.character});
+ else el("resources").replaceChildren();
+}
+async function refreshWallet(){
+ const g=++walletEpoch;wallet=null;drawWallet();
+ if(state.phase!=="ready"||!entry)return;
+ try{const next=await entry.wallet.read();if(g===walletEpoch&&state.phase==="ready"){wallet=next;drawWallet();}}catch{}
+}
 function drawQuests(){
  const lang=el("lang").value;
  const ready=state.phase==="ready"&&!!questController;
@@ -19,7 +31,7 @@ function drawQuests(){
  el("quests-toggle").textContent=({ru:"Задания",uk:"Завдання",en:"Quests"})[lang]??"Quests";
  el("quests-toggle").setAttribute("aria-expanded",String(ready&&questsOpen));
  el("quests-panel").hidden=!ready||!questsOpen;
- if(ready&&questsOpen)renderQuests(el("quests-panel"),{...questController.getState(),lang,onClaim:id=>questController.claim(id)});
+ if(ready&&questsOpen)renderQuests(el("quests-panel"),{...questController.getState(),lang,onClaim:async id=>{await questController.claim(id);await refreshWallet();}});
  else el("quests-panel").replaceChildren();
 }
 el("quests-toggle").addEventListener("click",()=>{
@@ -32,7 +44,7 @@ function draw(){
  el("form-label").textContent=a.choose;el("black-label").textContent=a.black;el("silver-label").textContent=a.silver;
  if(state.phase==="new")renderAppearance(document,el("form-preview"),form,1,lang);else el("form-preview").replaceChildren();
  document.documentElement.lang=lang;
- drawQuests();
+ drawQuests();drawWallet();
  el("status").textContent=state.error?(state.error==="invalid_form"?a.choose:t[state.error]):t[state.phase];
  el("signup").hidden=state.phase!=="new";
  el("profile").hidden=state.phase!=="ready";
@@ -52,7 +64,7 @@ if(registrationConfig){
  try{
   const tg=globalThis.Telegram?.WebApp;
   if(tg?.initData){try{tg.ready();tg.expand();if(tg.isVersionAtLeast?.("8.0")&&!tg.isFullscreen)tg.requestFullscreen?.();}catch{}}
-  entry=createGameEntry({apiOrigin:registrationConfig.apiOrigin,getTelegramProof:()=>tg?.initData,onState:s=>{state=s;if(s.phase!=="ready"){questsOpen=false;questController?.reset();}draw();}});
+  entry=createGameEntry({apiOrigin:registrationConfig.apiOrigin,getTelegramProof:()=>tg?.initData,onState:s=>{state=s;if(s.phase!=="ready"){walletEpoch++;wallet=null;questsOpen=false;questController?.reset();}draw();if(s.phase==="ready")void refreshWallet();}});
   questController=createQuestController({client:entry.quests,onState:drawQuests});
   state=entry.getState();
  }
