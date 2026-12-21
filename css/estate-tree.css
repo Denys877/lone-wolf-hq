@@ -1,9 +1,8 @@
 /* Scoped, read-only development tree. Native touch scrolling; no global layout changes. */
-/* Use only the right-hand illustration of the uploaded banner: the embedded
-   Russian title is masked by the dark left fade; the localized span is the label. */
-#home #lw-estate-tree-entry{width:100%;min-height:88px;margin:12px 0!important;background:#0b0d11!important}
-#home #lw-estate-tree-entry::before{inset:0 0 0 auto;width:min(54%,165px);background:linear-gradient(90deg,#0b0d11 0%,#0b0d11 13%,#0b0d1100 23%),url('../assets/a_detailed_fantasy_game_ui_banner_in_the_same_dark.png') 96% center/max(175%,260px) 124% no-repeat;pointer-events:none}
-#home #lw-estate-tree-entry span{max-width:56%;white-space:normal;overflow-wrap:anywhere}
+/* Preserve the entire I–V illustration, including the low-left tent. Mask only the embedded title. */
+#home #lw-estate-tree-entry{width:100%;min-height:88px;margin:12px 0!important;background:#0b0d11!important;align-items:center}
+#home #lw-estate-tree-entry::before{inset:0 0 0 auto;width:68%;background:url('../assets/a_detailed_fantasy_game_ui_banner_in_the_same_dark.png') 98% center/160% 125% no-repeat;-webkit-mask-image:linear-gradient(to right,transparent 21%,#000 29%),linear-gradient(to bottom,transparent 67%,#000 71%);mask-image:linear-gradient(to right,transparent 21%,#000 29%),linear-gradient(to bottom,transparent 67%,#000 71%);pointer-events:none}
+#home #lw-estate-tree-entry span{max-width:38%;white-space:normal;overflow-wrap:anywhere}
 #estate-tree,#lw-estate-tree{min-width:0;max-width:100%;box-sizing:border-box}
 #lw-estate-tree{padding:10px;border:2px solid #8e713d;background:linear-gradient(145deg,#252018,#101010);color:#e6c47e}
 #lw-estate-tree .lw-tree-hint{font-size:.85rem;color:#d4c2a0;margin:0 0 10px}
