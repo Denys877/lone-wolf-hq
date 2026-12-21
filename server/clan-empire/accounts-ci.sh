@@ -19,6 +19,7 @@ run < release/sql-draft/clan-empire-v01-challenges.sql
 run < server/clan-empire/challenges.test.sql
 run < release/sql-draft/clan-empire-v01-character.sql
 run < server/clan-empire/character.test.sql
+run < server/clan-empire/appearance.test.sql
 run < release/sql-draft/clan-empire-v01-sessions.sql
 run < server/clan-empire/sessions.test.sql
 # Compare SQL defaults to the existing pure rules module.
@@ -45,7 +46,7 @@ test "$(run -At -c 'select count(*) from clan_empire.accounts')" = 3
 test "$(run -At -c 'select count(*) from clan_empire.characters')" = 3
 test "$(run -At -c 'select points from public."Members" where id=1')" = 12345
 test "$(run -At -c "select account_id from clan_empire.identities where provider='telegram' and subject='987654'")" = "$(cat "$tmp/1")"
-test "$(run -At -c "select has_function_privilege('authenticated','clan_empire.register_verified_identity(text,text,text)','EXECUTE')")" = f
+test "$(run -At -c "select has_function_privilege('authenticated','clan_empire.register_verified_identity(text,text,text,text)','EXECUTE')")" = f
 echo "PASS concurrent registration, legacy fixture and synthetic backup/restore"
 
 # Run API integration after all backup/count checks; only synthetic rows in CI.

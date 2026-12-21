@@ -51,7 +51,7 @@ declare r text; t text;
 begin
   foreach r in array array['anon','authenticated'] loop
     if has_schema_privilege(r,'clan_empire','USAGE') then raise exception 'schema accessible to %',r; end if;
-    if has_function_privilege(r,'clan_empire.register_verified_identity(text,text,text)','EXECUTE') then raise exception 'function accessible to %',r; end if;
+    if has_function_privilege(r,'clan_empire.register_verified_identity(text,text,text,text)','EXECUTE') then raise exception 'function accessible to %',r; end if;
     foreach t in array array['rules','accounts','identities','characters'] loop
       if has_table_privilege(r,'clan_empire.'||t,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') then raise exception 'table accessible to %',r; end if;
       if not (select relrowsecurity from pg_class where oid=('clan_empire.'||t)::regclass) then raise exception 'RLS missing for %',t; end if;

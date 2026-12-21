@@ -3,7 +3,7 @@ begin;
 create function clan_empire.read_verified_character(p_provider text,p_subject text)
 returns jsonb language sql volatile security invoker set search_path='' as $$
   select pg_catalog.jsonb_build_object(
-    'gameId',a.game_id,'nickname',c.nickname,'totalXp',c.total_xp,
+    'gameId',a.game_id,'nickname',c.nickname,'form',c.form,'totalXp',c.total_xp,
     'health',c.health,'energy',c.energy,
     'energyAt',floor(extract(epoch from c.energy_at)*1000)::bigint,
     'now',floor(extract(epoch from pg_catalog.clock_timestamp())*1000)::bigint,

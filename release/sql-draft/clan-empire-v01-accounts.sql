@@ -50,6 +50,7 @@ create table clan_empire.identities (
 create table clan_empire.characters (
   account_id uuid primary key references clan_empire.accounts(id) on delete restrict,
   nickname text not null check (nickname=btrim(nickname) and char_length(nickname) between 2 and 32 and nickname !~ '[[:cntrl:]]'),
+  form text not null default 'black' check(form in ('black','silver')),
   rules_version integer not null,
   max_energy integer not null,
   total_xp bigint not null default 0 check(total_xp between 0 and 9007199254740991),
@@ -72,7 +73,7 @@ grant insert on clan_empire.accounts,clan_empire.identities,clan_empire.characte
 -- Auth session first, derive provider/subject from that verification, and rate-limit.
 -- No endpoint or identity-linking flow is deployed by this draft.
 -- Transaction lock serializes repeat/concurrent registrations of one identity.
-create function clan_empire.register_verified_identity(p_provider text,p_subject text,p_nickname text)
+create function clan_empire.register_verified_identity(p_provider text,p_subject text,p_nickname text,p_form text default 'black')
 returns uuid language plpgsql volatile security invoker set search_path='' as $$
 declare
   v_id uuid;
@@ -85,6 +86,7 @@ begin
      or (p_provider='web' and p_subject ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' and p_subject <> '00000000-0000-0000-0000-000000000000')) then
     raise exception 'invalid_identity' using errcode='22023';
   end if;
+  if p_form is null or p_form not in ('black','silver') then raise exception 'invalid_form' using errcode='22023'; end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('clan_empire:identity:'||p_provider||':'||p_subject,0));
   select i.account_id into v_id from clan_empire.identities i where i.provider=p_provider and i.subject=p_subject;
   if found then
@@ -100,11 +102,11 @@ begin
   select * into strict v_rules from clan_empire.rules where active;
   insert into clan_empire.accounts default values returning id into v_id;
   insert into clan_empire.identities(provider,subject,account_id) values(p_provider,p_subject,v_id);
-  insert into clan_empire.characters(account_id,nickname,rules_version,max_energy,energy,health)
-    values(v_id,v_nickname,v_rules.version,v_rules.max_energy,v_rules.max_energy,v_rules.base_health);
+  insert into clan_empire.characters(account_id,nickname,form,rules_version,max_energy,energy,health)
+    values(v_id,v_nickname,p_form,v_rules.version,v_rules.max_energy,v_rules.max_energy,v_rules.base_health);
   return v_id;
 end;
 $$;
-revoke all on function clan_empire.register_verified_identity(text,text,text) from public, anon, authenticated, service_role;
-grant execute on function clan_empire.register_verified_identity(text,text,text) to service_role;
+revoke all on function clan_empire.register_verified_identity(text,text,text,text) from public, anon, authenticated, service_role;
+grant execute on function clan_empire.register_verified_identity(text,text,text,text) to service_role;
 commit;
