@@ -28,5 +28,16 @@ begin
  if sqlerrm<>'quest_incomplete' then raise; end if;
  end;
  if has_function_privilege('authenticated','clan_empire.claim_quest(uuid,text)','EXECUTE') then raise exception 'browser execution'; end if;
-end $$;
+ -- Force wallet overflow and verify that neither claim nor XP survives.
+ update clan_empire.wallets set gold=9007199254740991 where account_id=a;
+ begin
+ perform clan_empire.claim_quest(a,'daily_wins');
+ raise exception 'unexpected_success';
+ exception when check_violation then null;
+ end;
+ if exists(select 1 from clan_empire.quest_claims where account_id=a and quest_id='daily_wins') then raise exception 'claim survived rollback'; end if;
+ if (select total_xp from clan_empire.characters where account_id=a) is distinct from before_xp+30 then raise exception 'xp survived rollback'; end if;
+ if (select gold from clan_empire.wallets where account_id=a) is distinct from 9007199254740991::bigint then raise exception 'wallet changed on failure'; end if;
+ if exists(select 1 from clan_empire.wallet_events where account_id=a and event_key like 'quest:daily_wins:%') then raise exception 'wallet event survived rollback'; end if;
+end $;
 rollback;
