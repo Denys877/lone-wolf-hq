@@ -1,3 +1,4 @@
+import {createQuestClient} from "./quest-client.mjs";
 import {createTelegramSessionClient} from "./telegram-session-client.mjs";
 import {createCharacterClient} from "./character-client.mjs";
 import {createRegistrationController} from "./registration-controller.mjs";
@@ -25,5 +26,6 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   catch{publish({phase:"error",character:null,error:"logout_unconfirmed"});}
   finally{leaving=false;}
  }
- return Object.freeze({enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
+ const quests=createQuestClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
+ return Object.freeze({quests,enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
 }
