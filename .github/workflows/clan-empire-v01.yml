@@ -157,3 +157,11 @@ jobs:
         run: |
           docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < release/sql-draft/clan-empire-v03-shop-receipts.sql
           node server/clan-empire/shop-store.integration.mjs
+
+      - name: Audit disabled shop role
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for file in release/sql-draft/clan-empire-v03-shop-role.sql release/sql-draft/clan-empire-v03-shop-role.test.sql; do
+            docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
+          done
