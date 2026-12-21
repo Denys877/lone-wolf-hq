@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {createHuntService} from "./hunt-service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 const id="00000000-0000-4000-8000-000000000001";
-function fixture(){
- let state={totalXp:0,health:100,energy:100,energyAt:0}, receipts=new Map(),tail=Promise.resolve(),fail=false;
- const service=createHuntService({verifySession:async p=>{if(p!=="valid")throw Error("invalid_credentials");return {provider:"telegram",subject:"123"};},store:{transaction(identity,fn){assert.equal(identity.subject,"123");const job=tail.then(async()=>{let next={...state},ledger=new Map(receipts);const result=await fn({lockCharacter:async()=>({state:next,rules:DEFAULT_RULES}),readReceipt:async k=>ledger.get(k),serverTime:async()=>0,saveState:async s=>{next=s;},insertReceipt:async(k,r)=>{if(fail)throw Error("write_failed");ledger.set(k,r);}});state=next;receipts=ledger;return result;});tail=job.catch(()=>{});return job;}}});
+function fixture(initial={},now=0){
+ let state={totalXp:0,health:100,healthAt:0,energy:100,energyAt:0,...initial}, receipts=new Map(),tail=Promise.resolve(),fail=false;
+ const service=createHuntService({verifySession:async p=>{if(p!=="valid")throw Error("invalid_credentials");return {provider:"telegram",subject:"123"};},store:{transaction(identity,fn){assert.equal(identity.subject,"123");const job=tail.then(async()=>{let next={...state},ledger=new Map(receipts);const result=await fn({lockCharacter:async()=>({state:next,rules:DEFAULT_RULES}),readReceipt:async k=>ledger.get(k),serverTime:async()=>now,saveState:async s=>{next=s;},insertReceipt:async(k,r)=>{if(fail)throw Error("write_failed");ledger.set(k,r);}});state=next;receipts=ledger;return result;});tail=job.catch(()=>{});return job;}}});
  return {service,state:()=>state,fail:()=>{fail=true;}};
 }
 const req={proof:"valid",requestId:id,enemyId:"forest_beast"};
@@ -13,3 +13,6 @@ test("concurrent retries award once",async()=>{const f=fixture();const results=a
 test("request id cannot be reused for another enemy",async()=>{const f=fixture();await f.service(req);await assert.rejects(f.service({...req,enemyId:"wild_wolf"}),/request_conflict/);assert.equal(f.state().totalXp,20);});
 test("receipt failure rolls back state in transactional fixture",async()=>{const f=fixture();f.fail();await assert.rejects(f.service(req),/write_failed/);assert.equal(f.state().energy,100);assert.equal(f.state().totalXp,0);});
 test("invalid session or request rejected",async()=>{const f=fixture();await assert.rejects(f.service({...req,proof:"bad"}),/invalid_credentials/);await assert.rejects(f.service({...req,requestId:"bad"}),/invalid_request/);assert.equal(f.state().energy,100);});
+
+test("recovery and damage persist atomically",async()=>{const f=fixture({health:0},6000000);const r=await f.service(req);assert.equal(r.victory,true);assert.equal(f.state().healthAt,6000000);assert.equal(f.state().health,r.state.health);assert.equal(f.state().totalXp,20);});
+test("defeated character cannot spend energy before recovery",async()=>{const f=fixture({health:0},59999);await assert.rejects(f.service(req),/character_recovering/);assert.equal(f.state().energy,100);});

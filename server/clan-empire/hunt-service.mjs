@@ -1,4 +1,4 @@
-import {resolveHunt} from "./hunt.mjs";
+import {resolveHuntCycle} from "./hunt-cycle.mjs";
 // Store contract: one transaction, lock character before reading ledger,
 // commit character and immutable receipt together; rollback on any error.
 export function createHuntService({verifySession,store}){
@@ -12,7 +12,7 @@ export function createHuntService({verifySession,store}){
    if(!character)throw Error("character_not_found");
    const previous=await tx.readReceipt(requestId);
    if(previous){if(previous.enemyId!==enemyId)throw Error("request_conflict");return previous;}
-   const result=resolveHunt(character.state,enemyId,await tx.serverTime(),character.rules);
+   const result=resolveHuntCycle(character.state,enemyId,await tx.serverTime(),character.rules);
    await tx.saveState(result.state);
    await tx.insertReceipt(requestId,result);
    return result;
