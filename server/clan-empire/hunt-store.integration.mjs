@@ -8,8 +8,9 @@ if(!Number.isInteger(port)||port<1||port>65535)throw Error("invalid_ci_port");
 const sql=postgres({host:"127.0.0.1",port,database:"empire_ci",username:"postgres",password:"local-test-only",ssl:false,max:8,prepare:false});
 const allowed=new Set(Object.values(HUNT_SQL));
 let fail=false;
-const store=createHuntStore({transaction:fn=>sql.begin(tx=>fn(async(statement,params)=>{if(!allowed.has(statement))throw Error("unexpected_sql");if(fail&&statement===HUNT_SQL.insert)throw Error("forced_failure");return Array.from(await tx.unsafe(statement,params,{prepare:false}));}))});
-const subject="987654329";
+const store=createHuntStore({transaction:fn=>sql.begin(async tx=>{if(process.env.HUNT_RESTRICTED_ROLE==="1")await tx.unsafe("set local role clan_empire_hunt_runtime");return fn(async(statement,params)=>{if(!allowed.has(statement))throw Error("unexpected_sql");if(fail&&statement===HUNT_SQL.insert)throw Error("forced_failure");return Array.from(await tx.unsafe(statement,params,{prepare:false}));});})});
+const restricted=process.env.HUNT_RESTRICTED_ROLE==="1";
+const subject=restricted?"987654330":"987654329";
 const service=createHuntService({verifySession:async proof=>{assert.equal(proof,"synthetic");return {provider:"telegram",subject};},store});
 try{
  const [{id}]=await sql`select clan_empire.register_verified_identity('telegram',${subject},'CI hunter','black') as id`;

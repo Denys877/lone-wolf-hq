@@ -91,3 +91,13 @@ jobs:
         run: |
           docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < release/sql-draft/clan-empire-v02-health-clock.sql
           node server/clan-empire/hunt-store.integration.mjs
+
+      - name: Validate least privilege hunting role
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          for file in release/sql-draft/clan-empire-v02-hunt-role.sql release/sql-draft/clan-empire-v02-hunt-role.test.sql; do
+            docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
+          done
+          HUNT_RESTRICTED_ROLE=1 node server/clan-empire/hunt-store.integration.mjs
