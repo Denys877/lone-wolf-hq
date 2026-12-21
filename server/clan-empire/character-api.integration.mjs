@@ -38,3 +38,13 @@ assert.equal((await call("read",{provider:"telegram",proof:signed(987652)})).bod
 assert.equal((await call("read",{...creds,proof:creds.proof+"x"})).status,401);
 assert.equal((await call("register",{...creds,nickname:"Wolf",energy:999})).status,400);
 console.log("PASS HTTP handler -> Telegram verification -> service -> disposable PostgreSQL -> character snapshot");
+
+const {createCharacterClient}=await import("../../release/clan-empire-preview/character-client.mjs");
+const {createRegistrationController}=await import("../../release/clan-empire-preview/registration-controller.mjs");
+const browser=createCharacterClient({apiOrigin:"https://api.example",getCredentials:async()=>({provider:"telegram",proof:signed(987653)}),fetchImpl:(url,opts)=>api(new Request(url,{...opts,headers:{...opts.headers,origin}}),{rateKey:"ci-browser"})});
+const controller=createRegistrationController({client:browser,onState:()=>{}});
+await controller.load();assert.equal(controller.getState().phase,"new");
+await controller.register("Browser CI Wolf");assert.equal(controller.getState().phase,"ready");
+const gameId=controller.getState().character.gameId;
+controller.reset();await controller.load();assert.equal(controller.getState().character.gameId,gameId);
+console.log("PASS browser client/controller -> HTTP handler -> Telegram verification -> PostgreSQL");

@@ -4,12 +4,12 @@ const translations={
  uk:{demo:"ДЕМОНСТРАЦІЯ · тестові дані",level:"Рівень",health:"Здоров’я",energy:"Енергія",xp:"Досвід",strength:"Сила",defense:"Захист",endurance:"Витривалість",id:"ID персонажа",max:"Максимум",notice:"Це попередній інтерфейс. Не підключений до ігрового сервера."},
  en:{demo:"DEMO · sample data",level:"Level",health:"Health",energy:"Energy",xp:"Experience",strength:"Strength",defense:"Defense",endurance:"Endurance",id:"Character ID",max:"Maximum",notice:"This is a preview. It is not connected to the game server."}
 };
-export function renderCharacter(doc,p,lang="ru"){
+export function renderCharacter(doc,p,lang="ru",{demo=true}={}){
  const t=translations[lang]??translations.ru;
  const el=id=>doc.getElementById(id);
  const node=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
  doc.documentElement.lang=lang in translations?lang:"ru";
- el("demo").textContent=t.demo;el("notice").textContent=t.notice;
+ el("demo").textContent=demo?t.demo:"";el("notice").textContent=demo?t.notice:"";
  el("name").textContent=p.nickname;el("level").textContent=t.level+" "+p.level;
  const meters=[];
  for(const [key,value,max] of [["health",p.health,p.maxHealth],["energy",p.energy,p.maxEnergy],["xp",p.xpIntoLevel,p.xpToNext===null?null:p.xpIntoLevel+p.xpToNext]]){

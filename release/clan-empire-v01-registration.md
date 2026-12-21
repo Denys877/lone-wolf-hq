@@ -1,0 +1,6 @@
+# Registration UI and browser transport
+- Separate registration.html in release/clan-empire-preview. Existing HQ and original demo untouched except optional renderer flag. Three languages, mobile form, explicit disconnected status by default.
+- Fixed HTTPS origin and injected credential adapter; no proof storage, no URL credentials, no ambient cookies, no redirects, 10s timeout. Strict snapshot validation, only allowed fields, no locally generated player progress. No automatic polling.
+- Controller prevents double submit, only registers after verified empty profile, discards pending responses after reset, supports manual retry. Real deployment must wire reset to logout/account change, Telegram session refresh and web Auth lifecycle.
+- registration-config.mjs is intentionally null. Do not enable until actual staging API, secure sessions, shared rate limiting, backup/restore and device tests are ready. No Telegram SDK or Supabase Auth client is wired yet. Do not ask users to paste credentials.
+- Tests: node --test server/clan-empire/*.test.mjs. Disposable PostgreSQL integration now exercises browser transport/controller using synthetic Telegram proof. This is not a browser/device or live Auth test.
