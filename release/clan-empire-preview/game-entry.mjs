@@ -1,3 +1,4 @@
+import {createWalletClient} from "./wallet-client.mjs";
 import {createQuestClient} from "./quest-client.mjs";
 import {createTelegramSessionClient} from "./telegram-session-client.mjs";
 import {createCharacterClient} from "./character-client.mjs";
@@ -26,6 +27,7 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   catch{publish({phase:"error",character:null,error:"logout_unconfirmed"});}
   finally{leaving=false;}
  }
+ const wallet=createWalletClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
  const questTransport=createQuestClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
  const characterReader=createCharacterClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
  const quests=Object.freeze({list:questTransport.list,async claim(id){
@@ -36,5 +38,5 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   }
   return result;
  }});
- return Object.freeze({quests,enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
+ return Object.freeze({wallet,quests,enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
 }
