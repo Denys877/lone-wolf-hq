@@ -19,7 +19,7 @@ export function createHuntStore(driver){
    async serverTime(){requireAccount();return int((await one(HUNT_SQL.time,[])).now_ms);},
    async readReceipt(id){const rows=await query(HUNT_SQL.receipt,[requireAccount(),id]);if(rows.length>1)throw Error("unexpected_row_count");return rows[0]?.result??null;},
    async saveState(s){await one(HUNT_SQL.save,[requireAccount(),int(s.totalXp),int(s.health),int(s.energy),int(s.energyAt),int(s.healthAt)]);},
-   async insertReceipt(id,result){await one(HUNT_SQL.insert,[requireAccount(),id,result.enemyId,JSON.stringify(result)]);}
+   async insertReceipt(id,result){await one(HUNT_SQL.insert,[requireAccount(),id,result.enemyId,result]);}
   });
  });}};
 }
