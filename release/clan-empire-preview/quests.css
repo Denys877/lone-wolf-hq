@@ -12,3 +12,5 @@
 .quest-claim:focus-visible{outline:2px solid #f4d28c;outline-offset:3px}
 .quest-status{color:#e5c582;min-height:1.3em}
 @media(min-width:700px){.quest-group{grid-template-columns:repeat(2,minmax(0,1fr))}.quest-heading{grid-column:1/-1}}
+
+.resource-panel:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:1rem 0;padding:.75rem;border:1px solid #70582e;border-radius:10px;background:#15130f}.resource-cell{display:grid;gap:.3rem;text-align:center;min-width:0;color:#e5c582;font-family:Georgia,serif;overflow-wrap:anywhere}.resource-cell span{font-size:.8rem}.resource-cell strong{font-variant-numeric:tabular-nums;color:#f0e5cf}
