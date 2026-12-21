@@ -4,6 +4,7 @@ export const HUNT_SQL=Object.freeze({
  time:`select floor(extract(epoch from clock_timestamp())*1000)::bigint as now_ms`,
  receipt:`select result from clan_empire.hunt_receipts where account_id=$1 and request_id=$2::uuid`,
  save:`update clan_empire.characters set total_xp=$2,health=$3,energy=$4,energy_at=to_timestamp($5::double precision/1000),health_at=to_timestamp($6::double precision/1000) where account_id=$1 returning account_id`,
+ reward:`select clan_empire.apply_wallet_event($1::uuid,$2,$3::bigint,$4::bigint) as balance`,
  insert:`insert into clan_empire.hunt_receipts(account_id,request_id,enemy_id,result) values($1,$2::uuid,$3,$4::jsonb) returning request_id`
 });
 function int(v){if(typeof v==="string"&&!/^\d+$/.test(v))throw Error("invalid_db_integer");if(typeof v!=="string"&&typeof v!=="number")throw Error("invalid_db_integer");const n=Number(v);if(!Number.isSafeInteger(n)||n<0)throw Error("invalid_db_integer");return n;}
@@ -19,6 +20,7 @@ export function createHuntStore(driver){
    async serverTime(){requireAccount();return int((await one(HUNT_SQL.time,[])).now_ms);},
    async readReceipt(id){const rows=await query(HUNT_SQL.receipt,[requireAccount(),id]);if(rows.length>1)throw Error("unexpected_row_count");return rows[0]?.result??null;},
    async saveState(s){await one(HUNT_SQL.save,[requireAccount(),int(s.totalXp),int(s.health),int(s.energy),int(s.energyAt),int(s.healthAt)]);},
+   async creditReward(id,reward){await one(HUNT_SQL.reward,[requireAccount(),"hunt:"+id,int(reward.gold),int(reward.crystals)]);},
    async insertReceipt(id,result){await one(HUNT_SQL.insert,[requireAccount(),id,result.enemyId,result]);}
   });
  });}};

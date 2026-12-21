@@ -109,3 +109,8 @@ jobs:
           for file in release/sql-draft/clan-empire-v02-wallet.sql release/sql-draft/clan-empire-v02-wallet.test.sql release/sql-draft/clan-empire-v02-wallet-mutation.sql release/sql-draft/clan-empire-v02-wallet-mutation.test.sql; do
             docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
           done
+
+      - name: Validate atomic hunt currency rewards
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: HUNT_REWARDS=1 node server/clan-empire/hunt-store.integration.mjs
