@@ -1,0 +1,9 @@
+.inventory-title{font-family:Georgia,serif;color:#e5c582;margin:1rem 0 .6rem}
+.inventory-gear,.inventory-bag{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.inventory-bag{grid-template-columns:repeat(5,minmax(0,1fr))}
+.inventory-cell{min-width:0;min-height:64px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:6px;border:1px solid #70582e;border-radius:6px;background:#211d16;color:#e5c582;text-align:center;overflow-wrap:anywhere;font-family:Georgia,serif;font-size:.8rem}
+.inventory-cell[data-rarity=uncommon]{border-color:#45a85b}.inventory-cell[data-rarity=rare]{border-color:#4285df}.inventory-cell[data-rarity=epic]{border-color:#a15cde}.inventory-cell[data-rarity=legendary]{border-color:#d4aa43}
+.inventory-action{max-width:100%;font:inherit;color:#e5c582;background:#30271a;border:1px solid #8b713c;border-radius:4px;padding:5px;cursor:pointer}
+.inventory-action:disabled{opacity:.5;cursor:default}
+.inventory-bonuses{color:#e5c582;font-family:Georgia,serif}
+@media(max-width:420px){.inventory-bag{grid-template-columns:repeat(4,minmax(0,1fr))}}
