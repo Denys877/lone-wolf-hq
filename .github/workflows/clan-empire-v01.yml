@@ -2,7 +2,7 @@ name: Clan Empire 0.1 rules validation
 on:
   push:
     branches: ['feature/clan-empire-v0.1']
-    paths: ['server/clan-empire/**', 'release/clan-empire-preview/**', 'release/sql-draft/clan-empire-v01-*.sql', 'release/sql-draft/clan-empire-v02-*.sql', '.github/workflows/clan-empire-v01.yml']
+    paths: ['server/clan-empire/**', 'release/clan-empire-preview/**', 'release/sql-draft/clan-empire-v01-*.sql', 'release/sql-draft/clan-empire-v02-*.sql', 'release/sql-draft/clan-empire-v03-*.sql', '.github/workflows/clan-empire-v01.yml']
 permissions:
   contents: read
 jobs:
@@ -135,3 +135,12 @@ jobs:
         env:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
         run: node server/clan-empire/quest-claim.integration.mjs
+
+      - name: Validate isolated inventory and loot schema
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for file in release/sql-draft/clan-empire-v03-inventory.sql release/sql-draft/clan-empire-v03-inventory-seed.sql release/sql-draft/clan-empire-v03-loot-receipts.sql; do
+            docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
+          done
+          test "$(docker exec "$PG_CONTAINER" psql -X -U postgres -d empire_ci -Atc 'select count(*) from clan_empire.item_templates')" = 45
