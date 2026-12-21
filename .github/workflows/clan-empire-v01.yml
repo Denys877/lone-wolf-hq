@@ -2,7 +2,7 @@ name: Clan Empire 0.1 rules validation
 on:
   push:
     branches: ['feature/clan-empire-v0.1']
-    paths: ['server/clan-empire/**', 'release/clan-empire-preview/**', 'release/sql-draft/clan-empire-v01-*.sql', '.github/workflows/clan-empire-v01.yml']
+    paths: ['server/clan-empire/**', 'release/clan-empire-preview/**', 'release/sql-draft/clan-empire-v01-*.sql', 'release/sql-draft/clan-empire-v02-*.sql', '.github/workflows/clan-empire-v01.yml']
 permissions:
   contents: read
 jobs:
@@ -75,3 +75,11 @@ jobs:
           app="$out/supabase/functions/clan-empire-alpha"
           cp server/clan-empire/deno-alpha.integration.mjs "$app/integration.mjs"
           docker run --rm --network host -e PG_TEST_PORT -v "$app:/app:ro" -w /app denoland/deno:2.2.12 run --no-lock --allow-net --allow-env --allow-read --allow-sys integration.mjs
+
+      - name: Validate private hunt receipts
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for file in release/sql-draft/clan-empire-v02-hunt-receipts.sql release/sql-draft/clan-empire-v02-hunt-receipts.test.sql; do
+            docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
+          done
