@@ -1,0 +1,2 @@
+# Economy draft
+Two independent personal currencies: gold and crystals. Initial balances proposed zero. Gold from successful hunts: 10/20/40/80/160 by enemy. Defeat grants zero. Crystals not awarded by hunting; acquisition rules pending. No real-money purchases or conversion, no changes to HQ PTS/fangs. Pure rules only; before activation implement transactional account-scoped ledger with unique event keys and balance checks, atomic hunt receipt integration and concurrency tests. Values provisional. Restricted hunt role CI still pending.
