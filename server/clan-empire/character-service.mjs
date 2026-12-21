@@ -15,14 +15,15 @@ export function characterSnapshot(row){
     serverTime:row.now
   };
 }
-export function createCharacterService({verifyTelegram,verifyWeb,store}){
+export function createCharacterService({verifyTelegram,verifyWeb,verifyTelegramSession,store}){
   if(typeof verifyTelegram!=="function"||typeof verifyWeb!=="function"||typeof store?.read!=="function"||typeof store?.register!=="function")throw new Error("invalid_server_configuration");
   async function identity(credentials){
     let verified;
     if(credentials?.provider==="telegram")verified=await verifyTelegram(credentials.proof);
+    else if(credentials?.provider==="telegram_session"&&typeof verifyTelegramSession==="function")verified=await verifyTelegramSession(credentials.proof);
     else if(credentials?.provider==="web")verified=await verifyWeb(credentials.proof);
     else throw new Error("invalid_credentials");
-    if(!verified||verified.provider!==credentials.provider||typeof verified.subject!=="string")throw new Error("invalid_credentials");
+    if(!verified||verified.provider!==(credentials.provider==="telegram_session"?"telegram":credentials.provider)||typeof verified.subject!=="string")throw new Error("invalid_credentials");
     return {provider:verified.provider,subject:verified.subject};
   }
   async function read(ids){

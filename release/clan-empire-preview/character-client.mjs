@@ -16,7 +16,7 @@ export function createCharacterClient({apiOrigin,getCredentials,fetchImpl=fetch}
  if(url.protocol!=="https:"||url.origin!==apiOrigin||typeof getCredentials!=="function"||typeof fetchImpl!=="function")throw Error("invalid_configuration");
  async function request(action,nickname){
   const c=await getCredentials();
-  if(!c||!["telegram","web"].includes(c.provider)||typeof c.proof!=="string"||!c.proof||c.proof.length>16384)throw Error("authentication_required");
+  if(!c||!["telegram","telegram_session","web"].includes(c.provider)||typeof c.proof!=="string"||!c.proof||c.proof.length>16384)throw Error("authentication_required");
   const body={provider:c.provider,proof:c.proof};
   if(action==="register"){
    if(typeof nickname!=="string"||[...nickname.trim()].length<2||[...nickname.trim()].length>32||/[\u0000-\u001f\u007f-\u009f]/.test(nickname))throw Error("invalid_nickname");
