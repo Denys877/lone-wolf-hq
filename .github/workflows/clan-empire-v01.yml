@@ -144,3 +144,8 @@ jobs:
             docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
           done
           test "$(docker exec "$PG_CONTAINER" psql -X -U postgres -d empire_ci -Atc 'select count(*) from clan_empire.item_templates')" = 45
+
+      - name: Validate concurrent hunt loot and rollback
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node server/clan-empire/hunt-loot.integration.mjs
