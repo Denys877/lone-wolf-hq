@@ -1,0 +1,18 @@
+name: Estate development tree validation
+on:
+  push:
+    branches: ['feature/estate-development-tree']
+  pull_request:
+    paths: ['js/estate-tree.js','js/estate-view.js','js/estate-catalog.js','css/estate-tree.css','index.html','release/server-draft/estate-tree-browser.mjs','.github/workflows/estate-tree-validation.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node --check js/estate-tree.js && node --check js/estate-view.js
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node release/server-draft/estate-tree-browser.mjs

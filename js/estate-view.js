@@ -80,6 +80,8 @@ function render(){
   }
   root.replaceChildren(heading,wallet,panel,list);
  }else root.replaceChildren(heading,wallet,list);
+ // The tree is a read-only projection of this same validated model.
+ try{window.lwEstateTreeUpdate?.(snapshot,costs);}catch(error){console.warn("Estate tree render",error);}
 }
 // Accept only a complete, validated server read model. No local currency mutation.
 window.lwEstateApplyReadModel=value=>{
