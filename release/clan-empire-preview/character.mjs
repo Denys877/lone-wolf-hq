@@ -1,3 +1,4 @@
+import {renderAppearance} from "./appearance.mjs";
 // UI renderer only. All displayed game values come from the supplied snapshot.
 const translations={
  ru:{demo:"ДЕМОНСТРАЦИЯ · тестовые данные",level:"Уровень",health:"Здоровье",energy:"Энергия",xp:"Опыт",strength:"Сила",defense:"Защита",endurance:"Выносливость",id:"ID персонажа",max:"Максимум",notice:"Это предварительный интерфейс. Не подключён к игровому серверу."},
@@ -10,6 +11,7 @@ export function renderCharacter(doc,p,lang="ru",{demo=true}={}){
  const node=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
  doc.documentElement.lang=lang in translations?lang:"ru";
  el("demo").textContent=demo?t.demo:"";el("notice").textContent=demo?t.notice:"";
+ renderAppearance(doc,el("appearance"),p.form,p.level,lang);
  el("name").textContent=p.nickname;el("level").textContent=t.level+" "+p.level;
  const meters=[];
  for(const [key,value,max] of [["health",p.health,p.maxHealth],["energy",p.energy,p.maxEnergy],["xp",p.xpIntoLevel,p.xpToNext===null?null:p.xpIntoLevel+p.xpToNext]]){

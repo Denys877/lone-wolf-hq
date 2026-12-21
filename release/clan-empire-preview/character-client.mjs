@@ -1,26 +1,28 @@
+import {isForm,stage} from "./appearance.mjs";
 // Browser transport: credentials are supplied just in time by a trusted auth adapter.
 // Never persist proofs, use URL parameters, or accept an API origin from user input.
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const int=(n,min=0)=>Number.isSafeInteger(n)&&n>=min;
 export function validateCharacter(p){
  if(!p||typeof p!=="object"||!uuid.test(p.gameId??"")||typeof p.nickname!=="string"||!p.nickname||[...p.nickname].length>32||
- !int(p.level,1)||!int(p.totalXp)||!int(p.xpIntoLevel)||p.xpIntoLevel>p.totalXp||
+ !int(p.level,1)||!isForm(p.form)||p.appearanceStage!==stage(p.level)||!int(p.totalXp)||!int(p.xpIntoLevel)||p.xpIntoLevel>p.totalXp||
  !(p.xpToNext===null||int(p.xpToNext,1)&&Number.isSafeInteger(p.xpIntoLevel+p.xpToNext))||
  !int(p.health)||!int(p.maxHealth,1)||p.health>p.maxHealth||!int(p.energy)||!int(p.maxEnergy,1)||p.energy>p.maxEnergy||
  !int(p.strength,1)||!int(p.defense,1)||!int(p.endurance,1)||!int(p.serverTime)||
  !(p.energy===p.maxEnergy?p.nextEnergyInMs===null:int(p.nextEnergyInMs,1)))throw Error("invalid_response");
- return Object.freeze(Object.fromEntries(["gameId","nickname","level","totalXp","xpIntoLevel","xpToNext","health","maxHealth","energy","maxEnergy","strength","defense","endurance","serverTime","nextEnergyInMs"].map(k=>[k,p[k]])));
+ return Object.freeze(Object.fromEntries(["gameId","nickname","form","appearanceStage","level","totalXp","xpIntoLevel","xpToNext","health","maxHealth","energy","maxEnergy","strength","defense","endurance","serverTime","nextEnergyInMs"].map(k=>[k,p[k]])));
 }
 export function createCharacterClient({apiOrigin,getCredentials,fetchImpl=fetch}){
  const url=new URL(apiOrigin);
  if(url.protocol!=="https:"||url.origin!==apiOrigin||typeof getCredentials!=="function"||typeof fetchImpl!=="function")throw Error("invalid_configuration");
- async function request(action,nickname){
+ async function request(action,nickname,form){
   const c=await getCredentials();
   if(!c||!["telegram","telegram_session","web"].includes(c.provider)||typeof c.proof!=="string"||!c.proof||c.proof.length>16384)throw Error("authentication_required");
   const body={provider:c.provider,proof:c.proof};
   if(action==="register"){
    if(typeof nickname!=="string"||[...nickname.trim()].length<2||[...nickname.trim()].length>32||/[\u0000-\u001f\u007f-\u009f]/.test(nickname))throw Error("invalid_nickname");
-   body.nickname=nickname.trim();
+   if(!isForm(form))throw Error("invalid_form");
+   body.nickname=nickname.trim();body.form=form;
   }
   let r;
   try{r=await fetchImpl(url.origin+"/v1/character/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),credentials:"omit",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});}
@@ -33,5 +35,5 @@ export function createCharacterClient({apiOrigin,getCredentials,fetchImpl=fetch}
   if(action==="read"&&data?.character===null)return null;
   return validateCharacter(data?.character);
  }
- return Object.freeze({read:()=>request("read"),register:nickname=>request("register",nickname)});
+ return Object.freeze({read:()=>request("read"),register:(nickname,form)=>request("register",nickname,form)});
 }

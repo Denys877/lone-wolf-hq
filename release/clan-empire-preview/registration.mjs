@@ -1,3 +1,4 @@
+import {labels,renderAppearance} from "./appearance.mjs";
 import {createCharacterClient} from "./character-client.mjs";
 import {createRegistrationController} from "./registration-controller.mjs";
 import {renderCharacter} from "./character.mjs";
@@ -10,18 +11,22 @@ const messages={
 const el=id=>document.getElementById(id);
 let controller=null,state={phase:"disabled",character:null,error:null};
 function draw(){
- const lang=el("lang").value,t=messages[lang]??messages.ru;
+ const lang=el("lang").value,t=messages[lang]??messages.ru,a=labels(lang);
+ const form=document.querySelector("input[name=form]:checked")?.value;
+ el("form-label").textContent=a.choose;el("black-label").textContent=a.black;el("silver-label").textContent=a.silver;
+ if(state.phase==="new")renderAppearance(document,el("form-preview"),form,1,lang);else el("form-preview").replaceChildren();
  document.documentElement.lang=lang;
- el("status").textContent=state.error?t[state.error]:t[state.phase];
+ el("status").textContent=state.error?(state.error==="invalid_form"?a.choose:t[state.error]):t[state.phase];
  el("signup").hidden=state.phase!=="new";
  el("profile").hidden=state.phase!=="ready";
  el("refresh").hidden=!controller||state.phase==="loading"||state.phase==="new";
  el("signup-title").textContent=t.new;el("nickname-label").textContent=t.nickname;el("create").textContent=t.create;el("refresh").textContent=t.refresh;el("preview-link").textContent=t.preview;
  if(state.phase==="ready"){renderCharacter(document,state.character,lang,{demo:false});el("nickname").value="";}
- else{el("name").textContent="";el("level").textContent="";el("bars").replaceChildren();el("stats").replaceChildren();el("gameid").textContent="";}
+ else{el("appearance").replaceChildren();el("name").textContent="";el("level").textContent="";el("bars").replaceChildren();el("stats").replaceChildren();el("gameid").textContent="";}
 }
 el("lang").addEventListener("change",draw);
-el("signup-form").addEventListener("submit",e=>{e.preventDefault();controller?.register(el("nickname").value);});
+el("signup-form").addEventListener("change",e=>{if(e.target.name==="form")draw();});
+el("signup-form").addEventListener("submit",e=>{e.preventDefault();controller?.register(el("nickname").value,document.querySelector("input[name=form]:checked")?.value);});
 el("refresh").addEventListener("click",()=>controller?.load());
 if(registrationConfig){
  try{controller=createRegistrationController({client:createCharacterClient(registrationConfig),onState:s=>{state=s;draw();}});controller.load();}
