@@ -1,0 +1,2 @@
+# Draft hunting role
+Separate NOLOGIN role with column-limited character updates and append-only receipts. RLS policies are role-wide: the trusted backend must derive identity from verified session and use fixed SQL, not expose database access to clients. No hosted deployment, no login membership, no change to legacy roles. PUBLIC extension grants on hosted test remain unresolved; this draft does not fix them. Next wire role tests and real transaction integration under this role, audit effective privileges including net. Do not deploy before audit.
