@@ -48,3 +48,43 @@ await controller.register("Browser CI Wolf","black");assert.equal(controller.get
 const gameId=controller.getState().character.gameId;
 controller.reset();await controller.load();assert.equal(controller.getState().character.gameId,gameId);
 console.log("PASS browser client/controller -> HTTP handler -> Telegram verification -> PostgreSQL");
+
+ // Real session lifecycle on disposable PostgreSQL; clock must match DB.
+ const {createTelegramSessionService,createTelegramSessionStore,SESSION_SQL}=await import("./telegram-session.mjs");
+ const {createTelegramSessionClient}=await import("../../release/clan-empire-preview/telegram-session-client.mjs");
+ const sessionQuery=async(sql,params)=>{
+  if(!Object.values(SESSION_SQL).includes(sql))throw Error("unexpected SQL");
+  const bound=sql.replace(/\$(\d+)/g,(_,i)=>"convert_from(decode('"+Buffer.from(String(params[Number(i)-1]),"utf8").toString("hex")+"','hex'),'UTF8')");
+  const result=execFileSync("docker",["exec",container,"psql","-X","-qAt","-U","postgres","-d","empire_ci","-v","ON_ERROR_STOP=1","-c","set role service_role; "+bound],{encoding:"utf8"}).trim();
+  return {rows:[sql===SESSION_SQL.issue?{expires_at:result||null}:sql===SESSION_SQL.read?{subject:result||null}:{}]};
+ };
+ const sessionService=createTelegramSessionService({botToken:bot,store:createTelegramSessionStore(sessionQuery)});
+ const securedService=createCharacterService({store:createCharacterStore(query),verifyTelegram:()=>{throw Error("invalid_credentials");},verifyTelegramSession:sessionService.verify,verifyWeb:async()=>{throw Error("invalid_web_credentials");}});
+ const securedApi=createCharacterApi({service:securedService,sessionService,allowedOrigins:[origin],rateLimit:async()=>true});
+ const transport=(url,opts)=>securedApi(new Request(url,{...opts,headers:{...opts.headers,origin}}),{rateKey:"session-ci"});
+ function freshProof(queryId){
+  const fields={auth_date:String(Math.floor(Date.now()/1000)),query_id:queryId,user:JSON.stringify({id:987655,first_name:"CI"})};
+  const check=Object.keys(fields).sort().map(k=>k+"="+fields[k]).join("\n");
+  const secret=createHmac("sha256","WebAppData").update(bot).digest();
+  return new URLSearchParams({...fields,hash:createHmac("sha256",secret).update(check).digest("hex")}).toString();
+ }
+ const proof1=freshProof("first");
+ const sc=createTelegramSessionClient({apiOrigin:"https://api.example",getTelegramProof:async()=>proof1,fetchImpl:transport});
+ await sc.login();
+ const sessionCreds=sc.getCredentials();
+ const game=createCharacterClient({apiOrigin:"https://api.example",getCredentials:sc.getCredentials,fetchImpl:transport});
+ assert.equal(await game.read(),null);
+ const created=await game.register("Session Silver","silver");
+ assert.equal(created.form,"silver");
+ assert.equal((await game.register("Attempt overwrite","black")).form,"silver");
+ const raw=await transport("https://api.example/v1/character/read",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({provider:"telegram",proof:proof1})});
+ assert.equal(raw.status,400);
+ await sc.logout();assert.equal(sc.getCredentials(),null);
+ await assert.rejects(createCharacterClient({apiOrigin:"https://api.example",getCredentials:async()=>sessionCreds,fetchImpl:transport}).read(),/authentication_required/);
+ await assert.rejects(createTelegramSessionClient({apiOrigin:"https://api.example",getTelegramProof:async()=>proof1,fetchImpl:transport}).login(),/authentication_required/);
+ const sc2=createTelegramSessionClient({apiOrigin:"https://api.example",getTelegramProof:async()=>freshProof("second"),fetchImpl:transport});
+ await sc2.login();
+ const restored=await createCharacterClient({apiOrigin:"https://api.example",getCredentials:sc2.getCredentials,fetchImpl:transport}).read();
+ assert.equal(restored.gameId,created.gameId);assert.equal(restored.form,"silver");assert.equal(restored.appearanceStage,1);
+ await sc2.logout();
+ console.log("PASS full session login -> registration -> logout -> replay denial -> fresh login -> same character");
