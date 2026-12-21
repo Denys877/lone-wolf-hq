@@ -26,6 +26,15 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   catch{publish({phase:"error",character:null,error:"logout_unconfirmed"});}
   finally{leaving=false;}
  }
- const quests=createQuestClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
+ const questTransport=createQuestClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
+ const characterReader=createCharacterClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
+ const quests=Object.freeze({list:questTransport.list,async claim(id){
+  const g=epoch;const result=await questTransport.claim(id);
+  if(g===epoch&&!entering&&!leaving&&state.phase==="ready"){
+   const character=await characterReader.read();
+   if(g===epoch&&!entering&&!leaving&&state.phase==="ready"&&character?.gameId===state.character.gameId)publish({...state,character});
+  }
+  return result;
+ }});
  return Object.freeze({quests,enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
 }
