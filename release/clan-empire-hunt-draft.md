@@ -1,0 +1,2 @@
+# Hunting prototype
+Five server-owned enemies, deterministic turn-based combat, energy cost from existing rules, victory XP, no XP on defeat. Balance and level gates provisional. No API or database writes. Before activation implement transactional row locking, idempotency ledger, server-owned time and state, recovery from zero health, reward economy, rate limiting, localized battle report and tests. Test DB cron audit: six active jobs, two reference net. Shared extension grants remain untouched; runtime remains blocked.
