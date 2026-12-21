@@ -1,0 +1,2 @@
+# Private wallet draft
+Zero initial balances, independent gold/crystals, account-scoped unique event key, bounded integer deltas and balances, RLS and no runtime grants. Table constraints alone do not ensure ledger/balance consistency; next implement atomic wallet mutation with row locking, idempotency and hunt integration. No hosted changes. Restricted hunt role CI 50916916702 passed.
