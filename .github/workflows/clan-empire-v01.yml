@@ -130,3 +130,8 @@ jobs:
           for file in release/sql-draft/clan-empire-v02-quests.sql release/sql-draft/clan-empire-v02-quests.test.sql release/sql-draft/clan-empire-v02-quest-claim.sql release/sql-draft/clan-empire-v02-quest-claim.test.sql; do
             docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
           done
+
+      - name: Validate concurrent quest claims
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node server/clan-empire/quest-claim.integration.mjs
