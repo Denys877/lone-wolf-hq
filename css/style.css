@@ -130,6 +130,7 @@ nav button:last-child{border-right:0}
 [data-rank="officer"],.lw-officer{--rank:#b5c8e0}
 [data-rank="secretary"],.lw-secretary{--rank:#d4b37b}
 [data-rank="elita"],.lw-elita{--rank:#c3a2f0}
+[data-rank="high-elite"],.lw-high-elite{--rank:#f2ce76}
 [data-rank="veteran"],.lw-veteran{--rank:#80b9a2}
 [data-rank="recrue"],.lw-recrue{--rank:#b7a18b}
 .lw-insignia{width:42px;height:48px;flex:none;color:var(--rank,#9a9182);filter:drop-shadow(0 2px 3px #0008)}

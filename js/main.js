@@ -17,7 +17,7 @@ function lwRosterDetails(m){
  add(label("Звание","Звання","Rank"),rankTitle(lwDisplayRank(m)));
  add(label("Очки","Бали","Points"),m.points+" pts");
  const pos=state.members.findIndex(x=>String(x.id)===String(m.id));add(label("Место в рейтинге","Місце в рейтингу","Ranking"),pos<0?"—":String(pos+1));
- const target=m.rank==="RECRUE"?100:m.rank==="VÉTÉRAN"?600:0;
+ const {target}=lwRankProgress(m);
  if(target)add(label("До следующего звания","До наступного звання","Next rank"),Math.max(0,target-m.points)+" pts");
  const status=document.createElement("small");status.dataset.lwPresence=String(m.id);panel.append(status);
  const note=document.createElement("div");note.dataset.lwRosterStats="";note.textContent=label("Статистика MLBB","Статистика MLBB","MLBB statistics");panel.append(note);
@@ -52,7 +52,7 @@ function render(preserveVoice=false){
  const meta=document.getElementById("lw-player-meta");meta.textContent=state?rankTitle(lwDisplayRank(state.me))+" · "+state.me.points+" "+tr("баллов","балів"):"";const badge=document.getElementById("lw-player-badge");badge.replaceChildren();if(state)badge.append(lwInsignia(lwDisplayRank(state.me)));
  for(const [id,ranked] of [["roster",false],["ranking",true]]){
  const el=document.getElementById(id);el.replaceChildren();
- const members=state?[...state.members]:[];if(!ranked){const hierarchy=["ALPHA","OFFICER","ELITA","VÉTÉRAN","RECRUE"];const order=m=>{const i=hierarchy.indexOf(String(m.rank).toUpperCase());return i<0?hierarchy.length:i;};members.sort((a,b)=>order(a)-order(b)||Number(b.points??0)-Number(a.points??0)||a.name.localeCompare(b.name));}
+ const members=state?[...state.members]:[];if(!ranked){const hierarchy=["ALPHA","OFFICER","WOLF_SECRETARY","HIGH_ELITE","ELITA","VÉTÉRAN","RECRUE"];const order=m=>{const i=hierarchy.indexOf(String(lwDisplayRank(m)).toUpperCase());return i<0?hierarchy.length:i;};members.sort((a,b)=>order(a)-order(b)||Number(b.points??0)-Number(a.points??0)||a.name.localeCompare(b.name));}
  members.forEach((m,i)=>{const row=document.createElement("div");row.className="member lw-member";row.dataset.rank=lwRankKey(lwDisplayRank(m));const name=document.createElement("span");name.textContent=(ranked?(i+1)+". ":"")+m.name;const info=document.createElement("span");info.className="gold";info.textContent=rankTitle(lwDisplayRank(m))+" · "+m.points+" pts";const identity=document.createElement("div");identity.className="lw-member-name";identity.append(lwInsignia(lwDisplayRank(m)),name);if(!ranked){const dot=document.createElement("small");dot.dataset.lwPresence=String(m.id);dot.style.cssText="display:block;font-size:11px";name.append(dot);}row.append(identity,info);el.append(row);if(!ranked){const key=String(m.id),panel=lwRosterDetails(m);panel.id="lw-roster-profile-"+key;row.dataset.lwRosterToggle=key;row.setAttribute("role","button");row.tabIndex=0;row.style.cursor="pointer";row.setAttribute("aria-controls",panel.id);const open=lwRosterOpen===key;row.setAttribute("aria-expanded",String(open));panel.hidden=!open;panel.style.display=open?"grid":"none";row.onclick=()=>lwRosterToggle(row,panel,key);row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();lwRosterToggle(row,panel,key);}};el.append(panel);if(open)void lwRosterStats(panel,key);}});
  }
  lwPresencePaint();lwStreakPaint();

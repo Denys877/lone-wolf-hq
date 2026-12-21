@@ -1,0 +1,17 @@
+name: High elite validation
+on:
+  push:
+    branches: ['feat/high-elite-5000']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          node --check js/core.js
+          node --check js/profile.js
+          node --check js/main.js
+          node --check js/statistics.js
+          node release/server-draft/high-elite.test.mjs

@@ -11,9 +11,9 @@ function renderProfile(){
  let contribution=document.getElementById("profile-estate-contribution");if(!contribution){contribution=document.createElement("p");contribution.id="profile-estate-contribution";contribution.setAttribute("data-estate-contributed","");fangRow.after(contribution);}const treasury=m?window.lwEstateTreasury?.():null;contribution.hidden=!treasury;contribution.textContent=treasury?(lang==="en"?"Your contributions":lang==="uk"||lang==="ua"?"Ваші внески":"Ваши взносы")+": "+treasury.contributed.toLocaleString():"";
  put("profile-joined",tr("Дата вступления: ","Дата вступу: ")+date(m?.joined_at));
  put("profile-position",tr("Место в рейтинге: ","Місце в рейтингу: ")+(m?state.members.findIndex(x=>x.id===m.id)+1:"—"));
- const bar=document.getElementById("profile-progress");const target=m?.rank==="RECRUE"?100:m?.rank==="VÉTÉRAN"?600:0;const base=m?.rank==="VÉTÉRAN"?100:0;
+ const bar=document.getElementById("profile-progress");const {target,base,next}=lwRankProgress(m);
  bar.hidden=!target;bar.value=target?Math.max(0,Math.min(100,(m.points-base)/(target-base)*100)):0;
- put("profile-next",!m?"—":target?tr("До звания ","До звання ")+rankTitle(target===100?"VÉTÉRAN":"ELITA")+": "+Math.max(0,target-m.points)+" pts":m.rank==="ELITA"?tr("Высшее звание по очкам","Найвище звання за балами"):tr("Командное звание","Командне звання"));
+ put("profile-next",!m?"—":target?lwPresenceLabel("До звания ","До звання ","Until rank ")+rankTitle(next)+": "+Math.max(0,target-m.points)+" pts":lwDisplayRank(m)==="HIGH_ELITE"?lwPresenceLabel("Высшее звание по очкам","Найвище звання за балами","Highest points-based rank"):tr("Командное звание","Командне звання"));
  const el=document.getElementById("profile-history");el.replaceChildren();
  const history=state?.history??[];
  if(!history.length)el.textContent=m?tr("История пока пуста","Історія поки порожня"):"—";
