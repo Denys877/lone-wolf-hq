@@ -1,9 +1,9 @@
 import {renderAppearance} from "./appearance.mjs";
 // UI renderer only. All displayed game values come from the supplied snapshot.
 const translations={
- ru:{demo:"ДЕМОНСТРАЦИЯ · тестовые данные",level:"Уровень",health:"Здоровье",energy:"Энергия",xp:"Опыт",strength:"Сила",defense:"Защита",endurance:"Выносливость",id:"ID персонажа",max:"Максимум",notice:"Это предварительный интерфейс. Не подключён к игровому серверу."},
- uk:{demo:"ДЕМОНСТРАЦІЯ · тестові дані",level:"Рівень",health:"Здоров’я",energy:"Енергія",xp:"Досвід",strength:"Сила",defense:"Захист",endurance:"Витривалість",id:"ID персонажа",max:"Максимум",notice:"Це попередній інтерфейс. Не підключений до ігрового сервера."},
- en:{demo:"DEMO · sample data",level:"Level",health:"Health",energy:"Energy",xp:"Experience",strength:"Strength",defense:"Defense",endurance:"Endurance",id:"Character ID",max:"Maximum",notice:"This is a preview. It is not connected to the game server."}
+ ru:{gold:"Золото",crystals:"Кристаллы",demo:"ДЕМОНСТРАЦИЯ · тестовые данные",level:"Уровень",health:"Здоровье",energy:"Энергия",xp:"Опыт",strength:"Сила",defense:"Защита",endurance:"Выносливость",id:"ID персонажа",max:"Максимум",notice:"Это предварительный интерфейс. Не подключён к игровому серверу."},
+ uk:{gold:"Золото",crystals:"Кристали",demo:"ДЕМОНСТРАЦІЯ · тестові дані",level:"Рівень",health:"Здоров’я",energy:"Енергія",xp:"Досвід",strength:"Сила",defense:"Захист",endurance:"Витривалість",id:"ID персонажа",max:"Максимум",notice:"Це попередній інтерфейс. Не підключений до ігрового сервера."},
+ en:{gold:"Gold",crystals:"Crystals",demo:"DEMO · sample data",level:"Level",health:"Health",energy:"Energy",xp:"Experience",strength:"Strength",defense:"Defense",endurance:"Endurance",id:"Character ID",max:"Maximum",notice:"This is a preview. It is not connected to the game server."}
 };
 export function renderCharacter(doc,p,lang="ru",{demo=true}={}){
  const t=translations[lang]??translations.ru;
@@ -22,5 +22,10 @@ export function renderCharacter(doc,p,lang="ru",{demo=true}={}){
  }
  el("bars").replaceChildren(...meters);
  el("stats").replaceChildren(...["strength","defense","endurance"].map(k=>{const n=node("div");n.className="stat";n.append(node("dt",t[k]),node("dd",String(p[k])));return n;}));
+ if(p.wallet&&["gold","crystals"].every(k=>Number.isSafeInteger(p.wallet[k])&&p.wallet[k]>=0)){
+  const wallet=node("div");wallet.className="wallet-preview";
+  for(const k of ["gold","crystals"]){const item=node("div");item.className="stat wallet-"+k;item.append(node("dt",t[k]),node("dd",String(p.wallet[k])));wallet.append(item);}
+  el("stats").append(wallet);
+ }
  el("gameid").textContent=t.id+": "+p.gameId;
 }
