@@ -1,0 +1,2 @@
+# Health recovery draft
+Provisional balance: 1 HP per minute, capped at current level maximum, including recovery from zero. Preserve partial intervals, discard banked time at cap. Pure module only. Before integration add trusted health_at storage, reset recovery clock when damage occurs, atomic hunt updates and snapshot integration. No hosted database changes. Previous receipt CI still running at time of writing.
