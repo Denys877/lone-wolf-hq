@@ -1,0 +1,14 @@
+.quest-title,.quest-heading,.quest-name{font-family:Georgia,serif;color:#e5c582;overflow-wrap:anywhere}
+.quest-title{text-align:center;font-size:1.45rem}
+.quest-heading{font-size:1.1rem;margin:1.2rem 0 .65rem}
+.quest-group{display:grid;gap:.75rem;min-width:0}
+.quest-card{box-sizing:border-box;min-width:0;padding:1rem;background:#15130f;border:1px solid #70582e;border-radius:10px;color:#f0e5cf}
+.quest-name{font-size:1rem;margin:0 0 .7rem}
+.quest-progress{display:block;width:100%;height:.65rem;accent-color:#c7a04e}
+.quest-count{margin:.35rem 0;text-align:right;font-variant-numeric:tabular-nums}
+.quest-reward{font-size:.875rem;line-height:1.5;color:#e5c582;overflow-wrap:anywhere}
+.quest-claim{width:100%;min-height:44px;padding:.65rem;border:1px solid #c7a04e;border-radius:6px;background:#b38b40;color:#100f0c;font:600 1rem Georgia,serif;white-space:normal}
+.quest-claim:disabled{background:#292722;color:#b8ad99;border-color:#554832}
+.quest-claim:focus-visible{outline:2px solid #f4d28c;outline-offset:3px}
+.quest-status{color:#e5c582;min-height:1.3em}
+@media(min-width:700px){.quest-group{grid-template-columns:repeat(2,minmax(0,1fr))}.quest-heading{grid-column:1/-1}}
