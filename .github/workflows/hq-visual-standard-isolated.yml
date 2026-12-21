@@ -1,0 +1,84 @@
+name: HQ visual standard isolated validation
+on:
+  push:
+    branches: ['fix/hq-visual-locales-final-20261221']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Validate actual markup and CSS, no production requests
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {chromium,webkit} from 'playwright';
+          const index=readFileSync('index.html','utf8');
+          const core=readFileSync('js/core.js','utf8');
+          const main=readFileSync('js/main.js','utf8');
+          const visibility=main.match(/function lwCommandVisibility\(\)\{[^\n]+\}/)?.[0];
+          assert.ok(visibility);
+          const base='63666253c62d356fbbd4dcefa05f78a4680f1016';
+          const oldCss=execFileSync('git',['show',base+':css/wolf-den-v2.css'],{encoding:'utf8'});
+          const styles=[...index.matchAll(/<style(?:\s[^>]*)?>([\s\S]*?)<\/style>|<link\b[^>]*href="(css\/[^"?]+)(?:\?[^"]*)?"[^>]*>/gi)].map(m=>({path:m[2],css:m[1]??readFileSync(m[2],'utf8')}));
+          const markup=index.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'').replace(/<link\b[^>]*>/gi,'');
+          const ids=[...index.matchAll(/<section\b[^>]*id="([^"]+)"/g)].map(m=>m[1]);
+          assert.equal(ids.length,23);
+          for(const [engine,type] of [['chromium',chromium],['webkit',webkit]]){
+            const browser=await type.launch({headless:true});
+            try{
+              const page=await browser.newPage({viewport:{width:390,height:844}});
+              await page.route('**/*',r=>r.abort());
+              await page.setContent(markup);
+              let skin;
+              for(const s of styles){const tag=await page.addStyleTag({content:s.css});if(s.path==='css/wolf-den-v2.css')skin=tag;}
+              assert.ok(skin);
+              await page.addScriptTag({content:core+'\n'+visibility+'\nwindow.qaRole=(rank)=>{state={me:{rank:rank==="WOLF_SECRETARY"?"OFFICER":rank,command_title:rank}};lwCommandVisibility();for(const id of ["birthday-admin","security58button"])document.getElementById(id).hidden=rank!=="ALPHA";};window.qaLang=applyLanguage;window.qaShow=show;'});
+              const actualCss=styles.find(s=>s.path==='css/wolf-den-v2.css').css;
+              let checked=0;const existing=[];
+              for(const width of [320,375,390,430,1280]){
+                await page.setViewportSize({width,height:844});
+                for(const lang of ['ru','uk','en']){
+                  await page.evaluate(l=>window.qaLang(l),lang);
+                  const expected={ru:['Участники','Всего очков','Мой профиль','Профиль','🌐 Онлайн-шашки','Зал славы'],uk:['Учасники','Усього балів','Мій профіль','Профіль','🌐 Онлайн-шашки','Зала слави'],en:['Members','Total points','My profile','Profile','🌐 Online checkers','Hall of fame']}[lang];
+                  const actual=await page.evaluate(()=>[...document.querySelectorAll('#home .stats .card small'),document.querySelector('#profile>h2.gold'),document.querySelector('nav [data-tab=profile] span'),document.querySelector('#online-checkers>h2.gold'),document.querySelector('#awards>h2.gold')].map(e=>e.textContent.trim()));
+                  assert.deepEqual(actual,expected,engine+' '+lang+' static translations');
+                  for(const role of ['ALPHA','OFFICER','WOLF_SECRETARY','RECRUE']){
+                    await page.evaluate(r=>{window.qaRole(r);window.qaShow('home');},role);
+                    assert.equal(await page.locator('#home .lw-admin button').first().isVisible(),role!=='RECRUE');
+                    assert.equal(await page.locator('#birthday-admin').isVisible(),role==='ALPHA');
+                    assert.equal(await page.locator('#security58button').isVisible(),role==='ALPHA');
+                    assert.ok(await page.locator('nav button span').first().evaluate(e=>getComputedStyle(e).fontFamily.includes('Georgia')));
+                  }
+                  for(const id of ids){
+                    await page.evaluate(id=>window.qaShow(id),id);
+                    await skin.evaluate((e,css)=>e.textContent=css,oldCss);
+                    const before=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+                    await skin.evaluate((e,css)=>e.textContent=css,actualCss);
+                    const after=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+                    if(before>1)existing.push([width,lang,id,before]);
+                    assert.ok(after<=Math.max(1,before+1),engine+' new overflow '+[width,lang,id,before,after]);
+                    if(id!=='home'){
+                      const heading=page.locator(id==='security58'?'#security58>.card>h2.gold':'#'+id+'>h2.gold');
+                      assert.ok(await heading.evaluate(e=>getComputedStyle(e).fontFamily.includes('Georgia')),id);
+                      assert.equal(await heading.evaluate(e=>getComputedStyle(e).borderTopStyle),'double',id);
+                    }
+                    checked++;
+                  }
+                  await page.evaluate(()=>window.qaShow('leisure'));
+                  assert.ok(await page.locator('#leisure .lw-tile span').first().evaluate(e=>getComputedStyle(e).fontFamily.includes('Georgia')));
+                  assert.equal(await page.locator('#leisure .lw-tile').first().evaluate(e=>getComputedStyle(e).borderTopStyle),'double');
+                }
+              }
+              console.log(engine,'PASS',checked,'section/width/language cases; 60 simulated role cases; existing overflow',JSON.stringify(existing));
+            }finally{await browser.close();}
+          }
+          JS
