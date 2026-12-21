@@ -39,5 +39,5 @@ begin
  if (select total_xp from clan_empire.characters where account_id=a) is distinct from before_xp+30 then raise exception 'xp survived rollback'; end if;
  if (select gold from clan_empire.wallets where account_id=a) is distinct from 9007199254740991::bigint then raise exception 'wallet changed on failure'; end if;
  if exists(select 1 from clan_empire.wallet_events where account_id=a and event_key like 'quest:daily_wins:%') then raise exception 'wallet event survived rollback'; end if;
-end $;
+end $$;
 rollback;
