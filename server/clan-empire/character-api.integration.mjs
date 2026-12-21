@@ -102,3 +102,21 @@ console.log("PASS browser client/controller -> HTTP handler -> Telegram verifica
   const preflight=await fetch(local.origin+"/v1/character/read",{method:"OPTIONS",headers:{origin,"access-control-request-method":"POST","access-control-request-headers":"content-type"}});assert.equal(preflight.status,204);assert.equal(preflight.headers.get("access-control-allow-origin"),origin);
   console.log("PASS actual loopback HTTP -> entry controller -> Telegram session -> PostgreSQL -> saved character");
  }finally{await local.close();}
+
+ // Dedicated role + shared SQL limiter through the same actual HTTP transport.
+ const {createGameRuntime,ROLE_SQL,RATE_SQL}=await import("./runtime.mjs");
+ const runtimeQuery=async(sql,params)=>{
+  if(![ROLE_SQL,RATE_SQL,READ_SQL,REGISTER_SQL,...Object.values(SESSION_SQL)].includes(sql))throw Error("unexpected SQL");
+  const bound=sql.replace(/\$(\d+)/g,(_,i)=>"convert_from(decode('"+Buffer.from(String(params[Number(i)-1]),"utf8").toString("hex")+"','hex'),'UTF8')");
+  const result=execFileSync("docker",["exec",container,"psql","-X","-qAt","-U","postgres","-d","empire_ci","-v","ON_ERROR_STOP=1","-c","set role clan_empire_runtime; "+bound],{encoding:"utf8"}).trim();
+  return {rows:[sql===ROLE_SQL?{role:result}:sql===RATE_SQL?{allowed:result==="t"}:sql===READ_SQL?{character:result?JSON.parse(result):null}:sql===REGISTER_SQL?{account_id:result}:sql===SESSION_SQL.issue?{expires_at:result||null}:sql===SESSION_SQL.read?{subject:result||null}:{}]};
+ };
+ const runtime=await createGameRuntime({query:runtimeQuery,botToken:bot,rateSecret:"synthetic-only-shared-rate-secret-32",allowedOrigins:[origin]});
+ const localRuntime=await startLocalHttp({handle:runtime});
+ try{
+  const httpTransport=(url,opts)=>fetch(localRuntime.origin+new URL(url).pathname,{...opts,headers:{...opts.headers,origin}});
+  const entry=createGameEntry({apiOrigin:"https://api.example",getTelegramProof:()=>freshProof("runtime-fourth"),fetchImpl:httpTransport,onState:()=>{}});
+  await entry.enter();assert.equal(entry.getState().phase,"ready");assert.equal(entry.getState().character.gameId,created.gameId);
+  await entry.logout();assert.equal(entry.getState().phase,"idle");
+  console.log("PASS dedicated non-bypass-RLS runtime role + shared PostgreSQL rate limiter + real HTTP");
+ }finally{await localRuntime.close();}

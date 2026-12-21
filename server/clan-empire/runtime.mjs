@@ -1,0 +1,24 @@
+import {createHmac} from "node:crypto";
+import {createCharacterApi} from "./character-api.mjs";
+import {createCharacterService} from "./character-service.mjs";
+import {createCharacterStore,READ_SQL,REGISTER_SQL} from "./character-store.mjs";
+import {createTelegramSessionService,createTelegramSessionStore,SESSION_SQL} from "./telegram-session.mjs";
+export const ROLE_SQL="select current_user as role";
+export const RATE_SQL="select clan_empire.consume_rate_limit($1::text) as allowed";
+const allowed=new Set([ROLE_SQL,RATE_SQL,READ_SQL,REGISTER_SQL,...Object.values(SESSION_SQL)]);
+export async function createGameRuntime({query,botToken,rateSecret,allowedOrigins}){
+ if(typeof query!=="function"||typeof rateSecret!=="string"||rateSecret.length<32)throw Error("invalid_server_configuration");
+ // The driver must use the dedicated role on every connection, not just startup.
+ const checked=async(sql,params)=>{if(!allowed.has(sql))throw Error("unexpected_sql");return query(sql,params);};
+ const role=await checked(ROLE_SQL,[]);
+ if(role?.rows?.length!==1||role.rows[0].role!=="clan_empire_runtime")throw Error("invalid_database_role");
+ const sessions=createTelegramSessionService({botToken,store:createTelegramSessionStore(checked)});
+ const service=createCharacterService({store:createCharacterStore(checked),verifyTelegram:()=>{throw Error("invalid_credentials");},verifyTelegramSession:sessions.verify,verifyWeb:()=>{throw Error("invalid_web_credentials");}});
+ const rateLimit=async({key})=>{
+  const hash=createHmac("sha256",rateSecret).update(key,"utf8").digest("hex");
+  const result=await checked(RATE_SQL,[hash]);
+  if(result?.rows?.length!==1||typeof result.rows[0].allowed!=="boolean")throw Error("invalid_database_response");
+  return result.rows[0].allowed;
+ };
+ return createCharacterApi({service,sessionService:sessions,allowedOrigins,rateLimit});
+}
