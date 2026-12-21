@@ -1,0 +1,34 @@
+const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
+const rarities=["common","uncommon","rare","epic","legendary"];
+const words={
+ru:["Магазин","Золото","Уровень","Купить","Все","Недостаточно золота","Требуется уровень","Рюкзак заполнен","Повторить покупку","Шлем","Броня","Оружие","Перчатки","Щит","Сапоги","Амулет","Кольцо","Артефакт","Обычный","Необычный","Редкий","Эпический","Легендарный"],
+uk:["Магазин","Золото","Рівень","Купити","Усі","Недостатньо золота","Потрібен рівень","Рюкзак заповнений","Повторити покупку","Шолом","Броня","Зброя","Рукавиці","Щит","Чоботи","Амулет","Перстень","Артефакт","Звичайний","Незвичайний","Рідкісний","Епічний","Легендарний"],
+en:["Shop","Gold","Level","Buy","All","Not enough gold","Level required","Backpack full","Retry purchase","Helmet","Armor","Weapon","Gloves","Shield","Boots","Amulet","Ring","Artifact","Common","Uncommon","Rare","Epic","Legendary"]
+};
+export function shopAvailability(item,{level,gold,bagCount}){
+ if(![level,gold,bagCount].every(Number.isSafeInteger)||level<1||gold<0||bagCount<0)return "unknown";
+ if(level<item.minLevel)return "level";
+ if(bagCount>=20)return "bag";
+ if(gold<item.gold)return "gold";
+ return "available";
+}
+// Isolated preview renderer; server remains authoritative.
+export function renderShop(root,{catalog=[],level,gold,bagCount,language="ru",category="all",busy=false,pending=null,onCategory,onPurchase}){
+ const w=words[language]??words.ru,doc=root.ownerDocument;
+ const el=(tag,cls,value)=>{const n=doc.createElement(tag);n.className=cls;if(value!==undefined)n.textContent=value;return n;};
+ root.replaceChildren(el("h2","shop-title",w[0]),el("p","shop-balance",w[1]+": "+(Number.isSafeInteger(gold)?gold:"—")));
+ const filter=el("select","shop-filter");filter.setAttribute("aria-label",w[4]);
+ for(const key of ["all",...slots]){const opt=el("option","",key==="all"?w[4]:w[9+slots.indexOf(key)]);opt.value=key;filter.append(opt);}
+ filter.value=category;filter.addEventListener("change",()=>onCategory?.(filter.value));root.append(filter);
+ const grid=el("div","shop-grid");
+ for(const item of catalog){
+ const [slot,rarity]=item.templateId.split("_");if(category!=="all"&&category!==slot)continue;
+ const card=el("article","shop-item");card.dataset.rarity=rarity;
+ card.append(el("h3","shop-name",w[9+slots.indexOf(slot)]),el("p","shop-rarity",w[18+rarities.indexOf(rarity)]),el("p","shop-price",w[1]+": "+item.gold),el("p","shop-level",w[2]+": "+item.minLevel));
+ const state=shopAvailability(item,{level,gold,bagCount}),retry=pending?.templateId===item.templateId;
+ const label=retry?w[8]:state==="level"?w[6]:state==="bag"?w[7]:state==="gold"?w[5]:w[3];
+ const button=el("button","shop-buy",label);button.type="button";button.disabled=busy||(!retry&&(!!pending||state!=="available"));
+ button.addEventListener("click",()=>onPurchase?.(item.templateId));card.append(button);grid.append(card);
+ }
+ root.append(grid);
+}
