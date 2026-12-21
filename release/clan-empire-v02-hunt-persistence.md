@@ -1,0 +1,2 @@
+# Hunt persistence draft
+Prior service CI 50912527884 passed. Add private receipt table with per-account request uniqueness, enemy/result consistency, size bound and RLS. No runtime access granted. SQL test script checks account scoping, duplicate rejection, mismatched enemy and absence of grants. These scripts are not yet wired into CI or applied to hosted Supabase. Next: wire disposable database tests, implement transaction adapter and health recovery. Existing HQ and hosted databases unchanged.
