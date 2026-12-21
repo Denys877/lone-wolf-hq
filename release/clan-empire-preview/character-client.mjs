@@ -1,3 +1,4 @@
+import {apiBase} from "./api-base.mjs";
 import {isForm,stage} from "./appearance.mjs";
 // Browser transport: credentials are supplied just in time by a trusted auth adapter.
 // Never persist proofs, use URL parameters, or accept an API origin from user input.
@@ -13,8 +14,8 @@ export function validateCharacter(p){
  return Object.freeze(Object.fromEntries(["gameId","nickname","form","appearanceStage","level","totalXp","xpIntoLevel","xpToNext","health","maxHealth","energy","maxEnergy","strength","defense","endurance","serverTime","nextEnergyInMs"].map(k=>[k,p[k]])));
 }
 export function createCharacterClient({apiOrigin,getCredentials,fetchImpl=fetch}){
- const url=new URL(apiOrigin);
- if(url.protocol!=="https:"||url.origin!==apiOrigin||typeof getCredentials!=="function"||typeof fetchImpl!=="function")throw Error("invalid_configuration");
+ const base=apiBase(apiOrigin);
+ if(typeof getCredentials!=="function"||typeof fetchImpl!=="function")throw Error("invalid_configuration");
  async function request(action,nickname,form){
   const c=await getCredentials();
   if(!c||!["telegram","telegram_session","web"].includes(c.provider)||typeof c.proof!=="string"||!c.proof||c.proof.length>16384)throw Error("authentication_required");
@@ -25,7 +26,7 @@ export function createCharacterClient({apiOrigin,getCredentials,fetchImpl=fetch}
    body.nickname=nickname.trim();body.form=form;
   }
   let r;
-  try{r=await fetchImpl(url.origin+"/v1/character/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),credentials:"omit",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});}
+  try{r=await fetchImpl(base+"/v1/character/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),credentials:"omit",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});}
   catch{throw Error("service_unavailable");}
   if(r.status===401)throw Error("authentication_required");
   if(r.status===429)throw Error("rate_limited");

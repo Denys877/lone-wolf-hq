@@ -1,0 +1,7 @@
+import {alphaConfig,createEdgeAlphaHandler} from "./server/clan-empire/edge-alpha.mjs";
+import {createPostgresDriver} from "./server/clan-empire/postgres-driver.mjs";
+import {createGameRuntime} from "./server/clan-empire/runtime.mjs";
+const config=alphaConfig((name:string)=>Deno.env.get(name));
+const driver=createPostgresDriver(config.db);
+const handle=createEdgeAlphaHandler(await createGameRuntime({query:driver.query,botToken:config.botToken,rateSecret:config.rateSecret,allowedOrigins:config.allowedOrigins,allowSubject:config.allowSubject}));
+Deno.serve(handle);

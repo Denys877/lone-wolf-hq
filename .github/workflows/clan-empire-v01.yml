@@ -35,11 +35,9 @@ jobs:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: bash server/clan-empire/accounts-ci.sh
 
-      - name: Resolve pinned driver lockfile for review
+      - name: Install locked driver
         working-directory: server/clan-empire
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          cat package-lock.json
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Test real PostgreSQL driver
         env:
@@ -48,3 +46,12 @@ jobs:
         run: |
           docker exec "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 -c "create role clan_empire_login login noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls password 'ci-driver-only'; grant clan_empire_runtime to clan_empire_login;"
           node server/clan-empire/postgres-driver.integration.mjs
+
+      - name: Validate isolated Edge Function package
+        run: |
+          out=$(mktemp -d)
+          node server/clan-empire/build-edge-alpha.mjs "$out"
+          test -f "$out/supabase/functions/clan-empire-alpha/index.ts"
+          test -f "$out/supabase/functions/clan-empire-alpha/server/clan-empire/package-lock.json"
+          test ! -e "$out/supabase/functions/clan-empire-alpha/.env"
+          rm -rf "$out"

@@ -1,12 +1,13 @@
+import {apiBase} from "./api-base.mjs";
 // In-memory only. No raw initData or bearer in storage, URL or logs.
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
 export function createTelegramSessionClient({apiOrigin,getTelegramProof,fetchImpl=fetch,now=Date.now}){
- const url=new URL(apiOrigin);
- if(url.protocol!=="https:"||url.origin!==apiOrigin||typeof getTelegramProof!=="function"||typeof fetchImpl!=="function")throw Error("invalid_configuration");
+ const base=apiBase(apiOrigin);
+ if(typeof getTelegramProof!=="function"||typeof fetchImpl!=="function")throw Error("invalid_configuration");
  let current=null,pending=null,generation=0;
  const used=new Set();
  async function request(action,proof){
-  let r;try{r=await fetchImpl(url.origin+"/v1/session/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({proof}),credentials:"omit",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});}catch{throw Error("service_unavailable");}
+  let r;try{r=await fetchImpl(base+"/v1/session/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({proof}),credentials:"omit",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});}catch{throw Error("service_unavailable");}
   if(r.status===401||r.status===409)throw Error("authentication_required");
   if(r.status===429)throw Error("rate_limited");
   if(!r.ok)throw Error("service_unavailable");

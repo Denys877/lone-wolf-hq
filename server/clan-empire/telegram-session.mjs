@@ -4,11 +4,12 @@ import {verifyTelegramInitData} from "./telegram-auth.mjs";
 const hash=s=>createHash("sha256").update(s,"utf8").digest("hex");
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
 const fail=()=>{throw Error("invalid_credentials");};
-export function createTelegramSessionService({botToken,store,nowSeconds=()=>Math.floor(Date.now()/1000)}){
- if(typeof botToken!=="string"||!botToken||typeof store?.issue!=="function"||typeof store?.read!=="function"||typeof store?.revoke!=="function")throw Error("invalid_server_configuration");
+export function createTelegramSessionService({botToken,store,allowSubject=()=>true,nowSeconds=()=>Math.floor(Date.now()/1000)}){
+ if(typeof allowSubject!=="function"||typeof botToken!=="string"||!botToken||typeof store?.issue!=="function"||typeof store?.read!=="function"||typeof store?.revoke!=="function")throw Error("invalid_server_configuration");
  return Object.freeze({
   async login(proof){
    const verified=verifyTelegramInitData(proof,botToken,{nowSeconds:nowSeconds(),maxAgeSeconds:300,futureSkewSeconds:30});
+   if(await allowSubject(verified.subject)!==true)fail();
    // The verified HMAC is canonical even if form fields are reordered/re-encoded.
    const proofHash=new URLSearchParams(proof).get("hash");
    const token=randomBytes(32).toString("base64url");
@@ -20,6 +21,7 @@ export function createTelegramSessionService({botToken,store,nowSeconds=()=>Math
    if(typeof token!=="string"||!tokenPattern.test(token))fail();
    const subject=await store.read(hash(token));
    if(typeof subject!=="string"||!/^[1-9][0-9]{0,15}$/.test(subject)||Number(subject)>4503599627370495)fail();
+   if(await allowSubject(subject)!==true)fail();
    return {provider:"telegram",subject};
   },
   async logout(token){
