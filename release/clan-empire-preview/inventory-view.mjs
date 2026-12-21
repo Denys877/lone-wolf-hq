@@ -1,0 +1,36 @@
+const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
+const words={
+ ru:["Шлем","Броня","Оружие","Перчатки","Щит","Сапоги","Амулет","Кольцо","Артефакт","Инвентарь","Рюкзак","Надеть","Снять","Сила","Защита","Выносливость","Пусто","Обычный","Необычный","Редкий","Эпический","Легендарный"],
+ uk:["Шолом","Броня","Зброя","Рукавиці","Щит","Чоботи","Амулет","Перстень","Артефакт","Інвентар","Рюкзак","Одягнути","Зняти","Сила","Захист","Витривалість","Порожньо","Звичайний","Незвичайний","Рідкісний","Епічний","Легендарний"],
+ en:["Helmet","Armor","Weapon","Gloves","Shield","Boots","Amulet","Ring","Artifact","Inventory","Backpack","Equip","Unequip","Strength","Defense","Endurance","Empty","Common","Uncommon","Rare","Epic","Legendary"]
+};
+const rarities=["common","uncommon","rare","epic","legendary"];
+export function renderInventory(root,{inventory,language="ru",busy=false,onChange}){
+ const w=words[language]??words.ru;
+ const doc=root.ownerDocument;
+ const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ root.replaceChildren(el("h2","inventory-title",w[9]));
+ if(!inventory)return;
+ const cell=(item,slot)=>{
+ const n=el("div","inventory-cell");
+ n.append(el("span","inventory-slot",slot?w[slots.indexOf(slot)]:w[16]));
+ if(item){
+ n.dataset.rarity=item.rarity;
+ n.append(el("span","inventory-rarity",w[17+rarities.indexOf(item.rarity)]));
+ const button=el("button","inventory-action",item.equipped?w[12]:w[11]);button.type="button";button.disabled=busy;
+ button.addEventListener("click",()=>onChange?.(item.id,item.equipped?"unequip":"equip"));n.append(button);
+ }
+ return n;
+ };
+ const gear=el("div","inventory-gear");
+ for(const slot of slots)gear.append(cell(inventory.items.find(i=>i.equipped&&i.slot===slot),slot));
+ root.append(gear);
+ const bag=inventory.items.filter(i=>!i.equipped);
+ root.append(el("h3","inventory-title",w[10]+" "+bag.length+"/20"));
+ const grid=el("div","inventory-bag");
+ for(let i=0;i<20;i++)grid.append(cell(bag[i],bag[i]?.slot));
+ root.append(grid);
+ const stats=el("div","inventory-bonuses");
+ ["strength","defense","endurance"].forEach((key,i)=>stats.append(el("p","inventory-stat",w[13+i]+": +"+inventory.bonuses[key])));
+ root.append(stats);
+}
