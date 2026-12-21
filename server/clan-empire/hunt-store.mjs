@@ -1,3 +1,4 @@
+import {awardLockedHuntLoot,LOOT_SQL} from "./loot-store.mjs";
 // Draft adapter. Requires a dedicated transaction driver and reviewed DB grants.
 export const HUNT_SQL=Object.freeze({
  lock:`select c.account_id,c.total_xp,c.health,c.energy, floor(extract(epoch from c.energy_at)*1000)::bigint as energy_at_ms,floor(extract(epoch from c.health_at)*1000)::bigint as health_at_ms,to_jsonb(r) as rules from clan_empire.identities i join clan_empire.characters c on c.account_id=i.account_id join clan_empire.rules r on r.version=c.rules_version where i.provider=$1 and i.subject=$2 for update of c`,
@@ -9,7 +10,7 @@ export const HUNT_SQL=Object.freeze({
 });
 function int(v){if(typeof v==="string"&&!/^\d+$/.test(v))throw Error("invalid_db_integer");if(typeof v!=="string"&&typeof v!=="number")throw Error("invalid_db_integer");const n=Number(v);if(!Number.isSafeInteger(n)||n<0)throw Error("invalid_db_integer");return n;}
 function rules(r){return {maxEnergy:int(r.max_energy),regenMs:int(r.regen_ms),costs:{hunt:int(r.hunt_cost),pvp:int(r.pvp_cost),training:int(r.training_cost)},xpBase:int(r.xp_base),maxLevel:int(r.max_level),baseStats:Object.fromEntries(["health","strength","defense","endurance"].map(k=>[k,int(r["base_"+k])])),perLevel:Object.fromEntries(["health","strength","defense","endurance"].map(k=>[k,int(r[k+"_per_level"])]))};}
-export function createHuntStore(driver){
+export function createHuntStore(driver,{random}={}){
  if(typeof driver?.transaction!=="function")throw Error("invalid_driver");
  return {transaction(identity,fn){return driver.transaction(async query=>{
   let account=null;
@@ -21,6 +22,8 @@ export function createHuntStore(driver){
    async readReceipt(id){const rows=await query(HUNT_SQL.receipt,[requireAccount(),id]);if(rows.length>1)throw Error("unexpected_row_count");return rows[0]?.result??null;},
    async saveState(s){await one(HUNT_SQL.save,[requireAccount(),int(s.totalXp),int(s.health),int(s.energy),int(s.energyAt),int(s.healthAt)]);},
    async creditReward(id,reward){await one(HUNT_SQL.reward,[requireAccount(),"hunt:"+id,int(reward.gold),int(reward.crystals)]);},
+   async readLoot(id){const rows=await query(LOOT_SQL.receipt,[requireAccount(),id]);if(rows.length>1)throw Error("unexpected_row_count");return rows[0]?.item_id??null;},
+   async awardLoot(id,level){if(typeof random!=="function")throw Error("loot_random_unavailable");return awardLockedHuntLoot({query,accountId:requireAccount(),requestId:id,level,random});},
    async insertReceipt(id,result){await one(HUNT_SQL.insert,[requireAccount(),id,result.enemyId,result]);}
   });
  });}};
