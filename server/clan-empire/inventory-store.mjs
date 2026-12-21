@@ -1,3 +1,4 @@
+import {equipmentBonuses} from "./inventory.mjs";
 import {changeEquipment} from "./equipment.mjs";
 // Draft private store. resolveLevel must use authoritative character rules.
 export const INVENTORY_SQL=Object.freeze({
@@ -8,7 +9,14 @@ export const INVENTORY_SQL=Object.freeze({
 });
 export function createInventoryStore(driver,resolveLevel){
  if(typeof driver?.transaction!=="function"||typeof resolveLevel!=="function")throw Error("invalid_dependencies");
- return {change(identity,itemId,action){
+ return {list(identity){return driver.transaction(async query=>{
+ const rows=await query(INVENTORY_SQL.account,[identity.provider,identity.subject]);
+ if(rows.length!==1)throw Error("unknown_character");
+ const character=rows[0],level=await resolveLevel(character,query);
+ const items=(await query(INVENTORY_SQL.items,[character.account_id])).map(r=>({id:r.id,templateId:r.template_id,equipped:r.equipped}));
+ const catalog=new Map((await query(INVENTORY_SQL.catalog,[])).map(r=>[r.id,{slot:r.slot,rarity:r.rarity,minLevel:r.min_level,bonuses:{strength:r.strength,defense:r.defense,endurance:r.endurance}}]));
+ return {items,bonuses:equipmentBonuses(items,catalog,level)};
+ });},change(identity,itemId,action){
  return driver.transaction(async query=>{
  const rows=await query(INVENTORY_SQL.account,[identity.provider,identity.subject]);
  if(rows.length!==1)throw Error("unknown_character");
