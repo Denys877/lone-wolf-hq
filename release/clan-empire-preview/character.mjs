@@ -1,0 +1,24 @@
+// UI renderer only. All displayed game values come from the supplied snapshot.
+const translations={
+ ru:{demo:"ДЕМОНСТРАЦИЯ · тестовые данные",level:"Уровень",health:"Здоровье",energy:"Энергия",xp:"Опыт",strength:"Сила",defense:"Защита",endurance:"Выносливость",id:"ID персонажа",max:"Максимум",notice:"Это предварительный интерфейс. Не подключён к игровому серверу."},
+ uk:{demo:"ДЕМОНСТРАЦІЯ · тестові дані",level:"Рівень",health:"Здоров’я",energy:"Енергія",xp:"Досвід",strength:"Сила",defense:"Захист",endurance:"Витривалість",id:"ID персонажа",max:"Максимум",notice:"Це попередній інтерфейс. Не підключений до ігрового сервера."},
+ en:{demo:"DEMO · sample data",level:"Level",health:"Health",energy:"Energy",xp:"Experience",strength:"Strength",defense:"Defense",endurance:"Endurance",id:"Character ID",max:"Maximum",notice:"This is a preview. It is not connected to the game server."}
+};
+export function renderCharacter(doc,p,lang="ru"){
+ const t=translations[lang]??translations.ru;
+ const el=id=>doc.getElementById(id);
+ const node=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
+ doc.documentElement.lang=lang in translations?lang:"ru";
+ el("demo").textContent=t.demo;el("notice").textContent=t.notice;
+ el("name").textContent=p.nickname;el("level").textContent=t.level+" "+p.level;
+ const meters=[];
+ for(const [key,value,max] of [["health",p.health,p.maxHealth],["energy",p.energy,p.maxEnergy],["xp",p.xpIntoLevel,p.xpToNext===null?null:p.xpIntoLevel+p.xpToNext]]){
+   const wrap=node("div");wrap.className="meter "+key;
+   const label=node("label",t[key]);const bar=node("progress");bar.id="meter-"+key;label.htmlFor=bar.id;
+   label.append(node("span",max===null?t.max:value+" / "+max));
+   bar.max=max===null?1:Math.max(1,max);bar.value=max===null?1:Math.max(0,Math.min(value,max));wrap.append(label,bar);meters.push(wrap);
+ }
+ el("bars").replaceChildren(...meters);
+ el("stats").replaceChildren(...["strength","defense","endurance"].map(k=>{const n=node("div");n.className="stat";n.append(node("dt",t[k]),node("dd",String(p[k])));return n;}));
+ el("gameid").textContent=t.id+": "+p.gameId;
+}
