@@ -1,4 +1,4 @@
-async function lwNormalizeEvidence(file){const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h||w*h>8000000||Math.max(w,h)>16000)throw Error();const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d");if(!ctx)throw Error();ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/png"));if(!blob||blob.type!=="image/png"||blob.size>5242880)throw Error();return blob;}catch{throw Error("normalize_failed");}finally{URL.revokeObjectURL(url);}}
+async function lwNormalizeEvidence(file){const url=URL.createObjectURL(file);try{const img=new Image();await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error("decode_timeout")),15000);img.onload=()=>{clearTimeout(timer);resolve();};img.onerror=()=>{clearTimeout(timer);reject(Error("decode_failed"));};img.src=url;});const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h||w*h>8000000||Math.max(w,h)>16000)throw Error();const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d");if(!ctx)throw Error();ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,"image/png"));if(!blob||blob.type!=="image/png"||blob.size>5242880)throw Error();return blob;}catch{throw Error("normalize_failed");}finally{URL.revokeObjectURL(url);}}
 /* Release 9.0: authenticated upload, restricted to explicit project endpoints. */
 // Keep match IDs as text and support older Telegram WebViews.
 function lwMatchFetch(url, options, timeoutMs) {
@@ -42,7 +42,7 @@ function lwMountMatchForm(container, testConfig=null) {
   for(const [k,v] of Object.entries(attrs)) input.setAttribute(k,v);
   l.append(input); fieldRoot.append(l); fields[key]=input;
  }
- field("evidence",tr("Скриншот","Скриншот"),"file",{accept:"image/png,image/jpeg,image/webp",required:""});
+ field("evidence",tr("Скриншот","Скриншот"),"file",{accept:LW_EVIDENCE_ACCEPT,required:""});
  const hint=document.createElement("p"); hint.textContent=tr("Проверь распознанные данные. Ручной ввод — резервный режим.","Перевір розпізнані дані. Ручне введення — резервний режим."); form.append(hint);const identityHint=document.createElement("p");identityHint.setAttribute("role","status");form.append(identityHint);
  field("battle",tr("ID матча","ID матчу"),"text",{inputmode:"numeric",maxlength:"30",required:"",pattern:"[0-9]{1,30}"});
  for(const key of ["hero","kills","deaths","assists"]){const input=document.createElement("input");input.type="hidden";input.value=key==="hero"?"UNKNOWN":"0";input.defaultValue=input.value;fields[key]=input;form.append(input);}
@@ -95,7 +95,7 @@ function lwMountMatchForm(container, testConfig=null) {
   event.preventDefault();
   if(sending||recognizing)return;
   const file=fields.evidence.files?.[0];
-  if(!file || file.size<12 || file.size>5242880 || !["image/png","image/jpeg","image/webp"].includes(file.type)){
+  if(!file || file.size<12 || file.size>LW_EVIDENCE_MAX){
    status.textContent=tr("Выбери PNG, JPEG или WebP до 5 МиБ","Обери PNG, JPEG або WebP до 5 МіБ"); return;
   }
   if(!/^[0-9]{1,30}$/.test(fields.battle.value)||!form.checkValidity()){
@@ -109,9 +109,10 @@ function lwMountMatchForm(container, testConfig=null) {
    if(!["https://muuljcthjwwcmahyryry.supabase.co/functions/v1/mlbb-upload-release9","https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mlbb-upload-release9"].includes(testConfig.endpoint)||!testConfig.publicJwt)throw Error("test_config");
    const initData=window.Telegram?.WebApp?.initData||testConfig.initData;if(!initData)throw Error("telegram_auth");
    status.textContent=tr("Отправка…","Надсилання…");
-   const sendFile=async(file)=>lwMatchFetch(testConfig.endpoint,{method:"POST",headers:{"Authorization":"Bearer "+testConfig.publicJwt,"apikey":testConfig.publicJwt,"Content-Type":file.type,"x-telegram-init-data":initData,"x-match-data":encodeURIComponent(JSON.stringify(payload))},body:file},45000);
-   let response=await sendFile(file);let result=await response.json().catch(()=>({error:String(response.status)}));
-   if(response.status===422&&result.error==="image_decode_failed"){status.textContent=tr("Преобразование изображения…","Перетворення зображення…");try{const normalized=await lwNormalizeEvidence(file);response=await sendFile(normalized);result=await response.json().catch(()=>({error:String(response.status)}));}catch(e){if(e.message==="normalize_failed"){status.textContent=tr("Телефон не смог преобразовать изображение.","Телефон не зміг перетворити зображення.");return;}throw e;}}
+   let evidence;try{evidence=await lwReadEvidence(file);}catch(e){status.textContent=tr("Не удалось прочитать изображение. Попробуй JPEG или PNG.","Не вдалося прочитати зображення. Спробуй JPEG або PNG.")+" ("+e.message+")";return;}
+   const sendFile=async({bytes,mime})=>lwMatchFetch(testConfig.endpoint,{method:"POST",headers:{"Authorization":"Bearer "+testConfig.publicJwt,"apikey":testConfig.publicJwt,"Content-Type":mime,"x-telegram-init-data":initData,"x-match-data":encodeURIComponent(JSON.stringify(payload))},body:bytes},45000);
+   let response=await sendFile(evidence);let result=await response.json().catch(()=>({error:String(response.status)}));
+   if(response.status===422&&result.error==="image_decode_failed"){status.textContent=tr("Преобразование изображения…","Перетворення зображення…");try{const normalized=await lwNormalizeEvidence(new Blob([evidence.bytes],{type:evidence.mime}));response=await sendFile(await lwReadEvidence(normalized));result=await response.json().catch(()=>({error:String(response.status)}));}catch(e){if(e.message==="normalize_failed"){status.textContent=tr("Телефон не смог преобразовать изображение.","Телефон не зміг перетворити зображення.");return;}throw e;}}
 
    const authMessage=lwMatchAuthMessage(result.error||String(response.status),document.documentElement.lang);
    if(!response.ok&&authMessage){status.textContent=authMessage;return;}
