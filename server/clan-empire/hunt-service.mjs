@@ -2,7 +2,7 @@ import {huntReward} from "./economy.mjs";
 import {resolveHuntCycle} from "./hunt-cycle.mjs";
 // Store contract: one transaction, lock character before reading ledger,
 // commit character and immutable receipt together; rollback on any error.
-export function createHuntService({verifySession,store,enableRewards=false}){
+export function createHuntService({verifySession,store,enableRewards=false,enableLoot=false}){
  if(typeof verifySession!=="function"||typeof store?.transaction!=="function")throw Error("invalid_configuration");
  return async function hunt({proof,requestId,enemyId}){
   if(typeof requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId)||typeof enemyId!=="string")throw Error("invalid_request");
@@ -12,11 +12,12 @@ export function createHuntService({verifySession,store,enableRewards=false}){
    const character=await tx.lockCharacter();
    if(!character)throw Error("character_not_found");
    const previous=await tx.readReceipt(requestId);
-   if(previous){if(previous.enemyId!==enemyId)throw Error("request_conflict");return previous;}
+   if(previous){if(previous.enemyId!==enemyId)throw Error("request_conflict");return enableLoot?{...previous,lootItemId:await tx.readLoot(requestId)}:previous;}
    const result=resolveHuntCycle(character.state,enemyId,await tx.serverTime(),character.rules);
    await tx.saveState(result.state);
    if(enableRewards){const reward=huntReward(result);if(reward.gold||reward.crystals)await tx.creditReward(requestId,reward);result.reward=reward;}
    await tx.insertReceipt(requestId,result);
+   if(enableLoot)return {...result,lootItemId:await tx.awardLoot(requestId,result.level)};
    return result;
   });
  };
