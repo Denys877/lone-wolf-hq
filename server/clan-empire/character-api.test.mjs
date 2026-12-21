@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createCharacterApi} from "./character-api.mjs";
+import {createCharacterStore,READ_SQL,REGISTER_SQL} from "./character-store.mjs";
+const origin="https://preview.example",url="https://api.example/v1/character/";
+const setup=({rateLimit=async()=>true,service}={})=>{
+ const calls=[];
+ const handler=createCharacterApi({allowedOrigins:[origin],rateLimit,service:service??{get:async(c)=>{calls.push(c);return null;},register:async(c,n)=>{calls.push([c,n]);return {nickname:n};}}});
+ return {calls,handler};
+};
+const req=(path="read",body={provider:"telegram",proof:"signed"},headers={},method="POST")=>new Request(url+path,{method,headers:{origin,"content-type":"application/json",...headers},...(method==="POST"?{body:typeof body==="string"?body:JSON.stringify(body)}:{})});
+const call=(handler,request)=>handler(request,{rateKey:"trusted-fixture"});
+test("read and registration dispatch only allowed fields",async()=>{const {handler,calls}=setup();let r=await call(handler,req());assert.equal(r.status,200);assert.deepEqual(await r.json(),{character:null});r=await call(handler,req("register",{provider:"web",proof:"token",nickname:"Wolf"}));assert.equal(r.status,200);assert.deepEqual(await r.json(),{character:{nickname:"Wolf"}});assert.deepEqual(calls,[{provider:"telegram",proof:"signed"},[{provider:"web",proof:"token"},"Wolf"]]);});
+test("reject forged account, XP, energy or role fields",async()=>{const {handler,calls}=setup();for(const key of ["accountId","subject","totalXp","energy","role"]){const r=await call(handler,req("register",{provider:"telegram",proof:"signed",nickname:"Wolf",[key]:123}));assert.equal(r.status,400);}assert.deepEqual(calls,[]);});
+test("unapproved origins denied without CORS",async()=>{const {handler,calls}=setup();const r=await call(handler,req("read",undefined,{origin:"https://evil.example"}));assert.equal(r.status,403);assert.equal(r.headers.get("access-control-allow-origin"),null);assert.deepEqual(calls,[]);});
+test("approved preflight limited to JSON POST",async()=>{const {handler}=setup();const r=await call(handler,req("read",null,{"access-control-request-method":"POST","access-control-request-headers":"content-type"},"OPTIONS"));assert.equal(r.status,204);assert.equal(r.headers.get("access-control-allow-origin"),origin);assert.equal(r.headers.get("access-control-allow-credentials"),null);});
+test("cookies and authorization headers refused",async()=>{const {handler}=setup();for(const h of [{cookie:"x=y"},{authorization:"Bearer x"}])assert.equal((await call(handler,req("read",undefined,h))).status,400);});
+test("invalid method, content type, route, query",async()=>{const {handler}=setup();assert.equal((await call(handler,req("read",null,{},"GET"))).status,405);assert.equal((await call(handler,req("read",undefined,{"content-type":"text/plain"}))).status,415);assert.equal((await call(handler,req("other"))).status,404);assert.equal((await call(handler,req("read?proof=secret"))).status,404);});
+test("malformed and oversized body refused",async()=>{const {handler}=setup();assert.equal((await call(handler,req("read","{"))).status,400);assert.equal((await call(handler,req("read","x".repeat(65537)))).status,413);});
+test("rate limit and missing trusted key fail closed",async()=>{const {handler,calls}=setup({rateLimit:async()=>false});assert.equal((await call(handler,req())).status,429);assert.equal((await handler(req())).status,503);assert.deepEqual(calls,[]);});
+test("auth errors sanitized and response not cached",async()=>{const {handler}=setup({service:{get:async()=>{throw Error("invalid_telegram_credentials");},register:async()=>{throw Error("database password must not leak");}}});let r=await call(handler,req());assert.equal(r.status,401);assert.equal(r.headers.get("cache-control"),"no-store");r=await call(handler,req("register",{provider:"telegram",proof:"signed",nickname:"Wolf"}));assert.equal(r.status,503);assert.deepEqual(await r.json(),{error:"service_unavailable"});});
+test("store uses fixed parameterized SQL",async()=>{const calls=[];const s=createCharacterStore(async(sql,params)=>{calls.push([sql,params]);return {rows:[sql===READ_SQL?{character:null}:{account_id:"fixture"}]};});await s.register({provider:"telegram",subject:"123",nickname:"Wolf');--"});assert.equal(await s.read({provider:"telegram",subject:"123"}),null);assert.deepEqual(calls,[[REGISTER_SQL,["telegram","123","Wolf');--"]],[READ_SQL,["telegram","123"]]]);});
+test("store rejects unexpected DB response",async()=>{const s=createCharacterStore(async()=>({rows:[]}));await assert.rejects(s.read({provider:"web",subject:"id"}),/invalid_database_response/);});

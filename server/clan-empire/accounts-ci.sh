@@ -45,3 +45,6 @@ test "$(run -At -c 'select points from public."Members" where id=1')" = 12345
 test "$(run -At -c "select account_id from clan_empire.identities where provider='telegram' and subject='987654'")" = "$(cat "$tmp/1")"
 test "$(run -At -c "select has_function_privilege('authenticated','clan_empire.register_verified_identity(text,text,text)','EXECUTE')")" = f
 echo "PASS concurrent registration, legacy fixture and synthetic backup/restore"
+
+# Run API integration after all backup/count checks; only synthetic rows in CI.
+node server/clan-empire/character-api.integration.mjs
