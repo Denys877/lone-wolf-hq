@@ -18,9 +18,26 @@ for(const [name,override] of Object.entries({expired:{exp:now},wrongIssuer:{iss:
 }
 test("request fixed to configured Auth endpoint",async()=>{
   const token=jwt();
-  await make({fetchImpl:async(url,options)=>{
-    assert.equal(url,projectUrl+"/auth/v1");assert.equal(options.headers.Authorization,"Bearer "+token);assert.equal(options.redirect,"error");return {ok:true,json:async()=>user};
-  }})(token);
+  let request;
+  const verifier=make({fetchImpl:async(url,options)=>{
+    request={url,options};
+    return {ok:true,json:async()=>user};
+  }});
+  const identity=await verifier(token);
+  assert.equal(identity.subject,uid);
+  assert.ok(request,"Auth request was not made");
+  assert.equal(request.url,projectUrl+"/auth/v1/user");
+  assert.equal(request.options.method,"GET");
+  assert.equal(request.options.headers.Authorization,"Bearer "+token);
+  assert.equal(request.options.headers.apikey,"synthetic");
+  assert.equal(request.options.redirect,"error");
+  assert.equal(request.options.cache,"no-store");
+});
+test("Auth network failure is rejected",async()=>{
+  await assert.rejects(make({fetchImpl:async()=>{throw new Error("network unavailable");}})(jwt()),/invalid_web_credentials/);
+});
+test("invalid Auth response is rejected",async()=>{
+  await assert.rejects(make({fetchImpl:async()=>({ok:true,json:async()=>{throw new Error("invalid JSON");}})})(jwt()),/invalid_web_credentials/);
 });
 test("link token hashed, both proofs rechecked, explicit consent",async()=>{
   let webCalls=0,tgCalls=0,issued,confirmed;
