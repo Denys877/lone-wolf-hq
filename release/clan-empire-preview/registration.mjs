@@ -1,3 +1,5 @@
+import {createInventoryController} from "./inventory-controller.mjs";
+import {renderInventory} from "./inventory-view.mjs";
 import {renderWallet} from "./wallet-view.mjs";
 import {createQuestController} from "./quest-controller.mjs";
 import {renderQuests} from "./quest-view.mjs";
@@ -13,6 +15,28 @@ const messages={
 const el=id=>document.getElementById(id);
 let entry=null,state={phase:"disabled",character:null,error:null};
 let questController=null,questsOpen=false,wallet=null,walletEpoch=0;
+let inventoryController=null,inventoryOpen=false;
+function drawInventory(){
+ const language=el("lang").value;
+ const ready=state.phase==="ready"&&!!inventoryController;
+ const toggle=el("inventory-toggle"),panel=el("inventory-panel");
+ toggle.hidden=!ready;toggle.textContent=({ru:"Инвентарь",uk:"Інвентар",en:"Inventory"})[language]??"Inventory";
+ toggle.setAttribute("aria-expanded",String(ready&&inventoryOpen));
+ panel.hidden=!ready||!inventoryOpen;
+ if(panel.hidden){panel.replaceChildren();return;}
+ const current=inventoryController.getState();
+ renderInventory(panel,{...current,language,onChange:(id,action)=>inventoryController.change(id,action)});
+ if(current.error||current.busy&&!current.inventory){
+ const message=document.createElement("p");message.setAttribute("role","status");
+ message.textContent=current.error?({ru:"Не удалось загрузить инвентарь",uk:"Не вдалося завантажити інвентар",en:"Could not load inventory"})[language]:messages[language].loading;
+ panel.append(message);
+ if(current.error){const retry=document.createElement("button");retry.type="button";retry.textContent=messages[language].refresh;retry.addEventListener("click",()=>inventoryController.load());panel.append(retry);}
+ }
+}
+el("inventory-toggle").addEventListener("click",()=>{
+ if(state.phase!=="ready"||!inventoryController)return;
+ inventoryOpen=!inventoryOpen;drawInventory();if(inventoryOpen)inventoryController.load();
+});
 function drawWallet(){
  const ready=state.phase==="ready";
  el("resources").hidden=!ready;
@@ -44,7 +68,7 @@ function draw(){
  el("form-label").textContent=a.choose;el("black-label").textContent=a.black;el("silver-label").textContent=a.silver;
  if(state.phase==="new")renderAppearance(document,el("form-preview"),form,1,lang);else el("form-preview").replaceChildren();
  document.documentElement.lang=lang;
- drawQuests();drawWallet();
+ drawQuests();drawWallet();drawInventory();
  el("status").textContent=state.error?(state.error==="invalid_form"?a.choose:t[state.error]):t[state.phase];
  el("signup").hidden=state.phase!=="new";
  el("profile").hidden=state.phase!=="ready";
@@ -64,8 +88,9 @@ if(registrationConfig){
  try{
   const tg=globalThis.Telegram?.WebApp;
   if(tg?.initData){try{tg.ready();tg.expand();if(tg.isVersionAtLeast?.("8.0")&&!tg.isFullscreen)tg.requestFullscreen?.();}catch{}}
-  entry=createGameEntry({apiOrigin:registrationConfig.apiOrigin,getTelegramProof:()=>tg?.initData,onState:s=>{state=s;if(s.phase!=="ready"){walletEpoch++;wallet=null;questsOpen=false;questController?.reset();}draw();if(s.phase==="ready")void refreshWallet();}});
+  entry=createGameEntry({apiOrigin:registrationConfig.apiOrigin,getTelegramProof:()=>tg?.initData,onState:s=>{state=s;if(s.phase!=="ready"){walletEpoch++;wallet=null;questsOpen=false;questController?.reset();inventoryOpen=false;inventoryController?.reset();}draw();if(s.phase==="ready")void refreshWallet();}});
   questController=createQuestController({client:entry.quests,onState:drawQuests});
+  inventoryController=createInventoryController({client:entry.inventory,onState:drawInventory});
   state=entry.getState();
  }
  catch{state={phase:"error",character:null,error:"service_unavailable"};}
