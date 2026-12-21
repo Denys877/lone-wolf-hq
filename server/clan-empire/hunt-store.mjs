@@ -1,0 +1,25 @@
+// Draft adapter. Requires a dedicated transaction driver and reviewed DB grants.
+export const HUNT_SQL=Object.freeze({
+ lock:`select c.account_id,c.total_xp,c.health,c.energy, floor(extract(epoch from c.energy_at)*1000)::bigint as energy_at_ms,floor(extract(epoch from c.health_at)*1000)::bigint as health_at_ms,to_jsonb(r) as rules from clan_empire.identities i join clan_empire.characters c on c.account_id=i.account_id join clan_empire.rules r on r.version=c.rules_version where i.provider=$1 and i.subject=$2 for update of c`,
+ time:`select floor(extract(epoch from clock_timestamp())*1000)::bigint as now_ms`,
+ receipt:`select result from clan_empire.hunt_receipts where account_id=$1 and request_id=$2::uuid`,
+ save:`update clan_empire.characters set total_xp=$2,health=$3,energy=$4,energy_at=to_timestamp($5::double precision/1000),health_at=to_timestamp($6::double precision/1000) where account_id=$1 returning account_id`,
+ insert:`insert into clan_empire.hunt_receipts(account_id,request_id,enemy_id,result) values($1,$2::uuid,$3,$4::jsonb) returning request_id`
+});
+function int(v){if(typeof v==="string"&&!/^\d+$/.test(v))throw Error("invalid_db_integer");if(typeof v!=="string"&&typeof v!=="number")throw Error("invalid_db_integer");const n=Number(v);if(!Number.isSafeInteger(n)||n<0)throw Error("invalid_db_integer");return n;}
+function rules(r){return {maxEnergy:int(r.max_energy),regenMs:int(r.regen_ms),costs:{hunt:int(r.hunt_cost),pvp:int(r.pvp_cost),training:int(r.training_cost)},xpBase:int(r.xp_base),maxLevel:int(r.max_level),baseStats:Object.fromEntries(["health","strength","defense","endurance"].map(k=>[k,int(r["base_"+k])])),perLevel:Object.fromEntries(["health","strength","defense","endurance"].map(k=>[k,int(r[k+"_per_level"])]))};}
+export function createHuntStore(driver){
+ if(typeof driver?.transaction!=="function")throw Error("invalid_driver");
+ return {transaction(identity,fn){return driver.transaction(async query=>{
+  let account=null;
+  const requireAccount=()=>{if(!account)throw Error("character_not_locked");return account;};
+  async function one(sql,args){const rows=await query(sql,args);if(!Array.isArray(rows)||rows.length!==1)throw Error("unexpected_row_count");return rows[0];}
+  return fn({
+   async lockCharacter(){if(account)throw Error("already_locked");const rows=await query(HUNT_SQL.lock,[identity.provider,identity.subject]);if(rows.length===0)return null;if(rows.length!==1)throw Error("unexpected_row_count");const r=rows[0];account=r.account_id;return {state:{totalXp:int(r.total_xp),health:int(r.health),energy:int(r.energy),energyAt:int(r.energy_at_ms),healthAt:int(r.health_at_ms)},rules:rules(r.rules)};},
+   async serverTime(){requireAccount();return int((await one(HUNT_SQL.time,[])).now_ms);},
+   async readReceipt(id){const rows=await query(HUNT_SQL.receipt,[requireAccount(),id]);if(rows.length>1)throw Error("unexpected_row_count");return rows[0]?.result??null;},
+   async saveState(s){await one(HUNT_SQL.save,[requireAccount(),int(s.totalXp),int(s.health),int(s.energy),int(s.energyAt),int(s.healthAt)]);},
+   async insertReceipt(id,result){await one(HUNT_SQL.insert,[requireAccount(),id,result.enemyId,JSON.stringify(result)]);}
+  });
+ });}};
+}

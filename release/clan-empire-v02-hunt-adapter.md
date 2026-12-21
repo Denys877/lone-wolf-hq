@@ -1,0 +1,2 @@
+# Transaction adapter draft
+Fixed parameterized SQL for character row lock, trusted database clock, account-scoped receipt read, state update and receipt insertion. Requires a driver that keeps all calls in one transaction and rolls back on error. Existing driver exposes single-query transactions only; do not connect this adapter to it. No runtime grants or hosted deployment. Next: isolated driver implementation and real PostgreSQL concurrency/rollback tests. Health clock migration also needs CI wiring.
