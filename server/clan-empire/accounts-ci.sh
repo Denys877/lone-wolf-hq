@@ -15,6 +15,8 @@ run < release/sql-draft/clan-empire-v01-accounts.sql
 run < server/clan-empire/accounts.test.sql
 run < release/sql-draft/clan-empire-v01-linking.sql
 run < server/clan-empire/linking.test.sql
+run < release/sql-draft/clan-empire-v01-challenges.sql
+run < server/clan-empire/challenges.test.sql
 # Compare SQL defaults to the existing pure rules module.
 run -At -c "select json_build_object('maxEnergy',max_energy,'regenMs',regen_ms,'costs',json_build_object('hunt',hunt_cost,'pvp',pvp_cost,'training',training_cost),'xpBase',xp_base,'maxLevel',max_level,'baseStats',json_build_object('health',base_health,'strength',base_strength,'defense',base_defense,'endurance',base_endurance),'perLevel',json_build_object('health',health_per_level,'strength',strength_per_level,'defense',defense_per_level,'endurance',endurance_per_level)) from clan_empire.rules where active" | node --input-type=module -e 'import assert from "node:assert/strict"; import {DEFAULT_RULES} from "./server/clan-empire/rules.mjs"; let s=""; for await(const chunk of process.stdin)s+=chunk; assert.deepEqual(JSON.parse(s),DEFAULT_RULES);'
 # Independent concurrent sessions must produce exactly one account/character.
