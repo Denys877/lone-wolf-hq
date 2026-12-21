@@ -14,7 +14,7 @@ jobs:
       - run: node --check server/clan-empire/rules.mjs && node --test server/clan-empire/*.test.mjs
   accounts:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     services:
       postgres:
         image: postgres:17
@@ -47,6 +47,16 @@ jobs:
           docker exec "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 -c "create role clan_empire_login login noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls password 'ci-driver-only'; grant clan_empire_runtime to clan_empire_login;"
           node server/clan-empire/postgres-driver.integration.mjs
 
+      - name: Audit effective role privileges
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          audit() { docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < release/sql-draft/clan-empire-v01-post-role-audit.sql; }
+          audit
+          docker exec "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 -c 'grant select on public."Members" to public;'
+          if audit; then echo "Unsafe inherited grant not detected"; exit 1; fi
+          docker exec "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 -c 'revoke select on public."Members" from public;'
+          audit
       - name: Validate isolated Edge Function package
         run: |
           out=$(mktemp -d)
@@ -55,3 +65,13 @@ jobs:
           test -f "$out/supabase/functions/clan-empire-alpha/server/clan-empire/package-lock.json"
           test ! -e "$out/supabase/functions/clan-empire-alpha/.env"
           rm -rf "$out"
+      - name: Test packaged modules in Deno runtime
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          out=$(mktemp -d)
+          trap 'rm -rf "$out"' EXIT
+          node server/clan-empire/build-edge-alpha.mjs "$out"
+          app="$out/supabase/functions/clan-empire-alpha"
+          cp server/clan-empire/deno-alpha.integration.mjs "$app/integration.mjs"
+          docker run --rm --network host -e PG_TEST_PORT -v "$app:/app:ro" -w /app denoland/deno:2.2.12 run --no-lock --allow-net --allow-env --allow-read --allow-sys integration.mjs

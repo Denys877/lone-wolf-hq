@@ -12,6 +12,6 @@ for(const rel of [...modules.map(x=>"server/clan-empire/"+x),"release/clan-empir
  const target=join(dir,rel);await mkdir(dirname(target),{recursive:true});await copyFile(join(root,rel),target);
 }
 await copyFile(join(root,"server/clan-empire/edge-index.ts.template"),join(dir,"index.ts"));
-await writeFile(join(dir,"deno.json"),JSON.stringify({imports:{postgres:"npm:postgres@3.4.7"}},null,2)+"\n");
+await writeFile(join(dir,"deno.json"),JSON.stringify({nodeModulesDir:"none",imports:{postgres:"npm:postgres@3.4.7"}},null,2)+"\n");
 await writeFile(join(out,"supabase/config.toml"),'project_id = "clan-empire-alpha-local"\n[functions.clan-empire-alpha]\nverify_jwt = false\n');
 console.log("Prepared staging-only function package; no deployment performed.");
