@@ -41,7 +41,7 @@ jobs:
               let skin;
               for(const s of styles){const tag=await page.addStyleTag({content:s.css});if(s.path==='css/wolf-den-v2.css')skin=tag;}
               assert.ok(skin);
-              await page.addScriptTag({content:'let state=null;'+core+'\n'+visibility+'\nwindow.qaRole=(rank)=>{state={me:{rank:rank==="WOLF_SECRETARY"?"OFFICER":rank,command_title:rank}};lwCommandVisibility();for(const id of ["birthday-admin","security58button"])document.getElementById(id).hidden=rank!=="ALPHA";};window.qaLang=applyLanguage;window.qaShow=show;'});
+              await page.addScriptTag({content:core+'\n'+visibility+'\nwindow.qaRole=(rank)=>{state={me:{rank:rank==="WOLF_SECRETARY"?"OFFICER":rank,command_title:rank}};lwCommandVisibility();for(const id of ["birthday-admin","security58button"])document.getElementById(id).hidden=rank!=="ALPHA";};window.qaLang=applyLanguage;window.qaShow=show;'});
               const actualCss=styles.find(s=>s.path==='css/wolf-den-v2.css').css;
               let checked=0;const existing=[];
               for(const width of [320,375,390,430,1280]){
