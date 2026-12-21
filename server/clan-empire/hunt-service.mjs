@@ -1,0 +1,21 @@
+import {resolveHunt} from "./hunt.mjs";
+// Store contract: one transaction, lock character before reading ledger,
+// commit character and immutable receipt together; rollback on any error.
+export function createHuntService({verifySession,store}){
+ if(typeof verifySession!=="function"||typeof store?.transaction!=="function")throw Error("invalid_configuration");
+ return async function hunt({proof,requestId,enemyId}){
+  if(typeof requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId)||typeof enemyId!=="string")throw Error("invalid_request");
+  const identity=await verifySession(proof);
+  if(identity?.provider!=="telegram"||typeof identity.subject!=="string")throw Error("invalid_credentials");
+  return store.transaction(identity,async tx=>{
+   const character=await tx.lockCharacter();
+   if(!character)throw Error("character_not_found");
+   const previous=await tx.readReceipt(requestId);
+   if(previous){if(previous.enemyId!==enemyId)throw Error("request_conflict");return previous;}
+   const result=resolveHunt(character.state,enemyId,await tx.serverTime(),character.rules);
+   await tx.saveState(result.state);
+   await tx.insertReceipt(requestId,result);
+   return result;
+  });
+ };
+}
