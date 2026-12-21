@@ -1,6 +1,7 @@
 // Server-only Telegram Mini App verification; no HTTP endpoint or session issuance.
 // Never log initData or bot tokens. nowSeconds and maxAgeSeconds are server-owned.
 import {createHmac,timingSafeEqual} from "node:crypto";
+import {Buffer} from "node:buffer";
 const fail=()=>{throw new Error("invalid_telegram_credentials");};
 function decode(s){try{return decodeURIComponent(s.replace(/\+/g," "));}catch{fail();}}
 export function verifyTelegramInitData(initData,botToken,{nowSeconds=Math.floor(Date.now()/1000),maxAgeSeconds=300,futureSkewSeconds=30}={}){

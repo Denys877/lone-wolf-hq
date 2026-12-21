@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import {createHmac} from "node:crypto";
 import {createPostgresDriver} from "./server/clan-empire/postgres-driver.mjs";
-import {createGameRuntime} from "./server/clan-empire/runtime.mjs";
+import {createGameRuntime,RATE_SQL} from "./server/clan-empire/runtime.mjs";
+import {verifyTelegramInitData} from "./server/clan-empire/telegram-auth.mjs";
+import {createTelegramSessionService} from "./server/clan-empire/telegram-session.mjs";
 import {createEdgeAlphaHandler} from "./server/clan-empire/edge-alpha.mjs";
 const port=Number(Deno.env.get("PG_TEST_PORT"));
 const bot="synthetic-deno-alpha-only",origin="https://preview.example",id=987701;
@@ -15,12 +17,18 @@ const proof=(subject,q)=>{
 };
 let server;
 try{
+ // Diagnose cryptographic compatibility independently of HTTP error sanitization.
+ assert.equal(verifyTelegramInitData(proof(id,"crypto-preflight"),bot).subject,String(id));
+ const isolatedAuth=createTelegramSessionService({botToken:bot,allowSubject:s=>s===String(id),store:{issue:async()=>assert.fail("denied identity must not reach store"),read:async()=>null,revoke:async()=>{}}});
+ await assert.rejects(isolatedAuth.login(proof(id+1,"allowlist-preflight")),/invalid_credentials/);
+ assert.equal((await driver.query(RATE_SQL,["d".repeat(64)])).rows[0].allowed,true);
  const runtime=await createGameRuntime({query:driver.query,botToken:bot,rateSecret:"synthetic-deno-alpha-rate-secret-32",allowedOrigins:[origin],allowSubject:s=>s===String(id)});
  server=Deno.serve({hostname:"127.0.0.1",port:0,onListen:()=>{}},createEdgeAlphaHandler(runtime));
  const base="http://127.0.0.1:"+server.addr.port+"/functions/v1/clan-empire-alpha";
  const call=async(path,body,expected=200)=>{
   const r=await fetch(base+path,{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify(body)});
-  assert.equal(r.status,expected);return r.json();
+  const bodyResult=await r.json();
+  assert.equal(r.status,expected,`${path}: expected ${expected}, got ${r.status} (${bodyResult.error??"no error code"})`);return bodyResult;
  };
  const pre=await fetch(base+"/v1/session/login",{method:"OPTIONS",headers:{origin,"access-control-request-method":"POST","access-control-request-headers":"content-type"}});
  assert.equal(pre.status,204);assert.equal(pre.headers.get("access-control-allow-origin"),origin);

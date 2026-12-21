@@ -34,3 +34,14 @@ test("signed bot ID",()=>reject(signed({user:'{"id":123,"is_bot":true}'})));
 test("signed newline in field",()=>reject(signed({extra:"a\nb"})));
 test("oversized request",()=>reject("x".repeat(16385)));
 test("configuration cannot disable freshness",()=>assert.throws(()=>verify(signed(),token,{nowSeconds:now,maxAgeSeconds:999999}),/invalid_server_configuration/));
+
+// Node and Deno must not rely on an implicit global Buffer for verification.
+test("verification works without global Buffer",()=>{
+ const original=globalThis.Buffer;
+ const fields={auth_date:"1700000000",user:JSON.stringify({id:123})};
+ const check=Object.keys(fields).sort().map(k=>k+"="+fields[k]).join("\n");
+ const key=createHmac("sha256","WebAppData").update("buffer-test").digest();
+ const data=new URLSearchParams({...fields,hash:createHmac("sha256",key).update(check).digest("hex")}).toString();
+ try{globalThis.Buffer=undefined;assert.equal(verifyTelegramInitData(data,"buffer-test",{nowSeconds:1700000000}).subject,"123");}
+ finally{globalThis.Buffer=original;}
+});
