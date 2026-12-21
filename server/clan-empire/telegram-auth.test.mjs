@@ -42,6 +42,6 @@ test("verification works without global Buffer",()=>{
  const check=Object.keys(fields).sort().map(k=>k+"="+fields[k]).join("\n");
  const key=createHmac("sha256","WebAppData").update("buffer-test").digest();
  const data=new URLSearchParams({...fields,hash:createHmac("sha256",key).update(check).digest("hex")}).toString();
- try{globalThis.Buffer=undefined;assert.equal(verifyTelegramInitData(data,"buffer-test",{nowSeconds:1700000000}).subject,"123");}
+ try{globalThis.Buffer=undefined;assert.equal(verify(data,"buffer-test",{nowSeconds:1700000000}).subject,"123");}
  finally{globalThis.Buffer=original;}
 });
