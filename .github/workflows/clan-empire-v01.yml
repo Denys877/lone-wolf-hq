@@ -2,7 +2,7 @@ name: Clan Empire 0.1 rules validation
 on:
   push:
     branches: ['feature/clan-empire-v0.1']
-    paths: ['server/clan-empire/**', 'release/sql-draft/clan-empire-v01-accounts.sql', '.github/workflows/clan-empire-v01.yml']
+    paths: ['server/clan-empire/**', 'release/sql-draft/clan-empire-v01-*.sql', '.github/workflows/clan-empire-v01.yml']
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: node --check server/clan-empire/rules.mjs && node --test server/clan-empire/rules.test.mjs
+      - run: node --check server/clan-empire/rules.mjs && node --test server/clan-empire/*.test.mjs
   accounts:
     runs-on: ubuntu-latest
     timeout-minutes: 8
