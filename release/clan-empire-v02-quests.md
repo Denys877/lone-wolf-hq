@@ -1,0 +1,2 @@
+# Quest draft
+Four provisional quests based on committed hunt receipts: daily 3 hunts / 2 wins, weekly 20 hunts / 15 wins. UTC daily reset and Monday UTC weekly reset. Rewards fixed by server catalog. No automatic payout yet; next implement account-scoped claim ledger, authoritative receipt counts in half-open windows, transactional XP/wallet credit and concurrency tests. No client-supplied progress, no changes to legacy Wolf Streak. Clan quests deferred until multi-clan module. No hosted deployment.

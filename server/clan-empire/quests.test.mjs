@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {questWindow,questStatus} from "./quests.mjs";
+const now=Date.parse("2026-12-21T12:00:00Z");
+test("daily UTC boundary",()=>assert.deepEqual(questWindow("daily",now),{startMs:Date.parse("2026-12-21T00:00:00Z"),endMs:Date.parse("2026-12-22T00:00:00Z")}));
+test("weekly Monday UTC boundary",()=>assert.deepEqual(questWindow("weekly",now),{startMs:Date.parse("2026-12-21T00:00:00Z"),endMs:Date.parse("2026-12-28T00:00:00Z")}));
+test("progress capped and reward fixed",()=>{const q=questStatus("daily_hunts",{hunts:99},now);assert.equal(q.progress,3);assert.equal(q.complete,true);assert.deepEqual(q.reward,{gold:15,crystals:0,xp:30});});
+test("wins independent from attempts",()=>assert.equal(questStatus("daily_wins",{hunts:20,wins:1},now).complete,false));
+test("event key changes at next period",()=>assert.notEqual(questStatus("daily_hunts",{hunts:3},now).eventKey,questStatus("daily_hunts",{hunts:3},now+86400000).eventKey));
+test("invalid inputs rejected",()=>{assert.throws(()=>questStatus("unknown",{},now));assert.throws(()=>questStatus("daily_hunts",{hunts:-1},now));assert.throws(()=>questWindow("daily",NaN));});
