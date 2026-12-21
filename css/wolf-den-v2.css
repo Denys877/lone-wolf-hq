@@ -13,6 +13,11 @@ header h1{font-family:Georgia,serif;color:var(--den-light);letter-spacing:.045em
 #home .lw-tile:active:not(:disabled),#home .lw-admin button:active:not(:disabled){border-color:#f1ce86!important;box-shadow:inset 0 0 14px #d9b36a55,0 0 8px #d9b36a44!important}
 #home .lw-player,#home .stats .card{border:3px double var(--den-brass);border-radius:4px;box-shadow:inset 0 0 14px #0008,0 3px 8px #0008}
 #home .stats .card .number{font-family:Georgia,serif;color:var(--den-light)}
+/* HQ player and statistics labels: typography only. */
+#home .lw-player #username{font-family:Georgia,serif;font-weight:700;color:#f5e4c4}
+#home .lw-player #lw-player-meta{font-family:Georgia,serif;color:var(--den-light)}
+#home .stats .card small{font-family:Georgia,serif;color:#f5e4c4}
+
 :is(#members,#rating,#awards,#ranks,#rules,#events,#statistics,#admin,#security58,#voice)>h2,:is(#security58)>.card>h2{border:3px double var(--den-brass);border-radius:4px;font-family:Georgia,serif;color:var(--den-light);box-shadow:inset 0 0 18px #0008,0 4px 8px #0008}
 :is(#members,#rating,#awards,#ranks,#rules,#events,#statistics,#admin,#security58,#voice) .card{border-color:#80683f;border-radius:5px;box-shadow:inset 0 0 12px #0005}
 :is(#roster,#ranking) .lw-member{border-radius:4px;border-top-color:#80683f77;border-bottom-color:#80683f77}
