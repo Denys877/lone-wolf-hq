@@ -1,0 +1,29 @@
+import {createTelegramSessionClient} from "./telegram-session-client.mjs";
+import {createCharacterClient} from "./character-client.mjs";
+import {createRegistrationController} from "./registration-controller.mjs";
+const known=new Set(["authentication_required","rate_limited","invalid_response","service_unavailable"]);
+export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=Date.now,onState}){
+ if(typeof onState!=="function")throw Error("invalid_configuration");
+ const session=createTelegramSessionClient({apiOrigin,getTelegramProof,fetchImpl,now});
+ let state=Object.freeze({phase:"idle",character:null,error:null}),epoch=0,entering=false,leaving=false;
+ function publish(next){state=Object.freeze({...next});onState(state);}
+ const controller=createRegistrationController({client:createCharacterClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials}),onState:publish});
+ async function enter(){
+  if(entering||leaving||state.phase==="loading")return;
+  const g=epoch;entering=true;publish({phase:"loading",character:null,error:null});
+  try{await session.login();if(g===epoch)await controller.load();}
+  catch(e){if(g===epoch)publish({phase:"error",character:null,error:known.has(e?.message)?e.message:"service_unavailable"});}
+  finally{if(g===epoch)entering=false;}
+ }
+ async function logout(){
+  if(leaving)return;
+  leaving=true;epoch++;entering=false;
+  // Session clears its token synchronously, before any network wait.
+  const revocation=session.logout();controller.reset();
+  publish({phase:"loading",character:null,error:null});
+  try{await revocation;publish({phase:"idle",character:null,error:null});}
+  catch{publish({phase:"error",character:null,error:"logout_unconfirmed"});}
+  finally{leaving=false;}
+ }
+ return Object.freeze({enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
+}

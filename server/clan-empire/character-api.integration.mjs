@@ -88,3 +88,17 @@ console.log("PASS browser client/controller -> HTTP handler -> Telegram verifica
  assert.equal(restored.gameId,created.gameId);assert.equal(restored.form,"silver");assert.equal(restored.appearanceStage,1);
  await sc2.logout();
  console.log("PASS full session login -> registration -> logout -> replay denial -> fresh login -> same character");
+
+ // Actual TCP HTTP transport, not direct invocation of the Fetch handler.
+ const {startLocalHttp}=await import("./local-http.mjs");
+ const {createGameEntry}=await import("../../release/clan-empire-preview/game-entry.mjs");
+ const local=await startLocalHttp({handle:securedApi});
+ try{
+  const httpTransport=(url,opts)=>fetch(local.origin+new URL(url).pathname,{...opts,headers:{...opts.headers,origin}});
+  const entry=createGameEntry({apiOrigin:"https://api.example",getTelegramProof:()=>freshProof("http-third"),fetchImpl:httpTransport,onState:()=>{}});
+  await entry.enter();assert.equal(entry.getState().phase,"ready");assert.equal(entry.getState().character.gameId,created.gameId);assert.equal(entry.getState().character.form,"silver");
+  await entry.logout();assert.equal(entry.getState().phase,"idle");assert.equal(entry.hasSession(),false);
+  const denied=await fetch(local.origin+"/v1/character/read",{method:"POST",headers:{origin:"https://evil.example","content-type":"application/json"},body:"{}"});assert.equal(denied.status,403);
+  const preflight=await fetch(local.origin+"/v1/character/read",{method:"OPTIONS",headers:{origin,"access-control-request-method":"POST","access-control-request-headers":"content-type"}});assert.equal(preflight.status,204);assert.equal(preflight.headers.get("access-control-allow-origin"),origin);
+  console.log("PASS actual loopback HTTP -> entry controller -> Telegram session -> PostgreSQL -> saved character");
+ }finally{await local.close();}

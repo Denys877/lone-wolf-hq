@@ -1,5 +1,4 @@
-// Deliberately disabled. A reviewed deployment must supply a fixed HTTPS API
-// origin and a verified Telegram/web session credential adapter in this module.
-// Never accept credentials or endpoints from query strings, localStorage or prompts.
-// No live API exists yet; do not enable before staging and backup gates.
+// Disabled until a reviewed HTTPS deployment and backup gate are complete.
+// Only fixed apiOrigin is configured here; no credentials, URL parameters or localStorage.
+// Telegram proof is acquired by game-entry only on explicit sign-in.
 export const registrationConfig=null;
