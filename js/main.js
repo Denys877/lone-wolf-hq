@@ -71,7 +71,10 @@ async function load(language,soft=false){
 }
 function setLanguage(lang){if(busy)return;if(lang==='en'){applyLanguage('en');render();return;}applyLanguage(lang);load(lang);}
 translations.push(["Зал славы","Зала слави"],["Награды","Нагороди"],["Мой профиль","Мій профіль"],["Профиль","Профіль"],["Прогресс звания","Прогрес звання"],["История очков","Історія балів"],["Последние 30 операций","Останні 30 операцій"],["Всего очков","Усього балів"],["Участники","Учасники"],["Обновить","Оновити"],["От 600 очков","Від 600 балів"],["от 100 очков","від 100 балів"],["от 0 очков","від 0 балів"],["Управление очками пока доступно в чат-боте.","Керування балами поки доступне в чат-боті."]);
-lwRenderPart("startup language",()=>applyLanguage(window.lwReadPreference("lw-language")==="en"?"en":tg?.initDataUnsafe?.user?.language_code?.startsWith("uk")?"uk":"ru"),[]);lwRenderPart("startup interface",()=>render(),[]);void load();
+lwRenderPart("startup language",()=>applyLanguage(window.lwReadPreference("lw-language")==="en"?"en":tg?.initDataUnsafe?.user?.language_code?.startsWith("uk")?"uk":"ru"),[]);lwRenderPart("startup interface",()=>render(),[]);
+// Only the first load controls the splash; refreshes and game actions do not.
+if(window.LWSplash)window.LWSplash.begin();
+void load().then(function(){if(window.LWSplash)window.LWSplash.finish();},function(){if(window.LWSplash)window.LWSplash.finish();});
 window.addEventListener("online",()=>{if(!state&&!busy&&tg?.initData)void load();});document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!state&&!busy&&tg?.initData)void load();});
 
 async function lwRefreshProfile(button){if(button.disabled)return;button.disabled=true;button.textContent=tr("Обновление…","Оновлення…");try{const ok=await load(undefined,true);button.textContent=ok?tr("✓ Данные обновлены","✓ Дані оновлено"):tr("Не удалось обновить","Не вдалося оновити");}catch{button.textContent=tr("Ошибка обновления","Помилка оновлення");}finally{button.disabled=false;setTimeout(()=>{if(!button.disabled)button.textContent="↻ "+tr("Обновить","Оновити");},2500);}}
