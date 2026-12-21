@@ -2,7 +2,7 @@ import {isForm} from "../../release/clan-empire-preview/appearance.mjs";
 // Fetch-compatible private API handler. No live endpoint is deployed.
 // The host must supply a trusted rate-limit key, not X-Forwarded-For from the client.
 // Rate limiting must be shared across production instances.
-const paths=new Set(["/v1/character/read","/v1/character/register","/v1/session/login","/v1/session/logout","/v1/quests/list","/v1/quests/claim","/v1/wallet/read"]);
+const paths=new Set(["/v1/character/read","/v1/character/register","/v1/session/login","/v1/session/logout","/v1/quests/list","/v1/quests/claim","/v1/wallet/read","/v1/inventory/change"]);
 const maxBody=65536;
 const authErrors=new Set(["invalid_telegram_credentials","invalid_web_credentials","invalid_credentials"]);
 async function parseBody(request){
@@ -25,11 +25,12 @@ async function parseBody(request){
   }catch(e){if(e?.message==="body_too_large")throw e;throw new Error("invalid_request");}
   finally{reader.releaseLock();}
 }
-export function createCharacterApi({service,allowedOrigins,rateLimit,sessionService,questService,walletService}){
+export function createCharacterApi({service,allowedOrigins,rateLimit,sessionService,questService,walletService,inventoryService}){
   if(typeof service?.get!=="function"||typeof service?.register!=="function"||typeof rateLimit!=="function"||!Array.isArray(allowedOrigins)||!allowedOrigins.length)throw new Error("invalid_server_configuration");
   if(sessionService&&(typeof sessionService.login!=="function"||typeof sessionService.logout!=="function"))throw new Error("invalid_server_configuration");
   if(questService&&(typeof questService.list!=="function"||typeof questService.claim!=="function"))throw Error("invalid_server_configuration");
   if(walletService!==undefined&&typeof walletService!=="function")throw Error("invalid_server_configuration");
+  if(inventoryService!==undefined&&typeof inventoryService?.change!=="function")throw Error("invalid_server_configuration");
   const origins=new Set(allowedOrigins.map(o=>{
     const u=new URL(o);
     if(u.origin!==o||u.protocol!=="https:")throw new Error("invalid_server_configuration");
@@ -42,7 +43,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
     const respond=(status,body,extra={})=>new Response(body===null?null:JSON.stringify(body),{status,headers:{...headers,...extra}});
     if(!origins.has(origin))return respond(403,{error:"origin_denied"});
     const url=new URL(request.url);
-    if(!paths.has(url.pathname)||url.search||(!sessionService&&url.pathname.startsWith("/v1/session/"))||(!questService&&url.pathname.startsWith("/v1/quests/"))||(!walletService&&url.pathname==="/v1/wallet/read"))return respond(404,{error:"not_found"});
+    if((!inventoryService&&url.pathname==="/v1/inventory/change")||!paths.has(url.pathname)||url.search||(!sessionService&&url.pathname.startsWith("/v1/session/"))||(!questService&&url.pathname.startsWith("/v1/quests/"))||(!walletService&&url.pathname==="/v1/wallet/read"))return respond(404,{error:"not_found"});
     if(request.method==="OPTIONS"){
       if(request.headers.get("access-control-request-method")!=="POST")return respond(405,{error:"method_not_allowed"});
       const requested=(request.headers.get("access-control-request-headers")??"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
@@ -56,6 +57,11 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       if(typeof rateKey!=="string"||!rateKey||rateKey.length>256)throw new Error("missing_rate_key");
       if(await rateLimit({key:rateKey,path:url.pathname})!==true)return respond(429,{error:"rate_limited"},{"Retry-After":"60"});
       const body=await parseBody(request);
+      if(url.pathname==="/v1/inventory/change"){
+        const keys=["proof","itemId","action"];
+        if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==3||Object.keys(body).some(k=>!keys.includes(k))||typeof body.proof!=="string"||!body.proof||body.proof.length>16384||typeof body.itemId!=="string"||body.itemId.length!==36||!["equip","unequip"].includes(body.action))return respond(400,{error:"invalid_request"});
+        return respond(200,{inventory:await inventoryService.change(body.proof,body.itemId,body.action)});
+      }
       if(url.pathname==="/v1/wallet/read"){
         if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==1||typeof body.proof!=="string"||!body.proof||body.proof.length>16384)return respond(400,{error:"invalid_request"});
         return respond(200,{wallet:await walletService(body.proof)});
@@ -80,6 +86,8 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       const character=register?await service.register(credentials,body.nickname,body.form):await service.get(credentials);
       return respond(200,{character});
     }catch(e){
+      if(["invalid_item_id","invalid_action","unknown_item"].includes(e?.message))return respond(400,{error:e.message});
+      if(["bag_full","invalid_equipment"].includes(e?.message))return respond(409,{error:e.message});
       if(e?.message==="unknown_quest")return respond(400,{error:"unknown_quest"});
       if(e?.message==="quest_incomplete"||e?.message==="unknown_character")return respond(409,{error:e.message});
       if(e?.message==="session_unavailable")return respond(409,{error:"session_unavailable"});
