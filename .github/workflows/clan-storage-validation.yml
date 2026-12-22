@@ -54,3 +54,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-applications.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-application-actions.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-applications.test.sql
+      - name: Validate membership management
+        run: |
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-member-actions.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-member-actions.test.sql
