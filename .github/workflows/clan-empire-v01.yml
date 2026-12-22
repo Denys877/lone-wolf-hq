@@ -211,5 +211,14 @@ jobs:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           for file in release/sql-draft/clan-empire-v03-shop-runtime-access.sql release/sql-draft/clan-empire-v03-shop-runtime-access.test.sql; do
-            docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
+            if ! docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 -v VERBOSITY=verbose < "$file" > /tmp/shop-runtime-ci.log 2>&1; then
+              cat /tmp/shop-runtime-ci.log
+              while IFS= read -r line; do
+                line="${line//%/%25}"
+                line="${line//$'\r'/%0D}"
+                echo "::error::$line"
+              done < /tmp/shop-runtime-ci.log
+              exit 1
+            fi
+            cat /tmp/shop-runtime-ci.log
           done
