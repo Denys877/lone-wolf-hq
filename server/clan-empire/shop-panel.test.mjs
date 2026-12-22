@@ -45,3 +45,17 @@ test("language redraw does not trigger extra wallet or inventory refresh",async(
  assert.equal(reads,1);assert.equal(updates,1);
  panel.dispose();
 });
+
+test("ambiguous purchase retries with the same request ID",async()=>{
+ const f=fixture(),ids=[];let attempts=0;
+ f.entry.shop.purchase=async(template,id)=>{ids.push(id);if(++attempts===1)throw Error("service_unavailable");};
+ const panel=mountShopPanel({root:f.root,entry:f.entry});
+ await panel.load();
+ f.walk(f.root,"button").events.click();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(f.walk(f.root,"button").textContent,"Повторить покупку");
+ f.walk(f.root,"button").events.click();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(ids.length,2);assert.equal(ids[0],ids[1]);
+ panel.dispose();
+});
