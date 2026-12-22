@@ -16,6 +16,14 @@ export function renderHuntReport(root,{state,language="ru",onRetry}){
  if(!state.result)return;
  const r=state.result;
  root.append(node("h4",r.victory?t.win:t.loss),node("p",t.xp+": +"+r.xp));
+ const rewardLabels={ru:["Награды","Золото","Кристаллы","Предмет получен — смотри инвентарь"],uk:["Нагороди","Золото","Кристали","Предмет отримано — дивись інвентар"],en:["Rewards","Gold","Crystals","Item received — see inventory"]};
+ const a=Object.hasOwn(rewardLabels,language)?rewardLabels[language]:rewardLabels.ru;
+ if(r.reward||r.lootItemId){
+ const rewards=doc.createElement("section");rewards.className="hunt-rewards";rewards.append(node("h4",a[0]));
+ if(r.reward){const dl=doc.createElement("dl");dl.append(node("dt",a[1]),node("dd","+"+r.reward.gold),node("dt",a[2]),node("dd","+"+r.reward.crystals));rewards.append(dl);}
+ if(r.lootItemId)rewards.append(node("p",a[3]));
+ root.append(rewards);
+ }
  const list=doc.createElement("ol");list.className="hunt-rounds";
  for(const round of r.rounds){
  const item=doc.createElement("li");item.append(node("strong",t.round+" "+round.turn));
