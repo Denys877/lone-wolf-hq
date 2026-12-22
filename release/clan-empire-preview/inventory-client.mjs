@@ -14,7 +14,13 @@ export function parseInventory(data){
  if(i.equipped){if(equipped.has(slot))throw Error("invalid_response");equipped.add(slot);}else if(++bag>20)throw Error("invalid_response");
  return Object.freeze({id:i.id,templateId:i.templateId,equipped:i.equipped,slot,rarity});
  });
- return Object.freeze({items:Object.freeze(items),bonuses:Object.freeze({strength:v.bonuses.strength,defense:v.bonuses.defense,endurance:v.bonuses.endurance})});
+ let stats;
+ if(v.stats!==undefined){
+ const keys=["health","strength","defense","endurance","mitigationPercent"];
+ if(keys.some(k=>!Number.isSafeInteger(v.stats?.[k])||v.stats[k]<0)||v.stats.mitigationPercent>20)throw Error("invalid_response");
+ stats=Object.freeze(Object.fromEntries(keys.map(k=>[k,v.stats[k]])));
+ }
+ return Object.freeze({...(stats?{stats}:{}),items:Object.freeze(items),bonuses:Object.freeze({strength:v.bonuses.strength,defense:v.bonuses.defense,endurance:v.bonuses.endurance})});
 }
 export function createInventoryClient({apiOrigin,getCredentials,fetchImpl=fetch}){
  const base=apiBase(apiOrigin);
