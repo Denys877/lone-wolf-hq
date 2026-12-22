@@ -8,3 +8,16 @@ test("insufficient energy rejected",()=>assert.throws(()=>resolveHunt({...initia
 test("defeat gives no XP and cannot produce negative health",()=>{const r=resolveHunt({...initial,health:1,totalXp:1000},"wild_wolf",0);assert.equal(r.victory,false);assert.equal(r.xp,0);assert.equal(r.state.health,0);});
 test("forms have equal outcomes",()=>assert.deepEqual(resolveHunt({...initial,form:"black"},"forest_beast",0),resolveHunt({...initial,form:"silver"},"forest_beast",0)));
 test("five immutable enemy definitions",()=>{assert.equal(Object.keys(ENEMIES).length,5);assert.ok(Object.isFrozen(ENEMIES.forest_beast));});
+
+test("trusted weapon and armor bonuses improve combat without changing energy or XP",()=>{
+ const state={...initial,totalXp:1000};
+ const base=resolveHunt(state,"wild_wolf",0);
+ const equipped=resolveHunt(state,"wild_wolf",0,undefined,{strength:9,defense:9,endurance:0});
+ assert.ok(equipped.rounds[0].dealt>base.rounds[0].dealt);
+ assert.ok(equipped.rounds[0].received<base.rounds[0].received);
+ assert.equal(equipped.state.energy,base.state.energy);
+ assert.equal(equipped.xp,base.xp);
+});
+test("reject invalid equipment bonuses",()=>{
+ for(const strength of [-1,1.5,Infinity,9001])assert.throws(()=>resolveHunt(initial,"forest_beast",0,undefined,{strength,defense:0,endurance:0}),/invalid_equipment_bonus/);
+});
