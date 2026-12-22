@@ -1,3 +1,4 @@
+import {createHuntClient} from "./hunt-client.mjs";
 import {createShopClient} from "./shop-client.mjs";
 import {createInventoryClient} from "./inventory-client.mjs";
 import {createWalletClient} from "./wallet-client.mjs";
@@ -41,7 +42,18 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   }
   return result;
  }});
+ const huntTransport=createHuntClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
+ const hunt=Object.freeze({async hunt(enemyId,requestId){
+  if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");
+  const g=epoch,gameId=state.character.gameId;
+  const result=await huntTransport.hunt(enemyId,requestId);
+  if(g!==epoch||entering||leaving||state.phase!=="ready"||state.character.gameId!==gameId)throw Error("authentication_required");
+  // A committed battle must not be reported as failed solely because refresh failed.
+  try{const character=await characterReader.read();if(g===epoch&&!entering&&!leaving&&state.phase==="ready"&&character?.gameId===gameId)publish({...state,character});}catch{}
+  if(g!==epoch||entering||leaving||state.phase!=="ready"||state.character.gameId!==gameId)throw Error("authentication_required");
+  return result;
+ }});
  const shopTransport=createShopClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
  const shop=Object.freeze({async catalog(){if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");return shopTransport.catalog();},async purchase(templateId,requestId){if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");return shopTransport.purchase(templateId,requestId);}});
- return Object.freeze({inventory,wallet,quests,shop,enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
+ return Object.freeze({inventory,wallet,quests,shop,hunt,enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
 }
