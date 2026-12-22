@@ -22,3 +22,16 @@ test("reject unknown item, action and insufficient level",()=>{
  assert.throws(()=>changeEquipment(items,catalog,1,"a","sell"),/invalid_action/);
  assert.throws(()=>changeEquipment(items,catalog,1,"a","equip"),/invalid_equipment/);
 });
+
+test("all nine slots coexist and repeat equip never stacks bonuses",()=>{
+ const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
+ let items=slots.map(slot=>item(slot,slot+"_common"));
+ for(const slot of slots)items=changeEquipment(items,catalog,1,slot,"equip").items;
+ assert.equal(items.filter(i=>i.equipped).length,9);
+ const first=changeEquipment(items,catalog,1,"weapon","equip");
+ const retry=changeEquipment(first.items,catalog,1,"weapon","equip");
+ assert.deepEqual(retry,first);
+ assert.equal(first.bonuses.strength,9);
+ assert.equal(first.bonuses.defense,9);
+ assert.equal(first.bonuses.endurance,9);
+});
