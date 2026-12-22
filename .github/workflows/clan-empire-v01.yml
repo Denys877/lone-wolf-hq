@@ -155,7 +155,7 @@ jobs:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < release/sql-draft/clan-empire-v03-shop-receipts.sql
+          docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < release/sql-draft/clan-empire-v03-shop-receipts-staging.sql
           node server/clan-empire/shop-store.integration.mjs
 
       - name: Audit disabled shop role
