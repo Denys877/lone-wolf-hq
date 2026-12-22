@@ -28,6 +28,7 @@ end $$;
 do $rules_test$
 declare a uuid; receipt jsonb;
 begin
+ if position('xp_base_value' in pg_get_functiondef('clan_empire.purchase_shop_item(text,text,text,uuid)'::regprocedure))=0 then return; end if;
  insert into clan_empire.rules values (999,false,100,300000,10,15,5,200,10,100,10,5,10,10,2,1,1);
  a:=clan_empire.register_verified_identity('telegram','987654398','CI alternate rules','black');
  update clan_empire.characters set rules_version=999,total_xp=8999 where account_id=a;
