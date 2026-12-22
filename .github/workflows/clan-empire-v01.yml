@@ -181,3 +181,11 @@ jobs:
           for file in release/sql-draft/clan-empire-v03-shop-owner.sql release/sql-draft/clan-empire-v03-shop-owner.test.sql; do
             docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
           done
+
+      - name: Validate private shop debit helper
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for file in release/sql-draft/clan-empire-v03-shop-debit.sql release/sql-draft/clan-empire-v03-shop-debit.test.sql; do
+            docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
+          done
