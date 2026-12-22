@@ -9,7 +9,7 @@ const items=Object.freeze({
  "crest-forest":["crest","Лесной волк","Лісовий вовк","Forest wolf","♧"],
  "ornament-rune":["ornament","Древняя руна","Стародавня руна","Ancient rune","ᛟ"]
 });
-let model=null,tab="shop";
+let model=null,tab="shop",filter="all";
 const has=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 function valid(v){
@@ -52,8 +52,11 @@ function render(){
  const actions=i===3?["Buy","Equip","Remove","Not enough fangs"]:i===2?["Купити","Одягнути","Зняти","Недостатньо іклів"]:["Купить","Надеть","Снять","Недостаточно клыков"];
  const heading=node("h3",l[0]),nav=node("div");nav.className="lw-cosmetic-tabs";
  for(const [key,label] of [["shop",l[1]],["inventory",l[2]]]){const b=node("button",label);b.type="button";b.setAttribute("aria-pressed",String(tab===key));b.onclick=()=>{tab=key;render();};nav.append(b);}
+ const categories=node("div");categories.className="lw-cosmetic-tabs";
+ const categoryLabels=i===3?["All","Frames","Titles","Ornaments"]:i===2?["Усі","Рамки","Титули","Прикраси"]:["Все","Рамки","Титулы","Украшения"];
+ for(const [index,key] of ["all","frame","crest","ornament"].entries()){const b=node("button",categoryLabels[index]);b.type="button";b.setAttribute("aria-pressed",String(filter===key));b.onclick=()=>{filter=key;render();};categories.append(b);}
  const list=node("div");list.className="lw-cosmetic-grid";
- const visibleItems=model.catalog.filter(x=>tab==="inventory"?model.owned.includes(x.item_id):x.available);
+ const visibleItems=model.catalog.filter(x=>(filter==="all"||x.category===filter)&&(tab==="inventory"?model.owned.includes(x.item_id):x.available));
  for(const x of visibleItems){
   const card=node("article");card.className="lw-cosmetic-item";card.dataset.item=x.item_id;
   const icon=node("span",items[x.item_id][4]);icon.className="lw-cosmetic-icon";icon.setAttribute("aria-hidden","true");
@@ -69,7 +72,7 @@ function render(){
   list.append(card);
  }
  if(!visibleItems.length)list.append(node("p",l[6]));
- root.replaceChildren(heading,nav,list);
+ root.replaceChildren(heading,nav,categories,list);
  if(retry&&has(items,retry.item)){
   const panel=node("div");panel.className="lw-cosmetic-recovery";
   const labels=i===3?["Unconfirmed purchase","Recover purchase"]:i===2?["Непідтверджена покупка","Відновити покупку"]:["Неподтверждённая покупка","Восстановить покупку"];
@@ -81,7 +84,7 @@ function render(){
 window.lwCosmeticsRender=render;
 window.lwCosmeticsApply=value=>{
  model=valid(value)?{catalog:value.catalog.map(x=>({...x})),owned:[...value.owned],equipped:{...value.equipped}}:null;
- if(!model)tab="shop";render();return !!model;
+ if(!model){tab="shop";filter="all";}render();return !!model;
 };
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render,{once:true});else render();
