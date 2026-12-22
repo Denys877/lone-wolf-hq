@@ -28,11 +28,12 @@ function drawHunt(){
  toggle.setAttribute("aria-expanded",String(ready&&huntOpen));
  el("hunt-panel").hidden=!ready||!huntOpen;
  if(ready&&huntOpen)huntPanel?.redraw();
+ el("refresh").disabled=!!huntPanel?.hasPending();
 }
 el("hunt-toggle").addEventListener("click",()=>{
  if(registrationConfig?.enableHunt!==true||state.phase!=="ready"||!entry)return;
  huntOpen=!huntOpen;
- if(huntOpen&&!huntPanel)huntPanel=mountHuntPanel({root:el("hunt-panel"),client:entry.hunt,language:()=>el("lang").value,getCharacter:()=>state.phase==="ready"?state.character:null,onResolved:()=>{void refreshWallet();void inventoryController?.load();if(questsOpen)void questController?.load();}});
+ if(huntOpen&&!huntPanel)huntPanel=mountHuntPanel({root:el("hunt-panel"),client:entry.hunt,language:()=>el("lang").value,getCharacter:()=>state.phase==="ready"?state.character:null,onResolved:()=>{drawHunt();void refreshWallet();void inventoryController?.load();if(questsOpen)void questController?.load();}});
  drawHunt();
 });
 function closeShop(){shopPanel?.dispose();shopPanel=null;shopOpen=false;el("shop-status").textContent="";}
@@ -117,7 +118,7 @@ function draw(){
 el("lang").addEventListener("change",()=>{draw();if(shopOpen&&shopPanel)shopPanel.redraw();});
 el("signup-form").addEventListener("change",e=>{if(e.target.name==="form")draw();});
 el("signup-form").addEventListener("submit",e=>{e.preventDefault();entry?.register(el("nickname").value,document.querySelector("input[name=form]:checked")?.value);});
-el("refresh").addEventListener("click",()=>entry?.enter());
+el("refresh").addEventListener("click",()=>{if(!huntPanel?.hasPending())entry?.enter();});
 el("logout").addEventListener("click",()=>entry?.logout());
 if(registrationConfig){
  try{
