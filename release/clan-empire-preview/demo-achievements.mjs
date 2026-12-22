@@ -1,0 +1,4 @@
+import {progression} from "./demo-rules/rules.mjs";
+const names={ru:["Достижения","Первая победа","Десять побед","Уровень 10","Первая экипировка"],uk:["Досягнення","Перша перемога","Десять перемог","Рівень 10","Перше спорядження"],en:["Achievements","First victory","Ten victories","Level 10","First equipment"]};
+export function achievements(s){return [s.wins>=1,s.wins>=10,progression(s.totalXp).level>=10,s.items.some(i=>i.equipped)];}
+export function renderAchievements(root,s,lang){const d=root.ownerDocument,t=names[lang]??names.ru,section=d.createElement("section"),h=d.createElement("h2");h.textContent=t[0];section.append(h);const list=d.createElement("ul");achievements(s).forEach((done,i)=>{const li=d.createElement("li");li.textContent=(done?"✓ ":"○ ")+t[i+1];list.append(li);});section.append(list);root.append(section);}
