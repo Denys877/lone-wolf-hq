@@ -94,7 +94,7 @@ function draw(){
  if(state.phase==="ready"){renderCharacter(document,state.character,lang,{demo:false});el("nickname").value="";}
  else{el("appearance").replaceChildren();el("name").textContent="";el("level").textContent="";el("bars").replaceChildren();el("stats").replaceChildren();el("gameid").textContent="";}
 }
-el("lang").addEventListener("change",()=>{draw();if(shopOpen&&shopPanel)void shopPanel.load();});
+el("lang").addEventListener("change",()=>{draw();if(shopOpen&&shopPanel)shopPanel.redraw();});
 el("signup-form").addEventListener("change",e=>{if(e.target.name==="form")draw();});
 el("signup-form").addEventListener("submit",e=>{e.preventDefault();entry?.register(el("nickname").value,document.querySelector("input[name=form]:checked")?.value);});
 el("refresh").addEventListener("click",()=>entry?.enter());
