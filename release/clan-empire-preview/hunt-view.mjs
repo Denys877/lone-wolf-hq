@@ -1,3 +1,4 @@
+import {itemDescription} from "./inventory-view.mjs";
 const labels={
  ru:{title:"Охота",win:"Победа",loss:"Поражение",round:"Раунд",dealt:"Нанесено",received:"Получено",health:"Здоровье",enemy:"Здоровье врага",xp:"Опыт",retry:"Повторить запрос",busy:"Сражение…",error:"Не удалось получить результат"},
  uk:{title:"Полювання",win:"Перемога",loss:"Поразка",round:"Раунд",dealt:"Завдано",received:"Отримано",health:"Здоров’я",enemy:"Здоров’я ворога",xp:"Досвід",retry:"Повторити запит",busy:"Бій…",error:"Не вдалося отримати результат"},
@@ -22,7 +23,7 @@ export function renderHuntReport(root,{state,language="ru",onRetry}){
  if(r.reward||r.lootItemId){
  const rewards=doc.createElement("section");rewards.className="hunt-rewards";rewards.append(node("h4",a[0]));
  if(r.reward){const dl=doc.createElement("dl");dl.append(node("dt",a[1]),node("dd","+"+r.reward.gold),node("dt",a[2]),node("dd","+"+r.reward.crystals));rewards.append(dl);}
- if(r.lootItemId)rewards.append(node("p",a[3]));
+ if(r.lootItemId){rewards.append(node("p",a[3]));const description=itemDescription(r.loot,language);if(description)rewards.append(node("p",description));}
  root.append(rewards);
  }
  const list=doc.createElement("ol");list.className="hunt-rounds";
