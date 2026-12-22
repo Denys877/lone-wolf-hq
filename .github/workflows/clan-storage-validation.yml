@@ -1,0 +1,43 @@
+name: Clan storage SQL validation
+on:
+  push:
+    branches: [feature/clan-empire-v0.1]
+permissions:
+  contents: read
+jobs:
+  clan-sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local_ci_only
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: local_ci_only
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Prepare minimal isolated account fixture
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          CREATE SCHEMA clan_empire;
+          CREATE TABLE clan_empire.accounts (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            game_id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+            created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+          );
+          SQL
+      - name: Validate clan storage and atomic creation
+        run: |
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-storage.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-create.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-storage.test.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-create.test.sql
