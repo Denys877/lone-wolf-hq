@@ -67,3 +67,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-treasury.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-treasury-read.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-treasury-read.test.sql
+      - name: Validate treasury expenditures
+        run: |
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-treasury-spend.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-treasury-spend.test.sql
