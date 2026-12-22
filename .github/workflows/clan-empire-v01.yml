@@ -194,7 +194,7 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          for file in release/sql-draft/clan-empire-v03-shop-purchase-rules.sql release/sql-draft/clan-empire-v03-shop-purchase.test.sql release/sql-draft/clan-empire-v03-shop-debit.test.sql; do
+          for file in release/sql-draft/clan-empire-v03-shop-purchase-rules.sql release/sql-draft/clan-empire-v03-shop-rules.test.sql release/sql-draft/clan-empire-v03-shop-purchase.test.sql release/sql-draft/clan-empire-v03-shop-debit.test.sql; do
             docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
           done
 
