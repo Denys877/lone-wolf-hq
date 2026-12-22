@@ -8,7 +8,7 @@ select s.slot||'_'||t.rarity,s.slot,t.rarity,t.min_level,
  case when s.stat='endurance' then t.power else 0 end
 from (values ('helmet','defense'),('armor','defense'),('weapon','strength'),('gloves','strength'),('shield','defense'),('boots','endurance'),('amulet','endurance'),('ring','strength'),('artifact','endurance')) s(slot,stat)
 cross join (values ('common',1,3),('uncommon',10,8),('rare',25,15),('epic',50,30),('legendary',100,60)) t(rarity,min_level,power);
-do $ begin
+do $catalog_check$ begin
  if (select count(*) from clan_empire.item_templates) <> 45 then raise exception 'unexpected_catalog_size'; end if;
-end $;
+end $catalog_check$;
 commit;
