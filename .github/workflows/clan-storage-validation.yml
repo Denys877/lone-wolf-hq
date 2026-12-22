@@ -62,3 +62,8 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-leadership.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-leadership.test.sql
+      - name: Validate treasury reads
+        run: |
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-treasury.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-treasury-read.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-treasury-read.test.sql
