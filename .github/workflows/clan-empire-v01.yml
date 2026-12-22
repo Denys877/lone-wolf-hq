@@ -230,3 +230,11 @@ jobs:
           docker exec "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 -c 'grant clan_empire_shop_runtime to clan_empire_login;'
           trap 'docker exec "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 -c "revoke clan_empire_shop_runtime from clan_empire_login;"' EXIT
           node server/clan-empire/shop-driver.integration.mjs
+
+      - name: Validate clan donations against real wallet ledger
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for file in server/clan-empire/clan-storage.sql server/clan-empire/clan-create.sql server/clan-empire/clan-treasury.sql server/clan-empire/clan-donate.sql server/clan-empire/clan-donate.test.sql; do
+            docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
+          done
