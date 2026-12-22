@@ -1,3 +1,4 @@
+import {int,rules} from "./db-rules.mjs";
 import {equipmentBonuses} from "./inventory.mjs";
 import {progression} from "./rules.mjs";
 import {awardLockedHuntLoot,LOOT_SQL} from "./loot-store.mjs";
@@ -11,8 +12,6 @@ export const HUNT_SQL=Object.freeze({
  reward:`select clan_empire.apply_wallet_event($1::uuid,$2,$3::bigint,$4::bigint) as balance`,
  insert:`insert into clan_empire.hunt_receipts(account_id,request_id,enemy_id,result) values($1,$2::uuid,$3,$4::jsonb) returning request_id`
 });
-function int(v){if(typeof v==="string"&&!/^\d+$/.test(v))throw Error("invalid_db_integer");if(typeof v!=="string"&&typeof v!=="number")throw Error("invalid_db_integer");const n=Number(v);if(!Number.isSafeInteger(n)||n<0)throw Error("invalid_db_integer");return n;}
-function rules(r){return {maxEnergy:int(r.max_energy),regenMs:int(r.regen_ms),costs:{hunt:int(r.hunt_cost),pvp:int(r.pvp_cost),training:int(r.training_cost)},xpBase:int(r.xp_base),maxLevel:int(r.max_level),baseStats:Object.fromEntries(["health","strength","defense","endurance"].map(k=>[k,int(r["base_"+k])])),perLevel:Object.fromEntries(["health","strength","defense","endurance"].map(k=>[k,int(r[k+"_per_level"])]))};}
 export function createHuntStore(driver,{random}={}){
  if(typeof driver?.transaction!=="function")throw Error("invalid_driver");
  return {transaction(identity,fn){return driver.transaction(async query=>{
