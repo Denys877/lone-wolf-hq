@@ -1,3 +1,4 @@
+import {createPendingHuntStorage} from "./hunt-pending.mjs";
 import {mountHuntPanel} from "./hunt-panel.mjs";
 import {mountShopPanel} from "./shop-panel.mjs";
 import {createInventoryController} from "./inventory-controller.mjs";
@@ -33,7 +34,7 @@ function drawHunt(){
 el("hunt-toggle").addEventListener("click",()=>{
  if(registrationConfig?.enableHunt!==true||state.phase!=="ready"||!entry)return;
  huntOpen=!huntOpen;
- if(huntOpen&&!huntPanel)huntPanel=mountHuntPanel({root:el("hunt-panel"),client:entry.hunt,language:()=>el("lang").value,getCharacter:()=>state.phase==="ready"?state.character:null,onPending:pending=>{el("refresh").disabled=pending;},onResolved:()=>{drawHunt();void refreshWallet();void inventoryController?.load();if(questsOpen)void questController?.load();}});
+ if(huntOpen&&!huntPanel){try{huntPanel=mountHuntPanel({pendingStorage:createPendingHuntStorage(globalThis.localStorage,state.character.gameId),root:el("hunt-panel"),client:entry.hunt,language:()=>el("lang").value,getCharacter:()=>state.phase==="ready"?state.character:null,onPending:pending=>{el("refresh").disabled=pending;},onResolved:()=>{drawHunt();void refreshWallet();void inventoryController?.load();if(questsOpen)void questController?.load();}});}catch{huntOpen=false;el("status").textContent=({ru:"Хранилище боя недоступно. Охота отключена.",uk:"Сховище бою недоступне. Полювання вимкнено.",en:"Battle storage unavailable. Hunting disabled."})[el("lang").value];}}
  drawHunt();
 });
 function closeShop(){shopPanel?.dispose();shopPanel=null;shopOpen=false;el("shop-status").textContent="";}
