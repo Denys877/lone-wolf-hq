@@ -16,3 +16,13 @@ test("invalid session or request rejected",async()=>{const f=fixture();await ass
 
 test("recovery and damage persist atomically",async()=>{const f=fixture({health:0},6000000);const r=await f.service(req);assert.equal(r.victory,true);assert.equal(f.state().healthAt,6000000);assert.equal(f.state().health,r.state.health);assert.equal(f.state().totalXp,20);});
 test("defeated character cannot spend energy before recovery",async()=>{const f=fixture({health:0},59999);await assert.rejects(f.service(req),/character_recovering/);assert.equal(f.state().energy,100);});
+
+test("equipment is read server-side once and replay preserves original combat",async()=>{
+ let reads=0,saves=0,receipt=null;
+ const service=createHuntService({enableEquipment:true,verifySession:async()=>({provider:"telegram",subject:"123"}),store:{transaction:async(identity,fn)=>fn({lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:0,energy:100,energyAt:0},rules:DEFAULT_RULES}),readReceipt:async()=>receipt,readEquipmentBonuses:async()=>{reads++;return {strength:9,defense:9,endurance:0};},serverTime:async()=>0,saveState:async()=>{saves++;},insertReceipt:async(k,r)=>{receipt=r;}})}});
+ const first=await service({...req,bonuses:{strength:9000,defense:9000,endurance:9000}});
+ const base=await fixture().service(req);
+ assert.equal(first.rounds[0].dealt,Math.min(35,base.rounds[0].dealt+9));
+ assert.deepEqual(await service(req),first);
+ assert.equal(reads,1);assert.equal(saves,1);
+});
