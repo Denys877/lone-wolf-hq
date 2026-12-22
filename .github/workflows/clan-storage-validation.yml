@@ -75,3 +75,8 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-progression.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-progression.test.sql
+      - name: Validate collective quests
+        run: |
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-quests.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-quest-progress.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-quest-progress.test.sql
