@@ -1,0 +1,10 @@
+.hunt-report{box-sizing:border-box;min-width:0;padding:1rem;border:1px solid #80652e;border-radius:12px;background:#141210;color:#eee0bc;font-family:Georgia,serif;overflow-wrap:anywhere}
+.hunt-report h3,.hunt-report h4{color:#d4af37;text-align:center;margin:.5rem 0}
+.hunt-report button{font:inherit;color:#f5e6bf;background:#302617;border:1px solid #b89b55;border-radius:8px;min-height:44px;padding:.65rem 1rem;max-width:100%}
+.hunt-report button:focus-visible{outline:2px solid #f5d477;outline-offset:3px}
+.hunt-rounds{list-style:none;padding:0;margin:0;display:grid;gap:.75rem}
+.hunt-rounds li{border-top:1px solid #69552c;padding:.75rem 0;min-width:0}
+.hunt-rounds strong{color:#d4af37}
+.hunt-rounds dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .75rem;margin:.5rem 0}
+.hunt-rounds dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}
+@media(max-width:360px){.hunt-report{padding:.65rem}.hunt-rounds dl{gap:.3rem .5rem}}
