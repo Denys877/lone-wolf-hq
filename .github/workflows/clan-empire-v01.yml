@@ -145,6 +145,11 @@ jobs:
           done
           test "$(docker exec "$PG_CONTAINER" psql -X -U postgres -d empire_ci -Atc 'select count(*) from clan_empire.item_templates')" = 45
 
+      - name: Validate equipped hunt persistence and replay
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node server/clan-empire/hunt-equipment.integration.mjs
+
       - name: Validate concurrent hunt loot and rollback
         env:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
