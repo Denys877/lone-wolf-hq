@@ -1,0 +1,13 @@
+const labels=Object.freeze({
+ ru:["Здоровье","Сила","Защита","Выносливость","Снижение урона от экипировки"],
+ uk:["Здоров’я","Сила","Захист","Витривалість","Зменшення шкоди від спорядження"],
+ en:["Health","Strength","Defense","Endurance","Equipment damage reduction"]
+});
+export function combatStatsRows(snapshot,language="ru"){
+ const stats=snapshot?.stats;
+ if(!stats)return [];
+ const keys=["health","strength","defense","endurance","mitigationPercent"];
+ if(keys.some(k=>!Number.isSafeInteger(stats[k])||stats[k]<0)||stats.mitigationPercent>20)return [];
+ const names=Object.hasOwn(labels,language)?labels[language]:labels.ru;
+ return keys.map((key,i)=>({key,label:names[i],value:String(stats[key])+(key==="mitigationPercent"?"%":"")}));
+}
