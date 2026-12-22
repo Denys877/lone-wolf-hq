@@ -41,3 +41,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-create.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-storage.test.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-create.test.sql
+      - name: Validate invitation lifecycle and authorization
+        run: |
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-invitations.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-invite-actions.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-invite-actions.test.sql
