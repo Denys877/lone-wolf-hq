@@ -33,7 +33,7 @@ function drawHunt(){
 el("hunt-toggle").addEventListener("click",()=>{
  if(registrationConfig?.enableHunt!==true||state.phase!=="ready"||!entry)return;
  huntOpen=!huntOpen;
- if(huntOpen&&!huntPanel)huntPanel=mountHuntPanel({root:el("hunt-panel"),client:entry.hunt,language:()=>el("lang").value,getCharacter:()=>state.phase==="ready"?state.character:null,onResolved:()=>{drawHunt();void refreshWallet();void inventoryController?.load();if(questsOpen)void questController?.load();}});
+ if(huntOpen&&!huntPanel)huntPanel=mountHuntPanel({root:el("hunt-panel"),client:entry.hunt,language:()=>el("lang").value,getCharacter:()=>state.phase==="ready"?state.character:null,onPending:pending=>{el("refresh").disabled=pending;},onResolved:()=>{drawHunt();void refreshWallet();void inventoryController?.load();if(questsOpen)void questController?.load();}});
  drawHunt();
 });
 function closeShop(){shopPanel?.dispose();shopPanel=null;shopOpen=false;el("shop-status").textContent="";}
