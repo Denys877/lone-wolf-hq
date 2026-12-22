@@ -197,3 +197,11 @@ jobs:
           for file in release/sql-draft/clan-empire-v03-shop-purchase-debit.sql release/sql-draft/clan-empire-v03-shop-purchase.test.sql release/sql-draft/clan-empire-v03-shop-debit.test.sql; do
             docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
           done
+
+      - name: Validate isolated purchase owner and RLS
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for file in release/sql-draft/clan-empire-v03-shop-owner-access.sql release/sql-draft/clan-empire-v03-shop-activation-gate.sql release/sql-draft/clan-empire-v03-shop-purchase.test.sql release/sql-draft/clan-empire-v03-shop-owner-access.test.sql; do
+            docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
+          done
