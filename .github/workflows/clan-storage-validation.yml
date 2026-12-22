@@ -48,3 +48,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-invite-actions.test.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-invite-cancel.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-invite-cancel.test.sql
+      - name: Validate clan directory and applications
+        run: |
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-directory.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-applications.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-application-actions.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-applications.test.sql
