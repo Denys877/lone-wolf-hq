@@ -43,7 +43,7 @@
 #lw-fang-queue .lw-fang-queue-item>div{border-top:1px solid #89734d66;padding-top:8px;margin-top:8px}
 #lw-fang-queue .lw-fang-queue-item p{margin:4px 0}
 #lw-fang-recovery[hidden],#lw-fang-queue[hidden]{display:none!important}
-#lw-profile-ornaments{display:flex;flex-wrap:wrap;gap:6px}
+#lw-profile-ornaments{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 #lw-profile-ornaments[hidden]{display:none!important}
 #lw-profile-ornaments .lw-cosmetic-mark{border:1px solid #89734d;border-radius:4px;padding:4px 8px;max-width:100%;overflow-wrap:anywhere}
 @media(max-width:360px){#lw-estates .lw-estate-grid,#lw-profile-cosmetics .lw-cosmetic-grid{grid-template-columns:1fr}#lw-estates{padding:8px}}
