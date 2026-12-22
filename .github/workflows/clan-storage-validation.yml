@@ -46,3 +46,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-invitations.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-invite-actions.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-invite-actions.test.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-invite-cancel.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-invite-cancel.test.sql
