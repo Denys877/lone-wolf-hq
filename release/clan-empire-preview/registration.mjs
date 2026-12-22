@@ -1,3 +1,4 @@
+import {renderNavigation} from "./game-navigation.mjs";
 import {createPendingHuntStorage} from "./hunt-pending.mjs";
 import {mountHuntPanel} from "./hunt-panel.mjs";
 import {mountShopPanel} from "./shop-panel.mjs";
@@ -16,6 +17,7 @@ const messages={
  en:{disabled:"Registration is not connected to a server yet.",idle:"Enter game",loading:"Loading…",new:"Create your character",ready:"Character loaded",error:"Could not load character",authentication_required:"Close and reopen the game in Telegram. Browser sign-in is not connected yet.",logout_unconfirmed:"Signed out locally, but server revocation was not confirmed.",logout:"Sign out",rate_limited:"Too many requests. Try later.",invalid_nickname:"Name must contain 2–32 characters.",invalid_request:"Check your input.",invalid_response:"Invalid server response.",service_unavailable:"Server temporarily unavailable.",nickname:"Character name",create:"Create character",refresh:"Refresh / retry sign-in",preview:"Profile demonstration"}
 };
 const el=id=>document.getElementById(id);
+let activeTab="home";
 let entry=null,state={phase:"disabled",character:null,error:null};
 let questController=null,questsOpen=false,wallet=null,walletEpoch=0;
 let inventoryController=null,inventoryOpen=false;
@@ -23,7 +25,7 @@ let shopPanel=null,shopOpen=false;
 let huntPanel=null,huntOpen=false;
 function closeHunt(){huntPanel?.dispose();huntPanel=null;huntOpen=false;}
 function drawHunt(){
- const ready=registrationConfig?.enableHunt===true&&state.phase==="ready"&&!!entry;
+ const ready=activeTab==="battles"&&registrationConfig?.enableHunt===true&&state.phase==="ready"&&!!entry;
  const toggle=el("hunt-toggle");
  toggle.hidden=!ready;toggle.textContent=({ru:"Битвы",uk:"Битви",en:"Battles"})[el("lang").value]??"Battles";
  toggle.setAttribute("aria-expanded",String(ready&&huntOpen));
@@ -39,7 +41,7 @@ el("hunt-toggle").addEventListener("click",()=>{
 });
 function closeShop(){shopPanel?.dispose();shopPanel=null;shopOpen=false;el("shop-status").textContent="";}
 function drawShop(){
- const lang=el("lang").value,ready=state.phase==="ready"&&!!entry;
+ const lang=el("lang").value,ready=activeTab==="character"&&state.phase==="ready"&&!!entry;
  const toggle=el("shop-toggle");toggle.hidden=!ready;toggle.textContent=({ru:"Магазин",uk:"Магазин",en:"Shop"})[lang];
  toggle.setAttribute("aria-expanded",String(ready&&shopOpen));el("shop-panel").hidden=!ready||!shopOpen;
 }
@@ -55,7 +57,7 @@ function drawProfile(){
 }
 function drawInventory(){
  const language=el("lang").value;
- const ready=state.phase==="ready"&&!!inventoryController;
+ const ready=activeTab==="character"&&state.phase==="ready"&&!!inventoryController;
  const toggle=el("inventory-toggle"),panel=el("inventory-panel");
  toggle.hidden=!ready;toggle.textContent=({ru:"Инвентарь",uk:"Інвентар",en:"Inventory"})[language]??"Inventory";
  toggle.setAttribute("aria-expanded",String(ready&&inventoryOpen));
@@ -87,7 +89,7 @@ async function refreshWallet(){
 }
 function drawQuests(){
  const lang=el("lang").value;
- const ready=state.phase==="ready"&&!!questController;
+ const ready=activeTab==="home"&&state.phase==="ready"&&!!questController;
  el("quests-toggle").hidden=!ready;
  el("quests-toggle").textContent=({ru:"Задания",uk:"Завдання",en:"Quests"})[lang]??"Quests";
  el("quests-toggle").setAttribute("aria-expanded",String(ready&&questsOpen));
@@ -99,6 +101,13 @@ el("quests-toggle").addEventListener("click",()=>{
  if(state.phase!=="ready"||!questController)return;
  questsOpen=!questsOpen;drawQuests();if(questsOpen)questController.load();
 });
+function drawNavigation(){
+ const nav=el("game-nav"),ready=state.phase==="ready";nav.hidden=!ready;if(!ready){nav.replaceChildren();activeTab="home";return;}
+ const lang=el("lang").value;nav.setAttribute("aria-label",({ru:"Игровая навигация",uk:"Ігрова навігація",en:"Game navigation"})[lang]);
+ renderNavigation(nav,{language:lang,active:activeTab,onSelect:id=>{activeTab=id;drawNavigation();nav.querySelector("[aria-current=page]")?.focus();}});
+ el("profile").hidden=activeTab==="battles";
+ for(const [key,tab] of [["hunt","battles"],["inventory","character"],["shop","character"],["quests","home"]]){const toggle=el(key+"-toggle"),panel=el(key+"-panel");if(activeTab!==tab){toggle.hidden=true;panel.hidden=true;}else{if(key==="hunt")drawHunt();if(key==="inventory")drawInventory();if(key==="shop")drawShop();if(key==="quests")drawQuests();}}
+}
 function draw(){
  const lang=el("lang").value,t=messages[lang]??messages.ru,a=labels(lang);
  const form=document.querySelector("input[name=form]:checked")?.value;
@@ -113,6 +122,7 @@ function draw(){
  el("logout").hidden=!entry||!entry.hasSession()&&state.phase!=="loading";
  el("logout").textContent=t.logout;
  el("signup-title").textContent=t.new;el("nickname-label").textContent=t.nickname;el("create").textContent=t.create;el("refresh").textContent=state.phase==="idle"?t.idle:t.refresh;el("preview-link").textContent=t.preview;
+ drawNavigation();
  if(state.phase==="ready"){drawProfile();el("nickname").value="";}
  else{el("appearance").replaceChildren();el("name").textContent="";el("level").textContent="";el("bars").replaceChildren();el("stats").replaceChildren();el("gameid").textContent="";}
 }
