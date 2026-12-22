@@ -5,7 +5,7 @@ const translations={
  uk:{gold:"Золото",crystals:"Кристали",demo:"ДЕМОНСТРАЦІЯ · тестові дані",level:"Рівень",health:"Здоров’я",energy:"Енергія",xp:"Досвід",strength:"Сила",defense:"Захист",endurance:"Витривалість",id:"ID персонажа",max:"Максимум",notice:"Це попередній інтерфейс. Не підключений до ігрового сервера."},
  en:{gold:"Gold",crystals:"Crystals",demo:"DEMO · sample data",level:"Level",health:"Health",energy:"Energy",xp:"Experience",strength:"Strength",defense:"Defense",endurance:"Endurance",id:"Character ID",max:"Maximum",notice:"This is a preview. It is not connected to the game server."}
 };
-export function renderCharacter(doc,p,lang="ru",{demo=true}={}){
+export function renderCharacter(doc,p,lang="ru",{demo=true,inventory=null}={}){
  const t=translations[lang]??translations.ru;
  const el=id=>doc.getElementById(id);
  const node=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
@@ -21,7 +21,9 @@ export function renderCharacter(doc,p,lang="ru",{demo=true}={}){
    bar.max=max===null?1:Math.max(1,max);bar.value=max===null?1:Math.max(0,Math.min(value,max));wrap.append(label,bar);meters.push(wrap);
  }
  el("bars").replaceChildren(...meters);
- el("stats").replaceChildren(...["strength","defense","endurance"].map(k=>{const n=node("div");n.className="stat";n.append(node("dt",t[k]),node("dd",String(p[k])));return n;}));
+ const effective=inventory?.stats;
+ const valid=effective&&["strength","defense","endurance"].every(k=>Number.isSafeInteger(effective[k])&&effective[k]>=0);
+ el("stats").replaceChildren(...["strength","defense","endurance"].map(k=>{const n=node("div");n.className="stat";n.append(node("dt",t[k]),node("dd",String(valid?effective[k]:p[k])));return n;}));
  if(p.wallet&&["gold","crystals"].every(k=>Number.isSafeInteger(p.wallet[k])&&p.wallet[k]>=0)){
   const wallet=node("div");wallet.className="wallet-preview";
   for(const k of ["gold","crystals"]){const item=node("div");item.className="stat wallet-"+k;item.append(node("dt",t[k]),node("dd",String(p.wallet[k])));wallet.append(item);}
