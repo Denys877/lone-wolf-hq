@@ -17,3 +17,16 @@ test("failed mutation clears stale snapshot",async()=>{
  const c=createInventoryController({client:{list:async()=>snapshot(false),change:async()=>{throw Error("network");}},onState:()=>{}});
  await c.load();await c.change("a","equip");assert.equal(c.getState().error,true);assert.equal(c.getState().inventory,null);await c.load();assert.equal(c.getState().error,false);
 });
+
+test("late equipment mutation cannot overwrite next account stats",async()=>{
+ let finish,account=1;
+ const pending=new Promise(r=>finish=r);
+ const snap=(strength,equipped)=>({...snapshot(equipped),stats:{strength}});
+ const c=createInventoryController({client:{list:async()=>snap(account===1?10:50,false),change:()=>pending},onState:()=>{}});
+ await c.load();
+ const old=c.change("a","equip");
+ c.reset();account=2;await c.load();
+ finish(snap(13,true));await old;
+ assert.equal(c.getState().inventory.stats.strength,50);
+ assert.equal(c.getState().inventory.items[0].equipped,false);
+});
