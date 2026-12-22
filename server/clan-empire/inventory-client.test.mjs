@@ -24,3 +24,24 @@ test("no session means no request",async()=>{
  const c=createInventoryClient({apiOrigin:"https://example.test",getCredentials:()=>null,fetchImpl:async()=>assert.fail("unexpected request")});
  await assert.rejects(c.list(),/authentication_required/);
 });
+
+test("optional authoritative stats are preserved and immutable",()=>{
+ const data=snapshot([item]);
+ data.inventory.stats={health:100,strength:19,defense:14,endurance:25,mitigationPercent:3};
+ const parsed=parseInventory(data);
+ assert.deepEqual(parsed.stats,data.inventory.stats);
+ assert.ok(Object.isFrozen(parsed.stats));
+ assert.equal(parseInventory(snapshot([])).stats,undefined);
+ for(const stats of [{...data.inventory.stats,strength:"19"},{...data.inventory.stats,mitigationPercent:21},null]){
+ assert.throws(()=>parseInventory({inventory:{...data.inventory,stats}}),/invalid_response/);
+ }
+});
+test("change response replaces previous combat statistics",async()=>{
+ let strength=10;
+ const c=createInventoryClient({apiOrigin:"https://example.test",getCredentials:()=>({provider:"telegram_session",proof:"session"}),fetchImpl:async()=>{
+ const data=snapshot([item]);data.inventory.stats={health:100,strength,defense:5,endurance:10,mitigationPercent:0};return new Response(JSON.stringify(data));
+ }});
+ assert.equal((await c.list()).stats.strength,10);
+ strength=13;
+ assert.equal((await c.change(id,"equip")).stats.strength,13);
+});
