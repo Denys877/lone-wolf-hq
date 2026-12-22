@@ -15,7 +15,13 @@ const makeStore=()=>createInventoryStore(driver,()=>{throw Error("unexpected_leg
 try{
  const [{id}]=await sql`select clan_empire.register_verified_identity('telegram',${identity.subject},'CI inventory stats','black') as id`;
  const [item]=await sql`insert into clan_empire.inventory_items(account_id,template_id,slot) values (${id},'weapon_common','weapon') returning id`;
+ const [{id:other}]=await sql`select clan_empire.register_verified_identity('telegram','987659999127','CI inventory other','black') as id`;
+ const [foreign]=await sql`insert into clan_empire.inventory_items(account_id,template_id,slot,equipped) values (${other},'weapon_common','weapon',true) returning id`;
  const before=await makeStore().list(identity);
+ assert.equal(before.items.length,1);
+ await assert.rejects(makeStore().change(identity,foreign.id,"unequip"),/unknown_item/);
+ const [foreignRow]=await sql`select equipped from clan_empire.inventory_items where id=${foreign.id}`;
+ assert.equal(foreignRow.equipped,true);
  const equipped=await makeStore().change(identity,item.id,"equip");
  assert.equal(equipped.stats.strength,before.stats.strength+3);
  assert.deepEqual((await makeStore().list(identity)).stats,equipped.stats);
