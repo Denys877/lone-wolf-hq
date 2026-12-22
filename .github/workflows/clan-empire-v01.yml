@@ -145,6 +145,14 @@ jobs:
           done
           test "$(docker exec "$PG_CONTAINER" psql -X -U postgres -d empire_ci -Atc 'select count(*) from clan_empire.item_templates')" = 45
 
+      - name: Validate read-only hunt equipment role
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for file in release/sql-draft/clan-empire-v03-hunt-equipment-access.sql release/sql-draft/clan-empire-v03-hunt-equipment-access.test.sql; do
+            docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
+          done
+
       - name: Validate equipped hunt persistence and replay
         env:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
