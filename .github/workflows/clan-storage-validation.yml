@@ -58,3 +58,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-member-actions.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-member-actions.test.sql
+      - name: Validate leadership transfer
+        run: |
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-leadership.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-leadership.test.sql
