@@ -1,3 +1,4 @@
+import {mountShopPanel} from "./shop-panel.mjs";
 import {createInventoryController} from "./inventory-controller.mjs";
 import {renderInventory} from "./inventory-view.mjs";
 import {renderWallet} from "./wallet-view.mjs";
@@ -16,6 +17,20 @@ const el=id=>document.getElementById(id);
 let entry=null,state={phase:"disabled",character:null,error:null};
 let questController=null,questsOpen=false,wallet=null,walletEpoch=0;
 let inventoryController=null,inventoryOpen=false;
+let shopPanel=null,shopOpen=false;
+function closeShop(){shopPanel?.dispose();shopPanel=null;shopOpen=false;el("shop-status").textContent="";}
+function drawShop(){
+ const lang=el("lang").value,ready=state.phase==="ready"&&!!entry;
+ const toggle=el("shop-toggle");toggle.hidden=!ready;toggle.textContent=({ru:"Магазин",uk:"Магазин",en:"Shop"})[lang];
+ toggle.setAttribute("aria-expanded",String(ready&&shopOpen));el("shop-panel").hidden=!ready||!shopOpen;
+}
+el("shop-toggle").addEventListener("click",()=>{
+ if(state.phase!=="ready"||!entry)return;
+ if(shopOpen){el("shop-panel").hidden=true;shopOpen=false;drawShop();return;}
+ shopOpen=true;drawShop();
+ if(!shopPanel)shopPanel=mountShopPanel({root:el("shop-panel"),entry,language:()=>el("lang").value,onError:error=>{el("shop-status").textContent=error?(messages[el("lang").value][error]??messages[el("lang").value].service_unavailable):"";},onSnapshot:()=>{void refreshWallet();if(inventoryOpen)void inventoryController?.load();}});
+ void shopPanel.load();
+});
 function drawInventory(){
  const language=el("lang").value;
  const ready=state.phase==="ready"&&!!inventoryController;
@@ -68,7 +83,7 @@ function draw(){
  el("form-label").textContent=a.choose;el("black-label").textContent=a.black;el("silver-label").textContent=a.silver;
  if(state.phase==="new")renderAppearance(document,el("form-preview"),form,1,lang);else el("form-preview").replaceChildren();
  document.documentElement.lang=lang;
- drawQuests();drawWallet();drawInventory();
+ drawQuests();drawWallet();drawInventory();drawShop();
  el("status").textContent=state.error?(state.error==="invalid_form"?a.choose:t[state.error]):t[state.phase];
  el("signup").hidden=state.phase!=="new";
  el("profile").hidden=state.phase!=="ready";
@@ -79,7 +94,7 @@ function draw(){
  if(state.phase==="ready"){renderCharacter(document,state.character,lang,{demo:false});el("nickname").value="";}
  else{el("appearance").replaceChildren();el("name").textContent="";el("level").textContent="";el("bars").replaceChildren();el("stats").replaceChildren();el("gameid").textContent="";}
 }
-el("lang").addEventListener("change",draw);
+el("lang").addEventListener("change",()=>{draw();if(shopOpen&&shopPanel)void shopPanel.load();});
 el("signup-form").addEventListener("change",e=>{if(e.target.name==="form")draw();});
 el("signup-form").addEventListener("submit",e=>{e.preventDefault();entry?.register(el("nickname").value,document.querySelector("input[name=form]:checked")?.value);});
 el("refresh").addEventListener("click",()=>entry?.enter());
@@ -88,7 +103,7 @@ if(registrationConfig){
  try{
   const tg=globalThis.Telegram?.WebApp;
   if(tg?.initData){try{tg.ready();tg.expand();if(tg.isVersionAtLeast?.("8.0")&&!tg.isFullscreen)tg.requestFullscreen?.();}catch{}}
-  entry=createGameEntry({apiOrigin:registrationConfig.apiOrigin,getTelegramProof:()=>tg?.initData,onState:s=>{state=s;if(s.phase!=="ready"){walletEpoch++;wallet=null;questsOpen=false;questController?.reset();inventoryOpen=false;inventoryController?.reset();}draw();if(s.phase==="ready")void refreshWallet();}});
+  entry=createGameEntry({apiOrigin:registrationConfig.apiOrigin,getTelegramProof:()=>tg?.initData,onState:s=>{state=s;if(s.phase!=="ready"){closeShop();walletEpoch++;wallet=null;questsOpen=false;questController?.reset();inventoryOpen=false;inventoryController?.reset();}draw();if(s.phase==="ready")void refreshWallet();}});
   questController=createQuestController({client:entry.quests,onState:drawQuests});
   inventoryController=createInventoryController({client:entry.inventory,onState:drawInventory});
   state=entry.getState();
