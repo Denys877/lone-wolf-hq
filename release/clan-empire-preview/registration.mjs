@@ -1,3 +1,4 @@
+import {mountHuntPanel} from "./hunt-panel.mjs";
 import {mountShopPanel} from "./shop-panel.mjs";
 import {createInventoryController} from "./inventory-controller.mjs";
 import {renderInventory} from "./inventory-view.mjs";
@@ -18,6 +19,22 @@ let entry=null,state={phase:"disabled",character:null,error:null};
 let questController=null,questsOpen=false,wallet=null,walletEpoch=0;
 let inventoryController=null,inventoryOpen=false;
 let shopPanel=null,shopOpen=false;
+let huntPanel=null,huntOpen=false;
+function closeHunt(){huntPanel?.dispose();huntPanel=null;huntOpen=false;}
+function drawHunt(){
+ const ready=registrationConfig?.enableHunt===true&&state.phase==="ready"&&!!entry;
+ const toggle=el("hunt-toggle");
+ toggle.hidden=!ready;toggle.textContent=({ru:"Битвы",uk:"Битви",en:"Battles"})[el("lang").value]??"Battles";
+ toggle.setAttribute("aria-expanded",String(ready&&huntOpen));
+ el("hunt-panel").hidden=!ready||!huntOpen;
+ if(ready&&huntOpen)huntPanel?.redraw();
+}
+el("hunt-toggle").addEventListener("click",()=>{
+ if(registrationConfig?.enableHunt!==true||state.phase!=="ready"||!entry)return;
+ huntOpen=!huntOpen;
+ if(huntOpen&&!huntPanel)huntPanel=mountHuntPanel({root:el("hunt-panel"),client:entry.hunt,language:()=>el("lang").value,getCharacter:()=>state.phase==="ready"?state.character:null,onResolved:()=>{void refreshWallet();void inventoryController?.load();if(questsOpen)void questController?.load();}});
+ drawHunt();
+});
 function closeShop(){shopPanel?.dispose();shopPanel=null;shopOpen=false;el("shop-status").textContent="";}
 function drawShop(){
  const lang=el("lang").value,ready=state.phase==="ready"&&!!entry;
@@ -86,7 +103,7 @@ function draw(){
  el("form-label").textContent=a.choose;el("black-label").textContent=a.black;el("silver-label").textContent=a.silver;
  if(state.phase==="new")renderAppearance(document,el("form-preview"),form,1,lang);else el("form-preview").replaceChildren();
  document.documentElement.lang=lang;
- drawQuests();drawWallet();drawInventory();drawShop();
+ drawQuests();drawWallet();drawInventory();drawShop();drawHunt();
  el("status").textContent=state.error?(state.error==="invalid_form"?a.choose:t[state.error]):t[state.phase];
  el("signup").hidden=state.phase!=="new";
  el("profile").hidden=state.phase!=="ready";
@@ -106,7 +123,7 @@ if(registrationConfig){
  try{
   const tg=globalThis.Telegram?.WebApp;
   if(tg?.initData){try{tg.ready();tg.expand();if(tg.isVersionAtLeast?.("8.0")&&!tg.isFullscreen)tg.requestFullscreen?.();}catch{}}
-  entry=createGameEntry({apiOrigin:registrationConfig.apiOrigin,getTelegramProof:()=>tg?.initData,onState:s=>{state=s;if(s.phase!=="ready"){closeShop();walletEpoch++;wallet=null;questsOpen=false;questController?.reset();inventoryOpen=false;inventoryController?.reset();}draw();if(s.phase==="ready"){void refreshWallet();void inventoryController?.load();}}});
+  entry=createGameEntry({apiOrigin:registrationConfig.apiOrigin,getTelegramProof:()=>tg?.initData,onState:s=>{state=s;if(s.phase!=="ready"){closeHunt();closeShop();walletEpoch++;wallet=null;questsOpen=false;questController?.reset();inventoryOpen=false;inventoryController?.reset();}draw();if(s.phase==="ready"){void refreshWallet();void inventoryController?.load();}}});
   questController=createQuestController({client:entry.quests,onState:drawQuests});
   inventoryController=createInventoryController({client:entry.inventory,onState:()=>{drawInventory();drawProfile();}});
   state=entry.getState();
