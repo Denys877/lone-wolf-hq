@@ -21,5 +21,5 @@ export function mountHuntPanel({root,client,language,getCharacter,onResolved=()=
  }
  function dispose(){disposed=true;controller.reset();root.replaceChildren();}
  redraw();
- return Object.freeze({redraw,dispose});
+ return Object.freeze({redraw,dispose,hasPending:()=>!!controller.getState().pending||controller.getState().busy});
 }
