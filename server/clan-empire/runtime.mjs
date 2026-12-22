@@ -3,10 +3,11 @@ import {createCharacterApi} from "./character-api.mjs";
 import {createCharacterService} from "./character-service.mjs";
 import {createCharacterStore,READ_SQL,REGISTER_SQL} from "./character-store.mjs";
 import {createTelegramSessionService,createTelegramSessionStore,SESSION_SQL} from "./telegram-session.mjs";
+import {createSessionShop,PURCHASE_SQL} from "./shop-purchase-adapter.mjs";
 export const ROLE_SQL="select current_user as role";
 export const RATE_SQL="select clan_empire.consume_rate_limit($1::text) as allowed";
 const allowed=new Set([ROLE_SQL,RATE_SQL,READ_SQL,REGISTER_SQL,...Object.values(SESSION_SQL)]);
-export async function createGameRuntime({query,botToken,rateSecret,allowedOrigins,allowSubject}){
+export async function createGameRuntime({query,botToken,rateSecret,allowedOrigins,allowSubject,shopQuery}){
  if(typeof query!=="function"||typeof rateSecret!=="string"||rateSecret.length<32)throw Error("invalid_server_configuration");
  // The driver must use the dedicated role on every connection, not just startup.
  const checked=async(sql,params)=>{if(!allowed.has(sql))throw Error("unexpected_sql");return query(sql,params);};
@@ -20,5 +21,15 @@ export async function createGameRuntime({query,botToken,rateSecret,allowedOrigin
   if(result?.rows?.length!==1||typeof result.rows[0].allowed!=="boolean")throw Error("invalid_database_response");
   return result.rows[0].allowed;
  };
- return createCharacterApi({service,sessionService:sessions,allowedOrigins,rateLimit});
+ let shopService;
+ if(shopQuery!==undefined){
+  if(typeof shopQuery!=="function")throw Error("invalid_shop_configuration");
+  const shopRole=await shopQuery(ROLE_SQL,[]);
+  if(shopRole?.rows?.length!==1||shopRole.rows[0].role!=="clan_empire_shop_runtime")throw Error("invalid_shop_database_role");
+  shopService=createSessionShop({sessions,query:async(sql,params)=>{
+   if(sql!==PURCHASE_SQL)throw Error("unexpected_shop_sql");
+   return shopQuery(sql,params);
+  }});
+ }
+ return createCharacterApi({service,sessionService:sessions,allowedOrigins,rateLimit,shopService});
 }
