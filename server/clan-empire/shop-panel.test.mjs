@@ -33,3 +33,15 @@ test("successful purchase refreshes displayed balance and backpack",async()=>{
  assert.equal(f.walk(f.root,"button").disabled,false);
  panel.dispose();
 });
+
+test("language redraw does not trigger extra wallet or inventory refresh",async()=>{
+ const f=fixture();let language="ru",reads=0,updates=0;
+ const read=f.entry.wallet.read;f.entry.wallet.read=async()=>{reads++;return read();};
+ const panel=mountShopPanel({root:f.root,entry:f.entry,language:()=>language,onSnapshot:()=>updates++});
+ await panel.load();
+ assert.equal(reads,1);assert.equal(updates,1);
+ language="en";panel.redraw();
+ assert.equal(f.root.children.find(n=>n.className==="shop-balance").textContent,"Gold: 500");
+ assert.equal(reads,1);assert.equal(updates,1);
+ panel.dispose();
+});
