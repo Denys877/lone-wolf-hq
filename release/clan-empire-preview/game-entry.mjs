@@ -1,3 +1,4 @@
+import {createShopClient} from "./shop-client.mjs";
 import {createInventoryClient} from "./inventory-client.mjs";
 import {createWalletClient} from "./wallet-client.mjs";
 import {createQuestClient} from "./quest-client.mjs";
@@ -40,5 +41,7 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   }
   return result;
  }});
- return Object.freeze({inventory,wallet,quests,enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
+ const shopTransport=createShopClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
+ const shop=Object.freeze({async catalog(){if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");return shopTransport.catalog();},async purchase(templateId,requestId){if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");return shopTransport.purchase(templateId,requestId);}});
+ return Object.freeze({inventory,wallet,quests,shop,enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
 }
