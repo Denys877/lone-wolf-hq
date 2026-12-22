@@ -5,7 +5,8 @@ export const ENEMIES=Object.freeze(Object.fromEntries([
  ["dark_hunter",10,130,22,10,75],["pack_leader",25,300,50,25,160],
  ["ancient_predator",50,650,100,50,350]
 ].map(([id,minLevel,health,strength,defense,xp])=>[id,Object.freeze({id,minLevel,health,strength,defense,xp})])));
-export function resolveHunt(state,enemyId,now,rules=DEFAULT_RULES){
+export function resolveHunt(state,enemyId,now,rules=DEFAULT_RULES,bonuses={strength:0,defense:0,endurance:0}){
+ for(const key of ["strength","defense","endurance"])if(!Number.isSafeInteger(bonuses?.[key])||bonuses[key]<0||bonuses[key]>9000)throw new RangeError("invalid_equipment_bonus");
  const enemy=Object.hasOwn(ENEMIES,enemyId)?ENEMIES[enemyId]:null;
  const p=progression(state.totalXp,rules);
  if(!enemy||p.level<enemy.minLevel)throw new RangeError("enemy_unavailable");
@@ -13,8 +14,8 @@ export function resolveHunt(state,enemyId,now,rules=DEFAULT_RULES){
  const energy=spendEnergy(state,"hunt",now,rules);
  let health=state.health,remaining=enemy.health;const rounds=[];
  for(let turn=1;turn<=100&&health>0&&remaining>0;turn++){
-  const dealt=Math.min(remaining,Math.max(1,p.stats.strength-enemy.defense));remaining-=dealt;
-  const received=remaining===0?0:Math.min(health,Math.max(1,enemy.strength-p.stats.defense));health-=received;
+  const dealt=Math.min(remaining,Math.max(1,p.stats.strength+bonuses.strength-enemy.defense));remaining-=dealt;
+  const received=remaining===0?0:Math.min(health,Math.max(1,enemy.strength-p.stats.defense-bonuses.defense));health-=received;
   rounds.push({turn,dealt,received,health,enemyHealth:remaining});
  }
  const victory=remaining===0;const xp=victory?enemy.xp:0;
