@@ -28,9 +28,12 @@ el("shop-toggle").addEventListener("click",()=>{
  if(state.phase!=="ready"||!entry)return;
  if(shopOpen){el("shop-panel").hidden=true;shopOpen=false;drawShop();return;}
  shopOpen=true;drawShop();
- if(!shopPanel)shopPanel=mountShopPanel({root:el("shop-panel"),entry,language:()=>el("lang").value,onError:error=>{el("shop-status").textContent=error?(messages[el("lang").value][error]??messages[el("lang").value].service_unavailable):"";},onSnapshot:()=>{void refreshWallet();if(inventoryOpen)void inventoryController?.load();}});
+ if(!shopPanel)shopPanel=mountShopPanel({root:el("shop-panel"),entry,language:()=>el("lang").value,onError:error=>{el("shop-status").textContent=error?(messages[el("lang").value][error]??messages[el("lang").value].service_unavailable):"";},onSnapshot:()=>{void refreshWallet();void inventoryController?.load();}});
  void shopPanel.load();
 });
+function drawProfile(){
+ if(state.phase==="ready")renderCharacter(document,state.character,el("lang").value,{demo:false,inventory:inventoryController?.getState().inventory??null});
+}
 function drawInventory(){
  const language=el("lang").value;
  const ready=state.phase==="ready"&&!!inventoryController;
@@ -91,7 +94,7 @@ function draw(){
  el("logout").hidden=!entry||!entry.hasSession()&&state.phase!=="loading";
  el("logout").textContent=t.logout;
  el("signup-title").textContent=t.new;el("nickname-label").textContent=t.nickname;el("create").textContent=t.create;el("refresh").textContent=state.phase==="idle"?t.idle:t.refresh;el("preview-link").textContent=t.preview;
- if(state.phase==="ready"){renderCharacter(document,state.character,lang,{demo:false});el("nickname").value="";}
+ if(state.phase==="ready"){drawProfile();el("nickname").value="";}
  else{el("appearance").replaceChildren();el("name").textContent="";el("level").textContent="";el("bars").replaceChildren();el("stats").replaceChildren();el("gameid").textContent="";}
 }
 el("lang").addEventListener("change",()=>{draw();if(shopOpen&&shopPanel)shopPanel.redraw();});
@@ -103,9 +106,9 @@ if(registrationConfig){
  try{
   const tg=globalThis.Telegram?.WebApp;
   if(tg?.initData){try{tg.ready();tg.expand();if(tg.isVersionAtLeast?.("8.0")&&!tg.isFullscreen)tg.requestFullscreen?.();}catch{}}
-  entry=createGameEntry({apiOrigin:registrationConfig.apiOrigin,getTelegramProof:()=>tg?.initData,onState:s=>{state=s;if(s.phase!=="ready"){closeShop();walletEpoch++;wallet=null;questsOpen=false;questController?.reset();inventoryOpen=false;inventoryController?.reset();}draw();if(s.phase==="ready")void refreshWallet();}});
+  entry=createGameEntry({apiOrigin:registrationConfig.apiOrigin,getTelegramProof:()=>tg?.initData,onState:s=>{state=s;if(s.phase!=="ready"){closeShop();walletEpoch++;wallet=null;questsOpen=false;questController?.reset();inventoryOpen=false;inventoryController?.reset();}draw();if(s.phase==="ready"){void refreshWallet();void inventoryController?.load();}}});
   questController=createQuestController({client:entry.quests,onState:drawQuests});
-  inventoryController=createInventoryController({client:entry.inventory,onState:drawInventory});
+  inventoryController=createInventoryController({client:entry.inventory,onState:()=>{drawInventory();drawProfile();}});
   state=entry.getState();
  }
  catch{state={phase:"error",character:null,error:"service_unavailable"};}
