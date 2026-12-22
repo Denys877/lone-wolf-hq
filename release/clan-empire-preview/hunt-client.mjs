@@ -8,7 +8,16 @@ export function validateHunt(result,enemyId){
  return Object.freeze({turn:r.turn,dealt:r.dealt,received:r.received,health:r.health,enemyHealth:r.enemyHealth});
  });
  if(result.victory!==(rounds.at(-1).enemyHealth===0)||!result.victory&&result.xp!==0)throw Error("invalid_response");
- return Object.freeze({enemyId,victory:result.victory,xp:result.xp,level:result.level,rounds:Object.freeze(rounds)});
+ const extra={};
+ if(Object.hasOwn(result,"reward")){
+ if(!result.reward||!int(result.reward.gold)||!int(result.reward.crystals))throw Error("invalid_response");
+ extra.reward=Object.freeze({gold:result.reward.gold,crystals:result.reward.crystals});
+ }
+ if(Object.hasOwn(result,"lootItemId")){
+ if(result.lootItemId!==null&&(typeof result.lootItemId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.lootItemId)))throw Error("invalid_response");
+ extra.lootItemId=result.lootItemId;
+ }
+ return Object.freeze({enemyId,victory:result.victory,xp:result.xp,level:result.level,rounds:Object.freeze(rounds),...extra});
 }
 export function createHuntClient({apiOrigin,getCredentials,fetchImpl=fetch}){
  const base=apiBase(apiOrigin);
