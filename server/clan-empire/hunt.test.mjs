@@ -21,3 +21,15 @@ test("trusted weapon and armor bonuses improve combat without changing energy or
 test("reject invalid equipment bonuses",()=>{
  for(const strength of [-1,1.5,Infinity,9001])assert.throws(()=>resolveHunt(initial,"forest_beast",0,undefined,{strength,defense:0,endurance:0}),/invalid_equipment_bonus/);
 });
+
+test("equipment endurance mitigates damage with a twenty percent cap",()=>{
+ const state={...initial,totalXp:4500};
+ const fight=endurance=>resolveHunt(state,"dark_hunter",0,undefined,{strength:0,defense:0,endurance});
+ const base=fight(0), capped=fight(100), excess=fight(9000);
+ assert.equal(capped.rounds[0].received,Math.ceil(base.rounds[0].received*0.8));
+ assert.ok(capped.rounds[0].received<base.rounds[0].received);
+ assert.deepEqual(excess,capped);
+ assert.equal(capped.rounds[0].dealt,base.rounds[0].dealt);
+ assert.equal(capped.state.energy,base.state.energy);
+ assert.ok(capped.state.health<=state.health);
+});
