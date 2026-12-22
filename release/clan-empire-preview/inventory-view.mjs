@@ -1,3 +1,4 @@
+import {combatStatsRows} from "./combat-stats-view.mjs";
 const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
 const words={
  ru:["Шлем","Броня","Оружие","Перчатки","Щит","Сапоги","Амулет","Кольцо","Артефакт","Инвентарь","Рюкзак","Надеть","Снять","Сила","Защита","Выносливость","Пусто","Обычный","Необычный","Редкий","Эпический","Легендарный"],
@@ -33,4 +34,14 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  const stats=el("div","inventory-bonuses");
  ["strength","defense","endurance"].forEach((key,i)=>stats.append(el("p","inventory-stat",w[13+i]+": +"+inventory.bonuses[key])));
  root.append(stats);
+ const effective=combatStatsRows(inventory,language);
+ if(effective.length){
+ const panel=el("dl","inventory-effective-stats");
+ for(const row of effective){
+ const line=el("div","inventory-effective-row");
+ line.append(el("dt","inventory-effective-label",row.label),el("dd","inventory-effective-value",row.value));
+ panel.append(line);
+ }
+ root.append(panel);
+ }
 }
