@@ -20,7 +20,12 @@ export function createHuntClient({apiOrigin,getCredentials,fetchImpl=fetch}){
  let r;try{r=await fetchImpl(base+"/v1/hunt/resolve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({proof:c.proof,enemyId,requestId}),credentials:"omit",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});}catch{throw Error("service_unavailable");}
  if(r.status===401)throw Error("authentication_required");
  if(r.status===429)throw Error("rate_limited");
- if(r.status===409)throw Error("hunt_unavailable");
+ if(r.status===409){
+ let error;try{error=(await r.json())?.error;}catch{throw Error("service_unavailable");}
+ // Only explicit pre-commit rejections may discard a pending request.
+ if(["enemy_unavailable","character_recovering","insufficient_energy","character_not_found"].includes(error))throw Error("hunt_unavailable");
+ throw Error("service_unavailable");
+ }
  if(!r.ok)throw Error("service_unavailable");
  let d;try{d=await r.json();}catch{throw Error("invalid_response");}
  return validateHunt(d?.hunt,enemyId);
