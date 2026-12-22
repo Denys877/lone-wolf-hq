@@ -80,3 +80,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-quests.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-quest-progress.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-quest-progress.test.sql
+      - name: Validate fortress tiers
+        run: |
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-levels.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-levels.test.sql
