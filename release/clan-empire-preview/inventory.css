@@ -7,3 +7,7 @@
 .inventory-action:disabled{opacity:.5;cursor:default}
 .inventory-bonuses{color:#e5c582;font-family:Georgia,serif}
 @media(max-width:420px){.inventory-bag{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.inventory-effective-stats{margin:12px 0;padding:12px;border:1px solid #806538;border-radius:8px;background:#17130f;color:#e5d6b2;font-family:Georgia,serif}
+.inventory-effective-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #493b26}
+.inventory-effective-row:last-child{border-bottom:0}.inventory-effective-label{min-width:0;overflow-wrap:anywhere}.inventory-effective-value{margin:0;color:#d4b46a;font-weight:bold;font-variant-numeric:tabular-nums;flex-shrink:0}
