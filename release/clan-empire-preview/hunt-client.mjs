@@ -1,0 +1,28 @@
+import {apiBase} from "./api-base.mjs";
+const enemies=new Set(["forest_beast","wild_wolf","dark_hunter","pack_leader","ancient_predator"]);
+const int=n=>Number.isSafeInteger(n)&&n>=0;
+export function validateHunt(result,enemyId){
+ if(!result||result.enemyId!==enemyId||!enemies.has(enemyId)||typeof result.victory!=="boolean"||!int(result.xp)||!int(result.level)||result.level<1||result.level>100||!Array.isArray(result.rounds)||result.rounds.length<1||result.rounds.length>100)throw Error("invalid_response");
+ const rounds=result.rounds.map((r,i)=>{
+ if(!r||r.turn!==i+1||!["dealt","received","health","enemyHealth"].every(k=>int(r[k])))throw Error("invalid_response");
+ return Object.freeze({turn:r.turn,dealt:r.dealt,received:r.received,health:r.health,enemyHealth:r.enemyHealth});
+ });
+ if(result.victory!==(rounds.at(-1).enemyHealth===0)||!result.victory&&result.xp!==0)throw Error("invalid_response");
+ return Object.freeze({enemyId,victory:result.victory,xp:result.xp,level:result.level,rounds:Object.freeze(rounds)});
+}
+export function createHuntClient({apiOrigin,getCredentials,fetchImpl=fetch}){
+ const base=apiBase(apiOrigin);
+ if(typeof getCredentials!=="function"||typeof fetchImpl!=="function")throw Error("invalid_configuration");
+ return Object.freeze({async hunt(enemyId,requestId){
+ if(!enemies.has(enemyId)||typeof requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId))throw Error("invalid_request");
+ const c=await getCredentials();
+ if(c?.provider!=="telegram_session"||typeof c.proof!=="string"||!c.proof||c.proof.length>16384)throw Error("authentication_required");
+ let r;try{r=await fetchImpl(base+"/v1/hunt/resolve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({proof:c.proof,enemyId,requestId}),credentials:"omit",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});}catch{throw Error("service_unavailable");}
+ if(r.status===401)throw Error("authentication_required");
+ if(r.status===429)throw Error("rate_limited");
+ if(r.status===409)throw Error("hunt_unavailable");
+ if(!r.ok)throw Error("service_unavailable");
+ let d;try{d=await r.json();}catch{throw Error("invalid_response");}
+ return validateHunt(d?.hunt,enemyId);
+ }});
+}
