@@ -16,6 +16,7 @@ export function renderHuntReport(root,{state,language="ru",onRetry}){
  if(!state.result)return;
  const r=state.result;
  root.append(node("h4",r.victory?t.win:t.loss),node("p",t.xp+": +"+r.xp));
+ const last=r.rounds.at(-1);if(last)root.append(node("p",t.health+": "+last.health+" · "+t.round+": "+r.rounds.length));
  const rewardLabels={ru:["Награды","Золото","Кристаллы","Предмет получен — смотри инвентарь"],uk:["Нагороди","Золото","Кристали","Предмет отримано — дивись інвентар"],en:["Rewards","Gold","Crystals","Item received — see inventory"]};
  const a=Object.hasOwn(rewardLabels,language)?rewardLabels[language]:rewardLabels.ru;
  if(r.reward||r.lootItemId){
@@ -31,5 +32,5 @@ export function renderHuntReport(root,{state,language="ru",onRetry}){
  for(const [key,value] of [["dealt",round.dealt],["received",round.received],["health",round.health],["enemy",round.enemyHealth]])dl.append(node("dt",t[key]),node("dd",String(value)));
  item.append(dl);list.append(item);
  }
- root.append(list);
+ const details=doc.createElement("details");details.append(node("summary",({ru:"Подробности боя",uk:"Подробиці бою",en:"Battle details"})[language]??"Battle details"),list);root.append(details);
 }
