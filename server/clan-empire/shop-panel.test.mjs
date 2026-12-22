@@ -21,3 +21,15 @@ test("disposed shop panel rejects reload",async()=>{
  const f=fixture(),panel=mountShopPanel({root:f.root,entry:f.entry});
  panel.dispose();assert.throws(()=>panel.load(),/authentication_required/);
 });
+
+test("successful purchase refreshes displayed balance and backpack",async()=>{
+ const f=fixture(),panel=mountShopPanel({root:f.root,entry:f.entry});
+ await panel.load();
+ f.walk(f.root,"button").events.click();
+ // Drain the async controller, transport and snapshot promises.
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(f.calls(),1);
+ assert.equal(f.root.children.find(n=>n.className==="shop-balance").textContent,"Золото: 400");
+ assert.equal(f.walk(f.root,"button").disabled,false);
+ panel.dispose();
+});
