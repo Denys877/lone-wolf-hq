@@ -21,3 +21,14 @@ test("purchase SQL default curve matches every level and catalog price",()=>{
  assert.ok(item.minLevel<=DEFAULT_RULES.maxLevel);
  }
 });
+
+const currentSql=readFileSync(new URL("../../release/sql-draft/clan-empire-v03-shop-purchase-rules.sql",import.meta.url),"utf8");
+test("current purchase draft uses persisted character rules and level cap",()=>{
+ assert.match(currentSql,/join clan_empire\.rules r on r\.version=c\.rules_version/);
+ assert.match(currentSql,/t\.min_level > max_level_value/);
+ assert.match(currentSql,/xp < xp_base_value\*t\.min_level\*\(t\.min_level-1\)\/2/);
+ for(const item of SHOP_CATALOG){
+  const rarity=item.templateId.split("_").at(-1);
+  assert.equal(Number(currentSql.match(new RegExp("when '"+rarity+"' then (\\d+)"))?.[1]),item.gold,item.templateId);
+ }
+});
