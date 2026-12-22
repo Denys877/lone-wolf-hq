@@ -8,3 +8,9 @@
 .hunt-rounds dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .75rem;margin:.5rem 0}
 .hunt-rounds dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}
 @media(max-width:360px){.hunt-report{padding:.65rem}.hunt-rounds dl{gap:.3rem .5rem}}
+
+.hunt-rewards{margin:1rem 0;padding:12px;border:1px solid #80652e;border-radius:10px;background:#171410;color:#e8d8b5;overflow-wrap:anywhere;}
+.hunt-rewards h4{margin:0 0 8px;color:#d4af37;}
+.hunt-rewards dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:0;}
+.hunt-rewards dd{margin:0;color:#d4af37;text-align:end;font-variant-numeric:tabular-nums;}
+.hunt-rewards p{margin:8px 0 0;}
