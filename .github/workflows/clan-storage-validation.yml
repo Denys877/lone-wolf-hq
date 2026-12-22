@@ -71,3 +71,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-treasury-spend.sql
           psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-treasury-spend.test.sql
+      - name: Validate clan progression
+        run: |
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-progression.sql
+          psql -v ON_ERROR_STOP=1 -f server/clan-empire/clan-progression.test.sql
