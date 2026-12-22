@@ -140,7 +140,7 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          for file in release/sql-draft/clan-empire-v03-inventory.sql release/sql-draft/clan-empire-v03-inventory-seed.sql release/sql-draft/clan-empire-v03-loot-receipts.sql; do
+          for file in release/sql-draft/clan-empire-v03-inventory-staging.sql release/sql-draft/clan-empire-v03-inventory-seed-staging.sql release/sql-draft/clan-empire-v03-loot-receipts.sql; do
             docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
           done
           test "$(docker exec "$PG_CONTAINER" psql -X -U postgres -d empire_ci -Atc 'select count(*) from clan_empire.item_templates')" = 45
