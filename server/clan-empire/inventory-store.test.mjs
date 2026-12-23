@@ -48,3 +48,21 @@ test("inventory stats use stored rules and refresh after swap",async()=>{
  assert.deepEqual((await store.list(identity)).stats,next.stats);
  assert.equal((await store.change(identity,"new","unequip")).stats.strength,38);
 });
+
+test("two verified players have isolated inventories and equipment writes",async()=>{
+ const accounts={alice:[{id:"alice-item",template_id:"weapon_common",equipped:false}],bob:[{id:"bob-item",template_id:"weapon_common",equipped:false}]};
+ const writes=[];
+ const driver={transaction:fn=>fn(async(sql,args)=>{
+ if(sql===S.account)return Object.hasOwn(accounts,args[1])?[{account_id:args[1]}]:[];
+ if(sql===S.items)return accounts[args[0]].map(i=>({...i}));
+ if(sql===S.catalog)return [{id:"weapon_common",slot:"weapon",rarity:"common",min_level:1,strength:3,defense:0,endurance:0}];
+ if(sql===S.update){const item=accounts[args[0]].find(i=>i.id===args[1]);if(!item)return [];item.equipped=args[2];writes.push(args);return [{id:item.id}];}
+ throw Error("unexpected_query");
+ })};
+ const store=createInventoryStore(driver,()=>1),alice={provider:"telegram",subject:"alice"},bob={provider:"telegram",subject:"bob"};
+ await assert.rejects(store.change(alice,"bob-item","equip"),/unknown_item/);
+ await store.change(alice,"alice-item","equip");
+ assert.equal(accounts.alice[0].equipped,true);assert.equal(accounts.bob[0].equipped,false);
+ await store.change(bob,"bob-item","equip");
+ assert.deepEqual(writes,[["alice","alice-item",true],["bob","bob-item",true]]);
+});
