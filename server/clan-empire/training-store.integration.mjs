@@ -24,5 +24,20 @@ try{
  const before=await read();assert.equal(Number(before.total_xp),5);assert.equal(before.energy,95);
  const [{n}]=await sql`select count(*) as n from clan_empire.training_receipts where account_id=${id}`;assert.equal(Number(n),1);
  fail=true;await assert.rejects(train({...req,requestId:"00000000-0000-4000-8000-000000000002"}),/forced_failure/);assert.deepEqual(await read(),before);
- console.log("Training persistence: concurrency and rollback passed");
+ fail=false;
+ // A rejected request must neither consume energy nor create a receipt.
+ await sql`update clan_empire.characters set energy=4,energy_at=clock_timestamp() where account_id=${id}`;
+ const low=await read();
+ const retry={...req,requestId:"00000000-0000-4000-8000-000000000003"};
+ await assert.rejects(train(retry),/insufficient_energy/);
+ assert.deepEqual(await read(),low);
+ const [rejected]=await sql`select count(*) as n from clan_empire.training_receipts where account_id=${id} and request_id=${retry.requestId}::uuid`;
+ assert.equal(Number(rejected.n),0);
+ // Simulate restored energy in disposable CI only; retry the same request.
+ await sql`update clan_empire.characters set energy=10,energy_at=clock_timestamp() where account_id=${id}`;
+ const recovered=await train(retry);
+ assert.equal(recovered.energy,5);assert.equal(recovered.xp,5);
+ assert.deepEqual(await train(retry),recovered);
+ const after=await read();assert.equal(Number(after.total_xp),10);assert.equal(after.energy,5);
+ console.log("Training persistence: concurrency, rollback and insufficient-energy recovery passed");
 }finally{await sql.end({timeout:5});}
