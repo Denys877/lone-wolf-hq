@@ -1,10 +1,14 @@
+import {renderServerShop} from "./server-shop-view.mjs";
 import {forestActions} from "./forest-actions.mjs";
 import {createV04Session} from "./v04-session.mjs";
 import {renderServerCharacter} from "./server-character-view.mjs";
 import {renderServerInventory} from "./server-inventory-view.mjs";
 import {renderV04ActionPanel} from "./v04-action-panel.mjs";
 export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,language="ru",getActions=()=>[],onError=()=>{}}){
- let snapshot=null,closed=false,session,state;
+ let snapshot=null,closed=false,session,state,catalog=null,category="all";
+ const shopRoot=doc.getElementById("shop-panel");
+ const gameId=entry.getState().character.gameId;
+ async function loadCatalog(){if(!shopRoot||!entry.shop)return;try{const data=await entry.shop.catalog();if(!closed&&entry.hasSession()&&entry.getState().character?.gameId===gameId){catalog=data;draw();}}catch(e){if(!closed)onError(e);}}
  function draw(){
   if(closed||!session)return;
   renderServerCharacter(doc,snapshot,language);
@@ -12,13 +16,14 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
    busy:!snapshot||state.busy||!!state.pending||state.refreshRequired,
    onChange:(id,action)=>session.changeEquipment(id,action).catch(onError)
   });
+  if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state,language,category,onCategory:value=>{category=value;draw();},onError});
   renderV04ActionPanel(actionRoot,{session,state,language,onError,actions:snapshot?[...forestActions(snapshot,language),...getActions(snapshot,language)]:[]});
  }
  session=createV04Session({entry,storage,onSnapshot:value=>{snapshot=value;draw();},onState:value=>{state=value;draw();}});
  state=session.getState();draw();
  return Object.freeze({
-  refresh:()=>session.refresh(),
+  refresh:async()=>{await session.refresh();if(!closed&&!catalog)await loadCatalog();},
   setLanguage(value){if(!["ru","uk","en"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;session.close();snapshot=null;renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();}
+  close(){if(closed)return;closed=true;session.close();snapshot=null;renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }
