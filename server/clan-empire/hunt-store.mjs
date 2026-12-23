@@ -1,3 +1,4 @@
+import {changeMaterials} from "./materials.mjs";
 import {forgeBonuses} from "./forge.mjs";
 import {int,rules} from "./db-rules.mjs";
 import {equipmentBonuses} from "./inventory.mjs";
@@ -8,6 +9,8 @@ export const HUNT_SQL=Object.freeze({
  lock:`select c.account_id,c.total_xp,c.health,c.energy, floor(extract(epoch from c.energy_at)*1000)::bigint as energy_at_ms,floor(extract(epoch from c.health_at)*1000)::bigint as health_at_ms,to_jsonb(r) as rules from clan_empire.identities i join clan_empire.characters c on c.account_id=i.account_id join clan_empire.rules r on r.version=c.rules_version where i.provider=$1 and i.subject=$2 for update of c`,
  equipment:`select i.id,i.template_id,i.equipped,t.slot,t.rarity,t.min_level,t.strength,t.defense,t.endurance from clan_empire.inventory_items i join clan_empire.item_templates t on t.id=i.template_id and t.slot=i.slot where i.account_id=$1 and i.equipped order by i.id`,
  equipmentForge:`select i.id,i.template_id,i.equipped,i.upgrade_rank,t.slot,t.rarity,t.min_level,t.strength,t.defense,t.endurance from clan_empire.inventory_items i join clan_empire.item_templates t on t.id=i.template_id and t.slot=i.slot where i.account_id=$1 and i.equipped order by i.id`,
+ materialReceipt:`insert into clan_empire.material_hunt_receipts(account_id,request_id,reward) values($1,$2::uuid,$3::jsonb) returning request_id`,
+ materialCredit:`insert into clan_empire.material_stock(account_id,material_id,quantity) values($1,$2,$3) on conflict(account_id,material_id) do update set quantity=clan_empire.material_stock.quantity+excluded.quantity returning quantity`,
  time:`select floor(extract(epoch from clock_timestamp())*1000)::bigint as now_ms`,
  receipt:`select result from clan_empire.hunt_receipts where account_id=$1 and request_id=$2::uuid`,
  save:`update clan_empire.characters set total_xp=$2,health=$3,energy=$4,energy_at=to_timestamp($5::double precision/1000),health_at=to_timestamp($6::double precision/1000) where account_id=$1 returning account_id`,
@@ -27,6 +30,7 @@ export function createHuntStore(driver,{random,enableForge=false}={}){
    async readReceipt(id){const rows=await query(HUNT_SQL.receipt,[requireAccount(),id]);if(rows.length>1)throw Error("unexpected_row_count");return rows[0]?.result??null;},
    async saveState(s){await one(HUNT_SQL.save,[requireAccount(),int(s.totalXp),int(s.health),int(s.energy),int(s.energyAt),int(s.healthAt)]);},
    async creditReward(id,reward){await one(HUNT_SQL.reward,[requireAccount(),"hunt:"+id,int(reward.gold),int(reward.crystals)]);},
+   async creditMaterials(id,reward){const a=requireAccount();const validated=changeMaterials({},reward);await one(HUNT_SQL.materialReceipt,[a,id,validated]);for(const [material,n] of Object.entries(validated).sort(([a],[b])=>a.localeCompare(b)))if(n)await one(HUNT_SQL.materialCredit,[a,material,n]);},
    async readLoot(id){const rows=await query(LOOT_SQL.receipt,[requireAccount(),id]);if(rows.length>1)throw Error("unexpected_row_count");return rows[0]?.item_id??null;},
    async awardLoot(id,level){if(typeof random!=="function")throw Error("loot_random_unavailable");return awardLockedHuntLoot({query,accountId:requireAccount(),requestId:id,level,random});},
    async insertReceipt(id,result){await one(HUNT_SQL.insert,[requireAccount(),id,result.enemyId,result]);}
