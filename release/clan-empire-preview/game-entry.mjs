@@ -18,6 +18,9 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
  function publish(next){state=Object.freeze({...next});onState(state);}
  const transport={apiOrigin,getCredentials:session.getCredentials,async fetchImpl(url,options){
   const {proof}=JSON.parse(options.body);
+  // Individual clients await credentials before dispatch. Logout or expiry
+  // can happen in that gap, so never send a captured stale bearer.
+  if(leaving||typeof proof!=="string"||session.getCredentials()?.proof!==proof)throw Error("authentication_required");
   const response=await requests.request(url,options);
   if(response.status===401)session.invalidate(proof);
   return response;
