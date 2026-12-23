@@ -340,3 +340,11 @@ jobs:
         run: |
           docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < server/clan-empire/clan-membership.sql
           node server/clan-empire/clan-membership.integration.mjs
+
+      - name: Validate private clan officer role changes and idempotency
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < server/clan-empire/clan-role-changes.sql
+          node server/clan-empire/clan-role-changes.integration.mjs
