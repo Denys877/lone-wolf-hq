@@ -53,3 +53,17 @@ test("equipment mutation blocks parallel actions and refreshes inventory",async(
  assert.equal(calls,1);assert.equal(snapshot.inventory.items[0].equipped,true);
  assert.equal(s.getState().busy,false);
 });
+
+test("hunt receipt synchronizes level, wallet and loot before equipment change",async()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ let level=1,gold=10,energy=10,items=[],snapshot,calls=0;
+ const character=()=>({gameId:"a",level,energy});
+ const entry={getState:()=>({phase:"ready",character:character()}),hasSession:()=>true,readCharacter:async()=>character(),
+ wallet:{read:async()=>({gold})},inventory:{list:async()=>({items:items.map(i=>({...i}))}),change:async(id,action)=>{assert.equal(id,"loot");assert.equal(action,"equip");items[0].equipped=true;return {ok:true};}},
+ hunt:{hunt:async(enemy,id)=>{assert.equal(enemy,"forest_beast");assert.equal(id,"hunt-id");calls++;level=2;gold+=15;energy-=2;items=[{id:"loot",equipped:false}];return {enemyId:enemy,victory:true,xp:25,level,reward:{gold:15,crystals:0},lootItemId:"loot",rounds:[]};}},
+ v04:Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async()=>{throw Error("unexpected_action");}]))};
+ const s=createV04Session({entry,storage,onSnapshot:v=>snapshot=v,onState(){},newId:()=>"hunt-id"});
+ await s.refresh();await s.execute("hunt","forest_beast");
+ assert.equal(calls,1);assert.equal(snapshot.character.level,2);assert.equal(snapshot.character.energy,8);assert.equal(snapshot.wallet.gold,25);assert.equal(snapshot.inventory.items[0].id,"loot");assert.equal(s.getState().result.victory,true);assert.equal(m.size,0);
+ await s.changeEquipment("loot","equip");assert.equal(snapshot.inventory.items[0].equipped,true);assert.equal(calls,1);
+});
