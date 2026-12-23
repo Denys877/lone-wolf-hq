@@ -22,7 +22,7 @@ try{
  const [w]=await sql`select gold from clan_empire.wallets where account_id=${id}`;
  assert.equal(Number(w.gold),50);
  const [c]=await sql`select health from clan_empire.characters where account_id=${id}`;
- assert.equal(c.health,70);
+ assert.equal(Number(c.health),70);
  const [r]=await sql`select count(*)::int as n from clan_empire.potion_receipts where account_id=${id}`;
  assert.equal(r.n,2);
  console.log("Potion purchase and consumption persisted exactly once");
