@@ -67,3 +67,16 @@ test("hunt receipt synchronizes level, wallet and loot before equipment change",
  assert.equal(calls,1);assert.equal(snapshot.character.level,2);assert.equal(snapshot.character.energy,8);assert.equal(snapshot.wallet.gold,25);assert.equal(snapshot.inventory.items[0].id,"loot");assert.equal(s.getState().result.victory,true);assert.equal(m.size,0);
  await s.changeEquipment("loot","equip");assert.equal(snapshot.inventory.items[0].equipped,true);assert.equal(calls,1);
 });
+
+test("purchase survives lost response and restart without duplicate debit",async()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ let gold=100,items=[],snapshot,calls=0;const receipts=new Map();
+ const entry={getState:()=>({phase:"ready",character:{gameId:"buyer"}}),hasSession:()=>true,readCharacter:async()=>({gameId:"buyer",level:1}),
+ wallet:{read:async()=>({gold})},inventory:{list:async()=>({items:[...items]})},
+ shop:{purchase:async(template,id)=>{calls++;assert.equal(template,"weapon_common");assert.equal(id,"purchase-id");if(receipts.has(id))return receipts.get(id);gold-=30;items.push({id:"item",templateId:template});receipts.set(id,{itemId:"item",goldPaid:30,goldAfter:gold});throw Error("service_unavailable");}},
+ v04:Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async()=>{throw Error("unexpected_action");}]))};
+ const open=()=>createV04Session({entry,storage,onSnapshot:v=>snapshot=v,onState(){},newId:()=>"purchase-id"});
+ let s=open();await s.refresh();await s.execute("purchase","weapon_common");assert.equal(s.getState().pending.requestId,"purchase-id");assert.equal(gold,70);s.close();
+ s=open();assert.equal(s.getState().refreshRequired,true);await s.refresh();await s.retry();
+ assert.equal(calls,2);assert.equal(snapshot.wallet.gold,70);assert.equal(snapshot.inventory.items.length,1);assert.equal(s.getState().pending,null);assert.equal(m.size,0);
+});
