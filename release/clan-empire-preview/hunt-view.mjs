@@ -1,3 +1,4 @@
+import {materialDescription} from "./materials.mjs";
 import {itemDescription} from "./inventory-view.mjs";
 const labels={
  ru:{title:"Охота",win:"Победа",loss:"Поражение",round:"Раунд",dealt:"Нанесено",received:"Получено",health:"Здоровье",enemy:"Здоровье врага",xp:"Опыт",retry:"Повторить запрос",busy:"Сражение…",error:"Не удалось получить результат"},
@@ -26,6 +27,7 @@ export function renderHuntReport(root,{state,language="ru",onRetry}){
  if(r.lootItemId){rewards.append(node("p",a[3]));const description=itemDescription(r.loot,language);if(description)rewards.append(node("p",description));}
  root.append(rewards);
  }
+ const materials=materialDescription(r.materials,language);if(materials)root.append(node("p",materials));
  const list=doc.createElement("ol");list.className="hunt-rounds";
  for(const round of r.rounds){
  const item=doc.createElement("li");item.append(node("strong",t.round+" "+round.turn));
