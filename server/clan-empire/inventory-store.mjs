@@ -1,3 +1,4 @@
+import {forgeBonuses} from "./forge.mjs";
 import {combatStats} from "./combat-stats.mjs";
 import {int,rules} from "./db-rules.mjs";
 import {progression} from "./rules.mjs";
@@ -8,11 +9,13 @@ export const INVENTORY_SQL=Object.freeze({
  rules:"select * from clan_empire.rules where version=$1",
  account:"select c.* from clan_empire.identities i join clan_empire.characters c on c.account_id=i.account_id where i.provider=$1 and i.subject=$2 for update of c",
  items:"select id,template_id,slot,equipped from clan_empire.inventory_items where account_id=$1 order by id for update",
+ itemsForge:"select id,template_id,slot,equipped,upgrade_rank from clan_empire.inventory_items where account_id=$1 order by id for update",
  catalog:"select id,slot,rarity,min_level,strength,defense,endurance from clan_empire.item_templates",
  update:"update clan_empire.inventory_items set equipped=$3 where account_id=$1 and id=$2 returning id"
 });
-export function createInventoryStore(driver,resolveLevel,{includeStats=false}={}){
+export function createInventoryStore(driver,resolveLevel,{includeStats=false,enableForge=false}={}){
  if(typeof driver?.transaction!=="function"||typeof resolveLevel!=="function")throw Error("invalid_dependencies");
+ function calculate(items,catalog,level){if(!enableForge)return equipmentBonuses(items,catalog,level);const perItem=new Map(items.map(i=>[i.id,{...catalog.get(i.templateId),bonuses:forgeBonuses(i.templateId,i.upgrade)}]));return equipmentBonuses(items.map(i=>({...i,templateId:i.id})),perItem,level);}
  async function statsContext(character,query){
  if(!includeStats)return null;
  const rows=await query(INVENTORY_SQL.rules,[character.rules_version]);
@@ -24,9 +27,9 @@ export function createInventoryStore(driver,resolveLevel,{includeStats=false}={}
  const rows=await query(INVENTORY_SQL.account,[identity.provider,identity.subject]);
  if(rows.length!==1)throw Error("unknown_character");
  const character=rows[0],ctx=await statsContext(character,query),level=ctx?.level??await resolveLevel(character,query);
- const items=(await query(INVENTORY_SQL.items,[character.account_id])).map(r=>({id:r.id,templateId:r.template_id,equipped:r.equipped}));
+ const items=(await query(enableForge?INVENTORY_SQL.itemsForge:INVENTORY_SQL.items,[character.account_id])).map(r=>({id:r.id,templateId:r.template_id,equipped:r.equipped,...(enableForge?{upgrade:int(r.upgrade_rank)}:{})}));
  const catalog=new Map((await query(INVENTORY_SQL.catalog,[])).map(r=>[r.id,{slot:r.slot,rarity:r.rarity,minLevel:r.min_level,bonuses:{strength:r.strength,defense:r.defense,endurance:r.endurance}}]));
- const bonuses=equipmentBonuses(items,catalog,level);
+ const bonuses=calculate(items,catalog,level);
  return {items,bonuses,...(ctx?{stats:combatStats(ctx.xp,bonuses,ctx.r)}:{})};
  });},change(identity,itemId,action){
  return driver.transaction(async query=>{
@@ -34,7 +37,7 @@ export function createInventoryStore(driver,resolveLevel,{includeStats=false}={}
  if(rows.length!==1)throw Error("unknown_character");
  const character=rows[0],account=character.account_id;
  const ctx=await statsContext(character,query),level=ctx?.level??await resolveLevel(character,query);
- const items=(await query(INVENTORY_SQL.items,[account])).map(r=>({id:r.id,templateId:r.template_id,equipped:r.equipped}));
+ const items=(await query(enableForge?INVENTORY_SQL.itemsForge:INVENTORY_SQL.items,[account])).map(r=>({id:r.id,templateId:r.template_id,equipped:r.equipped,...(enableForge?{upgrade:int(r.upgrade_rank)}:{})}));
  const catalog=new Map((await query(INVENTORY_SQL.catalog,[])).map(r=>[r.id,{slot:r.slot,rarity:r.rarity,minLevel:r.min_level,bonuses:{strength:r.strength,defense:r.defense,endurance:r.endurance}}]));
  const next=changeEquipment(items,catalog,level,itemId,action);
  const changes=next.items.filter((item,i)=>item.equipped!==items[i].equipped);
@@ -44,7 +47,8 @@ export function createInventoryStore(driver,resolveLevel,{includeStats=false}={}
  const updated=await query(INVENTORY_SQL.update,[account,item.id,item.equipped]);
  if(updated.length!==1)throw Error("unexpected_row_count");
  }
- return {...next,...(ctx?{stats:combatStats(ctx.xp,next.bonuses,ctx.r)}:{})};
+ const bonuses=calculate(next.items,catalog,level);
+ return {...next,bonuses,...(ctx?{stats:combatStats(ctx.xp,bonuses,ctx.r)}:{})};
  });
  }};
 }
