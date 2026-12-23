@@ -69,7 +69,8 @@ def exercise(browser, width, locks):
         assert page.evaluate("!!navigator.locks") == locks
         page.evaluate(BOOT, page == first)
     if locks:
-        # Queue both tabs behind a barrier before either can write the journal.
+        # Hold the journal edit, then contend while the first tab owns the
+        # separate non-queued mutation lock, before any network dispatch.
         first.evaluate("""key=>{void navigator.locks.request(key,()=>new Promise(resolve=>{
           window.releaseBarrier=resolve;
         }))}""", KEY)
@@ -80,8 +81,6 @@ def exercise(browser, width, locks):
         first.wait_for_function(queued, arg=1, timeout=5000)
         second.evaluate("""void session.execute('purchase','weapon_common')
           .catch(e=>window.blocked=e.message)""")
-        first.wait_for_function(queued, arg=2, timeout=5000)
-        first.evaluate("releaseBarrier()")
         try:
             # Background pages can suspend rAF. Use timer polling; preserve
             # the strict lock/journal result and capture diagnostics on failure.
@@ -90,6 +89,8 @@ def exercise(browser, width, locks):
             print("journal race diagnostic:", width, second.evaluate("({blocked:window.blocked??null,state:session.getState(),journal:localStorage.length})"), "requests:", len(requests))
             raise
         assert second.evaluate("session.getState().refreshRequired")
+        assert len(requests) == 0
+        first.evaluate("releaseBarrier()")
     first.wait_for_function("window.committed === true", timeout=5000)
     first.close()
     saved = second.evaluate("key=>localStorage.getItem(key)", KEY)

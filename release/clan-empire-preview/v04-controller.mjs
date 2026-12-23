@@ -82,5 +82,6 @@ export function createV04Controller({client,remote,onState,journal=null,newId=()
  }
  function retry(){if(state.pending)return execute(state.pending.kind,...state.pending.args);}
  function reset(){epoch++;remote.clear();const pending=journal?state.pending:null;publish({busy:false,pending,result:null,error:null,refreshRequired:!!pending});}
- return Object.freeze({execute,retry,refresh,reset,getState:()=>state});
+ function requireRefresh(){if(!state.busy)publish({...state,refreshRequired:true,error:"action_pending"});}
+ return Object.freeze({execute,retry,refresh,reset,requireRefresh,getState:()=>state});
 }

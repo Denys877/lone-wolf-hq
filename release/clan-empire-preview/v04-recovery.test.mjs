@@ -155,3 +155,31 @@ test("session replacement while waiting for a journal lock cannot create a stale
  assert.equal(calls,0);
  assert.equal(controller.getState().error,"authentication_required");
 });
+
+test("cross-renderer stale journals cannot dispatch concurrent mutations with Web Locks",async()=>{
+ const {createV04Session}=await import("./v04-session.mjs");
+ const held=new Set(),started=Promise.withResolvers(),reply=Promise.withResolvers(),calls=[];
+ const mutationLocks={async request(key,options,visit){
+  assert.equal(options.ifAvailable,true);assert.equal(options.mode,"exclusive");
+  if(held.has(key))return visit(null);
+  held.add(key);try{return await visit({name:key});}finally{held.delete(key);}
+ }};
+ const character={gameId:"shared"};
+ function tab(id){
+  // Separate maps deliberately emulate a renderer with stale localStorage.
+  const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+  const entry={getState:()=>({phase:"ready",character}),hasSession:()=>true,v04:{},
+   readCharacter:async()=>character,wallet:{read:async()=>({gold:100,crystals:0})},inventory:{list:async()=>({items:[]}),change:async()=>assert.fail("equipment must not dispatch")},
+   shop:{purchase:async(...args)=>{calls.push(args);if(id==="a"){started.resolve();await reply.promise;}return {ok:true};}}};
+  return createV04Session({entry,storage,mutationLocks,newId:()=>id,onSnapshot(){},onState(){}});
+ }
+ const a=tab("a"),b=tab("b");await Promise.all([a.refresh(),b.refresh()]);
+ const first=a.execute("purchase","weapon_common");await started.promise;
+ await assert.rejects(b.execute("purchase","weapon_common"),/action_pending/);
+ assert.equal(b.getState().refreshRequired,true);
+ await assert.rejects(b.changeEquipment("item","equip"),/action_pending/);
+ await a.retry();assert.deepEqual(calls,[["weapon_common","a"]]);
+ reply.resolve();await first;
+ assert.equal(held.size,0);assert.equal(a.getState().pending,null);
+ await b.refresh();assert.equal(b.getState().refreshRequired,false);
+});
