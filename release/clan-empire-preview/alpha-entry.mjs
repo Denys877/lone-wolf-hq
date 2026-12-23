@@ -12,12 +12,12 @@ export async function startAlpha({doc,enabled=false,apiOrigin,getTelegramProof,s
  }});
  const onLanguage=()=>view?.setLanguage(lang.value);
  lang.addEventListener("change",onLanguage);
- try{
-  await entry.enter();
-  if(entry.getState().phase==="ready"){
+ async function mountReady(){
+  if(!closed&&!view&&entry.getState().phase==="ready"){
    view=mountServerGame({doc,entry,storage,inventoryRoot:doc.getElementById("inventory-panel"),actionRoot:doc.getElementById("action-panel"),language:lang.value,getActions,onError:()=>{status.textContent=({ru:"Ошибка операции",uk:"Помилка операції",en:"Action failed"})[lang.value]??"Action failed";}});
    await view.refresh();
   }
- }catch(e){view?.close();lang.removeEventListener("change",onLanguage);await entry.logout().catch(()=>{});throw e;}
- return Object.freeze({getState:entry.getState,async close(){if(closed)return;closed=true;view?.close();lang.removeEventListener("change",onLanguage);await entry.logout();}});
+ }
+ try{await entry.enter();await mountReady();}catch(e){view?.close();lang.removeEventListener("change",onLanguage);await entry.logout().catch(()=>{});throw e;}
+ return Object.freeze({getState:entry.getState,async register(nickname,form){if(closed||entry.getState().phase!=="new")throw Error("registration_unavailable");await entry.register(nickname,form);await mountReady();return entry.getState();},async close(){if(closed)return;closed=true;view?.close();lang.removeEventListener("change",onLanguage);await entry.logout();}});
 }
