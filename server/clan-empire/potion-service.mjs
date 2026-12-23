@@ -1,0 +1,22 @@
+import {buyPotion,usePotion} from "./potions.mjs";
+// Private service; transaction adapter must lock character, wallet and stock,
+// persist state and receipt atomically, and resolve verified identity.
+export function createPotionService({verifySession,store}){
+ if(typeof verifySession!=="function"||typeof store?.transaction!=="function")throw Error("invalid_configuration");
+ return async function potion({proof,requestId,id,action}){
+ if(typeof proof!=="string"||!proof||proof.length>16384)throw Error("invalid_credentials");
+ if(typeof requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId)||!["health","energy"].includes(id)||!["buy","use"].includes(action))throw Error("invalid_request");
+ const identity=await verifySession(proof);
+ if(identity?.provider!=="telegram"||typeof identity.subject!=="string"||!identity.subject)throw Error("invalid_credentials");
+ return store.transaction({provider:identity.provider,subject:identity.subject},async tx=>{
+ const locked=await tx.lockState();if(!locked)throw Error("unknown_character");
+ const prior=await tx.readReceipt(requestId);
+ if(prior){if(prior.id!==id||prior.action!==action)throw Error("request_conflict");return prior;}
+ const next=action==="buy"?buyPotion(locked.state,id):usePotion(locked.state,id,await tx.serverTime(),locked.rules);
+ await tx.saveState(next,requestId);
+ const result={id,action,stock:next.potions[id],wallet:next.wallet,health:next.health,energy:next.energy};
+ await tx.insertReceipt(requestId,result);
+ return result;
+ });
+ };
+}
