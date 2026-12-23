@@ -30,3 +30,5 @@ header select{max-width:100%;min-height:44px;margin:4px 2px;font-size:16px}heade
 #character-materials,#character-craft,#character-forge,#character-alchemy{min-width:0;overflow-wrap:anywhere}
 @media(min-width:480px){#character-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:320px){#character-tabs{gap:5px}#character-tabs button{font-size:.85rem;padding:8px 4px}}
+
+.battle-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.battle-tabs button{font:600 .85rem Georgia,serif;min-height:48px;min-width:0;overflow-wrap:anywhere;padding:6px 3px;color:#eee0bc;background:#302719;border:1px solid #8a7346;border-radius:8px}.battle-tabs button[aria-current=page]{background:#5b4725;color:#ffe29a;border-color:var(--gold)}
