@@ -134,6 +134,17 @@ def check_view(browser):
     page.evaluate("window.gold=450")
     page.get_by_text("Refresh data", exact=True).click()
     page.wait_for_function("document.querySelector('.wallet-gold dd')?.textContent==='450'")
+    before = page.evaluate("window.gold=425;reads")
+    peer.evaluate("""key=>{
+      const pending=JSON.stringify({kind:'training',args:[],requestId:crypto.randomUUID()});
+      localStorage.setItem(key,pending);
+      localStorage.removeItem(key);
+    }""", KEY)
+    page.wait_for_function("document.querySelector('.wallet-gold dd')?.textContent==='425'")
+    # Wait beyond the pending-only timer to detect a delayed duplicate read.
+    page.wait_for_timeout(350)
+    assert page.evaluate("reads") == before + 1
+    assert page.evaluate("calls") == 0
     page.evaluate("window.gold=400")
     peer.evaluate("""key=>localStorage.setItem(key,JSON.stringify({
        kind:'training',args:[],requestId:crypto.randomUUID()}))""", KEY)
