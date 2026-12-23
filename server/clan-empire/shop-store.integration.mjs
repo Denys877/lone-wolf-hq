@@ -27,6 +27,7 @@ try{
  await assert.rejects(store.purchase(identity,"weapon_legendary",request(2)),/item_unavailable/);
  const competing=await Promise.allSettled(Array.from({length:5},(_,i)=>store.purchase(identity,"weapon_common",request(10+i))));
  assert.equal(competing.filter(r=>r.status==="fulfilled").length,4);
+ assert.equal(competing.find(r=>r.status==="rejected").reason.message,"insufficient_gold");
  const empty=await snapshot();assert.equal(Number(empty.gold),0);assert.equal(Number(empty.items),5);
  await sql`select clan_empire.apply_wallet_event(${id},'ci-shop-refill',100,0)`;
  await sql`insert into clan_empire.inventory_items(account_id,template_id,slot) select ${id},'weapon_common','weapon' from generate_series(1,15)`;

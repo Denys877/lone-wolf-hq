@@ -151,4 +151,39 @@ try{
  assert.equal(daily.gold,10);
  assert.equal((await wallet()).gold,365);
  console.log("Daily login survived lost response and replacement login");
+ // Three different endpoints compete for the same final 100 gold.
+ await sql`select clan_empire.apply_wallet_event(${id},'ci:recovery:reserve',-265,0)`;
+ const devices=[open(new Map()),open(new Map()),open(new Map())];
+ const actions=[["forge",purchase.itemId],["potion","energy","buy"],["purchase","weapon_common"]];
+ await Promise.all(devices.map(d=>d.session.refresh()));
+ const countDebits=async()=>Number((await sql`select count(*) as n from clan_empire.wallet_events where account_id=${id} and gold_delta=-100`)[0].n);
+ const debits=await countDebits();
+ await Promise.all(devices.map((d,i)=>d.session.execute(...actions[i])));
+ const outcomes=devices.map(d=>d.session.getState());
+ const winner=outcomes.findIndex(s=>s.result);
+ assert.equal(outcomes.filter(s=>s.result).length,1);
+ assert.equal(await countDebits(),debits+1);
+ const spent=await snapshot();
+ assert.equal(spent.wallet.gold,0);
+ assert.equal(spent.inventory.items.length,winner===2?4:3);
+ assert.equal(spent.inventory.items.find(i=>i.id===purchase.itemId).upgrade_rank,winner===0?2:1);
+ const [energyPotion]=await sql`select quantity from clan_empire.potion_stock where account_id=${id} and potion_id='energy'`;
+ assert.equal(Number(energyPotion?.quantity??0),winner===1?1:0);
+ await Promise.all(devices.map(d=>d.session.refresh()));
+ for(const [index,d] of devices.entries()){
+  assert.deepEqual(d.latest(),spent);
+  if(index!==winner)assert.equal(outcomes[index].error,index===2?"purchase_rejected":"insufficient_gold");
+  assert.equal(d.session.getState().pending,null);
+  d.close();
+ }
+ // Shop must be rejected even when it happened to win the previous race.
+ const empty=open(new Map());
+ await empty.session.refresh();
+ await empty.session.execute("purchase","weapon_common");
+ assert.deepEqual(empty.statuses,[409]);
+ assert.equal(empty.session.getState().error,"purchase_rejected");
+ assert.equal(empty.session.getState().pending,null);
+ assert.deepEqual(await snapshot(),spent);
+ empty.close();
+ console.log("Shop, forge and alchemy compete for one debit with confirmed rejections");
 }finally{await sql.end({timeout:5});}

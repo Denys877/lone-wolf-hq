@@ -11,6 +11,9 @@ begin
   if e.gold_delta<>p_gold or e.crystals_delta<>p_crystals then raise exception 'wallet_event_conflict'; end if;
   return jsonb_build_object('gold',e.gold_after,'crystals',e.crystals_after);
  end if;
+ -- Check the locked balance only after replay resolution. Preserve SQLSTATE
+ -- for callers that handle check_violation, without masking other constraints.
+ if w.gold+p_gold<0 then raise exception 'insufficient_gold' using errcode='23514'; end if;
  update clan_empire.wallets set gold=w.gold+p_gold,crystals=w.crystals+p_crystals where account_id=p_account returning * into w;
  insert into clan_empire.wallet_events(account_id,event_key,gold_delta,crystals_delta,gold_after,crystals_after) values(p_account,p_key,p_gold,p_crystals,w.gold,w.crystals);
  return jsonb_build_object('gold',w.gold,'crystals',w.crystals);
