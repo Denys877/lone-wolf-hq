@@ -1,6 +1,8 @@
 // Disposable PostgreSQL only. No hosted endpoints or credentials.
 import assert from "node:assert/strict";
 import {randomBytes,randomUUID,randomInt,createHash} from "node:crypto";
+import {createGameRuntime} from "./runtime.mjs";
+import {createPostgresDriver} from "./postgres-driver.mjs";
 import postgres from "postgres";
 import {createSnapshotService,SNAPSHOT_SQL} from "./snapshot-service.mjs";
 import {createCharacterApi} from "./character-api.mjs";
@@ -87,5 +89,20 @@ try{
  await sessions.logout(token);
  assert.equal((await post(token)).status,401);assert.equal((await read(peer)).wallet.gold,100);
  assert.equal((await roleQuery("clan_empire_snapshot_runtime",SNAPSHOT_SQL,[hash(token),subject])).rows[0].snapshot,null);
+ // Wire the actual runtime and driver on a disposable login only; no edge route.
+ await a.unsafe("grant clan_empire_snapshot_runtime to clan_empire_login");
+ const driver=createPostgresDriver({host:"127.0.0.1",port,database:"empire_ci",user:"clan_empire_login",password:"ci-driver-only",localTest:true,enableSnapshot:true});
+ try{
+  const args={query:driver.query,botToken:randomUUID(),rateSecret:randomUUID(),allowedOrigins:[origin],allowSubject:s=>s===subject};
+  const disabled=await createGameRuntime(args);
+  const request=()=>new Request(origin+"/v1/snapshot/read",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof:peer})});
+  assert.equal((await disabled(request(),{rateKey:"snapshot-disabled"})).status,404);
+  const runtime=await createGameRuntime({...args,snapshotQuery:driver.snapshotQuery});
+  const response=await runtime(request(),{rateKey:"snapshot-ci"});
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).snapshot.wallet.gold,100);
+  await assert.rejects(driver.snapshotQuery("select * from clan_empire.characters",[]),/unexpected_snapshot_sql/);
+  assert.throws(()=>createPostgresDriver({host:"db.example.com",user:"clan_empire_login",password:"test",ca:"-----BEGIN CERTIFICATE-----",enableSnapshot:true}),/snapshot_local_test_only/);
+ }finally{await driver.close();await a.unsafe("revoke clan_empire_snapshot_runtime from clan_empire_login");}
  console.log("Atomic snapshot API: least privilege, session binding/revocation, purchase/equipment MVCC, energy and account isolation passed");
 }finally{await a.end({timeout:5});await b.end({timeout:5});}

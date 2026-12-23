@@ -1,3 +1,4 @@
+import {createSnapshotService,SNAPSHOT_SQL} from "./snapshot-service.mjs";
 import {createHmac} from "node:crypto";
 import {createCharacterApi} from "./character-api.mjs";
 import {createCharacterService} from "./character-service.mjs";
@@ -7,7 +8,7 @@ import {createSessionShop,PURCHASE_SQL} from "./shop-purchase-adapter.mjs";
 export const ROLE_SQL="select current_user as role";
 export const RATE_SQL="select clan_empire.consume_rate_limit($1::text) as allowed";
 const allowed=new Set([ROLE_SQL,RATE_SQL,READ_SQL,REGISTER_SQL,...Object.values(SESSION_SQL)]);
-export async function createGameRuntime({query,botToken,rateSecret,allowedOrigins,allowSubject,shopQuery}){
+export async function createGameRuntime({query,botToken,rateSecret,allowedOrigins,allowSubject,shopQuery,snapshotQuery}){
  if(typeof query!=="function"||typeof rateSecret!=="string"||rateSecret.length<32)throw Error("invalid_server_configuration");
  // The driver must use the dedicated role on every connection, not just startup.
  const checked=async(sql,params)=>{if(!allowed.has(sql))throw Error("unexpected_sql");return query(sql,params);};
@@ -26,7 +27,17 @@ export async function createGameRuntime({query,botToken,rateSecret,allowedOrigin
    return shopQuery(sql,params);
   }});
  }
- return createCharacterApi({service,sessionService:sessions,allowedOrigins,rateLimit,shopService});
+ let snapshotService;
+ if(snapshotQuery!==undefined){
+  if(typeof snapshotQuery!=="function")throw Error("invalid_snapshot_configuration");
+  const snapshotRole=await snapshotQuery(ROLE_SQL,[]);
+  if(snapshotRole?.rows?.length!==1||snapshotRole.rows[0].role!=="clan_empire_snapshot_runtime")throw Error("invalid_snapshot_database_role");
+  snapshotService=createSnapshotService({verifySession:sessions.verify,query:(sql,params)=>{
+   if(sql!==SNAPSHOT_SQL)throw Error("unexpected_snapshot_sql");
+   return snapshotQuery(sql,params);
+  }});
+ }
+ return createCharacterApi({service,sessionService:sessions,allowedOrigins,rateLimit,shopService,snapshotService});
 }
 
 export function createRateLimiter(query,rateSecret){
