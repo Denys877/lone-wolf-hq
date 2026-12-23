@@ -1,3 +1,4 @@
+import {recordLevelChange} from "./achievement-store.mjs";
 import {recordChronicle} from "./chronicle-store.mjs";
 import {changeMaterials} from "./materials.mjs";
 import {forgeBonuses} from "./forge.mjs";
@@ -16,7 +17,7 @@ export const BOSS_SQL=Object.freeze({
  reward:`select clan_empire.apply_wallet_event($1::uuid,$2,$3::bigint,$4::bigint) as balance`,
  insert:`insert into clan_empire.boss_receipts(account_id,request_id,boss_id,result) values($1,$2::uuid,$3,$4::jsonb) returning request_id`
 });
-export function createBossStore(driver,{enableForge=false,enableChronicle=false}={}){
+export function createBossStore(driver,{enableForge=false,enableChronicle=false,enableAchievements=false}={}){
  if(typeof driver?.transaction!=="function")throw Error("invalid_driver");
  return {transaction(identity,fn){return driver.transaction(async query=>{
   let account=null,lockedLevel=null;
@@ -31,11 +32,10 @@ export function createBossStore(driver,{enableForge=false,enableChronicle=false}
    async creditReward(id,reward){await one(BOSS_SQL.reward,[requireAccount(),"boss:"+id,int(reward.gold),int(reward.crystals)]);},
    async creditMaterials(id,reward){const a=requireAccount();const validated=changeMaterials({},reward);for(const [material,n] of Object.entries(validated).sort(([a],[b])=>a.localeCompare(b)))if(n)await one(BOSS_SQL.materialCredit,[a,material,n]);},
    async recordChronicle(id,result,character){
-    if(!enableChronicle)return;
+    if(!enableChronicle&&!enableAchievements)return;
     const accountId=requireAccount(),level=progression(result.state.totalXp,character.rules).level;
-    await recordChronicle({query,accountId,eventKey:"boss:"+id,eventType:result.victory?"boss_win":"boss_loss",details:{bossId:result.bossId,level}});
-    if(level>lockedLevel)await recordChronicle({query,accountId,eventKey:"boss-level:"+id,eventType:"level_up",details:{from:lockedLevel,to:level}});
-    for(const tier of [10,25,50,100])if(lockedLevel<tier&&level>=tier)await recordChronicle({query,accountId,eventKey:"boss-title:"+id+":"+tier,eventType:"title_unlock",details:{level:tier}});
+    if(enableChronicle)await recordChronicle({query,accountId,eventKey:"boss:"+id,eventType:result.victory?"boss_win":"boss_loss",details:{bossId:result.bossId,level}});
+    await recordLevelChange({query,accountId,source:"boss",id,from:lockedLevel,to:level,enableChronicle,enableAchievements});
    },
    async insertReceipt(id,result){await one(BOSS_SQL.insert,[requireAccount(),id,result.bossId,result]);}
   });

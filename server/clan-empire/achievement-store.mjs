@@ -1,5 +1,5 @@
 import {recordChronicle} from "./chronicle-store.mjs";
-import {achievementSnapshot} from "./achievements.mjs";
+import {achievementSnapshot,TITLE_LEVELS} from "./achievements.mjs";
 import {int} from "./db-rules.mjs";
 export const ACHIEVEMENT_SQL=Object.freeze({
  event:"insert into clan_empire.character_achievement_events(account_id,event_key,event_type) values($1,$2,$3) on conflict(account_id,event_key) do nothing returning event_type",
@@ -17,7 +17,24 @@ export async function recordAchievementEvent({query,accountId,eventKey,eventType
  const rows=await query(ACHIEVEMENT_SQL.counts,[accountId]);
  if(rows.length!==1)throw Error("unexpected_row_count");
  const snapshot=achievementSnapshot({totalXp,wins:int(rows[0].wins),everEquipped:rows[0].ever_equipped},rules);
- const newlyUnlocked=[];
- for(const id of snapshot.unlocked){const rows=await query(ACHIEVEMENT_SQL.unlock,[accountId,id]);if(rows.length===1){newlyUnlocked.push(id);if(enableChronicle)await recordChronicle({query,accountId,eventKey:"achievement:"+id,eventType:"achievement",details:{achievementId:id}});}else if(rows.length!==0)throw Error("unexpected_row_count");}
+ const newlyUnlocked=await unlock({query,accountId,ids:snapshot.unlocked,enableChronicle});
  return {...snapshot,newlyUnlocked};
+}
+async function unlock({query,accountId,ids,enableChronicle}){
+ const newlyUnlocked=[];
+ for(const id of ids){const rows=await query(ACHIEVEMENT_SQL.unlock,[accountId,id]);if(rows.length===1){newlyUnlocked.push(id);if(enableChronicle)await recordChronicle({query,accountId,eventKey:"achievement:"+id,eventType:"achievement",details:{achievementId:id}});}else if(rows.length!==0)throw Error("unexpected_row_count");}
+ return newlyUnlocked;
+}
+
+// Called inside the XP transaction, only for a newly committed action.
+// A level change does not add a synthetic hunt or equipment event.
+export async function recordLevelChange({query,accountId,source,id,from,to,enableAchievements,enableChronicle}){
+ if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||from<1||to<from)throw Error("invalid_level_change");
+ if(to===from)return;
+ const tiers=TITLE_LEVELS.filter(level=>from<level&&level<=to);
+ if(enableChronicle){
+  await recordChronicle({query,accountId,eventKey:source+"-level:"+id,eventType:"level_up",details:{from,to}});
+  for(const level of tiers)await recordChronicle({query,accountId,eventKey:source+"-title:"+id+":"+level,eventType:"title_unlock",details:{level}});
+ }
+ if(enableAchievements)await unlock({query,accountId,ids:tiers.map(level=>"level_"+level),enableChronicle});
 }

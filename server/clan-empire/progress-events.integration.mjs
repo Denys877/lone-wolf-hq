@@ -1,6 +1,10 @@
 // Disposable loopback database only. Exercise independent accounts and event scopes.
 import assert from "node:assert/strict";
 import {randomUUID,randomInt} from "node:crypto";
+import {xpThreshold} from "./rules.mjs";
+import {createTrainingStore} from "./training-store.mjs";
+import {createTrainingService} from "./training-service.mjs";
+import {ACHIEVEMENT_SQL} from "./achievement-store.mjs";
 import postgres from "postgres";
 import {createBossService} from "./boss-service.mjs";
 import {createBossStore} from "./boss-store.mjs";
@@ -23,7 +27,7 @@ const verifySession=async proof=>{
  return {provider:"telegram",subject:proof};
 };
 const hunt=createHuntService({verifySession,store:createHuntStore(driver()),enableRewards:true,enableChronicle:true,enableAchievements:true});
-const boss=createBossService({verifySession,store:createBossStore(driver(),{enableChronicle:true})});
+const boss=createBossService({verifySession,store:createBossStore(driver(),{enableChronicle:true,enableAchievements:true})});
 const history=createChronicleService({verifySession,driver:driver()});
 async function events(proof){
  const rows=[];
@@ -62,7 +66,7 @@ try{
  console.log("Same UUID across hunt and boss, two players, sixteen calls: four distinct effects");
  const identity=await verifySession(players[0]);
  for(let i=0;i<2;i++)await hunt({proof:players[0],requestId:randomUUID(),enemyId:"forest_beast"});
- const questStores=["UTC","America/New_York","Asia/Tokyo"].map(zone=>createQuestStore(driver(zone),{enableChronicle:true}));
+ const questStores=["UTC","America/New_York","Asia/Tokyo"].map(zone=>createQuestStore(driver(zone),{enableChronicle:true,enableAchievements:true}));
  const claims=await Promise.all(questStores.map(store=>store.claim(identity,"daily_hunts")));
  assert.equal(claims.filter(c=>!c.alreadyClaimed).length,1);
  const first=await events(players[0]),second=await events(players[1]);
@@ -71,4 +75,44 @@ try{
  const [after]=await sql`select total_xp::int as xp,energy,gold::int as gold from clan_empire.characters join clan_empire.wallets using(account_id) where account_id=${ids[0]}`;
  assert.deepEqual(after,{xp:10180,energy:50,gold:90});
  console.log("Concurrent quest claims across three time zones: one reward and one chronicle entry");
+ const flags={enableChronicle:true,enableAchievements:true};
+ const trainer=db=>createTrainingService({verifySession,store:createTrainingStore(db,flags)});
+ const train=trainer(driver());
+ const proof=players[0],account=ids[0];
+ async function prepare(level,xp){
+  await sql`update clan_empire.characters set total_xp=${xpThreshold(level)-xp},energy=100,health=100,
+   energy_at=clock_timestamp(),health_at=clock_timestamp() where account_id=${account}`;
+ }
+ await prepare(25,5);
+ const input={proof,requestId:randomUUID()};
+ const failing=trainer({transaction:fn=>driver().transaction(query=>fn((stmt,args)=>{
+  if(stmt===ACHIEVEMENT_SQL.unlock)throw Error("unlock_failed");
+  return query(stmt,args);
+ }))});
+ await assert.rejects(failing(input),/unlock_failed/);
+ const [rollback]=await sql`select total_xp::int as xp,energy,
+  (select count(*)::int from clan_empire.training_receipts where account_id=${account}) as receipts
+  from clan_empire.characters where account_id=${account}`;
+ assert.deepEqual(rollback,{xp:xpThreshold(25)-5,energy:100,receipts:0});
+ assert.deepEqual(await events(proof),first);
+ const trained=await Promise.all(Array.from({length:8},()=>train(input)));
+ trained.forEach(r=>assert.deepEqual(r,{xp:5,level:25,energy:95}));
+ await prepare(50,90);
+ const fight={proof,requestId:randomUUID(),bossId:"forest_guardian"};
+ await Promise.all([boss(fight),boss(fight)]);
+ await prepare(100,40);
+ const wins=await Promise.all(questStores.map(store=>store.claim(identity,"daily_wins")));
+ assert.equal(wins.filter(c=>!c.alreadyClaimed).length,1);
+ const records=await events(proof);
+ for(const level of [25,50,100]){
+  assert.equal(records.filter(r=>r.eventType==="title_unlock"&&r.details.level===level).length,1);
+  assert.equal(records.filter(r=>r.eventType==="level_up"&&r.details.to===level).length,1);
+  assert.equal(records.filter(r=>r.details.achievementId==="level_"+level).length,1);
+ }
+ const [summary]=await sql`select total_xp::int as xp,
+  (select count(*)::int from clan_empire.character_achievement_events where account_id=${account} and event_type='hunt_win') as hunts
+  from clan_empire.characters where account_id=${account}`;
+ assert.deepEqual(summary,{xp:xpThreshold(100),hunts:3});
+ assert.deepEqual(await events(players[1]),second);
+ console.log("Training, boss and quest level milestones: rollback, retries and isolated achievements passed");
 }finally{await sql.end({timeout:5});}
