@@ -5,12 +5,23 @@ export function createRemoteState({character,wallet,inventory,onChange}){
  async function refresh(){
  const ticket=++generation;
  try{
- const c=await character.read();
- if(ticket!==generation)return null;
- if(!c){current=null;onChange(null);return null;}
- const [w,i]=await Promise.all([wallet.read(),inventory.list()]);
- if(ticket!==generation)return null;
- current=Object.freeze({character:c,wallet:w,inventory:i});onChange(current);return current;
+ // A purchase may commit between separate reads. Bracket the character
+ // and bag with wallet reads, retrying reads only once if the balance moves.
+ let before=await wallet.read();
+ for(let attempt=0;attempt<2;attempt++){
+  if(ticket!==generation)return null;
+  const [c,i]=await Promise.all([character.read(),inventory.list()]);
+  if(ticket!==generation)return null;
+  if(!c){current=null;onChange(null);return null;}
+  const after=await wallet.read();
+  if(ticket!==generation)return null;
+  if(before.gold===after.gold&&before.crystals===after.crystals){
+   current=Object.freeze({character:c,wallet:after,inventory:i});
+   onChange(current);return current;
+  }
+  before=after;
+ }
+ throw Error("snapshot_changed");
  }catch(error){if(ticket!==generation)return null;current=null;onChange(null);throw error;}
  }
  async function mutate(action){

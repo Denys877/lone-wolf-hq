@@ -309,3 +309,8 @@ jobs:
         env:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
         run: node server/clan-empire/daily-login.integration.mjs
+
+      - name: Validate inventory refresh during another session's purchase
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node server/clan-empire/snapshot.integration.mjs

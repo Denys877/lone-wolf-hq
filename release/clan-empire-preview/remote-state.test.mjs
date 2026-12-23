@@ -24,3 +24,36 @@ test("duplicate actions blocked and failed refresh clears snapshot",async()=>{
  await assert.rejects(first,/action_completed_refresh_required/);assert.equal(state.getSnapshot(),null);
  await assert.rejects(state.mutate(async()=>{}),/snapshot_required/);
 });
+
+test("wallet changes around inventory trigger a bounded read retry and never repeat a mutation",async()=>{
+ let gold=100,unstable=false,calls=0,reads=0;
+ const changes=[];
+ const remote=createRemoteState({
+  wallet:{read:async()=>({gold,crystals:0})},character:{read:async()=>({level:1})},
+  inventory:{list:async()=>{reads++;if(unstable)gold--;return {items:[]};}},
+  onChange:s=>changes.push(s)
+ });
+ await remote.refresh();
+ unstable=true;
+ await assert.rejects(remote.mutate(async()=>{calls++;return {};}),/action_completed_refresh_required/);
+ assert.equal(calls,1);
+ assert.equal(reads,3);
+ assert.equal(changes.length,2);
+ assert.equal(changes[1],null);
+ assert.equal(remote.getSnapshot(),null);
+ unstable=false;await remote.refresh();
+ assert.equal(remote.getSnapshot().wallet.gold,98);
+});
+
+test("logout while checking the second wallet read suppresses a late snapshot",async()=>{
+ const pending=deferred(),started=deferred(),changes=[];
+ let calls=0;
+ const remote=createRemoteState({
+  character:{read:async()=>({level:1})},inventory:{list:async()=>[]},
+  wallet:{read:async()=>{if(++calls===1)return {gold:100};started.resolve();return pending.promise;}},
+  onChange:s=>changes.push(s)
+ });
+ const refresh=remote.refresh();await started.promise;remote.clear();pending.resolve({gold:100});
+ assert.equal(await refresh,null);
+ assert.deepEqual(changes,[null]);
+});
