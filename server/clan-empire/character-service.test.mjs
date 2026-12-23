@@ -19,3 +19,15 @@ test("registration uses verified identity, never client subject",async()=>{const
 test("web read uses verified UUID",async()=>{const {s,calls}=setup();await s.get({provider:"web",proof:"valid",subject:"999"});assert.deepEqual(calls,[["read",{provider:"web",subject:id}]]);});
 test("invalid proof cannot read or register",async()=>{const {s,calls}=setup();await assert.rejects(s.get({provider:"telegram",proof:"bad"}),/bad proof/);await assert.rejects(s.register({provider:"telegram",proof:"bad"},"Wolf","black"),/bad proof/);assert.deepEqual(calls,[]);});
 test("invalid nickname cannot register",async()=>{const {s,calls}=setup();await assert.rejects(s.register({provider:"telegram",proof:"valid"},"a","black"),/invalid_nickname/);assert.deepEqual(calls,[]);});
+
+test("linked web and renewed Telegram sessions restore the same stored character",async()=>{
+ const stored={...row,totalXp:150,health:85,energy:70,now:451000};
+ const reads=[];
+ const options={verifyTelegram:async proof=>{assert.equal(proof,"fresh-init");return {provider:"telegram",subject:"123"};},verifyTelegramSession:async proof=>{assert.equal(proof,"renewed-session");return {provider:"telegram",subject:"123"};},verifyWeb:async proof=>{assert.equal(proof,"web-token");return {provider:"web",subject:id};},store:{read:async identity=>{reads.push(identity);return {...stored};},register:async()=>{throw Error("unexpected_registration");}}};
+ const first=await createCharacterService(options).get({provider:"telegram",proof:"fresh-init"});
+ const reopened=createCharacterService(options);
+ assert.deepEqual(await reopened.get({provider:"telegram_session",proof:"renewed-session"}),first);
+ assert.deepEqual(await reopened.get({provider:"web",proof:"web-token"}),first);
+ assert.equal(first.level,2);assert.equal(first.totalXp,150);assert.equal(first.energy,71);assert.equal(first.health,85);
+ assert.deepEqual(reads,[{provider:"telegram",subject:"123"},{provider:"telegram",subject:"123"},{provider:"web",subject:id}]);
+});
