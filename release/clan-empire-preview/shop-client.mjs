@@ -19,7 +19,7 @@ export function createShopClient({apiOrigin,getCredentials,fetchImpl=fetch}){
  let r;try{r=await fetchImpl(base+"/v1/shop/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({proof:c.proof,...body}),credentials:"omit",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});}catch{throw Error("service_unavailable");}
  if(r.status===401)throw Error("authentication_required");
  if(r.status===429)throw Error("rate_limited");
- if(r.status===409)throw Error("purchase_conflict");
+ if(r.status===409){let error;try{error=(await r.json())?.error;}catch{}if(["insufficient_gold","bag_full","item_unavailable"].includes(error))throw Error("purchase_rejected");throw Error("purchase_conflict");}
  if(!r.ok)throw Error("service_unavailable");
  let d;try{d=await r.json();}catch{throw Error("invalid_response");}
  if(action==="catalog")return parseShopCatalog(d?.catalog);
