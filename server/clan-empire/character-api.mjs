@@ -2,7 +2,7 @@ import {isForm} from "../../release/clan-empire-preview/appearance.mjs";
 // Fetch-compatible private API handler. No live endpoint is deployed.
 // The host must supply a trusted rate-limit key, not X-Forwarded-For from the client.
 // Rate limiting must be shared across production instances.
-const paths=new Set(["/v1/chronicle/list","/v1/hunt/resolve","/v1/character/read","/v1/character/register","/v1/session/login","/v1/session/logout","/v1/quests/list","/v1/quests/claim","/v1/wallet/read","/v1/inventory/change","/v1/inventory/list","/v1/shop/catalog","/v1/shop/purchase"]);
+const paths=new Set(["/v1/boss/resolve","/v1/chronicle/list","/v1/hunt/resolve","/v1/character/read","/v1/character/register","/v1/session/login","/v1/session/logout","/v1/quests/list","/v1/quests/claim","/v1/wallet/read","/v1/inventory/change","/v1/inventory/list","/v1/shop/catalog","/v1/shop/purchase"]);
 const maxBody=65536;
 const authErrors=new Set(["invalid_telegram_credentials","invalid_web_credentials","invalid_credentials"]);
 async function parseBody(request){
@@ -25,7 +25,7 @@ async function parseBody(request){
   }catch(e){if(e?.message==="body_too_large")throw e;throw new Error("invalid_request");}
   finally{reader.releaseLock();}
 }
-export function createCharacterApi({service,allowedOrigins,rateLimit,sessionService,questService,walletService,inventoryService,shopService,huntService,chronicleService}){
+export function createCharacterApi({service,allowedOrigins,rateLimit,sessionService,questService,walletService,inventoryService,shopService,huntService,chronicleService,bossService}){
   if(typeof service?.get!=="function"||typeof service?.register!=="function"||typeof rateLimit!=="function"||!Array.isArray(allowedOrigins)||!allowedOrigins.length)throw new Error("invalid_server_configuration");
   if(sessionService&&(typeof sessionService.login!=="function"||typeof sessionService.logout!=="function"))throw new Error("invalid_server_configuration");
   if(questService&&(typeof questService.list!=="function"||typeof questService.claim!=="function"))throw Error("invalid_server_configuration");
@@ -34,6 +34,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
   if(shopService!==undefined&&(typeof shopService?.catalog!=="function"||typeof shopService?.purchase!=="function"))throw Error("invalid_server_configuration");
   if(huntService!==undefined&&typeof huntService!=="function")throw Error("invalid_server_configuration");
   if(chronicleService!==undefined&&typeof chronicleService!=="function")throw Error("invalid_server_configuration");
+  if(bossService!==undefined&&typeof bossService!=="function")throw Error("invalid_server_configuration");
   const origins=new Set(allowedOrigins.map(o=>{
     const u=new URL(o);
     if(u.origin!==o||u.protocol!=="https:")throw new Error("invalid_server_configuration");
@@ -46,7 +47,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
     const respond=(status,body,extra={})=>new Response(body===null?null:JSON.stringify(body),{status,headers:{...headers,...extra}});
     if(!origins.has(origin))return respond(403,{error:"origin_denied"});
     const url=new URL(request.url);
-    if((!chronicleService&&url.pathname==="/v1/chronicle/list")||(!huntService&&url.pathname==="/v1/hunt/resolve")||(!shopService&&url.pathname.startsWith("/v1/shop/"))||(!inventoryService&&url.pathname.startsWith("/v1/inventory/"))|| (url.pathname==="/v1/inventory/list"&&typeof inventoryService?.list!=="function")||!paths.has(url.pathname)||url.search||(!sessionService&&url.pathname.startsWith("/v1/session/"))||(!questService&&url.pathname.startsWith("/v1/quests/"))||(!walletService&&url.pathname==="/v1/wallet/read"))return respond(404,{error:"not_found"});
+    if((!bossService&&url.pathname==="/v1/boss/resolve")||(!chronicleService&&url.pathname==="/v1/chronicle/list")||(!huntService&&url.pathname==="/v1/hunt/resolve")||(!shopService&&url.pathname.startsWith("/v1/shop/"))||(!inventoryService&&url.pathname.startsWith("/v1/inventory/"))|| (url.pathname==="/v1/inventory/list"&&typeof inventoryService?.list!=="function")||!paths.has(url.pathname)||url.search||(!sessionService&&url.pathname.startsWith("/v1/session/"))||(!questService&&url.pathname.startsWith("/v1/quests/"))||(!walletService&&url.pathname==="/v1/wallet/read"))return respond(404,{error:"not_found"});
     if(request.method==="OPTIONS"){
       if(request.headers.get("access-control-request-method")!=="POST")return respond(405,{error:"method_not_allowed"});
       const requested=(request.headers.get("access-control-request-headers")??"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
@@ -60,6 +61,11 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       if(typeof rateKey!=="string"||!rateKey||rateKey.length>256)throw new Error("missing_rate_key");
       if(await rateLimit({key:rateKey,path:url.pathname})!==true)return respond(429,{error:"rate_limited"},{"Retry-After":"60"});
       const body=await parseBody(request);
+      if(url.pathname==="/v1/boss/resolve"){
+        const keys=["proof","bossId","requestId"];
+        if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==3||keys.some(k=>!Object.hasOwn(body,k))||typeof body.proof!=="string"||!body.proof||body.proof.length>16384||typeof body.bossId!=="string"||body.bossId.length>64||typeof body.requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(body.requestId))return respond(400,{error:"invalid_request"});
+        return respond(200,{boss:await bossService({proof:body.proof,bossId:body.bossId,requestId:body.requestId})});
+      }
       if(url.pathname==="/v1/chronicle/list"){
         if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(k=>!["proof","limit","cursor"].includes(k))||typeof body.proof!=="string"||!body.proof||body.proof.length>16384||(body.limit!==undefined&&(!Number.isInteger(body.limit)||body.limit<1||body.limit>50)))return respond(400,{error:"invalid_request"});
         return respond(200,{chronicle:await chronicleService({proof:body.proof,limit:body.limit,cursor:body.cursor})});
@@ -108,7 +114,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       const character=register?await service.register(credentials,body.nickname,body.form):await service.get(credentials);
       return respond(200,{character});
     }catch(e){
-      if(["enemy_unavailable","character_recovering","insufficient_energy","character_not_found"].includes(e?.message))return respond(409,{error:e.message});
+      if(["boss_unavailable","enemy_unavailable","character_recovering","insufficient_energy","character_not_found"].includes(e?.message))return respond(409,{error:e.message});
       if(["invalid_purchase","invalid_request_id"].includes(e?.message))return respond(400,{error:e.message});
       if(["request_conflict","item_unavailable","insufficient_gold"].includes(e?.message))return respond(409,{error:e.message});
       if(["invalid_item_id","invalid_action","unknown_item"].includes(e?.message))return respond(400,{error:e.message});
