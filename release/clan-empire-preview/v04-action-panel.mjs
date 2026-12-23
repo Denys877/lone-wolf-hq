@@ -24,10 +24,14 @@ export function renderV04ActionPanel(root,{session,state,actions,language="ru",o
   for(const round of r.rounds){const li=doc.createElement("li");li.textContent=[terms[1]+" "+round.turn,terms[2]+": "+round.dealt,terms[3]+": "+round.received,terms[4]+": "+round.health,terms[5]+": "+round.enemyHealth].join(" · ");list.append(li);}
   details.append(summary,list);fragment.append(details);
  }
+ if(r&&Number.isSafeInteger(r.xp)&&Number.isSafeInteger(r.level)&&Number.isSafeInteger(r.energy)&&typeof r.victory!=="boolean"){
+  const labels=({ru:["Тренировка завершена","Уровень","Энергия"],uk:["Тренування завершено","Рівень","Енергія"],en:["Training complete","Level","Energy"]})[language]??["Training complete","Level","Energy"];
+  const result=doc.createElement("p");result.textContent=labels[0]+" · +"+r.xp+" XP · "+labels[1]+": "+r.level+" · "+labels[2]+": "+r.energy;fragment.append(result);
+ }
  if(state.refreshRequired)button(t.refresh,state.busy,()=>session.refresh());
  if(state.pending)button(t.retry,state.busy||state.refreshRequired,()=>session.retry());
  for(const action of actions){
-  if(!["hunt","boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
+  if(!["training","hunt","boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
   button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>session.execute(action.kind,...action.args));
  }
  root.replaceChildren(fragment);
