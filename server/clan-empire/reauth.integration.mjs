@@ -71,6 +71,9 @@ async function launch(init){
 try{
  const original=initData(subject);
  const first=await launch(original);
+ const [{id:itemId}]=await sql`insert into clan_empire.inventory_items(account_id,template_id,slot,upgrade_rank)
+  select account_id,'weapon_common','weapon',3 from clan_empire.identities
+  where provider='telegram' and subject=${String(subject)} returning id`;
  await first.session.execute("training");
  assert.equal(sent[0].status,200);
  assert.equal(first.session.getState().pending.requestId,sent[0].requestId);
@@ -80,6 +83,7 @@ try{
  const other=await launch(initData(subject+1));
  assert.equal(other.session.getState().pending,null);
  assert.equal(other.snapshot().character.totalXp,0);
+ assert.equal(other.snapshot().inventory.items.length,0);
  await other.session.retry();
  assert.equal(sent.length,1);
  other.session.close();await other.entry.logout();
@@ -94,6 +98,12 @@ try{
  assert.equal(sent[1].requestId,sent[0].requestId);
  assert.equal(second.snapshot().character.totalXp,5);
  assert.equal(second.snapshot().character.energy,95);
+ const [item]=second.snapshot().inventory.items;
+ assert.equal(item.id,itemId);
+ assert.equal(item.upgrade,3);
+ await second.session.changeEquipment(itemId,"equip");
+ assert.equal(second.snapshot().inventory.items[0].equipped,true);
+ assert.equal(second.snapshot().inventory.items[0].upgrade,3);
  assert.equal(memory.size,0);
  second.session.close();await second.entry.logout();
  console.log("Signed Telegram re-entry, account isolation, revocation and training replay passed");

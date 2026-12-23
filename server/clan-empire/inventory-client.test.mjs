@@ -45,3 +45,18 @@ test("change response replaces previous combat statistics",async()=>{
  strength=13;
  assert.equal((await c.change(id,"equip")).stats.strength,13);
 });
+
+test("server forge ranks survive inventory parsing and localized display",async()=>{
+ const {itemDescription}=await import("../../release/clan-empire-preview/inventory-view.mjs");
+ const base=parseInventory(snapshot([item])).items[0];
+ assert.equal(Object.hasOwn(base,"upgrade"),false);
+ for(const upgrade of [0,1,2,3,4,5]){
+  const parsed=parseInventory(snapshot([{...item,upgrade}])).items[0];
+  assert.equal(parsed.upgrade,upgrade);
+  for(const language of ["ru","uk","en"]){
+   const text=itemDescription(base,language);
+   assert.equal(itemDescription(parsed,language),upgrade?text.replace(" · "," +"+upgrade+" · "):text);
+  }
+ }
+ for(const upgrade of [null,-1,6,1.5,"3"])assert.throws(()=>parseInventory(snapshot([{...item,upgrade}])),/invalid_response/);
+});

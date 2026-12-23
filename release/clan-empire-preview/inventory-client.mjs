@@ -12,7 +12,9 @@ export function parseInventory(data){
  if(rest.length||!slots.includes(slot)||!rarities.includes(rarity))throw Error("invalid_response");
  ids.add(i.id);
  if(i.equipped){if(equipped.has(slot))throw Error("invalid_response");equipped.add(slot);}else if(++bag>20)throw Error("invalid_response");
- return Object.freeze({id:i.id,templateId:i.templateId,equipped:i.equipped,slot,rarity});
+ const upgrade=i.upgrade;
+ if(upgrade!==undefined&&(!Number.isSafeInteger(upgrade)||upgrade<0||upgrade>5))throw Error("invalid_response");
+ return Object.freeze({id:i.id,templateId:i.templateId,equipped:i.equipped,slot,rarity,...(upgrade===undefined?{}:{upgrade})});
  });
  let stats;
  if(v.stats!==undefined){

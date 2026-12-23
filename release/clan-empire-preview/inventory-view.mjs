@@ -8,7 +8,17 @@ const words={
  en:["Helmet","Armor","Weapon","Gloves","Shield","Boots","Amulet","Ring","Artifact","Inventory","Backpack","Equip","Unequip","Strength","Defense","Endurance","Empty","Common","Uncommon","Rare","Epic","Legendary"]
 };
 const rarities=["common","uncommon","rare","epic","legendary"];
-export function itemDescription(item,language="ru"){const w=words[language]??words.ru;if(!item||!slots.includes(item.slot)||!rarities.includes(item.rarity))return null;return [itemName(item.templateId??item.id,language)??w[slots.indexOf(item.slot)],w[17+rarities.indexOf(item.rarity)],...["strength","defense","endurance"].filter(k=>Number.isSafeInteger(item.bonuses?.[k])&&item.bonuses[k]>0).map(k=>w[13+["strength","defense","endurance"].indexOf(k)]+": +"+item.bonuses[k])].join(" · ");}
+export function itemDescription(item,language="ru"){
+ const w=words[language]??words.ru;
+ if(!item||!slots.includes(item.slot)||!rarities.includes(item.rarity))return null;
+ const name=itemName(item.templateId??item.id,language)??w[slots.indexOf(item.slot)];
+ const rank=Number.isSafeInteger(item.upgrade)&&item.upgrade>0&&item.upgrade<=5?" +"+item.upgrade:"";
+ const bonuses=["strength","defense","endurance"].flatMap((key,i)=>{
+  const value=item.bonuses?.[key];
+  return Number.isSafeInteger(value)&&value>0?[w[13+i]+": +"+value]:[];
+ });
+ return [name+rank,w[17+rarities.indexOf(item.rarity)],...bonuses].join(" · ");
+}
 export function equipmentDelta(item,equipped){if(!item||equipped&&item.slot!==equipped.slot)return null;return Object.fromEntries(["strength","defense","endurance"].map(k=>[k,(item.bonuses?.[k]??0)-(equipped?.bonuses?.[k]??0)]));}
 const filters=new WeakMap();
 export function filterBag(items,slot="all",rarity="all"){return items.filter(i=>!i.equipped&&(slot==="all"||i.slot===slot)&&(rarity==="all"||i.rarity===rarity));}
