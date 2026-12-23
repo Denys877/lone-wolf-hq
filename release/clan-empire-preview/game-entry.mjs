@@ -11,7 +11,7 @@ import {createTelegramSessionClient} from "./telegram-session-client.mjs";
 import {createCharacterClient} from "./character-client.mjs";
 import {createRegistrationController} from "./registration-controller.mjs";
 const known=new Set(["authentication_required","rate_limited","invalid_response","service_unavailable"]);
-export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=Date.now,onState,enableV04=false,enableTraining=false,enableAtomicSnapshot=false}){
+export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=Date.now,onState,enableV04=false,enableTraining=false,enableAtomicSnapshot=false,enableAtomicSnapshotV2=false}){
  if(typeof onState!=="function")throw Error("invalid_configuration");
  const requests=createRequestWindow({fetchImpl,now});
  const session=createTelegramSessionClient({apiOrigin,getTelegramProof,fetchImpl:requests.request,now});
@@ -59,7 +59,8 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
    try{return await call(...args);}finally{check();}
   }])));
  }
- const snapshotReader=enableAtomicSnapshot===true?scoped(createSnapshotClient(transport)):null;
+ const snapshotVersion=enableAtomicSnapshotV2===true?2:1;
+ const snapshotReader=enableAtomicSnapshot===true||enableAtomicSnapshotV2===true?scoped(createSnapshotClient({...transport,version:snapshotVersion})):null;
  async function readSnapshot(){
   const check=bindSession();check();
   const gameId=state.character.gameId;
@@ -99,5 +100,5 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   if(character?.gameId!==gameId)throw Error("authentication_required");
   publish({...state,character});return character;
  }
- return Object.freeze({retryAfterSeconds:requests.seconds,readCharacter,...(snapshotReader?{readSnapshot}:{}),inventory,wallet,quests,shop,hunt,...(v04?{v04}:{}),...(training?{training}:{}),enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),sessionStamp:session.getSessionStamp,getState:()=>state});
+ return Object.freeze({retryAfterSeconds:requests.seconds,readCharacter,...(snapshotReader?{readSnapshot,snapshotVersion}:{}),inventory,wallet,quests,shop,hunt,...(v04?{v04}:{}),...(training?{training}:{}),enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),sessionStamp:session.getSessionStamp,getState:()=>state});
 }

@@ -18,7 +18,7 @@ export function createV04Session({entry,storage,onSnapshot,onState,newId,onEquip
   return s;
  }
  const remote=createRemoteState({
-  ...(typeof entry.readSnapshot==="function"?{atomicRead:async()=>{guard();const snapshot=await entry.readSnapshot();guard();if(snapshot.character.gameId!==gameId)throw Error("authentication_required");return snapshot;}}:{}),
+  ...(typeof entry.readSnapshot==="function"?{atomicVersion:entry.snapshotVersion??1,atomicRead:async()=>{guard();const snapshot=await entry.readSnapshot();guard();if(snapshot.character.gameId!==gameId)throw Error("authentication_required");return snapshot;}}:{}),
   character:{read:async()=>{guard();const character=await entry.readCharacter();guard();return character;}},
   wallet:{read:async()=>{guard();const w=await entry.wallet.read();guard();return w;}},
   inventory:{list:async()=>{guard();const i=await entry.inventory.list();guard();return i;}},

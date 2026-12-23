@@ -1,6 +1,6 @@
 // Publish only complete server snapshots; discard results after logout or newer refresh.
-export function createRemoteState({character,wallet,inventory,atomicRead,onChange}){
- if((atomicRead!==undefined?typeof atomicRead!=="function":typeof character?.read!=="function"||typeof wallet?.read!=="function"||typeof inventory?.list!=="function")||typeof onChange!=="function")throw Error("invalid_configuration");
+export function createRemoteState({character,wallet,inventory,atomicRead,atomicVersion=1,onChange}){
+ if(![1,2].includes(atomicVersion)||(atomicRead!==undefined?typeof atomicRead!=="function":typeof character?.read!=="function"||typeof wallet?.read!=="function"||typeof inventory?.list!=="function")||typeof onChange!=="function")throw Error("invalid_configuration");
  let generation=0,current=null,busy=false;
  async function refresh(){
  const ticket=++generation;
@@ -8,7 +8,7 @@ export function createRemoteState({character,wallet,inventory,atomicRead,onChang
  if(atomicRead){
   const snapshot=await atomicRead();
   if(ticket!==generation)return null;
-  if(snapshot?.version!==1||!snapshot.character||!snapshot.wallet||!snapshot.inventory)throw Error("invalid_response");
+  if(snapshot?.version!==atomicVersion||!snapshot.character||!snapshot.wallet||!snapshot.inventory||(atomicVersion===2&&(!snapshot.materials||!snapshot.potions||!snapshot.daily||!Array.isArray(snapshot.quests)||!Array.isArray(snapshot.achievements))))throw Error("invalid_response");
   current=Object.freeze(snapshot);onChange(current);return current;
  }
  // A purchase may commit between separate reads. Bracket the character

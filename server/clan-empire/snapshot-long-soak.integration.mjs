@@ -35,7 +35,7 @@ const dailyLoginService=createDailyLoginService({verifySession:sessions.verify,s
  await tx.unsafe("set local statement_timeout='5s'");return fn(async(s,p)=>Array.from(await tx.unsafe(s,p)));
 })})});
 const rateLimit=createRateLimiter(runtimeQuery,secret);
-const servers=[0,1].map(()=>createCharacterApi({service:{get:async()=>null,register:async()=>null},allowedOrigins:[origin],rateLimit,trainingService,snapshotService,shopService,dailyLoginService}));
+const servers=[0,1].map(()=>createCharacterApi({service:{get:async()=>null,register:async()=>null},allowedOrigins:[origin],rateLimit,trainingService,snapshotV2Service:snapshotService,shopService,dailyLoginService}));
 let responses=0;const timings=[];
 async function send(i,tab,path,proof,requestId){
  const start=performance.now();
@@ -74,7 +74,7 @@ try{
    assert.deepEqual(receipts[0],receipts[1]);
    const daily=await Promise.all(proofs.map((proof,tab)=>send(i,tab,"daily/claim",proof,dailyId)));
    assert.deepEqual(daily[0],daily[1]);
-   const reads=await Promise.all(proofs.map((proof,tab)=>send(i,tab,"snapshot/read",proof)));
+   const reads=await Promise.all(proofs.map((proof,tab)=>send(i,tab,"snapshot/read-v2",proof)));
    for(const {snapshot:s} of reads){
     assert.equal(s.version,2);
     assert.equal(s.character.totalXp,Math.ceil((round+1)/2)*5);
@@ -83,6 +83,7 @@ try{
     assert.equal(s.inventory.items.length,Math.floor((round+1)/2));
     assert.deepEqual(s.materials,{hide:0,bone:4,fang:0,ore:0,essence:0});
     assert.deepEqual(s.potions,{health:0,energy:0});
+    assert.deepEqual(s.achievements,[]);assert.ok(s.quests.every(q=>q.progress===0&&!q.claimed));
     assert.equal(s.daily.lastClaim.step,1);assert.equal(s.daily.lastClaim.gold,10);
    }
    assert.equal(reads[0].snapshot.character.gameId,reads[1].snapshot.character.gameId);

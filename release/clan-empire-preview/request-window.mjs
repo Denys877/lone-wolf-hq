@@ -1,6 +1,6 @@
 // One in-memory window per game entry. Share only reads that are currently
 // in flight. No response cache, credential persistence or automatic retries.
-const reads=new Set(["snapshot/read","character/read","wallet/read","inventory/list","shop/catalog","quests/list","chronicle/list"]);
+const reads=new Set(["snapshot/read","snapshot/read-v2","character/read","wallet/read","inventory/list","shop/catalog","quests/list","chronicle/list"]);
 export function createRequestWindow({fetchImpl,now}){
  let until=0;
  const pending=new Map();

@@ -1,6 +1,8 @@
 // Unwired v2 draft adapter; no runtime/edge route or hosted database access.
 import {createHash} from "node:crypto";
 import {buildAtomicSnapshot} from "./snapshot-service.mjs";
+import {QUESTS,questStatus} from "./quests.mjs";
+import {ACHIEVEMENT_IDS} from "./achievements.mjs";
 export const SNAPSHOT_V2_SQL="select clan_empire.read_atomic_snapshot_v2($1::text,$2::text) as snapshot";
 const materialKeys=["hide","bone","fang","ore","essence"],potionKeys=["health","energy"];
 const rewards=[10,15,20,25,30,40,60];
@@ -14,6 +16,25 @@ function stock(raw,keys,max){
   return [k,n];
  }));
 }
+function ids(list,allowed){
+ if(!Array.isArray(list)||list.length>allowed.length||new Set(list).size!==list.length||list.some(id=>!allowed.includes(id)))throw Error("invalid_snapshot");
+ return [...list];
+}
+function questProjection(raw,now){
+ if(!plain(raw)||Object.keys(raw).length!==3)throw Error("invalid_snapshot");
+ for(const period of ["daily","weekly"]){
+  const c=raw[period];
+  if(!plain(c)||Object.keys(c).length!==2||![c.hunts,c.wins].every(n=>Number.isSafeInteger(n)&&n>=0)||c.wins>c.hunts)throw Error("invalid_snapshot");
+ }
+ if(raw.daily.hunts>raw.weekly.hunts||raw.daily.wins>raw.weekly.wins)throw Error("invalid_snapshot");
+ const claimed=ids(raw.claimed,QUESTS.map(q=>q.id));
+ return QUESTS.map(q=>{
+  const status=questStatus(q.id,raw[q.period],now);
+  const isClaimed=claimed.includes(q.id);
+  if(isClaimed&&!status.complete)throw Error("invalid_snapshot");
+  return {...status,claimed:isClaimed};
+ });
+}
 export function buildAtomicSnapshotV2(raw){
  const base=buildAtomicSnapshot(raw);
  const daily=raw.daily;
@@ -25,7 +46,8 @@ export function buildAtomicSnapshotV2(raw){
     claim.gold!==rewards[claim.step-1]))throw Error("invalid_snapshot");
  return {...base,version:2,materials:stock(raw.materials,materialKeys,Number.MAX_SAFE_INTEGER),
   potions:stock(raw.potions,potionKeys,10),
-  daily:{utcDay:daily.utcDay,lastClaim:claim===null?null:{day:claim.day,step:claim.step,gold:claim.gold}}};
+  daily:{utcDay:daily.utcDay,lastClaim:claim===null?null:{day:claim.day,step:claim.step,gold:claim.gold}},
+  quests:questProjection(raw.questProgress,base.character.serverTime),achievements:ids(raw.achievements,ACHIEVEMENT_IDS)};
 }
 export function createSnapshotV2Service({verifySession,query}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
