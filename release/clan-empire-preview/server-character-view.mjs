@@ -1,0 +1,15 @@
+import {renderCharacter} from "./character.mjs";
+const unavailable={ru:"Данные персонажа недоступны",uk:"Дані персонажа недоступні",en:"Character data unavailable"};
+export function renderServerCharacter(doc,snapshot,language="ru"){
+ const panel=doc.getElementById("character-panel");
+ if(!snapshot?.character||!snapshot?.wallet||!snapshot?.inventory){
+  panel.hidden=true;
+  doc.getElementById("notice").textContent=unavailable[language]??unavailable.ru;
+  for(const id of ["name","level","bars","stats","gameid","appearance"])doc.getElementById(id).replaceChildren();
+  return false;
+ }
+ const {character,wallet,inventory}=snapshot;
+ renderCharacter(doc,{...character,wallet},language,{demo:false,inventory});
+ panel.hidden=false;
+ return true;
+}
