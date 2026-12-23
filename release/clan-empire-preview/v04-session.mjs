@@ -18,7 +18,7 @@ export function createV04Session({entry,storage,onSnapshot,onState,newId}){
   inventory:{list:async()=>{guard();const i=await entry.inventory.list();guard();return i;}},
   onChange:s=>{if(!closed)onSnapshot(s);}
  });
- const client=Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async(...args)=>{guard();const result=await entry.v04[k](...args);guard();await entry.refresh();guard();return result;}]));
+ const client=Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async(...args)=>{guard();const result=await entry.v04[k](...args);try{guard();await entry.refresh();guard();}catch{throw Error("action_completed_refresh_required");}return result;}]));
  const controller=createV04Controller({client,remote,journal:createPendingOperation({storage,gameId:String(gameId)}),onState:s=>{if(!closed)onState(s);},...(newId?{newId}:{})});
  return Object.freeze({
   execute:(...args)=>{guard();return controller.execute(...args);},
