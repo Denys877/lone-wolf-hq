@@ -344,3 +344,57 @@ test("legacy quest preserves a confirmed claim when only the follow-up read fail
  assert.equal(reads,2);
  assert.equal(e.hasSession(),true);
 });
+
+test("confirmed training followed by authorization failure retires the journal and requests sign-in",async()=>{
+ const {createV04Session}=await import("../../release/clan-empire-preview/v04-session.mjs");
+ let trained=false,actions=0,lastState,snapshot;
+ const e=make(async url=>{
+  if(url.endsWith("/login"))return response({session});
+  if(url.endsWith("/training/resolve")){
+   actions++;trained=true;return response({training:{level:1,xp:5,energy:95}});
+  }
+  if(url.endsWith("/wallet/read"))return trained?response({},401):response({wallet:{gold:100,crystals:0}});
+  if(url.endsWith("/inventory/list"))return response({inventory:{items:[],bonuses:{strength:0,defense:0,endurance:0}}});
+  return response({character});
+ },{enableV04:true,enableTraining:true});
+ const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+ await e.enter();
+ const panel=createV04Session({entry:e,storage,onSnapshot:s=>snapshot=s,onState:s=>lastState=s,newId:()=>character.gameId});
+ await panel.refresh();
+ assert.ok(snapshot);
+ await panel.execute("training");
+ assert.equal(actions,1);
+ assert.equal(snapshot,null);
+ assert.equal(lastState.pending,null);
+ assert.equal(memory.size,0);
+ assert.equal(lastState.refreshRequired,true);
+ assert.equal(lastState.error,"authentication_required");
+ assert.equal(e.hasSession(),false);
+ await assert.rejects(async()=>panel.retry(),/authentication_required/);
+ assert.equal(actions,1);
+ panel.close();
+});
+
+test("authorization failure on the action itself preserves its original pending UUID",async()=>{
+ const {createV04Session}=await import("../../release/clan-empire-preview/v04-session.mjs");
+ let actions=0,lastState;
+ const e=make(async url=>{
+  if(url.endsWith("/login"))return response({session});
+  if(url.endsWith("/training/resolve")){actions++;return response({},401);}
+  if(url.endsWith("/wallet/read"))return response({wallet:{gold:100,crystals:0}});
+  if(url.endsWith("/inventory/list"))return response({inventory:{items:[],bonuses:{strength:0,defense:0,endurance:0}}});
+  return response({character});
+ },{enableV04:true,enableTraining:true});
+ const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+ await e.enter();
+ const panel=createV04Session({entry:e,storage,onSnapshot(){},onState:s=>lastState=s,newId:()=>character.gameId});
+ await panel.refresh();
+ await panel.execute("training");
+ assert.equal(actions,1);
+ assert.equal(lastState.error,"authentication_required");
+ assert.equal(lastState.refreshRequired,true);
+ assert.equal(lastState.pending.requestId,character.gameId);
+ assert.equal(memory.size,1);
+ assert.equal(e.hasSession(),false);
+ panel.close();
+});
