@@ -46,3 +46,11 @@ test("ambiguous hunt failure preserves pending request",async()=>{
  await c.execute("hunt","forest_beast");assert.equal(c.getState().pending.requestId,"stable-id");
  await c.refresh();await assert.rejects(c.execute("craft","weapon_common"),/action_pending/);
 });
+
+test("confirmed purchase rejection releases pending but conflict retains it",async()=>{
+ for(const error of ["purchase_rejected","purchase_conflict"]){
+ const {controller:c}=fixture({purchase:async()=>{throw Error(error);}});
+ await c.execute("purchase","weapon_common");assert.equal(c.getState().pending===null,error==="purchase_rejected");
+ await c.refresh();if(error==="purchase_rejected"){await c.execute("craft","weapon_common");assert.equal(c.getState().result.ok,true);}else await assert.rejects(c.execute("craft","weapon_common"),/action_pending/);
+ }
+});
