@@ -29,3 +29,9 @@ test("logout discards late mutation response",async()=>{
  const action=c.execute("forge","item");c.reset();resolve({upgrade:1});await action;
  assert.equal(c.getState().result,null);assert.equal(c.getState().pending,null);
 });
+
+test("confirmed training rejection releases pending operation after refresh",async()=>{
+ const {controller:c}=fixture({training:async()=>{throw Error("insufficient_energy");}});
+ await c.execute("training");assert.equal(c.getState().pending,null);assert.equal(c.getState().refreshRequired,true);
+ await c.refresh();await c.execute("craft","weapon_common");assert.equal(c.getState().result.ok,true);
+});
