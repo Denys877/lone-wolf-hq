@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {questCountdown} from "./quest-view.mjs";test("countdown rounds up and supports weekly durations",()=>{assert.equal(questCountdown(1001,0),"00:00:02");assert.equal(questCountdown(604800000,0),"168:00:00");assert.equal(questCountdown(0,1000),"00:00:00");assert.equal(questCountdown(undefined,0),null);});

@@ -4,7 +4,9 @@ const labels={
  uk:{title:"Завдання зграї",daily:"Щоденні",weekly:"Щотижневі",daily_hunts:"Полювання",daily_wins:"Перемоги",weekly_hunts:"Тижневе полювання",weekly_wins:"Тижневі перемоги",gold:"Золото",crystals:"Кристали",xp:"Досвід",claim:"Отримати нагороду",done:"Отримано",pending:"У процесі",busy:"Завантаження…",error:"Не вдалося оновити завдання"},
  en:{title:"Pack quests",daily:"Daily",weekly:"Weekly",daily_hunts:"Hunts",daily_wins:"Victories",weekly_hunts:"Weekly hunts",weekly_wins:"Weekly victories",gold:"Gold",crystals:"Crystals",xp:"XP",claim:"Claim reward",done:"Claimed",pending:"In progress",busy:"Loading…",error:"Could not refresh quests"}
 };
-export function renderQuests(root,{lang="ru",quests=[],busy=false,error=false,onClaim}={}){
+export function questCountdown(end,now){if(!Number.isFinite(end)||!Number.isFinite(now))return null;const seconds=Math.max(0,Math.ceil((end-now)/1000));return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,"0")).join(":");}
+export function updateQuestTimers(root,now){for(const node of root.querySelectorAll("[data-quest-end]"))node.textContent=questCountdown(Number(node.dataset.questEnd),now);}
+export function renderQuests(root,{lang="ru",quests=[],busy=false,error=false,onClaim,now=null}={}){
  const t=labels[lang]??labels.ru;
  const doc=root.ownerDocument;
  const el=(tag,cls,value)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
@@ -13,7 +15,8 @@ export function renderQuests(root,{lang="ru",quests=[],busy=false,error=false,on
  const status=el("p","quest-status",error?t.error:busy?t.busy:"");status.setAttribute("role","status");frag.append(status);
  for(const period of ["daily","weekly"]){
  const group=el("section","quest-group");group.append(el("h2","quest-heading",t[period]));
- for(const q of quests.filter(q=>q.id.startsWith(period+"_"))){
+ const entries=quests.filter(q=>q.id.startsWith(period+"_"));if(Number.isFinite(now)&&Number.isFinite(entries[0]?.endMs)){const timer=el("span","quest-timer",questCountdown(entries[0].endMs,now));timer.dataset.questEnd=String(entries[0].endMs);const label=el("p","quest-reset",({ru:"До обновления: ",uk:"До оновлення: ",en:"Resets in: "})[lang]??"Resets in: ");label.append(timer);group.append(label);}
+ for(const q of entries){
  const card=el("article","quest-card");card.append(el("h3","quest-name",t[q.id]));
  const progress=el("progress","quest-progress");progress.max=q.target;progress.value=q.progress;progress.setAttribute("aria-label",t[q.id]);card.append(progress,el("p","quest-count",q.progress+"/"+q.target));
  card.append(el("p","quest-reward",["gold","xp","crystals"].filter(k=>q.reward[k]>0).map(k=>t[k]+": "+q.reward[k]).join(" · ")));
