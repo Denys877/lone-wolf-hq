@@ -1,6 +1,6 @@
 // Store only operation arguments and IDs, never session credentials.
 // Storage failures must prevent a new mutation from being dispatched.
-export function createPendingOperation({storage,gameId}){
+export function createPendingOperation({storage,gameId,locks=globalThis.window?.navigator?.locks}){
  if(!storage||typeof gameId!=="string"||!gameId.trim())throw Error("invalid_configuration");
  const key="clan-empire:v04:pending:"+encodeURIComponent(gameId);
  // The controller appends requestId after args. An extra argument could
@@ -27,5 +27,8 @@ export function createPendingOperation({storage,gameId}){
   const expected=validate(operation),previous=read();
   if(previous&&JSON.stringify(previous)===JSON.stringify(expected))storage.removeItem(key);
  }
- return Object.freeze({read,save,clear});
+ // Lock only synchronous journal edits, never the network request. A closed
+ // webview releases its lock automatically. Keep older WebViews compatible.
+ function exclusive(edit){return locks.request(key,{mode:"exclusive"},edit);}
+ return Object.freeze({read,save,clear,...(locks?{exclusive}:{})});
 }
