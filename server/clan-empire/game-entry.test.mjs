@@ -398,3 +398,37 @@ test("authorization failure on the action itself preserves its original pending 
  assert.equal(e.hasSession(),false);
  panel.close();
 });
+
+test("equipment settlement emits one read hint per attempted change, including lost response, without retry",async()=>{
+ const {createV04Session}=await import("../../release/clan-empire-preview/v04-session.mjs");
+ let equipped=false,drop=false,changes=0,hints=0,snapshot;
+ const itemId=character.gameId,inventory=()=>({items:[{id:itemId,templateId:"weapon_common",equipped}],bonuses:{strength:0,defense:0,endurance:0}});
+ const e=make(async(url,opts)=>{
+  if(url.endsWith("/login"))return response({session});
+  if(url.endsWith("/wallet/read"))return response({wallet:{gold:100,crystals:0}});
+  if(url.endsWith("/inventory/list"))return response({inventory:inventory()});
+  if(url.endsWith("/inventory/change")){
+   changes++;equipped=JSON.parse(opts.body).action==="equip";
+   if(drop)throw Error("offline after change");
+   return response({inventory:inventory()});
+  }
+  return response({character});
+ },{enableV04:true});
+ const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+ await e.enter();
+ const panel=createV04Session({entry:e,storage,onSnapshot:s=>snapshot=s,onState(){},
+  onEquipmentSettled(){hints++;throw Error("unavailable broadcast");}});
+ await assert.rejects(panel.changeEquipment(itemId,"equip"),/snapshot_required/);
+ assert.equal(hints,0);
+ assert.equal(changes,0);
+ await panel.changeEquipment(itemId,"equip");
+ assert.equal(snapshot.inventory.items[0].equipped,true);
+ assert.equal(hints,1);
+ drop=true;
+ await assert.rejects(panel.changeEquipment(itemId,"unequip"),/service_unavailable/);
+ assert.equal(snapshot.inventory.items[0].equipped,false);
+ assert.equal(hints,2);
+ assert.equal(changes,2);
+ assert.equal(memory.size,0);
+ panel.close();
+});
