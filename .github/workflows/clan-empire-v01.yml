@@ -388,3 +388,10 @@ jobs:
         env:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
         run: node server/clan-empire/snapshot-long-soak.integration.mjs
+  device-alpha-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Rehearse fresh disconnected database (no remote access)
+        run: bash server/clan-empire/device-alpha-rehearsal.sh

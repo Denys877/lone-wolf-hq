@@ -4,6 +4,12 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 23.12.2026 · подготовка закрытой альфы на физических устройствах
+
+- Два длительных профиля **success**: [bd661c7](https://github.com/Denys877/lone-wolf-hq/actions/runs/51394986467) — 609252 мс, 480 HTTP/84 квитанции, p50 9/p95 16 мс; [ff82f72](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396098645) — 609750 мс, 480 HTTP/84 квитанции, p50 17/p95 25 мс. По 4 аккаунта/8 сеансов, без неожиданных HTTP-ошибок и смешанных снимков; это изолированный профиль, не оценка production capacity. [562032c](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396652579) rules/accounts success; browser success.
+- Только чтение тестового Supabase: pg_net присутствует, 6 активных cron jobs, из них 2 с обращением к сетевым функциям. Не удалять pg_net, не менять ACL и не отключать задания HQ. Решение — отдельный plain PostgreSQL без HQ и pg_net; не использовать существующие проекты. Удалённые БД не изменялись.
+- Добавлен отдельный offline disposable Docker rehearsal + preflight SQL с отрицательными проверками net/HQ, учётными записями и сессиями. CI device-alpha-rehearsal ожидается. [Инструкция тестировщика и условия допуска](release/clan-empire-device-alpha.md). Стенд не опубликован; нужен отдельный разрешённый хост/HTTPS, тестовый Telegram bot, проверка ролей мутаций, согласование remote DB, реальные устройства. Stage A OPEN; main/HQ/production без изменений.
+
 ## 23.12.2026 · расширенное чтение этапа A и длительная нагрузка
 
 - База: `ce78395`. `d9088ca` — приватный SQL v2 без активации: отдельные NOLOGIN / NOBYPASSRLS owner и runtime роли, одна STABLE-команда с v1 + material_stock + potion_stock + последний daily claim / UTC day. Аккаунт извлекается только из проверенного v1 результата. [CI d9088ca](https://github.com/Denys877/lone-wolf-hq/actions/runs/51331664773) rules/accounts success; [clan-storage success](https://github.com/Denys877/lone-wolf-hq/actions/runs/51331664720). Лог accounts подтвердил MVCC до/после commit, отрицательные права, отзыв, изоляцию и неизменный v1. Повторный mixed: 5 мутаций, 47 HTTP, p50 5 мс, p95 41 мс; sustained smoke: 224 HTTP/56 квитанций, 65 542 мс, p50 12 мс, p95 21 мс; 30 accepted/10 HTTP 429.
