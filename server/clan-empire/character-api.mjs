@@ -2,7 +2,7 @@ import {isForm} from "../../release/clan-empire-preview/appearance.mjs";
 // Fetch-compatible private API handler. No live endpoint is deployed.
 // The host must supply a trusted rate-limit key, not X-Forwarded-For from the client.
 // Rate limiting must be shared across production instances.
-const paths=new Set(["/v1/potion/change","/v1/forge/upgrade","/v1/craft/create","/v1/daily/claim","/v1/boss/resolve","/v1/chronicle/list","/v1/hunt/resolve","/v1/character/read","/v1/character/register","/v1/session/login","/v1/session/logout","/v1/quests/list","/v1/quests/claim","/v1/wallet/read","/v1/inventory/change","/v1/inventory/list","/v1/shop/catalog","/v1/shop/purchase"]);
+const paths=new Set(["/v1/training/resolve","/v1/potion/change","/v1/forge/upgrade","/v1/craft/create","/v1/daily/claim","/v1/boss/resolve","/v1/chronicle/list","/v1/hunt/resolve","/v1/character/read","/v1/character/register","/v1/session/login","/v1/session/logout","/v1/quests/list","/v1/quests/claim","/v1/wallet/read","/v1/inventory/change","/v1/inventory/list","/v1/shop/catalog","/v1/shop/purchase"]);
 const maxBody=65536;
 const authErrors=new Set(["invalid_telegram_credentials","invalid_web_credentials","invalid_credentials"]);
 async function parseBody(request){
@@ -25,7 +25,7 @@ async function parseBody(request){
   }catch(e){if(e?.message==="body_too_large")throw e;throw new Error("invalid_request");}
   finally{reader.releaseLock();}
 }
-export function createCharacterApi({service,allowedOrigins,rateLimit,sessionService,questService,walletService,inventoryService,shopService,huntService,chronicleService,bossService,potionService,forgeService,craftingService,dailyLoginService}){
+export function createCharacterApi({service,allowedOrigins,rateLimit,sessionService,questService,walletService,inventoryService,shopService,huntService,chronicleService,bossService,potionService,forgeService,craftingService,dailyLoginService,trainingService}){
   if(typeof service?.get!=="function"||typeof service?.register!=="function"||typeof rateLimit!=="function"||!Array.isArray(allowedOrigins)||!allowedOrigins.length)throw new Error("invalid_server_configuration");
   if(sessionService&&(typeof sessionService.login!=="function"||typeof sessionService.logout!=="function"))throw new Error("invalid_server_configuration");
   if(questService&&(typeof questService.list!=="function"||typeof questService.claim!=="function"))throw Error("invalid_server_configuration");
@@ -36,6 +36,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
   if(chronicleService!==undefined&&typeof chronicleService!=="function")throw Error("invalid_server_configuration");
   if(bossService!==undefined&&typeof bossService!=="function")throw Error("invalid_server_configuration");
   const actions=new Map([
+    ["/v1/training/resolve",{service:trainingService,keys:["requestId"],result:"training"}],
     ["/v1/potion/change",{service:potionService,keys:["id","action","requestId"],result:"potion"}],
     ["/v1/forge/upgrade",{service:forgeService,keys:["itemId","requestId"],result:"forge"}],
     ["/v1/craft/create",{service:craftingService,keys:["templateId","requestId"],result:"craft"}],
