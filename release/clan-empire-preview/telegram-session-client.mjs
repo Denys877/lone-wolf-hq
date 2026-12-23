@@ -29,7 +29,16 @@ export function createTelegramSessionClient({apiOrigin,getTelegramProof,fetchImp
    if(!/^[a-f0-9]{64}$/.test(key??"")||used.has(key))throw Error("authentication_required");
    // Do not automatically retry even if the response is lost.
    used.add(key);
-   const data=await request("login",proof),session=data?.session;
+   let data;
+   try{data=await request("login",proof);}
+   catch(e){
+    // The private API returns 429 before parsing or accepting the proof.
+    // Permit a later explicit login only after this definite rejection.
+    // Network failures, other responses and cancelled sessions stay single-use.
+    if(g===generation&&e?.message==="rate_limited")used.delete(key);
+    throw e;
+   }
+   const session=data?.session;
    const expiresAt=Date.parse(session?.expiresAt);
    if(!tokenPattern.test(session?.token??"")||!Number.isFinite(expiresAt)||expiresAt<=now())throw Error("invalid_response");
    if(g!==generation){try{await request("logout",session.token);}catch{}throw Error("authentication_required");}
