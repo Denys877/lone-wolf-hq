@@ -8,7 +8,7 @@ const words={
 const rarities=["common","uncommon","rare","epic","legendary"];
 export function itemDescription(item,language="ru"){const w=words[language]??words.ru;if(!item||!slots.includes(item.slot)||!rarities.includes(item.rarity))return null;return [w[slots.indexOf(item.slot)],w[17+rarities.indexOf(item.rarity)],...["strength","defense","endurance"].filter(k=>Number.isSafeInteger(item.bonuses?.[k])&&item.bonuses[k]>0).map(k=>w[13+["strength","defense","endurance"].indexOf(k)]+": +"+item.bonuses[k])].join(" · ");}
 export function equipmentDelta(item,equipped){if(!item||equipped&&item.slot!==equipped.slot)return null;return Object.fromEntries(["strength","defense","endurance"].map(k=>[k,(item.bonuses?.[k]??0)-(equipped?.bonuses?.[k]??0)]));}
-export function renderInventory(root,{inventory,language="ru",busy=false,onChange}){
+export function renderInventory(root,{inventory,language="ru",busy=false,onChange,onSell,salePrice}){
  const w=words[language]??words.ru;
  const doc=root.ownerDocument;
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -24,6 +24,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  if(!item.equipped){const delta=equipmentDelta(item,inventory.items.find(i=>i.equipped&&i.slot===item.slot));if(delta){const comparison=el("div","inventory-comparison");comparison.append(el("span","",({ru:"При замене",uk:"При заміні",en:"On equip"})[language]??"On equip"));Object.entries(delta).forEach(([k,v],i)=>{if(v!==0)comparison.append(el("span",v>0?"delta-positive":"delta-negative",w[13+i]+": "+(v>0?"+":"")+v));});if(Object.values(delta).every(v=>v===0))comparison.append(el("span","",({ru:"Без изменений",uk:"Без змін",en:"No change"})[language]??"No change"));n.append(comparison);}}
  const button=el("button","inventory-action",item.equipped?w[12]:w[11]);button.type="button";button.disabled=busy;
  button.addEventListener("click",()=>onChange?.(item.id,item.equipped?"unequip":"equip"));n.append(button);
+ if(!item.equipped&&typeof onSell==="function"&&typeof salePrice==="function"){const price=salePrice(item.templateId);if(price!==null){const t=({ru:["Продать","Подтвердить продажу"],uk:["Продати","Підтвердити продаж"],en:["Sell","Confirm sale"]})[language]??["Sell","Confirm sale"];const sell=el("button","inventory-action",t[0]+" · "+price+" 🪙");sell.type="button";sell.disabled=busy;sell.onclick=()=>{if(doc.defaultView.confirm(t[1]+" · "+description+" · "+price+" 🪙"))onSell(item.id);};n.append(sell);}}
  }
  return n;
  };
