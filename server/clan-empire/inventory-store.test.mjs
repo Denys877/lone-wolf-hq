@@ -66,3 +66,21 @@ test("two verified players have isolated inventories and equipment writes",async
  await store.change(bob,"bob-item","equip");
  assert.deepEqual(writes,[["alice","alice-item",true],["bob","bob-item",true]]);
 });
+
+test("forge-enabled inventory preserves ranks and recomputes bonuses on equipment swap",async()=>{
+ const items=[{id:"old",template_id:"weapon_common",equipped:true,upgrade_rank:1},{id:"new",template_id:"weapon_common",equipped:false,upgrade_rank:5}];
+ const driver={transaction:fn=>fn(async(sql,args)=>{
+ if(sql===S.account)return [{account_id:"owner"}];
+ if(sql===S.itemsForge){assert.deepEqual(args,["owner"]);return items.map(i=>({...i}));}
+ if(sql===S.catalog)return [{id:"weapon_common",slot:"weapon",rarity:"common",min_level:1,strength:3,defense:0,endurance:0}];
+ if(sql===S.update){assert.equal(args[0],"owner");items.find(i=>i.id===args[1]).equipped=args[2];return [{id:args[1]}];}
+ throw Error("unexpected_query");
+ })};
+ const store=createInventoryStore(driver,()=>1,{enableForge:true});
+ assert.equal((await store.list(identity)).bonuses.strength,4);
+ const next=await store.change(identity,"new","equip");
+ assert.equal(next.bonuses.strength,8);
+ assert.equal(next.items.find(i=>i.id==="new").upgrade,5);
+ assert.equal((await store.list(identity)).bonuses.strength,8);
+ assert.equal((await store.change(identity,"new","unequip")).bonuses.strength,0);
+});
