@@ -80,3 +80,15 @@ test("purchase survives lost response and restart without duplicate debit",async
  s=open();assert.equal(s.getState().refreshRequired,true);await s.refresh();await s.retry();
  assert.equal(calls,2);assert.equal(snapshot.wallet.gold,70);assert.equal(snapshot.inventory.items.length,1);assert.equal(s.getState().pending,null);assert.equal(m.size,0);
 });
+
+test("training survives lost response and restart without duplicate XP or energy debit",async()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ let xp=0,energy=100,calls=0,snapshot;const receipts=new Map();
+ const character=()=>({gameId:"trainee",level:1,totalXp:xp,energy});
+ const entry={getState:()=>({phase:"ready",character:character()}),hasSession:()=>true,readCharacter:async()=>character(),wallet:{read:async()=>({gold:0})},inventory:{list:async()=>({items:[]})},
+ training:{train:async id=>{calls++;assert.equal(id,"training-id");if(receipts.has(id))return receipts.get(id);xp+=5;energy-=5;receipts.set(id,{xp:5,level:1,energy});throw Error("service_unavailable");}},
+ v04:Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async()=>{throw Error("unexpected_action");}]))};
+ const open=()=>createV04Session({entry,storage,onSnapshot:v=>snapshot=v,onState(){},newId:()=>"training-id"});
+ let s=open();await s.refresh();await s.execute("training");assert.equal(s.getState().pending.requestId,"training-id");s.close();
+ s=open();await s.refresh();await s.retry();assert.equal(calls,2);assert.equal(snapshot.character.totalXp,5);assert.equal(snapshot.character.energy,95);assert.equal(s.getState().pending,null);assert.equal(m.size,0);
+});
