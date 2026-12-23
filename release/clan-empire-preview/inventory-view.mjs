@@ -1,3 +1,4 @@
+import {itemArtwork} from "./item-artwork.mjs";
 import {combatStatsRows} from "./combat-stats-view.mjs";
 const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
 const words={
@@ -22,7 +23,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  if(item){
  n.dataset.rarity=item.rarity;
  n.append(el("span","inventory-rarity",w[17+rarities.indexOf(item.rarity)]));
- const description=itemDescription(item,language);if(description)n.append(el("span","inventory-item-description",description));
+ const description=itemDescription(item,language);if(description)n.append(itemArtwork(doc,item.templateId,description),el("span","inventory-item-description",description));
  if(!item.equipped){const delta=equipmentDelta(item,inventory.items.find(i=>i.equipped&&i.slot===item.slot));if(delta){const comparison=el("div","inventory-comparison");comparison.append(el("span","",({ru:"При замене",uk:"При заміні",en:"On equip"})[language]??"On equip"));Object.entries(delta).forEach(([k,v],i)=>{if(v!==0)comparison.append(el("span",v>0?"delta-positive":"delta-negative",w[13+i]+": "+(v>0?"+":"")+v));});if(Object.values(delta).every(v=>v===0))comparison.append(el("span","",({ru:"Без изменений",uk:"Без змін",en:"No change"})[language]??"No change"));n.append(comparison);}}
  const button=el("button","inventory-action",item.equipped?w[12]:w[11]);button.type="button";button.disabled=busy;
  button.addEventListener("click",()=>onChange?.(item.id,item.equipped?"unequip":"equip"));n.append(button);

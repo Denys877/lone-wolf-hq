@@ -1,3 +1,4 @@
+import {itemArtwork} from "./item-artwork.mjs";
 import {itemDescription,equipmentDelta} from "./inventory-view.mjs";
 const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
 const rarities=["common","uncommon","rare","epic","legendary"];
@@ -24,7 +25,7 @@ export function renderShop(root,{catalog=[],equippedItems=[],level,gold,bagCount
  const grid=el("div","shop-grid");
  for(const item of catalog){
  const [slot,rarity]=item.templateId.split("_");if(category!=="all"&&category!==slot)continue;
- const card=el("article","shop-item");card.dataset.rarity=rarity;
+ const card=el("article","shop-item");card.dataset.rarity=rarity;card.append(itemArtwork(doc,item.templateId,w[9+slots.indexOf(slot)]));
  card.append(el("h3","shop-name",w[9+slots.indexOf(slot)]),el("p","shop-rarity",w[18+rarities.indexOf(rarity)]),el("p","shop-price",w[1]+": "+item.gold),el("p","shop-level",w[2]+": "+item.minLevel));
  const description=itemDescription(item,language);if(description){card.append(el("p","shop-description",description));const delta=equipmentDelta(item,equippedItems.find(i=>i.equipped&&i.slot===slot));const names=({ru:["Сила","Защита","Выносливость"],uk:["Сила","Захист","Витривалість"],en:["Strength","Defense","Endurance"]})[language]??["Strength","Defense","Endurance"];if(delta)Object.values(delta).forEach((v,i)=>{if(v)card.append(el("p",v>0?"shop-delta-positive":"shop-delta-negative",names[i]+": "+(v>0?"+":"")+v));});}
  const state=shopAvailability(item,{level,gold,bagCount}),retry=pending?.templateId===item.templateId;
