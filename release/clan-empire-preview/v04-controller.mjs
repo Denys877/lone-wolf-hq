@@ -1,9 +1,9 @@
 // One pending mutation per controller. Retry the same request ID after ambiguous failure.
-export function createV04Controller({client,remote,onState,journal=null,newId=()=>crypto.randomUUID()}){
- if(typeof remote?.mutate!=="function"||typeof remote?.refresh!=="function"||typeof onState!=="function"||typeof newId!=="function"||!["boss","potion","forge","craft","daily",...(typeof client.hunt==="function"?["hunt"]:[]),...(typeof client.purchase==="function"?["purchase"]:[]),...(typeof client.training==="function"?["training"]:[])].every(k=>typeof client?.[k]==="function"))throw Error("invalid_configuration");
+export function createV04Controller({client,remote,onState,journal=null,newId=()=>crypto.randomUUID(),assertCurrent=()=>{}}){
+ if(typeof remote?.mutate!=="function"||typeof remote?.refresh!=="function"||typeof onState!=="function"||typeof newId!=="function"||typeof assertCurrent!=="function"||!["boss","potion","forge","craft","daily",...(typeof client.hunt==="function"?["hunt"]:[]),...(typeof client.purchase==="function"?["purchase"]:[]),...(typeof client.training==="function"?["training"]:[])].every(k=>typeof client?.[k]==="function"))throw Error("invalid_configuration");
  if(journal&&!["read","save","clear"].every(k=>typeof journal[k]==="function"))throw Error("invalid_configuration");
  function journalError(e){
-  return ["action_pending","invalid_pending_operation"].includes(e?.message)?e.message:"storage_unavailable";
+  return ["action_pending","invalid_pending_operation","authentication_required"].includes(e?.message)?e.message:"storage_unavailable";
  }
  function restore(){
   try{return {pending:journal.read(),error:null};}
@@ -25,6 +25,9 @@ export function createV04Controller({client,remote,onState,journal=null,newId=()
   try{
    await edit(()=>{
     if(g!==epoch)return;
+    // The account lock may have waited while login was replaced.
+    // Revalidate immediately before writing any pending operation.
+    assertCurrent();
     // Do not recreate a completed operation from stale in-memory state.
     if(before.pending&&!journal.read())throw Error("action_pending");
     journal.save(pending);
