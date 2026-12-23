@@ -18,7 +18,7 @@ export function renderV04ActionPanel(root,{session,state,actions,language="ru",o
  if(state.refreshRequired)button(t.refresh,state.busy,()=>session.refresh());
  if(state.pending)button(t.retry,state.busy||state.refreshRequired,()=>session.retry());
  for(const action of actions){
-  if(!["boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
+  if(!["hunt","boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
   button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>session.execute(action.kind,...action.args));
  }
  root.replaceChildren(fragment);
