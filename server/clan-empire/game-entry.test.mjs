@@ -269,3 +269,25 @@ test("two accounts sharing browser storage recover independently from a lost dai
  assert.equal(shared.size,0);
  recovered.session.close();b.session.close();
 });
+
+for(const ending of ["logout","expiry"])test("do not dispatch an action whose captured credentials became invalid before fetch: "+ending,async()=>{
+ let clock=now,mutations=0,logouts=0;
+ const e=make(async url=>{
+  if(url.endsWith("/login"))return response({session});
+  if(url.endsWith("/logout")){logouts++;return response({ok:true});}
+  if(url.endsWith("/training/resolve")){
+   mutations++;return response({training:{level:1,xp:5,energy:95}});
+  }
+  return response({character});
+ },{now:()=>clock,enableTraining:true});
+ await e.enter();
+ const action=e.training.train(character.gameId);
+ // The action synchronously captured credentials, but its await has not
+ // resumed to call fetch. Revoke or expire them before that microtask.
+ const leave=ending==="logout"?e.logout():Promise.resolve(clock+=10000);
+ await assert.rejects(action,/authentication_required/);
+ await leave;
+ assert.equal(mutations,0);
+ assert.equal(logouts,ending==="logout"?1:0);
+ assert.equal(e.hasSession(),false);
+});
