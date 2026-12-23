@@ -32,7 +32,13 @@ export function createRemoteState({character,wallet,inventory,onChange}){
  try{
  const receipt=await action();
  if(ticket!==generation)throw Error("session_changed");
- try{if(!await refresh())throw Error("snapshot_required");}catch{throw Error("action_completed_refresh_required");}
+ try{if(!await refresh())throw Error("snapshot_required");}
+ catch(e){
+  // The mutation was acknowledged before this read. Preserve that fact
+  // separately from the authorization failure so the UI requires sign-in.
+  if(e?.message==="authentication_required")throw Object.assign(Error("authentication_required"),{actionCompleted:true});
+  throw Error("action_completed_refresh_required");
+ }
  return receipt;
  }catch(error){if(ticket===generation){current=null;onChange(null);}throw error;}
  finally{busy=false;}
