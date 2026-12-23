@@ -23,7 +23,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  potion:(id,action,requestId)=>call("potion/change","potion",{id,action,requestId}),
  forge:(itemId,requestId)=>call("forge/upgrade","forge",{itemId,requestId}),
  craft:(templateId,requestId)=>call("craft/create","craft",{templateId,requestId}),
- daily:()=>call("daily/claim","daily"),
+ daily:requestId=>call("daily/claim","daily",{requestId}),
  chronicle:(limit=20,cursor=null)=>call("chronicle/list","chronicle",{limit,cursor})
  });
 }

@@ -12,13 +12,13 @@ export function createV04Controller({client,remote,onState,journal=null,newId=()
  const restored=journal?restore():{pending:null,error:null};
  let epoch=0,state=Object.freeze({busy:false,...restored,result:null,refreshRequired:!!(restored.pending||restored.error)});
  function publish(next){state=Object.freeze(next);onState(state);}
+ function edit(fn){return journal.exclusive?journal.exclusive(fn):fn();}
  async function execute(kind,...args){
  if(state.busy||state.refreshRequired)return;
  if(!["boss","potion","forge","craft","daily",...(typeof client.hunt==="function"?["hunt"]:[]),...(typeof client.purchase==="function"?["purchase"]:[]),...(typeof client.training==="function"?["training"]:[])].includes(kind))throw Error("invalid_action");
  if(state.pending&&(state.pending.kind!==kind||JSON.stringify(state.pending.args)!==JSON.stringify(args)))throw Error("action_pending");
- const pending=state.pending??Object.freeze({kind,args:Object.freeze([...args]),requestId:kind==="daily"?null:newId()});
+ const pending=state.pending??Object.freeze({kind,args:Object.freeze([...args]),requestId:newId()});
  const g=epoch;
- function edit(fn){return journal.exclusive?journal.exclusive(fn):fn();}
  if(journal){
   const before=state;
   publish({...before,busy:true});
@@ -62,7 +62,16 @@ export function createV04Controller({client,remote,onState,journal=null,newId=()
  try{
   const snapshot=await remote.refresh();
   if(g!==epoch)return;
-  const restored=journal?restore():{pending:state.pending,error:null};
+  let restored=journal?restore():{pending:state.pending,error:null};
+  // Legacy daily entries have no stable identity. Refresh the wallet and
+  // retire them without issuing a claim for a possibly different UTC day.
+  if(snapshot&&restored.pending?.kind==="daily"&&restored.pending.requestId===null){
+   try{
+    await edit(()=>journal.clear(restored.pending));
+    restored=restore();
+   }catch(e){restored={pending:null,error:journalError(e)};}
+   if(g!==epoch)return;
+  }
   publish({...state,...restored,busy:false,refreshRequired:!snapshot||!!restored.error,
    error:snapshot?restored.error:"authentication_required"});
  }

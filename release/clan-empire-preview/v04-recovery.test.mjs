@@ -114,3 +114,25 @@ test("silent write failure prevents dispatch and failed deletion preserves repla
  assert.equal(s.journal.read(),null);
  assert.deepEqual(s.calls,[["item","request-1"],["item","request-1"]]);
 });
+
+test("daily retries carry the original operation ID after restart",async()=>{
+ const s=setup();
+ await s.create().execute("daily");
+ assert.equal(s.journal.read().requestId,"request-1");
+ const c=s.create();
+ s.recover();await c.refresh();await c.retry();
+ assert.deepEqual(s.calls,[["request-1"],["request-1"]]);
+ assert.equal(s.journal.read(),null);
+});
+
+test("legacy daily entry is retired only after refresh without claiming another day",async()=>{
+ const s=setup();
+ s.journal.save({kind:"daily",requestId:null,args:[]});
+ const c=s.create();
+ await c.retry();
+ assert.ok(s.journal.read());
+ await c.refresh();await c.retry();
+ assert.equal(s.calls.length,0);
+ assert.equal(s.journal.read(),null);
+ assert.equal(c.getState().pending,null);
+});

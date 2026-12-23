@@ -17,7 +17,7 @@ test("all six operations send only intended fields and authenticated proof",asyn
  ["potion/change","potion",{id:"health",action:"buy",requestId},c=>c.potion("health","buy",requestId)],
  ["forge/upgrade","forge",{itemId:requestId,requestId},c=>c.forge(requestId,requestId)],
  ["craft/create","craft",{templateId:"weapon_common",requestId},c=>c.craft("weapon_common",requestId)],
- ["daily/claim","daily",{},c=>c.daily()],
+ ["daily/claim","daily",{requestId},c=>c.daily(requestId)],
  ["chronicle/list","chronicle",{limit:20,cursor:null},c=>c.chronicle()]
  ];
  for(const [path,key,args,invoke] of cases){

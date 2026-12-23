@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import postgres from "postgres";
 import {createCharacterApi} from "./character-api.mjs";
+import {createDailyLoginService,createDailyLoginStore} from "./daily-login-store.mjs";
 import {createTrainingService} from "./training-service.mjs";
 import {createTrainingStore} from "./training-store.mjs";
 import {createHuntService} from "./hunt-service.mjs";
@@ -35,6 +36,7 @@ async function verifySession(proof){
 }
 const handle=createCharacterApi({
  service:{get:async()=>null,register:async()=>null},allowedOrigins:[origin],rateLimit:async()=>true,
+ dailyLoginService:createDailyLoginService({verifySession,store:createDailyLoginStore(driver)}),
  trainingService:createTrainingService({verifySession,store:createTrainingStore(driver)}),
  huntService:createHuntService({verifySession,store:createHuntStore(driver,{random:()=>0}),enableLoot:true,enableRewards:true}),
  shopService:createSessionShop({sessions:{verify:verifySession},query:async(statement,params)=>({rows:await sql.unsafe(statement,params)})}),
@@ -144,4 +146,9 @@ try{
  assert.equal(restored.latest().wallet.gold,355);
  for(const device of [restored,other])device.close();
  console.log("Independent sessions converged after delayed replay and competing energy spends");
+ const daily=await recover("daily");
+ assert.equal(daily.alreadyClaimed,false);
+ assert.equal(daily.gold,10);
+ assert.equal((await wallet()).gold,365);
+ console.log("Daily login survived lost response and replacement login");
 }finally{await sql.end({timeout:5});}

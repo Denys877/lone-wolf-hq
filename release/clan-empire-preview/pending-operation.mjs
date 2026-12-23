@@ -10,7 +10,7 @@ export function createPendingOperation({storage,gameId,locks=globalThis.window?.
   if(!p||typeof p.kind!=="string"||!Object.hasOwn(arity,p.kind)||!Array.isArray(p.args)||
    p.args.length!==arity[p.kind]||![...p.args].every(a=>typeof a==="string"&&a.length>0&&a.length<=64)||
    (p.kind==="potion"&&(!["health","energy"].includes(p.args[0])||!["buy","use"].includes(p.args[1])))||
-   (p.kind==="daily"?p.requestId!==null:typeof p.requestId!=="string"||!p.requestId))throw Error("invalid_pending_operation");
+   (!(p.kind==="daily"&&p.requestId===null)&&(typeof p.requestId!=="string"||!p.requestId)))throw Error("invalid_pending_operation");
   return Object.freeze({kind:p.kind,args:Object.freeze([...p.args]),requestId:p.requestId});
  }
  function read(){
