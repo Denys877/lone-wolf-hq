@@ -1,0 +1,9 @@
+import {renderShop} from "./shop-view.mjs";
+export function renderServerShop(root,{snapshot,catalog,session,state,language="ru",category="all",onCategory,onError=()=>{}}){
+ if(!snapshot||!Array.isArray(catalog)){root.hidden=true;root.replaceChildren();return;}
+ root.hidden=false;
+ const items=snapshot.inventory.items;
+ renderShop(root,{catalog,equippedItems:items,level:snapshot.character.level,gold:snapshot.wallet.gold,bagCount:items.filter(i=>!i.equipped).length,language,category,
+ busy:state.busy||!!state.pending||state.refreshRequired,onCategory,
+ onPurchase:async id=>{try{await session.execute("purchase",id);}catch(e){onError(e);}}});
+}
