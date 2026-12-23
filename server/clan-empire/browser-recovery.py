@@ -82,7 +82,13 @@ def exercise(browser, width, locks):
           .catch(e=>window.blocked=e.message)""")
         first.wait_for_function(queued, arg=2, timeout=5000)
         first.evaluate("releaseBarrier()")
-        second.wait_for_function("window.blocked==='action_pending'", timeout=5000)
+        try:
+            # Background pages can suspend rAF. Use timer polling; preserve
+            # the strict lock/journal result and capture diagnostics on failure.
+            second.wait_for_function("window.blocked==='action_pending'", polling=50, timeout=10000)
+        except Exception:
+            print("journal race diagnostic:", width, second.evaluate("({blocked:window.blocked??null,state:session.getState(),journal:localStorage.length})"), "requests:", len(requests))
+            raise
         assert second.evaluate("session.getState().refreshRequired")
     first.wait_for_function("window.committed === true", timeout=5000)
     first.close()
@@ -236,13 +242,13 @@ def check_view(browser):
     print("PASS private view, shared journal notifications, online refresh and teardown")
 
 
-def check_alpha(browser):
+def check_alpha(browser, atomic=False):
     context = browser.new_context(viewport={"width": 375, "height": 812}, is_mobile=True, has_touch=True)
     context.route("**/*", local_only)
     page = context.new_page()
     page.set_default_timeout(5000)
     page.goto(ORIGIN + "/alpha.html")
-    page.evaluate("""async () => {
+    page.evaluate("""async atomic => {
       const {startAlpha}=await import('/alpha-entry.mjs');
       const {ITEM_CATALOG}=await import('/demo-rules/item-catalog.mjs');
       const character={gameId:crypto.randomUUID(),form:'silver',nickname:'Wolf',appearanceStage:1,level:5,
@@ -262,6 +268,8 @@ def check_alpha(browser):
         case 'session/login':return Response.json({session:{token:'X'.repeat(43),expiresAt:new Date(Date.now()+60000).toISOString()}});
         case 'session/logout':return Response.json({ok:true});
         case 'character/read':return Response.json({character});
+        case 'snapshot/read':return Response.json({snapshot:{version:1,character,wallet,
+          inventory:{items:[],bonuses:{strength:0,defense:0,endurance:0},stats:{health:character.maxHealth,strength:character.strength,defense:character.defense,endurance:character.endurance,mitigationPercent:0}}}});
         case 'wallet/read':return Response.json({wallet});
         case 'inventory/list':return Response.json({inventory:{items:[],bonuses:{strength:0,defense:0,endurance:0}}});
         case 'shop/catalog':return Response.json({catalog:ITEM_CATALOG.map(t=>({templateId:t.id,minLevel:t.minLevel,gold:100}))});
@@ -281,8 +289,8 @@ def check_alpha(browser):
       };
       window.alpha=await startAlpha({doc:document,enabled:true,storage:localStorage,fetchImpl,
        apiOrigin:'https://muuljcthjwwcmahyryry.supabase.co/functions/v1/clan-empire-alpha',
-       getTelegramProof:()=> 'hash='+'a'.repeat(64),enableTraining:true,enableDaily:true,enableBosses:true});
-    }""")
+       getTelegramProof:()=> 'hash='+'a'.repeat(64),enableTraining:true,enableDaily:true,enableBosses:true,enableAtomicSnapshot:atomic});
+    }""", atomic)
     page.get_by_text("Ежедневная награда", exact=True).click()
     page.get_by_text("Награда получена", exact=False).wait_for()
     page.select_option("#lang", "uk")
@@ -296,7 +304,7 @@ def check_alpha(browser):
     assert page.locator("#meter-energy").evaluate("bar=>bar.value") == 75
     assert page.evaluate("ids.length===3 && new Set(ids).size===3 && localStorage.length===0")
     # First a successful training whose follow-up wallet read is throttled.
-    page.evaluate("window.limitNext='wallet/read'")
+    page.evaluate("route=>window.limitNext=route", 'snapshot/read' if atomic else 'wallet/read')
     page.get_by_text("Training · 5 energy", exact=True).click()
     page.get_by_text("Action completed.", exact=False).wait_for()
     refresh = page.get_by_text("Refresh data", exact=True)
@@ -322,7 +330,9 @@ def check_alpha(browser):
     page.get_by_text("Training complete ·", exact=False).wait_for()
     page.wait_for_function("localStorage.length===0")
     assert page.evaluate("({count:ids.length,same:ids[4]===ids[5],journal:localStorage.length})") == {"count": 6, "same": True, "journal": 0}
-    print("PASS 429 before mutation and after commit, single manual replay and no background requests")
+    if atomic:
+        assert page.evaluate("paths.includes('snapshot/read') && !paths.includes('wallet/read') && !paths.includes('inventory/list')")
+    print(f"PASS 429 before mutation and after commit, single manual replay and no background requests (atomic={atomic})")
     await_close = "async()=>{await alpha.close();return document.querySelector('#character-panel').hidden}"
     assert page.evaluate(await_close)
     context.close()
@@ -339,6 +349,7 @@ if __name__ == "__main__":
             check_preview(browser)
             check_view(browser)
             check_alpha(browser)
+            check_alpha(browser, atomic=True)
             for width in [320, 390, 430]:
                 for locks in [True, False]:
                     exercise(browser, width, locks)
