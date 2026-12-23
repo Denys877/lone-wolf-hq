@@ -21,7 +21,7 @@ export function createRemoteState({character,wallet,inventory,onChange}){
  try{
  const receipt=await action();
  if(ticket!==generation)throw Error("session_changed");
- try{await refresh();}catch{throw Error("action_completed_refresh_required");}
+ try{if(!await refresh())throw Error("snapshot_required");}catch{throw Error("action_completed_refresh_required");}
  return receipt;
  }catch(error){if(ticket===generation){current=null;onChange(null);}throw error;}
  finally{busy=false;}
