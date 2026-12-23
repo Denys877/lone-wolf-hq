@@ -1,10 +1,10 @@
 import {pendingKey} from "./pending-operation.mjs";
 
-// Refresh only on lifecycle or account journal changes. Never replay actions
+// Refresh only on lifecycle, account journal, or equipment invalidation. Never replay actions
 // automatically. Signals arriving during a mutation trigger one later read.
 export function watchProgress({doc,gameId,storage,busy,refresh,onError}){
  const win=doc.defaultView,key=pendingKey(gameId);
- let journalTimer;
+ let journalTimer,channel;
  let closed=false,dirty=false,scheduled=false,reading=false;
  function resume(){
   if(closed||!dirty||reading||scheduled||busy()||doc.hidden)return;
@@ -31,10 +31,23 @@ export function watchProgress({doc,gameId,storage,busy,refresh,onError}){
   if(typeof event.newValue==="string")journalTimer=setTimeout(signal,250);
   else signal();
  }
+ // Equip/unequip has no mutation journal. Notify only other same-origin
+ // tabs for the same account, with a constant invalidation signal.
+ const equipmentMessage="equipment_changed";
+ function received(event){if(event.data===equipmentMessage)signal();}
+ try{
+  if(typeof win?.BroadcastChannel==="function"){
+   channel=new win.BroadcastChannel(key+":equipment");
+   channel.addEventListener("message",received);
+  }
+ }catch{try{channel?.close();}catch{}channel=undefined;}
  const listeners=[[win,"online",signal],[win,"pageshow",restored],[win,"storage",changed],[doc,"visibilitychange",visible]];
  for(const [target,name,fn] of listeners)target?.addEventListener?.(name,fn);
- return {resume,close(){
+ return {resume,notifyEquipment(){
+  if(!closed)try{channel?.postMessage(equipmentMessage);}catch{}
+ },close(){
   closed=true;clearTimeout(journalTimer);
+  try{channel?.removeEventListener("message",received);channel?.close();}catch{}
   for(const [target,name,fn] of listeners)target?.removeEventListener?.(name,fn);
  }};
 }
