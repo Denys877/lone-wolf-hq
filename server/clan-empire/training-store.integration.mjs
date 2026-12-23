@@ -12,7 +12,8 @@ const store=createTrainingStore({transaction:fn=>sql.begin(async tx=>{
  await tx.unsafe("set local role clan_empire_training_runtime");
  return fn(async(statement,params)=>{if(!allowed.has(statement))throw Error("unexpected_sql");if(fail&&statement===TRAINING_SQL.insert)throw Error("forced_failure");return Array.from(await tx.unsafe(statement,params,{prepare:false}));});
 })});
-const subject="987654399";
+// Reserve a distinct synthetic identity; hunt-loot uses 987654399 in the same CI database.
+const subject="987654398123456";
 const train=createTrainingService({verifySession:async proof=>{assert.equal(proof,"synthetic");return {provider:"telegram",subject};},store});
 try{
  const [{id}]=await sql`select clan_empire.register_verified_identity('telegram',${subject},'CI trainee','black') as id`;
