@@ -53,7 +53,7 @@ export function createV04Controller({client,remote,onState,journal=null,newId=()
  if(g!==epoch)return;
  const error=e?.message??"service_unavailable";
  const rejected={forge:["upgrade_unavailable","insufficient_gold"],potion:["potion_limit","potion_unavailable","already_full","insufficient_gold"],craft:["craft_unavailable","bag_full","insufficient_gold"],boss:["boss_unavailable","character_recovering","insufficient_energy"]};
- let completed=error==="action_completed_refresh_required"||(kind==="training"&&error==="insufficient_energy")||(kind==="hunt"&&error==="hunt_unavailable")||(kind==="purchase"&&error==="purchase_rejected")||!!rejected[kind]?.includes(error);
+ let completed=error==="action_completed_refresh_required"||(error==="authentication_required"&&e?.actionCompleted===true)||(kind==="training"&&error==="insufficient_energy")||(kind==="hunt"&&error==="hunt_unavailable")||(kind==="purchase"&&error==="purchase_rejected")||!!rejected[kind]?.includes(error);
  if(completed&&journal){try{await clear();}catch(e){if(g===epoch)publish({busy:false,pending,result:null,error:e.message,refreshRequired:true});return;}}
  if(g!==epoch)return;
  publish({busy:false,pending:completed?null:pending,result:null,error,refreshRequired:true});
