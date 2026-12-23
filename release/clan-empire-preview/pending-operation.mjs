@@ -15,17 +15,25 @@ export function createPendingOperation({storage,gameId,locks=globalThis.window?.
  }
  function read(){
   const raw=storage.getItem(key);
-  return raw===null?null:validate(JSON.parse(raw));
+  if(raw===null)return null;
+  try{return validate(JSON.parse(raw));}
+  catch{throw Error("invalid_pending_operation");}
  }
  function save(operation){
   const next=validate(operation),previous=read();
   if(previous&&JSON.stringify(previous)!==JSON.stringify(next))throw Error("action_pending");
-  storage.setItem(key,JSON.stringify(next));
+  if(previous)return previous;
+  const raw=JSON.stringify(next);
+  storage.setItem(key,raw);
+  if(storage.getItem(key)!==raw)throw Error("storage_unavailable");
   return next;
  }
  function clear(operation){
   const expected=validate(operation),previous=read();
-  if(previous&&JSON.stringify(previous)===JSON.stringify(expected))storage.removeItem(key);
+  if(previous&&JSON.stringify(previous)===JSON.stringify(expected)){
+   storage.removeItem(key);
+   if(storage.getItem(key)!==null)throw Error("storage_unavailable");
+  }
  }
  // Lock only synchronous journal edits, never the network request. A closed
  // webview releases its lock automatically. Keep older WebViews compatible.

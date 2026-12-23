@@ -64,6 +64,16 @@ def exercise(browser, width, locks):
     first.evaluate("void session.execute('purchase','weapon_common')")
     first.wait_for_function("window.committed === true", timeout=5000)
     first.close()
+    saved = second.evaluate("key=>localStorage.getItem(key)", KEY)
+    second.evaluate("key=>localStorage.setItem(key,'{')", KEY)
+    second.reload()
+    second.evaluate(BOOT, False)
+    assert second.evaluate("session.getState().error") == "invalid_pending_operation"
+    assert second.evaluate("snapshot.wallet.gold") == 400
+    second.evaluate("session.execute('purchase','weapon_common')")
+    assert len(requests) == 1
+    assert second.evaluate("key=>localStorage.getItem(key)", KEY) == "{"
+    second.evaluate("([key,value])=>localStorage.setItem(key,value)", [KEY, saved])
     second.reload()
     second.evaluate(BOOT, False)
     pending = second.evaluate("session.getState().pending")

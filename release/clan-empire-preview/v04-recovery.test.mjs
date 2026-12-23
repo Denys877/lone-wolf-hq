@@ -78,3 +78,39 @@ test("logout while waiting for the account lock cancels dispatch and journal wri
  assert.equal(journal.read(),null);
  assert.equal(c.getState().busy,false);
 });
+
+test("unreadable journal keeps startup read-only and restores the original ID after refresh",async()=>{
+ const s=setup();
+ await s.create().execute("forge","item");
+ const read=s.storage.getItem;
+ for(const [getItem,error] of [[()=>"{","invalid_pending_operation"],[()=>{throw Error("private diagnostic");},"storage_unavailable"]]){
+  s.storage.getItem=getItem;
+  const c=s.create();
+  assert.equal(c.getState().error,error);
+  await c.refresh();
+  assert.equal(c.getState().refreshRequired,true);
+  await c.execute("craft","ring_common");
+  assert.equal(s.calls.length,1);
+  s.storage.getItem=read;
+  await c.refresh();
+  assert.equal(c.getState().pending.requestId,"request-1");
+ }
+});
+
+test("silent write failure prevents dispatch and failed deletion preserves replay",async()=>{
+ const s=setup(),c=s.create(),write=s.storage.setItem;
+ s.storage.setItem=()=>{};
+ await assert.rejects(c.execute("forge","item"),/storage_unavailable/);
+ assert.equal(s.calls.length,0);
+ s.storage.setItem=write;
+ s.recover();await c.refresh();
+ const remove=s.storage.removeItem;
+ s.storage.removeItem=()=>{};
+ await c.execute("forge","item");
+ assert.equal(c.getState().error,"storage_unavailable");
+ assert.equal(s.journal.read().requestId,"request-1");
+ s.storage.removeItem=remove;
+ await c.refresh();await c.retry();
+ assert.equal(s.journal.read(),null);
+ assert.deepEqual(s.calls,[["item","request-1"],["item","request-1"]]);
+});

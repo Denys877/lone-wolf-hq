@@ -16,6 +16,14 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,langua
  const expired=state.error==="authentication_required";
  const login={ru:"Откройте игру заново в Telegram для повторного входа.",uk:"Відкрийте гру знову в Telegram для повторного входу.",en:"Reopen the game in Telegram to sign in again."};
  status.textContent=state.busy?t.busy:expired?(login[language]??login.ru):state.pending?t.pending:state.error?t.error:"";
+ if(!state.busy&&["invalid_pending_operation","storage_unavailable"].includes(state.error)){
+  const messages={
+   ru:["Не удалось прочитать запись об операции. Действия приостановлены.","Хранилище недоступно. Проверьте доступ и обновите данные."],
+   uk:["Не вдалося прочитати запис про операцію. Дії призупинено.","Сховище недоступне. Перевірте доступ і оновіть дані."],
+   en:["Cannot read the saved operation. Actions are paused.","Storage unavailable. Check access and refresh data."]
+  };
+  status.textContent=(messages[language]??messages.ru)[state.error==="storage_unavailable"?1:0];
+ }
  fragment.append(status);
  if(expired){root.replaceChildren(fragment);return;}
  const r=state.result;
