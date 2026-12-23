@@ -71,5 +71,12 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   if(g!==epoch||entering||leaving||state.phase!=="ready"||state.character.gameId!==gameId)throw Error("authentication_required");
   return result;
  }]))):null;
- return Object.freeze({inventory,wallet,quests,shop,hunt,...(v04?{v04}:{}),enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
+ async function readCharacter(){
+  if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");
+  const g=epoch,gameId=state.character.gameId;
+  const character=await characterReader.read();
+  if(g!==epoch||entering||leaving||state.phase!=="ready"||character?.gameId!==gameId||state.character.gameId!==gameId)throw Error("authentication_required");
+  publish({...state,character});return character;
+ }
+ return Object.freeze({readCharacter,inventory,wallet,quests,shop,hunt,...(v04?{v04}:{}),enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
 }
