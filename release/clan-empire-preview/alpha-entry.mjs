@@ -1,12 +1,13 @@
+import {alphaActions} from "./alpha-actions.mjs";
 import {renderAlphaRegistration} from "./alpha-registration.mjs";
 import {createGameEntry} from "./game-entry.mjs";
 import {mountServerGame} from "./server-game-view.mjs";
 const testOrigin="https://muuljcthjwwcmahyryry.supabase.co/functions/v1/clan-empire-alpha";
-export async function startAlpha({doc,enabled=false,apiOrigin,getTelegramProof,storage,fetchImpl=fetch,getActions=()=>[]}){
+export async function startAlpha({doc,enabled=false,enableTraining=false,enableDaily=false,enableBosses=false,apiOrigin,getTelegramProof,storage,fetchImpl=fetch,getActions=()=>[]}){
  if(enabled!==true||apiOrigin!==testOrigin)throw Error("alpha_disabled");
  const status=doc.getElementById("alpha-status"),lang=doc.getElementById("lang");
  let view=null,closed=false;
- const entry=createGameEntry({apiOrigin,getTelegramProof,fetchImpl,enableV04:true,onState:s=>{
+ const entry=createGameEntry({apiOrigin,getTelegramProof,fetchImpl,enableV04:true,enableTraining,onState:s=>{
   if(closed)return;
   status.textContent=s.phase==="ready"?"":s.phase;
   if(s.phase!=="ready"&&view){view.close();view=null;}
@@ -18,7 +19,7 @@ export async function startAlpha({doc,enabled=false,apiOrigin,getTelegramProof,s
  lang.addEventListener("change",onLanguage);
  async function mountReady(){
   if(!closed&&!view&&entry.getState().phase==="ready"){
-   view=mountServerGame({doc,entry,storage,inventoryRoot:doc.getElementById("inventory-panel"),actionRoot:doc.getElementById("action-panel"),language:lang.value,getActions,onError:()=>{status.textContent=({ru:"Ошибка операции",uk:"Помилка операції",en:"Action failed"})[lang.value]??"Action failed";}});
+   view=mountServerGame({doc,entry,storage,inventoryRoot:doc.getElementById("inventory-panel"),actionRoot:doc.getElementById("action-panel"),language:lang.value,getActions:(snapshot,language)=>[...alphaActions(snapshot,language,{enableDaily,enableBosses}),...getActions(snapshot,language)],onError:()=>{status.textContent=({ru:"Ошибка операции",uk:"Помилка операції",en:"Action failed"})[lang.value]??"Action failed";}});
    await view.refresh();
   }
  }

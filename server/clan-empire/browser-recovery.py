@@ -141,11 +141,72 @@ def check_view(browser):
     print("PASS private view, shared journal notifications, online refresh and teardown")
 
 
+def check_alpha(browser):
+    context = browser.new_context(viewport={"width": 375, "height": 812}, is_mobile=True, has_touch=True)
+    context.route("**/*", local_only)
+    page = context.new_page()
+    page.set_default_timeout(5000)
+    page.goto(ORIGIN + "/alpha.html")
+    page.evaluate("""async () => {
+      const {startAlpha}=await import('/alpha-entry.mjs');
+      const {ITEM_CATALOG}=await import('/demo-rules/item-catalog.mjs');
+      const character={gameId:crypto.randomUUID(),form:'silver',nickname:'Wolf',appearanceStage:1,level:5,
+       energy:100,maxEnergy:100,health:100,maxHealth:140,totalXp:1000,xpIntoLevel:0,xpToNext:500,
+       strength:10,defense:5,endurance:10,serverTime:Date.now(),nextEnergyInMs:null};
+      const wallet={gold:0,crystals:0};
+      window.ids=[];
+      const fetchImpl=async(url,options)=>{
+       const body=JSON.parse(options.body),path=url.split('/v1/').at(-1);
+       if(body.requestId)ids.push(body.requestId);
+       switch(path){
+        case 'session/login':return Response.json({session:{token:'X'.repeat(43),expiresAt:new Date(Date.now()+60000).toISOString()}});
+        case 'session/logout':return Response.json({ok:true});
+        case 'character/read':return Response.json({character});
+        case 'wallet/read':return Response.json({wallet});
+        case 'inventory/list':return Response.json({inventory:{items:[],bonuses:{strength:0,defense:0,endurance:0}}});
+        case 'shop/catalog':return Response.json({catalog:ITEM_CATALOG.map(t=>({templateId:t.id,minLevel:t.minLevel,gold:100}))});
+        case 'daily/claim':
+         wallet.gold+=10;
+         return Response.json({daily:{day:'2026-01-02',gold:10,step:1,alreadyClaimed:false}});
+        case 'training/resolve':
+         character.energy-=5;character.nextEnergyInMs=300000;
+         character.totalXp+=5;character.xpIntoLevel+=5;character.xpToNext-=5;
+         return Response.json({training:{xp:5,level:5,energy:95}});
+        case 'boss/resolve':
+         wallet.gold+=45;character.energy-=20;
+         return Response.json({boss:{bossId:body.bossId,victory:true,level:5,xp:90,gold:45,
+          reward:{gold:45,crystals:0},rounds:[{turn:1,dealt:100,received:0,health:100,enemyHealth:0}]}});
+        default:throw Error('unexpected_route');
+       }
+      };
+      window.alpha=await startAlpha({doc:document,enabled:true,storage:localStorage,fetchImpl,
+       apiOrigin:'https://muuljcthjwwcmahyryry.supabase.co/functions/v1/clan-empire-alpha',
+       getTelegramProof:()=> 'hash='+'a'.repeat(64),enableTraining:true,enableDaily:true,enableBosses:true});
+    }""")
+    page.get_by_text("Ежедневная награда", exact=True).click()
+    page.get_by_text("Награда получена", exact=False).wait_for()
+    page.select_option("#lang", "uk")
+    page.get_by_text("Тренування · 5 енергії", exact=True).click()
+    page.get_by_text("Тренування завершено", exact=False).wait_for()
+    page.select_option("#lang", "en")
+    page.get_by_text("Forest Guardian · 20 ⚡", exact=True).click()
+    page.get_by_text("Battle log", exact=True).click()
+    page.get_by_text("Round 1", exact=False).wait_for()
+    assert page.locator(".wallet-gold dd").inner_text() == "55"
+    assert page.locator("#meter-energy").evaluate("bar=>bar.value") == 75
+    assert page.evaluate("ids.length===3 && new Set(ids).size===3 && localStorage.length===0")
+    await_close = "async()=>{await alpha.close();return document.querySelector('#character-panel').hidden}"
+    assert page.evaluate(await_close)
+    context.close()
+    print("PASS opt-in alpha with intercepted auth, daily reward, training, boss and logout")
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which("chromium") or which("google-chrome"))
         try:
             check_view(browser)
+            check_alpha(browser)
             for width in [320, 390, 430]:
                 for locks in [True, False]:
                     exercise(browser, width, locks)
