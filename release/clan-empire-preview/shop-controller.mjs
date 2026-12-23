@@ -23,7 +23,7 @@ export function createShopController({client,refresh,render,newId=()=>crypto.ran
  return true;
  }catch(e){
  // A conflict or network error may follow a committed purchase; preserve ID.
- publish({error:e.message,snapshot:null});return false;
+ publish({error:e.message,snapshot:null,...(e.message==="purchase_rejected"?{pending:null}:{})});return false;
  }finally{publish({busy:false});}
  }
  return Object.freeze({load,purchase,category(value){if(value==="all"||state.catalog.some(i=>i.templateId.split("_")[0]===value))publish({category:value});}});
