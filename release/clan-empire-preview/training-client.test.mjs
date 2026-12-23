@@ -18,3 +18,8 @@ test("training rejects unauthenticated and malformed responses",async()=>{
  const malformed=createTrainingClient({apiOrigin,getCredentials:()=>({provider:"telegram_session",proof:"session"}),fetchImpl:async()=>({ok:true,status:200,json:async()=>({training:{xp:-5,level:2,energy:90}})})});
  await assert.rejects(malformed.train(id),/invalid_response/);
 });
+
+test("training distinguishes confirmed insufficient energy from ambiguous failure",async()=>{
+ const client=createTrainingClient({apiOrigin,getCredentials:()=>({provider:"telegram_session",proof:"session"}),fetchImpl:async()=>({ok:false,status:409,json:async()=>({error:"insufficient_energy"})})});
+ await assert.rejects(client.train(id),/insufficient_energy/);
+});
