@@ -256,6 +256,17 @@ def check_alpha(browser, atomic=False):
        energy:100,maxEnergy:100,health:100,maxHealth:140,totalXp:1000,xpIntoLevel:0,xpToNext:500,
        strength:10,defense:5,endurance:10,serverTime:Date.now(),nextEnergyInMs:null};
       const wallet={gold:0,crystals:0};
+      let dailyClaim=null;
+      function extendedSnapshot(){
+       const now=character.serverTime,dayMs=86400000,today=Math.floor(now/dayMs),week=today-((today+3)%7);
+       const quests=[['daily_hunts',3,15,0,30],['daily_wins',2,20,0,40],['weekly_hunts',20,100,1,150],['weekly_wins',15,150,2,200]].map(([id,target,gold,crystals,xp])=>{
+        const isDaily=id.startsWith('daily'),startMs=(isDaily?today:week)*dayMs;
+        return {id,startMs,endMs:startMs+(isDaily?1:7)*dayMs,progress:0,target,complete:false,reward:{gold,crystals,xp},eventKey:'quest:'+id+':'+startMs,claimed:false};
+       });
+       return {version:2,character,wallet,inventory:{items:[],bonuses:{strength:0,defense:0,endurance:0},stats:{health:character.maxHealth,strength:character.strength,defense:character.defense,endurance:character.endurance,mitigationPercent:0}},
+        materials:{hide:0,bone:4,fang:0,ore:0,essence:0},potions:{health:2,energy:0},daily:{utcDay:new Date(now).toISOString().slice(0,10),lastClaim:dailyClaim},
+        quests,achievements:[]};
+      }
       window.ids=[];window.paths=[];window.limitNext=null;
       const fetchImpl=async(url,options)=>{
        const body=JSON.parse(options.body),path=url.split('/v1/').at(-1);
@@ -271,12 +282,14 @@ def check_alpha(browser, atomic=False):
         case 'character/read':return Response.json({character});
         case 'snapshot/read':return Response.json({snapshot:{version:1,character,wallet,
           inventory:{items:[],bonuses:{strength:0,defense:0,endurance:0},stats:{health:character.maxHealth,strength:character.strength,defense:character.defense,endurance:character.endurance,mitigationPercent:0}}}});
+        case 'snapshot/read-v2':return Response.json({snapshot:extendedSnapshot()});
         case 'wallet/read':return Response.json({wallet});
         case 'inventory/list':return Response.json({inventory:{items:[],bonuses:{strength:0,defense:0,endurance:0}}});
         case 'shop/catalog':return Response.json({catalog:ITEM_CATALOG.map(t=>({templateId:t.id,minLevel:t.minLevel,gold:100}))});
         case 'daily/claim':
          wallet.gold+=10;
-         return Response.json({daily:{day:'2026-01-02',gold:10,step:1,alreadyClaimed:false}});
+         dailyClaim={day:new Date(character.serverTime).toISOString().slice(0,10),step:1,gold:10};
+         return Response.json({daily:{day:atomic===2?dailyClaim.day:'2026-01-02',gold:10,step:1,alreadyClaimed:false}});
         case 'training/resolve':
          character.energy-=5;character.nextEnergyInMs=300000;
          character.totalXp+=5;character.xpIntoLevel+=5;character.xpToNext-=5;
@@ -290,7 +303,7 @@ def check_alpha(browser, atomic=False):
       };
       window.alpha=await startAlpha({doc:document,enabled:true,storage:localStorage,fetchImpl,
        apiOrigin:'https://muuljcthjwwcmahyryry.supabase.co/functions/v1/clan-empire-alpha',
-       getTelegramProof:()=> 'hash='+'a'.repeat(64),enableTraining:true,enableDaily:true,enableBosses:true,enableAtomicSnapshot:atomic});
+       getTelegramProof:()=> 'hash='+'a'.repeat(64),enableTraining:true,enableDaily:true,enableBosses:true,enableAtomicSnapshot:atomic===true,enableAtomicSnapshotV2:atomic===2});
     }""", atomic)
     page.get_by_text("Ежедневная награда", exact=True).click()
     page.get_by_text("Награда получена", exact=False).wait_for()
@@ -305,7 +318,7 @@ def check_alpha(browser, atomic=False):
     assert page.locator("#meter-energy").evaluate("bar=>bar.value") == 75
     assert page.evaluate("ids.length===3 && new Set(ids).size===3 && localStorage.length===0")
     # First a successful training whose follow-up wallet read is throttled.
-    page.evaluate("route=>window.limitNext=route", 'snapshot/read' if atomic else 'wallet/read')
+    page.evaluate("route=>window.limitNext=route", 'snapshot/read-v2' if atomic == 2 else ('snapshot/read' if atomic else 'wallet/read'))
     page.get_by_text("Training · 5 energy", exact=True).click()
     page.get_by_text("Action completed.", exact=False).wait_for()
     refresh = page.get_by_text("Refresh data", exact=True)
@@ -332,7 +345,8 @@ def check_alpha(browser, atomic=False):
     page.wait_for_function("localStorage.length===0")
     assert page.evaluate("({count:ids.length,same:ids[4]===ids[5],journal:localStorage.length})") == {"count": 6, "same": True, "journal": 0}
     if atomic:
-        assert page.evaluate("paths.includes('snapshot/read') && !paths.includes('wallet/read') && !paths.includes('inventory/list')")
+        expected = 'snapshot/read-v2' if atomic == 2 else 'snapshot/read'
+        assert page.evaluate("route=>paths.includes(route) && !paths.includes('wallet/read') && !paths.includes('inventory/list') && !paths.includes(route==='snapshot/read-v2'?'snapshot/read':'snapshot/read-v2')", expected)
     print(f"PASS 429 before mutation and after commit, single manual replay and no background requests (atomic={atomic})")
     await_close = "async()=>{await alpha.close();return document.querySelector('#character-panel').hidden}"
     assert page.evaluate(await_close)
@@ -351,6 +365,7 @@ if __name__ == "__main__":
             check_view(browser)
             check_alpha(browser)
             check_alpha(browser, atomic=True)
+            check_alpha(browser, atomic=2)
             for width in [320, 390, 430]:
                 for locks in [True, False]:
                     exercise(browser, width, locks)
