@@ -4,7 +4,7 @@ import {createV04Session} from "./v04-session.mjs";
 test("session refreshes snapshot and blocks actions after account change",async()=>{
  let gameId="a",calls=0,snapshot;
  const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
- const entry={getState:()=>({phase:"ready",character:{gameId}}),hasSession:()=>true,refresh:async()=>{},
+ const entry={getState:()=>({phase:"ready",character:{gameId}}),hasSession:()=>true,readCharacter:async()=>({gameId}),
  wallet:{read:async()=>({gold:10})},inventory:{list:async()=>[]},
  v04:Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async()=>{calls++;return {ok:true};}]))};
  const s=createV04Session({entry,storage,onSnapshot:v=>snapshot=v,onState(){},newId:()=>"request"});
@@ -19,7 +19,7 @@ test("confirmed mutation is not retried when character refresh fails",async()=>{
  let fail=false,calls=0,snapshot;
  const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
  const entry={getState:()=>({phase:"ready",character:{gameId:"a"}}),hasSession:()=>true,
- refresh:async()=>{if(fail)throw Error("service_unavailable");},
+ readCharacter:async()=>{if(fail)throw Error("service_unavailable");return {gameId:"a"};},
  wallet:{read:async()=>({gold:10,crystals:0})},inventory:{list:async()=>({items:[]})},
  v04:Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async()=>{calls++;fail=true;return {ok:true};}]))};
  const s=createV04Session({entry,storage,onSnapshot:v=>snapshot=v,onState(){},newId:()=>"request"});
