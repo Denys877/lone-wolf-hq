@@ -14,7 +14,13 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
  const session=createTelegramSessionClient({apiOrigin,getTelegramProof,fetchImpl,now});
  let state=Object.freeze({phase:"idle",character:null,error:null}),epoch=0,entering=false,leaving=false;
  function publish(next){state=Object.freeze({...next});onState(state);}
- const controller=createRegistrationController({client:createCharacterClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials}),onState:publish});
+ const transport={apiOrigin,getCredentials:session.getCredentials,async fetchImpl(url,options){
+  const {proof}=JSON.parse(options.body);
+  const response=await fetchImpl(url,options);
+  if(response.status===401)session.invalidate(proof);
+  return response;
+ }};
+ const controller=createRegistrationController({client:createCharacterClient(transport),onState:publish});
  async function enter(){
   if(entering||leaving||state.phase==="loading")return;
   const g=epoch;entering=true;publish({phase:"loading",character:null,error:null});
@@ -32,26 +38,29 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   catch{publish({phase:"error",character:null,error:"logout_unconfirmed"});}
   finally{leaving=false;}
  }
- const inventoryTransport=createInventoryClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
- const inventory=Object.freeze(Object.fromEntries(["list","change"].map(key=>[key,async(...args)=>{
-  if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");
-  const g=epoch,gameId=state.character.gameId;
-  const result=await inventoryTransport[key](...args);
-  if(g!==epoch||entering||leaving||state.phase!=="ready"||state.character.gameId!==gameId)throw Error("authentication_required");
-  return result;
- }])));
- const wallet=createWalletClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
- const questTransport=createQuestClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
- const characterReader=createCharacterClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
+ // A new login can belong to the same character. Bind outstanding calls
+ // to the session as well as the character so old replies cannot leak through.
+ function scoped(client){
+  return Object.freeze(Object.fromEntries(Object.entries(client).map(([key,call])=>[key,async(...args)=>{
+   const g=epoch,gameId=state.character?.gameId,proof=session.getCredentials()?.proof;
+   function check(){
+    if(!proof||g!==epoch||entering||leaving||state.phase!=="ready"||state.character.gameId!==gameId||
+       session.getCredentials()?.proof!==proof)throw Error("authentication_required");
+   }
+   check();
+   try{return await call(...args);}finally{check();}
+  }])));
+ }
+ const inventory=scoped(createInventoryClient(transport));
+ const wallet=scoped(createWalletClient(transport));
+ const characterReader=scoped(createCharacterClient(transport));
+ const questTransport=scoped(createQuestClient(transport));
  const quests=Object.freeze({list:questTransport.list,async claim(id){
-  const g=epoch;const result=await questTransport.claim(id);
-  if(g===epoch&&!entering&&!leaving&&state.phase==="ready"){
-   const character=await characterReader.read();
-   if(g===epoch&&!entering&&!leaving&&state.phase==="ready"&&character?.gameId===state.character.gameId)publish({...state,character});
-  }
+  const result=await questTransport.claim(id);
+  await readCharacter();
   return result;
  }});
- const huntTransport=createHuntClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
+ const huntTransport=scoped(createHuntClient(transport));
  const hunt=Object.freeze({async hunt(enemyId,requestId){
   if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");
   const g=epoch,gameId=state.character.gameId;
@@ -62,24 +71,9 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   if(g!==epoch||entering||leaving||state.phase!=="ready"||state.character.gameId!==gameId)throw Error("authentication_required");
   return result;
  }});
- const shopTransport=createShopClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
- const shop=Object.freeze({async catalog(){if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");return shopTransport.catalog();},async purchase(templateId,requestId){if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");return shopTransport.purchase(templateId,requestId);}});
- const v04Transport=enableV04===true?createV04Client({apiOrigin,fetchImpl,getCredentials:session.getCredentials}):null;
- const v04=v04Transport?Object.freeze(Object.fromEntries(["boss","potion","forge","craft","daily","chronicle"].map(key=>[key,async(...args)=>{
-  if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");
-  const g=epoch,gameId=state.character.gameId;
-  const result=await v04Transport[key](...args);
-  if(g!==epoch||entering||leaving||state.phase!=="ready"||state.character.gameId!==gameId)throw Error("authentication_required");
-  return result;
- }]))):null;
- const trainingTransport=enableTraining===true?createTrainingClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials}):null;
- const training=trainingTransport?Object.freeze({async train(requestId){
-  if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");
-  const g=epoch,gameId=state.character.gameId;
-  const result=await trainingTransport.train(requestId);
-  if(g!==epoch||entering||leaving||state.phase!=="ready"||state.character.gameId!==gameId)throw Error("authentication_required");
-  return result;
- }}):null;
+ const shop=scoped(createShopClient(transport));
+ const v04=enableV04===true?scoped(createV04Client(transport)):null;
+ const training=enableTraining===true?scoped(createTrainingClient(transport)):null;
  async function readCharacter(){
   if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");
   const g=epoch,gameId=state.character.gameId;

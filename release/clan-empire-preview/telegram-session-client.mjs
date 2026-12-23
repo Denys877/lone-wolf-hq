@@ -42,5 +42,7 @@ export function createTelegramSessionClient({apiOrigin,getTelegramProof,fetchImp
   generation++;const old=current;current=null;pending=null;
   if(old){const result=await request("logout",old.token);if(result?.ok!==true)throw Error("invalid_response");}
  }
- return Object.freeze({login,getCredentials,logout});
+ // A late 401 must never clear a replacement token.
+ function invalidate(proof){if(current&&current.token===proof)current=null;}
+ return Object.freeze({login,getCredentials,logout,invalidate});
 }
