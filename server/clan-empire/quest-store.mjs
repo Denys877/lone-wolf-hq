@@ -1,3 +1,4 @@
+import {recordChronicle} from "./chronicle-store.mjs";
 import {QUESTS,questStatus,questWindow} from "./quests.mjs";
 // Draft only. Requires reviewed private runtime grants.
 export const QUEST_SQL=Object.freeze({
@@ -7,7 +8,7 @@ export const QUEST_SQL=Object.freeze({
  claimed:"select quest_id from clan_empire.quest_claims where account_id=$1 and period_start=to_timestamp($2::double precision/1000)",
  claim:"select clan_empire.claim_quest($1::uuid,$2) as result"
 });
-export function createQuestStore(driver){
+export function createQuestStore(driver,{enableChronicle=false}={}){
  if(typeof driver?.transaction!=="function")throw Error("invalid_driver");
  const run=(identity,fn)=>driver.transaction(async query=>{
   const rows=await query(QUEST_SQL.account,[identity.provider,identity.subject]);
@@ -33,7 +34,13 @@ export function createQuestStore(driver){
   claim(identity,questId){return run(identity,async(query,id)=>{
    const rows=await query(QUEST_SQL.claim,[id,questId]);
    if(rows.length!==1)throw Error("unexpected_row_count");
-   return rows[0].result;
+   const result=rows[0].result;
+   if(enableChronicle){
+    const claims=await query("select period_start::text as period_start from clan_empire.quest_claims where account_id=$1 and quest_id=$2 order by period_start desc limit 1",[id,questId]);
+    if(claims.length!==1)throw Error("missing_quest_claim");
+    await recordChronicle({query,accountId:id,eventKey:"quest:"+questId+":"+claims[0].period_start,eventType:"quest_claim",details:{questId,periodStart:claims[0].period_start}});
+   }
+   return result;
   });}
  };
 }
