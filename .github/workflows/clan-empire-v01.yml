@@ -369,3 +369,8 @@ jobs:
         run: |
           docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < server/clan-empire/fortress-upgrades.sql
           node server/clan-empire/fortress-upgrades.integration.mjs
+
+      - name: Validate signed independent clients with mixed atomic snapshot mutations
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node server/clan-empire/mixed-snapshot.integration.mjs
