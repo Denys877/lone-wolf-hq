@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createCharacterApi} from "./character-api.mjs";
+const origin="https://alpha.example.com",requestId="00000000-0000-4000-8000-000000000001";
+const cases=[
+ ["potion/change","potionService","potion",{proof:"session",id:"health",action:"buy",requestId}],
+ ["forge/upgrade","forgeService","forge",{proof:"session",itemId:requestId,requestId}],
+ ["craft/create","craftingService","craft",{proof:"session",templateId:"weapon_common",requestId}],
+ ["daily/claim","dailyLoginService","daily",{proof:"session"}],
+ ["boss/resolve","bossService","boss",{proof:"session",bossId:"forest_guardian",requestId}],
+ ["chronicle/list","chronicleService","chronicle",{proof:"session",limit:10}]
+];
+const config={service:{get:async()=>null,register:async()=>null},allowedOrigins:[origin],rateLimit:async()=>true};
+function req(path,body,from=origin){return new Request("https://api.example.com/v1/"+path,{method:"POST",headers:{origin:from,"content-type":"application/json"},body:JSON.stringify(body)});}
+for(const [path,key,result,body] of cases)test(path+" is opt-in and rejects spoofed fields",async()=>{
+ let calls=0;
+ const closed=createCharacterApi(config);
+ assert.equal((await closed(req(path,body),{rateKey:"test"})).status,404);
+ const handle=createCharacterApi({...config,[key]:async args=>{calls++;assert.equal(result==="daily"?args:args.proof,"session");return {ok:true};}});
+ assert.equal((await handle(req(path,{...body,accountId:"other"}),{rateKey:"test"})).status,400);
+ assert.equal((await handle(req(path,body,"https://other.example.com"),{rateKey:"test"})).status,403);
+ assert.equal(calls,0);
+ const response=await handle(req(path,body),{rateKey:"test"});
+ assert.equal(response.status,200);assert.deepEqual(await response.json(),{[result]:{ok:true}});assert.equal(calls,1);
+});
