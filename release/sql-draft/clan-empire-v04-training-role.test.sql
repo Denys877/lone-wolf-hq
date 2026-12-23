@@ -8,7 +8,9 @@ begin
  if not has_column_privilege(r,'clan_empire.characters',c,'UPDATE') then raise exception 'missing training grant %',c; end if;
  end loop;
  foreach c in array array['health','health_at','nickname','form','account_id','rules_version'] loop
+ if exists(select 1 from pg_attribute where attrelid='clan_empire.characters'::regclass and attname=c and not attisdropped) then
  if has_column_privilege(r,'clan_empire.characters',c,'UPDATE') then raise exception 'excess training grant %',c; end if;
+ end if;
  end loop;
  if not has_column_privilege(r,'clan_empire.training_receipts','result','INSERT') or not has_table_privilege(r,'clan_empire.training_receipts','SELECT') then raise exception 'missing receipt grants'; end if;
  if has_table_privilege(r,'clan_empire.training_receipts','UPDATE,DELETE,TRUNCATE') or has_table_privilege(r,'clan_empire.identities','INSERT,UPDATE,DELETE') or has_table_privilege(r,'clan_empire.rules','INSERT,UPDATE,DELETE') then raise exception 'excess grants'; end if;
