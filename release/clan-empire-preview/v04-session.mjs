@@ -20,6 +20,7 @@ export function createV04Session({entry,storage,onSnapshot,onState,newId}){
   onChange:s=>{if(!closed)onSnapshot(s);}
  });
  const client=Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async(...args)=>{guard();const result=await entry.v04[k](...args);guard();return result;}]));
+ if(typeof entry.hunt?.hunt==="function")client.hunt=async(...args)=>{guard();const result=await entry.hunt.hunt(...args);guard();return result;};
  const controller=createV04Controller({client,remote,journal:createPendingOperation({storage,gameId:String(gameId)}),onState:s=>{if(!closed)onState(viewState(s));},...(newId?{newId}:{})});
  return Object.freeze({
   execute:(...args)=>{guard();if(equipmentBusy)throw Error("action_pending");return controller.execute(...args);},
