@@ -3,7 +3,7 @@
 export function createPendingOperation({storage,gameId}){
  if(!storage||typeof gameId!=="string"||!gameId.trim())throw Error("invalid_configuration");
  const key="clan-empire:v04:pending:"+encodeURIComponent(gameId);
- const kinds=new Set(["hunt","boss","potion","forge","craft","daily"]);
+ const kinds=new Set(["purchase","hunt","boss","potion","forge","craft","daily"]);
  function validate(p){
   if(!p||!kinds.has(p.kind)||!Array.isArray(p.args)||!p.args.every(a=>typeof a==="string"||Number.isSafeInteger(a))||
    (p.kind==="daily"?p.requestId!==null:typeof p.requestId!=="string"||!p.requestId))throw Error("invalid_pending_operation");
