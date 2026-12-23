@@ -14,7 +14,7 @@ jobs:
       - run: node --check server/clan-empire/rules.mjs && node --test server/clan-empire/*.test.mjs release/clan-empire-preview/*.test.mjs
   accounts:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:17
@@ -382,3 +382,9 @@ jobs:
         run: |
           docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < release/sql-draft/clan-empire-v04-snapshot-v2.sql
           node server/clan-empire/atomic-snapshot-v2.integration.mjs
+
+      - name: Validate opt-in ten-minute mixed extended snapshot workload
+        if: contains(github.event.head_commit.message, '[extended-soak]')
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node server/clan-empire/snapshot-long-soak.integration.mjs
