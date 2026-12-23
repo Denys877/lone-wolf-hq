@@ -11,3 +11,36 @@ test("expired token not returned and same proof cannot be reused",async()=>{let 
 test("lost login response does not trigger replay",async()=>{let n=0;const c=make(async()=>{n++;throw Error("network");});await assert.rejects(c.login(),/service_unavailable/);await assert.rejects(c.login(),/authentication_required/);assert.equal(n,1);});
 test("late login after logout is revoked and never restored",async()=>{let resolve,started;const ready=new Promise(r=>started=r);const calls=[];const c=make(async(url,opts)=>{calls.push([url,JSON.parse(opts.body)]);if(url.endsWith("login")){started();return new Promise(r=>resolve=r);}return response({ok:true});});const p=c.login();await ready;await c.logout();resolve(response({session}));await assert.rejects(p,/authentication_required/);assert.equal(c.getCredentials(),null);assert.deepEqual(calls[1],["https://api.example/v1/session/logout",{proof:token}]);});
 test("malformed response and expired session rejected",async()=>{for(const bad of [{token:"bad",expiresAt:session.expiresAt},{token,expiresAt:"bad"},{token,expiresAt:new Date(now).toISOString()}]){const c=make(async()=>response({session:bad}));await assert.rejects(c.login(),/invalid_response/);assert.equal(c.getCredentials(),null);}});
+
+
+test("explicit pre-auth HTTP 429 allows manual login retry, but successful proof remains single-use",async()=>{
+ let calls=0;
+ const c=make(async(url)=>{
+  calls++;
+  if(url.endsWith("/logout"))return response({ok:true});
+  if(calls===1)return response({error:"rate_limited"},429);
+  return response({session});
+ });
+ await assert.rejects(c.login(),/rate_limited/);
+ assert.equal(c.getCredentials(),null);
+ assert.equal(calls,1);
+ await c.login();
+ assert.equal(c.getCredentials().proof,token);
+ assert.equal(calls,2);
+ await c.logout();
+ await assert.rejects(c.login(),/authentication_required/);
+ assert.equal(calls,3);
+});
+
+test("late 429 after logout cannot reopen the cancelled login proof",async()=>{
+ const started=Promise.withResolvers(),reply=Promise.withResolvers();
+ let calls=0;
+ const c=make(async()=>{calls++;started.resolve();return reply.promise;});
+ const login=c.login();
+ await started.promise;
+ await c.logout();
+ reply.resolve(response({error:"rate_limited"},429));
+ await assert.rejects(login,/rate_limited/);
+ await assert.rejects(c.login(),/authentication_required/);
+ assert.equal(calls,1);
+});
