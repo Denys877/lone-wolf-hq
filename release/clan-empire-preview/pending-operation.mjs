@@ -1,8 +1,9 @@
 // Store only operation arguments and IDs, never session credentials.
 // Storage failures must prevent a new mutation from being dispatched.
+export const pendingKey=gameId=>"clan-empire:v04:pending:"+encodeURIComponent(gameId);
 export function createPendingOperation({storage,gameId,locks=globalThis.window?.navigator?.locks}){
  if(!storage||typeof gameId!=="string"||!gameId.trim())throw Error("invalid_configuration");
- const key="clan-empire:v04:pending:"+encodeURIComponent(gameId);
+ const key=pendingKey(gameId);
  // The controller appends requestId after args. An extra argument could
  // otherwise displace the journaled ID when the transport is called.
  const arity={training:0,purchase:1,hunt:1,boss:1,potion:2,forge:1,craft:1,daily:0};

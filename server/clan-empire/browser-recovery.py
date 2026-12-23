@@ -1,6 +1,7 @@
 """Run with Python Playwright and local Chromium. No live server or credentials."""
 from pathlib import Path
 from shutil import which
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from playwright.sync_api import sync_playwright
@@ -14,8 +15,13 @@ def local_only(route):
     url = route.request.url
     if url == ORIGIN + "/":
         route.fulfill(content_type="text/html", body='<meta name="viewport" content="width=device-width">')
-    elif url.startswith(ORIGIN + "/") and url.endswith(".mjs"):
-        route.fulfill(content_type="text/javascript", path=ROOT / url.split("/")[-1])
+    elif url.startswith(ORIGIN + "/") and url.endswith((".mjs", ".css", "/alpha.html")):
+        path = (ROOT / urlsplit(url).path.lstrip("/")).resolve()
+        if path.is_relative_to(ROOT) and path.is_file():
+            mime = {".mjs": "text/javascript", ".html": "text/html", ".css": "text/css"}
+            route.fulfill(content_type=mime[path.suffix], path=path)
+        else:
+            route.abort()
     else:
         route.abort()
 
@@ -89,10 +95,51 @@ def exercise(browser, width, locks):
     print(f"PASS tab closure, shared storage, single purchase, width={width}, Web Locks={locks}")
 
 
+def check_view(browser):
+    context = browser.new_context(viewport={"width": 320, "height": 720}, is_mobile=True, has_touch=True)
+    context.route("**/*", local_only)
+    peer, page = context.new_page(), context.new_page()
+    peer.goto(ORIGIN)
+    page.goto(ORIGIN + "/alpha.html")
+    page.set_default_timeout(5000)
+    page.evaluate("""async () => {
+      const {mountServerGame}=await import('/server-game-view.mjs');
+      const character={gameId:'player',form:'silver',nickname:'Wolf',level:1,energy:100,maxEnergy:100,
+       health:100,maxHealth:100,xpIntoLevel:0,xpToNext:100,strength:10,defense:5,endurance:10};
+      window.gold=500;window.calls=0;window.reads=0;
+      const entry={getState:()=>({phase:'ready',character}),hasSession:()=>true,
+       readCharacter:async()=>{reads++;return character;},
+       wallet:{read:async()=>({gold,crystals:0})},
+       inventory:{list:async()=>({items:[],bonuses:{strength:0,defense:0,endurance:0}})},
+       training:{train:async()=>{calls++;throw Error('offline');}},v04:{}};
+      window.view=mountServerGame({doc:document,entry,storage:localStorage,
+       inventoryRoot:document.querySelector('#inventory-panel'),actionRoot:document.querySelector('#action-panel')});
+      await view.refresh();
+    }""")
+    for language in ["ru", "uk", "en"]:
+        page.evaluate("language=>view.setLanguage(language)", language)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), language
+    page.evaluate("window.gold=400")
+    peer.evaluate("""key=>localStorage.setItem(key,JSON.stringify({
+       kind:'training',args:[],requestId:crypto.randomUUID()}))""", KEY)
+    page.get_by_text("Retry request", exact=True).wait_for()
+    assert page.locator(".wallet-gold dd").inner_text() == "400"
+    assert page.get_by_text("Training · 5 energy", exact=True).is_disabled()
+    peer.evaluate("key=>localStorage.removeItem(key)", KEY)
+    page.get_by_text("Retry request", exact=True).wait_for(state="detached")
+    page.evaluate("window.gold=350;dispatchEvent(new Event('online'))")
+    page.wait_for_function("document.querySelector('.wallet-gold dd')?.textContent==='350'")
+    assert page.evaluate("calls") == 0
+    assert page.evaluate("() => {view.close();const n=reads;dispatchEvent(new Event('online'));return Promise.resolve().then(()=>reads===n)}")
+    context.close()
+    print("PASS private view, shared journal notifications, online refresh and teardown")
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which("chromium") or which("google-chrome"))
         try:
+            check_view(browser)
             for width in [320, 390, 430]:
                 for locks in [True, False]:
                     exercise(browser, width, locks)
