@@ -37,13 +37,15 @@ test("equipment mutation blocks parallel actions and refreshes inventory",async(
  let equipped=false,release,calls=0,snapshot;
  const wait=new Promise(resolve=>{release=resolve;});
  const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
- const entry={getState:()=>({phase:"ready",character:{gameId:"a"}}),hasSession:()=>true,refresh:async()=>{},
+ const entry={getState:()=>({phase:"ready",character:{gameId:"a"}}),hasSession:()=>true,readCharacter:async()=>({gameId:"a"}),
  wallet:{read:async()=>({gold:10,crystals:0})},
  inventory:{list:async()=>({items:[{id:"item",equipped}]}),change:async(id,action)=>{assert.equal(id,"item");assert.equal(action,"equip");calls++;await wait;equipped=true;return {ok:true};}},
  v04:Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async()=>{throw Error("unexpected_action");}]))};
  const s=createV04Session({entry,storage,onSnapshot:v=>snapshot=v,onState(){}});
  await s.refresh();
+ assert.equal(s.getState().refreshRequired,false);
  const pending=s.changeEquipment("item","equip");
+ pending.catch(()=>{});
  assert.equal(s.getState().busy,true);
  assert.throws(()=>s.execute("forge","item"),/action_pending/);
  await assert.rejects(s.changeEquipment("item","unequip"),/action_pending/);
