@@ -136,3 +136,22 @@ test("legacy daily entry is retired only after refresh without claiming another 
  assert.equal(s.journal.read(),null);
  assert.equal(c.getState().pending,null);
 });
+
+test("session replacement while waiting for a journal lock cannot create a stale operation",async()=>{
+ const {storage}=setup();
+ let release,current=true,calls=0;
+ const journal=createPendingOperation({storage,gameId:"replaced",locks:{
+  request:(_key,_options,edit)=>new Promise((resolve,reject)=>{
+   release=()=>{try{resolve(edit());}catch(e){reject(e);}};
+  })
+ }});
+ const client=Object.fromEntries(["boss","potion","craft","forge","daily"].map(k=>[k,async()=>{calls++;throw Error("offline");}]));
+ const controller=createV04Controller({client,journal,remote:{mutate:f=>f(),refresh:async()=>({}),clear(){}},onState(){},
+  assertCurrent:()=>{if(!current)throw Error("authentication_required");},newId:()=>"request-stale"});
+ const pending=controller.execute("daily");
+ current=false;release();
+ await assert.rejects(pending,/authentication_required/);
+ assert.equal(journal.read(),null);
+ assert.equal(calls,0);
+ assert.equal(controller.getState().error,"authentication_required");
+});
