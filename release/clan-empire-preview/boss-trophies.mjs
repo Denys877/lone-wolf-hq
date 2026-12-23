@@ -1,0 +1,4 @@
+import {BOSSES} from "./demo-rules/boss.mjs";
+import {names} from "./boss-view.mjs";
+export function bossTrophies(s){return Object.keys(BOSSES).map(id=>({id,wins:s.bossWins?.[id]??0,unlocked:(s.bossWins?.[id]??0)>0}));}
+export function renderBossTrophies(root,s,lang){const d=root.ownerDocument,t=({ru:["Трофеи боссов","Сражения","Победы"],uk:["Трофеї босів","Бої","Перемоги"],en:["Boss trophies","Battles","Victories"]})[lang]??["Boss trophies","Battles","Victories"],section=d.createElement("section"),h=d.createElement("h2"),stats=d.createElement("p"),list=d.createElement("ul"),rows=bossTrophies(s);h.textContent=t[0];stats.textContent=t[1]+": "+(s.bossAttempts??0)+" · "+t[2]+": "+rows.reduce((n,r)=>n+r.wins,0);rows.forEach((r,i)=>{const li=d.createElement("li");li.textContent=(r.unlocked?"✓ ":"○ ")+(names[lang]??names.ru)[i+1]+" · "+r.wins;list.append(li);});section.append(h,stats,list);root.append(section);}
