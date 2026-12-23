@@ -1,21 +1,25 @@
 // One in-memory window per game entry. Share only reads that are currently
 // in flight. No response cache, credential persistence or automatic retries.
-const reads=new Set(["character/read","wallet/read","inventory/list","shop/catalog","quests/list"]);
+const reads=new Set(["character/read","wallet/read","inventory/list","shop/catalog","quests/list","chronicle/list"]);
 export function createRequestWindow({fetchImpl,now}){
  let until=0;
  const pending=new Map();
  function seconds(){return Math.max(0,Math.ceil((until-now())/1000));}
  async function request(url,options){
   const route=url.slice(url.lastIndexOf("/v1/")+4);
-  const read=reads.has(route);
+  const read=reads.has(route)&&(options.method??"POST")==="POST"&&typeof options.body==="string";
   if(!read)pending.clear();
   if(route!=="session/logout"&&seconds()>0){
    return Response.json({error:"rate_limited"},{status:429,headers:{"Retry-After":String(seconds())}});
   }
-  const prior=pending.get(route);
-  if(read&&prior&&prior.body===options.body)return (await prior.task).clone();
+  // Different identities, pages, endpoints and transport settings must not
+  // share a receipt. Keep the key only for the lifetime of the request.
+  const key=read?JSON.stringify([url,options.method,options.body,
+   [...new Headers(options.headers)],options.credentials,options.cache,options.redirect,options.mode]):null;
+  const prior=read?pending.get(key):null;
+  if(prior)return (await prior).clone();
   const task=Promise.resolve(fetchImpl(url,options));
-  if(read)pending.set(route,{body:options.body,task});
+  if(read)pending.set(key,task);
   try{
    const response=await task;
    if(response.status===429){
@@ -26,7 +30,7 @@ export function createRequestWindow({fetchImpl,now}){
    return response;
   }finally{
    if(!read)pending.clear();
-   else if(pending.get(route)?.task===task)pending.delete(route);
+   else if(pending.get(key)===task)pending.delete(key);
   }
  }
  return {request,seconds};
