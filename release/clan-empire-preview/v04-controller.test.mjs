@@ -54,3 +54,11 @@ test("confirmed purchase rejection releases pending but conflict retains it",asy
  await c.refresh();if(error==="purchase_rejected"){await c.execute("craft","weapon_common");assert.equal(c.getState().result.ok,true);}else await assert.rejects(c.execute("craft","weapon_common"),/action_pending/);
  }
 });
+
+test("confirmed RPG action rejection releases pending after refresh",async()=>{
+ for(const [kind,error,args] of [["forge","upgrade_unavailable",["item"]],["potion","already_full",["health","use"]],["craft","craft_unavailable",["weapon_common"]],["boss","insufficient_energy",["forest_guardian"]]]){
+ const {controller:c}=fixture({[kind]:async()=>{throw Error(error);}});
+ await c.execute(kind,...args);assert.equal(c.getState().pending,null);assert.equal(c.getState().refreshRequired,true);
+ await c.refresh();await c.execute("daily");assert.equal(c.getState().result.ok,true);
+ }
+});
