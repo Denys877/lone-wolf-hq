@@ -11,7 +11,7 @@ test("purchase and consume both potions with capped recovery",()=>{
 });
 test("reject full stock, insufficient gold, full health and invalid stock",()=>{
  assert.throws(()=>buyPotion({...base,potions:{health:10}},"health"),/potion_limit/);
- assert.throws(()=>buyPotion({...base,wallet:{gold:49,crystals:0}},"health"),/insufficient_or_overflow/);
+ assert.throws(()=>buyPotion({...base,wallet:{gold:49,crystals:0}},"health"),/insufficient_gold/);
  assert.throws(()=>usePotion({...base,health:100,potions:{health:1}},"health",0),/already_full/);
  assert.throws(()=>buyPotion({...base,potions:{health:-1}},"health"),/invalid_stock/);
 });

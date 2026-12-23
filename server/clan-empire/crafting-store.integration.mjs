@@ -16,7 +16,7 @@ try{
  const req={proof:subject,requestId:"00000000-0000-4000-8000-000000000775",templateId:"weapon_common"};
  const results=await Promise.all(Array.from({length:8},()=>craft(req)));
  assert.ok(results.every(r=>r.item.id===results[0].item.id&&r.materials.bone===0&&r.materials.hide===0));
- await assert.rejects(craft({...req,requestId:randomUUID()}));
+ await assert.rejects(craft({...req,requestId:randomUUID()}),/craft_unavailable/);
  const [items]=await sql`select count(*)::int as n from clan_empire.inventory_items where account_id=${id}`;
  assert.equal(items.n,1);
  const stock=await sql`select quantity from clan_empire.material_stock where account_id=${id}`;

@@ -14,6 +14,8 @@ export function craftItem(state,templateId,itemId,rules=DEFAULT_RULES){
  if(!recipe||progression(state.totalXp,rules).level<recipe.minLevel)throw Error("craft_unavailable");
  if(!Array.isArray(state.items)||state.items.filter(i=>!i.equipped).length>=BAG_CAPACITY)throw Error("bag_full");
  if(typeof itemId!=="string"||!itemId||state.items.some(i=>i.id===itemId))throw Error("invalid_item_id");
- const materials=changeMaterials(state.materials,Object.fromEntries(Object.entries(recipe.cost).map(([k,v])=>[k,-v])));
+ const stock=changeMaterials(state.materials,{});
+ if(Object.entries(recipe.cost).some(([id,cost])=>(stock[id]??0)<cost))throw Error("craft_unavailable");
+ const materials=changeMaterials(stock,Object.fromEntries(Object.entries(recipe.cost).map(([k,v])=>[k,-v])));
  return {...state,materials,items:[...state.items,{id:itemId,templateId,equipped:false,upgrade:0}]};
 }

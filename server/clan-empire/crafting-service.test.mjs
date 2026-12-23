@@ -17,7 +17,7 @@ test("concurrent crafting retries create exactly one item and debit materials on
  assert.equal(accounts.get("alice").items.length,1);
  assert.ok(Object.values(accounts.get("alice").materials).every(n=>n===0));
  await assert.rejects(craft({...req,templateId:"different"}),/request_conflict/);
- await assert.rejects(craft({...req,requestId:"12345678-1234-4123-8123-123456789abd"}),/invalid_material/);
+ await assert.rejects(craft({...req,requestId:"12345678-1234-4123-8123-123456789abd"}),/craft_unavailable/);
  const bob=await craft({...req,proof:"bob"});
  assert.notEqual(bob.item.id,results[0].item.id);
  assert.equal(accounts.get("alice").items.length,1);

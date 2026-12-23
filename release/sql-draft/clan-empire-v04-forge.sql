@@ -28,6 +28,8 @@ begin
  select case rarity when 'common' then 100 when 'uncommon' then 350 when 'rare' then 1200 when 'epic' then 4500 when 'legendary' then 18000 end into price from clan_empire.item_templates where id=i.template_id;
  if price is null then raise exception 'upgrade_unavailable'; end if;
  cost:=(price*(i.upgrade_rank+1)+1)/2;
+ select gold into balance from clan_empire.wallets where account_id=p_account for update;
+ if not found or balance<cost then raise exception 'insufficient_gold'; end if;
  balance:=(clan_empire.apply_wallet_event(p_account,'forge:'||p_request::text,-cost,0)->>'gold')::bigint;
  update clan_empire.inventory_items set upgrade_rank=i.upgrade_rank+1 where account_id=p_account and id=p_item;
  result:=jsonb_build_object('itemId',p_item,'upgrade',i.upgrade_rank+1,'goldPaid',cost,'goldAfter',balance);

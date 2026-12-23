@@ -10,9 +10,10 @@ const store=createForgeStore({transaction:fn=>sql.begin(tx=>fn(async(statement,p
 const upgrade=createForgeService({verifySession:async proof=>({provider:"telegram",subject:proof}),store});
 try{
  const [{id}]=await sql`select clan_empire.register_verified_identity('telegram',${subject},'CI forge user','black') as id`;
- await sql`select clan_empire.apply_wallet_event(${id}::uuid,'ci:forge:seed',1000,0)`;
  const [{id:itemId}]=await sql`insert into clan_empire.inventory_items(account_id,template_id,slot,equipped) values (${id},'weapon_common','weapon',false) returning id`;
  const req={proof:subject,itemId,requestId:"00000000-0000-4000-8000-000000000774"};
+ await assert.rejects(upgrade(req),/insufficient_gold/);
+ await sql`select clan_empire.apply_wallet_event(${id}::uuid,'ci:forge:seed',1000,0)`;
  const results=await Promise.all(Array.from({length:8},()=>upgrade(req)));
  assert.ok(results.every(r=>r.upgrade===1&&r.goldPaid===50&&r.goldAfter===950));
  for(let rank=2;rank<=5;rank++){

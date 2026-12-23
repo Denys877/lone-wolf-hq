@@ -11,6 +11,8 @@ function stock(state,id){
 // Trusted pure transitions; caller must lock account state and persist atomically.
 export function buyPotion(state,id){
  const n=stock(state,id);if(n===10)throw Error("potion_limit");
+ const gold=state.wallet?.gold;
+ if(Number.isSafeInteger(gold)&&gold>=0&&gold<POTIONS[id].gold)throw Error("insufficient_gold");
  return {...state,wallet:changeBalance(state.wallet,{gold:-POTIONS[id].gold,crystals:0}),potions:{...state.potions,[id]:n+1}};
 }
 export function usePotion(state,id,now,rules=DEFAULT_RULES){

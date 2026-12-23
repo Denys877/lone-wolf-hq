@@ -16,6 +16,8 @@ try{
  const req={proof:"synthetic",requestId:"00000000-0000-4000-8000-000000000772",id:"health",action:"buy"};
  const buys=await Promise.all(Array.from({length:8},()=>potion(req)));
  assert.ok(buys.every(r=>r.stock===1&&r.wallet.gold===50));
+ await assert.rejects(potion({...req,id:"energy",requestId:"00000000-0000-4000-8000-000000000779"}),/insufficient_gold/);
+ assert.deepEqual(await potion(req),buys[0]);
  const use={...req,requestId:"00000000-0000-4000-8000-000000000773",action:"use"};
  const uses=await Promise.all(Array.from({length:8},()=>potion(use)));
  assert.ok(uses.every(r=>r.stock===0&&r.health===70));

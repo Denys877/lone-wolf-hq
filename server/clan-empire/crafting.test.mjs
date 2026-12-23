@@ -13,7 +13,8 @@ test("all 45 recipes debit exact materials and create one unique unequipped item
  for(const k of MATERIALS){assert.equal(next.materials[k],100-(r.cost[k]??0));assert.equal(state.materials[k],100);}
  assert.equal(state.items.length,0);
  assert.throws(()=>craftItem(next,r.id,"new-item"),/invalid_item_id/);
- assert.throws(()=>craftItem({...state,materials:{}},r.id,"other"),/invalid_material/);
+ assert.throws(()=>craftItem({...state,materials:{}},r.id,"other"),/craft_unavailable/);
+ assert.throws(()=>craftItem({...state,materials:{bone:-1}},r.id,"other"),/invalid_material/);
  if(r.minLevel>1)assert.throws(()=>craftItem({...state,totalXp:xpThreshold(r.minLevel)-1},r.id,"other"),/craft_unavailable/);
  assert.throws(()=>craftItem({...state,items:Array.from({length:20},(_,i)=>({id:String(i),equipped:false}))},r.id,"other"),/bag_full/);
  }
