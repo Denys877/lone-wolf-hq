@@ -1,3 +1,4 @@
+import {forestActions} from "./forest-actions.mjs";
 import {createV04Session} from "./v04-session.mjs";
 import {renderServerCharacter} from "./server-character-view.mjs";
 import {renderServerInventory} from "./server-inventory-view.mjs";
@@ -11,7 +12,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
    busy:!snapshot||state.busy||!!state.pending||state.refreshRequired,
    onChange:(id,action)=>session.changeEquipment(id,action).catch(onError)
   });
-  renderV04ActionPanel(actionRoot,{session,state,language,onError,actions:snapshot?getActions(snapshot):[]});
+  renderV04ActionPanel(actionRoot,{session,state,language,onError,actions:snapshot?[...forestActions(snapshot,language),...getActions(snapshot,language)]:[]});
  }
  session=createV04Session({entry,storage,onSnapshot:value=>{snapshot=value;draw();},onState:value=>{state=value;draw();}});
  state=session.getState();draw();
