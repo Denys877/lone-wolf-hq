@@ -15,6 +15,11 @@ export function renderV04ActionPanel(root,{session,state,actions,language="ru",o
  const status=doc.createElement("p");status.setAttribute("role","status");
  status.textContent=state.busy?t.busy:state.pending?t.pending:state.error?t.error:"";
  fragment.append(status);
+ const r=state.result;
+ if(r&&typeof r.victory==="boolean"&&typeof r.enemyId==="string"&&Array.isArray(r.rounds)){
+  const labels=({ru:["Победа","Поражение","Опыт","Золото","Кристаллы","Получена добыча"],uk:["Перемога","Поразка","Досвід","Золото","Кристали","Отримано здобич"],en:["Victory","Defeat","XP","Gold","Crystals","Loot received"]})[language]??["Victory","Defeat","XP","Gold","Crystals","Loot received"];
+  const result=doc.createElement("p");result.textContent=[r.victory?labels[0]:labels[1],labels[2]+": "+r.xp,...(r.reward?[labels[3]+": "+r.reward.gold,labels[4]+": "+r.reward.crystals]:[]),...(r.lootItemId?[labels[5]]:[])].join(" · ");fragment.append(result);
+ }
  if(state.refreshRequired)button(t.refresh,state.busy,()=>session.refresh());
  if(state.pending)button(t.retry,state.busy||state.refreshRequired,()=>session.retry());
  for(const action of actions){
