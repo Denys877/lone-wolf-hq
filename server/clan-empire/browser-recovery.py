@@ -317,7 +317,11 @@ def check_alpha(browser):
     refresh.click()
     page.get_by_text("Retry request", exact=True).click()
     page.wait_for_function("document.querySelector('#meter-energy')?.value===65")
-    assert page.evaluate("ids.length===6 && ids[4]===ids[5] && localStorage.length===0")
+    # Snapshot rendering precedes asynchronous journal clearing (Web Locks).
+    # Wait for the settled receipt, then check the exact retry count and UUID.
+    page.get_by_text("Training completed", exact=False).wait_for()
+    page.wait_for_function("localStorage.length===0")
+    assert page.evaluate("({count:ids.length,same:ids[4]===ids[5],journal:localStorage.length})") == {"count": 6, "same": True, "journal": 0}
     print("PASS 429 before mutation and after commit, single manual replay and no background requests")
     await_close = "async()=>{await alpha.close();return document.querySelector('#character-panel').hidden}"
     assert page.evaluate(await_close)
