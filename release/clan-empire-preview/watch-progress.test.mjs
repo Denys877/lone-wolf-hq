@@ -46,3 +46,14 @@ test("authentication errors surface once without a refresh loop",async()=>{
  assert.equal(f.errors[0].message,"authentication_required");
  assert.equal(f.reads(),1);
 });
+
+test("rapid journal save followed by completion costs only one refresh",async()=>{
+ const f=fixture(),key=pendingKey("a");
+ f.emit("storage",{key,newValue:"pending"});
+ await tick();assert.equal(f.reads(),0);
+ f.emit("storage",{key,newValue:null});
+ await tick();assert.equal(f.reads(),1);
+ await new Promise(resolve=>setTimeout(resolve,300));
+ assert.equal(f.reads(),1);
+ f.watch.close();
+});

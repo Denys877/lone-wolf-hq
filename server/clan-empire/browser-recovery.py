@@ -167,10 +167,15 @@ def check_alpha(browser):
        energy:100,maxEnergy:100,health:100,maxHealth:140,totalXp:1000,xpIntoLevel:0,xpToNext:500,
        strength:10,defense:5,endurance:10,serverTime:Date.now(),nextEnergyInMs:null};
       const wallet={gold:0,crystals:0};
-      window.ids=[];
+      window.ids=[];window.paths=[];window.limitNext=null;
       const fetchImpl=async(url,options)=>{
        const body=JSON.parse(options.body),path=url.split('/v1/').at(-1);
+       paths.push(path);
        if(body.requestId)ids.push(body.requestId);
+       if(path===limitNext){
+        limitNext=null;
+        return Response.json({error:'rate_limited'},{status:429,headers:{'Retry-After':'1'}});
+       }
        switch(path){
         case 'session/login':return Response.json({session:{token:'X'.repeat(43),expiresAt:new Date(Date.now()+60000).toISOString()}});
         case 'session/logout':return Response.json({ok:true});
@@ -184,7 +189,7 @@ def check_alpha(browser):
         case 'training/resolve':
          character.energy-=5;character.nextEnergyInMs=300000;
          character.totalXp+=5;character.xpIntoLevel+=5;character.xpToNext-=5;
-         return Response.json({training:{xp:5,level:5,energy:95}});
+         return Response.json({training:{xp:5,level:5,energy:character.energy}});
         case 'boss/resolve':
          wallet.gold+=45;character.energy-=20;
          return Response.json({boss:{bossId:body.bossId,victory:true,level:5,xp:90,gold:45,
@@ -208,6 +213,30 @@ def check_alpha(browser):
     assert page.locator(".wallet-gold dd").inner_text() == "55"
     assert page.locator("#meter-energy").evaluate("bar=>bar.value") == 75
     assert page.evaluate("ids.length===3 && new Set(ids).size===3 && localStorage.length===0")
+    # First a successful training whose follow-up wallet read is throttled.
+    page.evaluate("window.limitNext='wallet/read'")
+    page.get_by_text("Training · 5 energy", exact=True).click()
+    page.get_by_text("Action completed.", exact=False).wait_for()
+    refresh = page.get_by_text("Refresh data", exact=True)
+    assert refresh.is_disabled()
+    assert page.evaluate("localStorage.length===0 && ids.length===4")
+    before = page.evaluate("paths.length")
+    page.evaluate("dispatchEvent(new Event('online'))")
+    page.wait_for_function("!document.querySelector('#action-panel button').disabled")
+    assert page.evaluate("paths.length") == before
+    refresh.click()
+    page.wait_for_function("document.querySelector('#meter-energy')?.value===70")
+    assert page.evaluate("ids.length") == 4
+    # A rejected mutation retains its original UUID and needs a manual retry.
+    page.evaluate("window.limitNext='training/resolve'")
+    page.get_by_text("Training · 5 energy", exact=True).click()
+    page.get_by_text("Request limit reached", exact=False).wait_for()
+    assert page.evaluate("localStorage.length===1 && ids.length===5")
+    refresh.click()
+    page.get_by_text("Retry request", exact=True).click()
+    page.wait_for_function("document.querySelector('#meter-energy')?.value===65")
+    assert page.evaluate("ids.length===6 && ids[4]===ids[5] && localStorage.length===0")
+    print("PASS 429 before mutation and after commit, single manual replay and no background requests")
     await_close = "async()=>{await alpha.close();return document.querySelector('#character-panel').hidden}"
     assert page.evaluate(await_close)
     context.close()

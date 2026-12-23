@@ -49,3 +49,14 @@ test("daily replays show the actual UTC date without suggesting another credit",
   assert.ok(!text.includes("+60"));
  }
 });
+
+test("confirmed actions with throttled refresh do not offer a mutation retry",()=>{
+ for(const [language,completed] of [["ru","Действие выполнено"],["uk","Дію виконано"],["en","Action completed"]]){
+  const root=fixture();
+  renderV04ActionPanel(root,{state:{refreshRequired:true,wait:60,error:"action_completed_refresh_required"},actions:[],language});
+  assert.equal(root.children.length,2);
+  assert.ok(root.children[0].textContent.includes(completed));
+  assert.ok(root.children[0].textContent.includes("60"));
+  assert.equal(root.children[1].disabled,true);
+ }
+});

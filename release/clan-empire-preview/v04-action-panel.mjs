@@ -4,7 +4,7 @@ const strings={
  en:{busy:"Working…",refresh:"Refresh data",retry:"Retry request",pending:"An operation is pending",error:"Could not complete action"}
 };
 // The caller supplies server-derived action descriptors, never local reward calculations.
-export function renderV04ActionPanel(root,{session,state,actions,snapshot,language="ru",onError=()=>{}}){
+export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefresh=()=>session.refresh(),language="ru",onError=()=>{}}){
  const t=strings[language]??strings.ru,doc=root.ownerDocument;
  const fragment=doc.createDocumentFragment();
  function button(label,disabled,fn){
@@ -23,6 +23,18 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,langua
    en:["Cannot read the saved operation. Actions are paused.","Storage unavailable. Check access and refresh data."]
   };
   status.textContent=(messages[language]??messages.ru)[state.error==="storage_unavailable"?1:0];
+ }
+ if(!state.busy&&!expired){
+  const words={
+   ru:["Действие выполнено. Обновите данные.","Лимит запросов. Пауза до обновления","с","Можно обновить данные."],
+   uk:["Дію виконано. Оновіть дані.","Ліміт запитів. Пауза до оновлення","с","Можна оновити дані."],
+   en:["Action completed. Refresh your data.","Request limit reached. Wait before refreshing","s","You can refresh your data."]
+  };
+  const labels=words[language]??words.ru;
+  const completed=state.error==="action_completed_refresh_required";
+  if(completed)status.textContent=labels[0];
+  if(state.wait>0)status.textContent=(completed?labels[0]+" ":"")+labels[1]+" · "+state.wait+" "+labels[2];
+  else if(state.error==="rate_limited")status.textContent=labels[3];
  }
  fragment.append(status);
  if(expired){root.replaceChildren(fragment);return;}
@@ -56,14 +68,14 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,langua
   result.textContent=[labels[Number(r.alreadyClaimed)],r.day+" UTC",labels[2]+" "+r.step+"/7",labels[3]+": "+r.gold].join(" · ");
   fragment.append(result);
  }
- if(state.refreshRequired)button(t.refresh,state.busy,()=>session.refresh());
+ if(state.refreshRequired)button(t.refresh,!!(state.busy||state.wait),onRefresh);
  if(state.pending)button(t.retry,state.busy||state.refreshRequired,()=>session.retry());
  for(const action of actions){
   if(!["training","hunt","boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
   button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>session.execute(action.kind,...action.args));
  }
  if(snapshot&&!state.refreshRequired&&!state.pending&&typeof session?.refresh==="function"){
-  button(t.refresh,!!state.busy,()=>session.refresh());
+  button(t.refresh,!!state.busy,onRefresh);
  }
  root.replaceChildren(fragment);
 }

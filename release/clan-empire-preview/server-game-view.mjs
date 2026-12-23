@@ -6,6 +6,8 @@ import {renderServerCharacter} from "./server-character-view.mjs";
 import {renderServerInventory} from "./server-inventory-view.mjs";
 import {renderV04ActionPanel} from "./v04-action-panel.mjs";
 export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,language="ru",getActions=()=>[],onError=()=>{}}){
+ const remaining=()=>entry.retryAfterSeconds?.()??0;
+ let wakeup=null;
  let snapshot=null,closed=false,session,state,catalog=null,category="all";
  const shopRoot=doc.getElementById("shop-panel");
  const gameId=entry.getState().character.gameId;
@@ -22,7 +24,10 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  }
  function report(error){
   if(closed)return;
-  if(error?.message==="authentication_required"){
+  if(error?.message==="rate_limited"){
+   state={...state,error:"rate_limited",refreshRequired:true};
+   draw();
+  }else if(error?.message==="authentication_required"){
    snapshot=null;
    state={...state,error:"authentication_required",refreshRequired:true};
    draw();
@@ -31,26 +36,30 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  async function loadCatalog(){if(!shopRoot||!entry.shop)return;try{const data=await entry.shop.catalog();if(!closed&&entry.hasSession()&&entry.getState().character?.gameId===gameId){catalog=data;draw();}}catch(e){report(e);}}
  function draw(){
   if(closed||!session)return;
+  const wait=remaining();
+  clearTimeout(wakeup);
+  if(wait>0)wakeup=setTimeout(draw,wait*1000);
+  const display=wait>0?{...state,wait,refreshRequired:true}:state;
   renderServerCharacter(doc,snapshot,language);
   renderServerInventory(inventoryRoot,snapshot,language,{
-   busy:!snapshot||state.busy||!!state.pending||state.refreshRequired,
+   busy:!snapshot||display.busy||!!display.pending||display.refreshRequired,
    onChange:(id,action)=>session.changeEquipment(id,action).catch(report)
   });
-  if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state,language,category,onCategory:value=>{category=value;draw();},onError:report});
-  renderV04ActionPanel(actionRoot,{session,state,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language)]:[]});
+  if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onError:report});
+  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:refresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language)]:[]});
  }
  let watcher;
  session=createV04Session({entry,storage,onSnapshot:value=>{snapshot=value;draw();},onState:value=>{state=value;draw();watcher?.resume();}});
  state=session.getState();draw();
  async function refresh(){
-  if(closed)return;
+  if(closed||remaining()>0)return;
   await session.refresh();
-  if(!closed&&!catalog)await loadCatalog();
+  if(!closed&&snapshot&&!catalog&&!remaining())await loadCatalog();
  }
  watcher=watchProgress({doc,gameId,storage,busy:()=>state.busy,refresh,onError:report});
  return Object.freeze({
   refresh,
   setLanguage(value){if(!["ru","uk","en"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;watcher.close();session.close();snapshot=null;renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }
