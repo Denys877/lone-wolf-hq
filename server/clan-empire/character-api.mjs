@@ -2,7 +2,7 @@ import {isForm} from "../../release/clan-empire-preview/appearance.mjs";
 // Fetch-compatible private API handler. No live endpoint is deployed.
 // The host must supply a trusted rate-limit key, not X-Forwarded-For from the client.
 // Rate limiting must be shared across production instances.
-const paths=new Set(["/v1/training/resolve","/v1/potion/change","/v1/forge/upgrade","/v1/craft/create","/v1/daily/claim","/v1/boss/resolve","/v1/chronicle/list","/v1/hunt/resolve","/v1/character/read","/v1/character/register","/v1/session/login","/v1/session/logout","/v1/quests/list","/v1/quests/claim","/v1/wallet/read","/v1/inventory/change","/v1/inventory/list","/v1/shop/catalog","/v1/shop/purchase"]);
+const paths=new Set(["/v1/snapshot/read","/v1/training/resolve","/v1/potion/change","/v1/forge/upgrade","/v1/craft/create","/v1/daily/claim","/v1/boss/resolve","/v1/chronicle/list","/v1/hunt/resolve","/v1/character/read","/v1/character/register","/v1/session/login","/v1/session/logout","/v1/quests/list","/v1/quests/claim","/v1/wallet/read","/v1/inventory/change","/v1/inventory/list","/v1/shop/catalog","/v1/shop/purchase"]);
 const maxBody=65536;
 const authErrors=new Set(["invalid_telegram_credentials","invalid_web_credentials","invalid_credentials"]);
 async function parseBody(request){
@@ -25,7 +25,7 @@ async function parseBody(request){
   }catch(e){if(e?.message==="body_too_large")throw e;throw new Error("invalid_request");}
   finally{reader.releaseLock();}
 }
-export function createCharacterApi({service,allowedOrigins,rateLimit,sessionService,questService,walletService,inventoryService,shopService,huntService,chronicleService,bossService,potionService,forgeService,craftingService,dailyLoginService,trainingService}){
+export function createCharacterApi({service,allowedOrigins,rateLimit,sessionService,questService,walletService,inventoryService,shopService,huntService,chronicleService,bossService,potionService,forgeService,craftingService,dailyLoginService,trainingService,snapshotService}){
   if(typeof service?.get!=="function"||typeof service?.register!=="function"||typeof rateLimit!=="function"||!Array.isArray(allowedOrigins)||!allowedOrigins.length)throw new Error("invalid_server_configuration");
   if(sessionService&&(typeof sessionService.login!=="function"||typeof sessionService.logout!=="function"))throw new Error("invalid_server_configuration");
   if(questService&&(typeof questService.list!=="function"||typeof questService.claim!=="function"))throw Error("invalid_server_configuration");
@@ -35,6 +35,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
   if(huntService!==undefined&&typeof huntService!=="function")throw Error("invalid_server_configuration");
   if(chronicleService!==undefined&&typeof chronicleService!=="function")throw Error("invalid_server_configuration");
   if(bossService!==undefined&&typeof bossService!=="function")throw Error("invalid_server_configuration");
+  if(snapshotService!==undefined&&typeof snapshotService!=="function")throw Error("invalid_server_configuration");
   const actions=new Map([
     ["/v1/training/resolve",{service:trainingService,keys:["requestId"],result:"training"}],
     ["/v1/potion/change",{service:potionService,keys:["id","action","requestId"],result:"potion"}],
@@ -55,7 +56,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
     const respond=(status,body,extra={})=>new Response(body===null?null:JSON.stringify(body),{status,headers:{...headers,...extra}});
     if(!origins.has(origin))return respond(403,{error:"origin_denied"});
     const url=new URL(request.url);
-    if((actions.has(url.pathname)&&!actions.get(url.pathname).service)||(!bossService&&url.pathname==="/v1/boss/resolve")||(!chronicleService&&url.pathname==="/v1/chronicle/list")||(!huntService&&url.pathname==="/v1/hunt/resolve")||(!shopService&&url.pathname.startsWith("/v1/shop/"))||(!inventoryService&&url.pathname.startsWith("/v1/inventory/"))|| (url.pathname==="/v1/inventory/list"&&typeof inventoryService?.list!=="function")||!paths.has(url.pathname)||url.search||(!sessionService&&url.pathname.startsWith("/v1/session/"))||(!questService&&url.pathname.startsWith("/v1/quests/"))||(!walletService&&url.pathname==="/v1/wallet/read"))return respond(404,{error:"not_found"});
+    if((url.pathname==="/v1/snapshot/read"&&!snapshotService)||(actions.has(url.pathname)&&!actions.get(url.pathname).service)||(!bossService&&url.pathname==="/v1/boss/resolve")||(!chronicleService&&url.pathname==="/v1/chronicle/list")||(!huntService&&url.pathname==="/v1/hunt/resolve")||(!shopService&&url.pathname.startsWith("/v1/shop/"))||(!inventoryService&&url.pathname.startsWith("/v1/inventory/"))|| (url.pathname==="/v1/inventory/list"&&typeof inventoryService?.list!=="function")||!paths.has(url.pathname)||url.search||(!sessionService&&url.pathname.startsWith("/v1/session/"))||(!questService&&url.pathname.startsWith("/v1/quests/"))||(!walletService&&url.pathname==="/v1/wallet/read"))return respond(404,{error:"not_found"});
     if(request.method==="OPTIONS"){
       if(request.headers.get("access-control-request-method")!=="POST")return respond(405,{error:"method_not_allowed"});
       const requested=(request.headers.get("access-control-request-headers")??"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
@@ -69,6 +70,10 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       if(typeof rateKey!=="string"||!rateKey||rateKey.length>256)throw new Error("missing_rate_key");
       if(await rateLimit({key:rateKey,path:url.pathname})!==true)return respond(429,{error:"rate_limited"},{"Retry-After":"60","Access-Control-Expose-Headers":"Retry-After"});
       const body=await parseBody(request);
+      if(url.pathname==="/v1/snapshot/read"){
+        if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==1||typeof body.proof!=="string"||!body.proof||body.proof.length>16384)return respond(400,{error:"invalid_request"});
+        return respond(200,{snapshot:await snapshotService(body.proof)});
+      }
       if(actions.has(url.pathname)){
         const a=actions.get(url.pathname),keys=["proof",...a.keys];
         // Legacy clients claim once per UTC day. Updated clients also bind retries to a UUID.
