@@ -34,3 +34,16 @@ test("concurrent reward retries credit gold only once and ignore client reward",
  assert.equal(gold,10);assert.equal(credits,1);assert.equal(state.totalXp,20);assert.equal(state.energy,90);
  assert.ok(results.every(r=>r.reward.gold===10&&r.reward.crystals===0));
 });
+
+test("same request UUID is independent for two verified player accounts",async()=>{
+ const accounts=new Map(["alice","bob"].map(subject=>[subject,{state:{totalXp:0,health:100,healthAt:0,energy:100,energyAt:0},wallet:{gold:0,crystals:0},receipts:new Map()}]));
+ const service=createHuntService({enableRewards:true,verifySession:async proof=>({provider:"telegram",subject:proof}),store:{transaction:async(identity,fn)=>{
+ const a=accounts.get(identity.subject);if(!a)throw Error("unknown_account");
+ return fn({lockCharacter:async()=>({state:a.state,rules:DEFAULT_RULES}),readReceipt:async k=>a.receipts.get(k),serverTime:async()=>0,saveState:async s=>{a.state=s;},creditReward:async(k,r)=>{a.wallet.gold+=r.gold;a.wallet.crystals+=r.crystals;},insertReceipt:async(k,r)=>{a.receipts.set(k,r);}});
+ }}});
+ await service({...req,proof:"alice",subject:"bob"});
+ assert.equal(accounts.get("bob").state.totalXp,0);assert.equal(accounts.get("bob").wallet.gold,0);
+ await service({...req,proof:"bob"});
+ await service({...req,proof:"alice"});
+ for(const a of accounts.values()){assert.equal(a.state.totalXp,20);assert.equal(a.state.energy,90);assert.deepEqual(a.wallet,{gold:10,crystals:0});assert.equal(a.receipts.size,1);}
+});
