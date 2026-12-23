@@ -207,3 +207,65 @@ for(const replacement of ["logout","expiry"])test("old game panel cannot act aft
  assert.equal(memory.size,0);
  old.close();fresh.close();
 });
+
+test("two accounts sharing browser storage recover independently from a lost daily reward response",async()=>{
+ const {createCharacterApi}=await import("./character-api.mjs");
+ const {createV04Session}=await import("../../release/clan-empire-preview/v04-session.mjs");
+ const proofB="hash="+"b".repeat(64),tokenB="B".repeat(43),idB="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+ const players=new Map([[token,{id:character.gameId,gold:100,receipts:new Map()}],[tokenB,{id:idB,gold:200,receipts:new Map()}]]);
+ const player=proof=>{const p=players.get(proof);assert.ok(p);return p;};
+ const sharedId="cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+ let dropped=false;const sent=[];
+ const handler=createCharacterApi({
+  allowedOrigins:["https://alpha.example"],rateLimit:async()=>true,
+  sessionService:{login:async p=>({token:p===proof?token:tokenB,expiresAt:session.expiresAt}),logout:async()=>{}},
+  service:{get:async({proof})=>({...character,gameId:player(proof).id}),register:async()=>assert.fail("registration")},
+  walletService:async p=>({gold:player(p).gold,crystals:0}),
+  inventoryService:{list:async p=>{player(p);return {items:[],bonuses:{strength:0,defense:0,endurance:0}};},change:async()=>assert.fail("equipment")},
+  dailyLoginService:async(p,id)=>{
+   const a=player(p);
+   if(!a.receipts.has(id)){a.gold+=10;a.receipts.set(id,{day:"2026-01-02",step:1,gold:10,alreadyClaimed:false});}
+   return a.receipts.get(id);
+  }
+ });
+ async function transport(url,options){
+  const headers=new Headers(options.headers);headers.set("Origin","https://alpha.example");
+  const reply=await handler(new Request(url,{...options,headers}),{rateKey:"local"});
+  if(url.endsWith("/daily/claim")){
+   const body=JSON.parse(options.body);sent.push(body);
+   if(body.proof===token&&!dropped){dropped=true;throw Error("offline after commit");}
+  }
+  return reply;
+ }
+ const shared=new Map(),storage={getItem:k=>shared.get(k)??null,setItem:(k,v)=>shared.set(k,v),removeItem:k=>shared.delete(k)};
+ const entries=[make(transport,{enableV04:true}),make(transport,{enableV04:true,getTelegramProof:()=>proofB})];
+ await Promise.all(entries.map(e=>e.enter()));
+ function panel(entry){
+  let snapshot;
+  const session=createV04Session({entry,storage,onSnapshot:s=>snapshot=s,onState(){},newId:()=>sharedId});
+  return {session,snapshot:()=>snapshot};
+ }
+ const a=panel(entries[0]),b=panel(entries[1]);
+ await Promise.all([a.session.refresh(),b.session.refresh()]);
+ assert.deepEqual([a.snapshot().wallet.gold,b.snapshot().wallet.gold],[100,200]);
+ await Promise.all([a.session.execute("daily"),b.session.execute("daily")]);
+ assert.equal(a.session.getState().pending.requestId,sharedId);
+ assert.equal(b.session.getState().pending,null);
+ assert.equal(b.snapshot().wallet.gold,210);
+ assert.equal(shared.size,1);
+ assert.ok(!JSON.stringify([...shared]).includes(token));
+ assert.ok(!JSON.stringify([...shared]).includes(tokenB));
+ a.session.close();
+ const recovered=panel(entries[0]);
+ await Promise.all([recovered.session.refresh(),b.session.refresh()]);
+ assert.deepEqual([recovered.snapshot().wallet.gold,b.snapshot().wallet.gold],[110,210]);
+ assert.equal(sent.length,2);
+ await Promise.all([recovered.session.retry(),b.session.retry()]);
+ assert.equal(sent.length,3);
+ assert.deepEqual(sent.filter(x=>x.proof===token).map(x=>x.requestId),[sharedId,sharedId]);
+ assert.equal(players.get(token).receipts.size,1);
+ assert.equal(players.get(tokenB).receipts.size,1);
+ assert.deepEqual([recovered.snapshot().wallet.gold,b.snapshot().wallet.gold],[110,210]);
+ assert.equal(shared.size,0);
+ recovered.session.close();b.session.close();
+});
