@@ -1,3 +1,4 @@
+import {recordChronicle} from "./chronicle-store.mjs";
 import {achievementSnapshot} from "./achievements.mjs";
 import {int} from "./db-rules.mjs";
 export const ACHIEVEMENT_SQL=Object.freeze({
@@ -8,7 +9,7 @@ export const ACHIEVEMENT_SQL=Object.freeze({
 });
 // Called only inside the same transaction as the trusted gameplay event,
 // after locking the character and updating its authoritative XP.
-export async function recordAchievementEvent({query,accountId,eventKey,eventType,totalXp,rules}){
+export async function recordAchievementEvent({query,accountId,eventKey,eventType,totalXp,rules,enableChronicle=false}){
  if(typeof query!=="function"||typeof accountId!=="string"||!accountId||typeof eventKey!=="string"||!eventKey||eventKey.length>128||!["hunt_win","hunt_loss","equipment_equipped"].includes(eventType))throw Error("invalid_event");
  const inserted=await query(ACHIEVEMENT_SQL.event,[accountId,eventKey,eventType]);
  if(inserted.length===0){const rows=await query(ACHIEVEMENT_SQL.existing,[accountId,eventKey]);if(rows.length!==1||rows[0].event_type!==eventType)throw Error("event_conflict");}
@@ -17,6 +18,6 @@ export async function recordAchievementEvent({query,accountId,eventKey,eventType
  if(rows.length!==1)throw Error("unexpected_row_count");
  const snapshot=achievementSnapshot({totalXp,wins:int(rows[0].wins),everEquipped:rows[0].ever_equipped},rules);
  const newlyUnlocked=[];
- for(const id of snapshot.unlocked){const rows=await query(ACHIEVEMENT_SQL.unlock,[accountId,id]);if(rows.length===1)newlyUnlocked.push(id);else if(rows.length!==0)throw Error("unexpected_row_count");}
+ for(const id of snapshot.unlocked){const rows=await query(ACHIEVEMENT_SQL.unlock,[accountId,id]);if(rows.length===1){newlyUnlocked.push(id);if(enableChronicle)await recordChronicle({query,accountId,eventKey:"achievement:"+id,eventType:"achievement",details:{achievementId:id}});}else if(rows.length!==0)throw Error("unexpected_row_count");}
  return {...snapshot,newlyUnlocked};
 }
