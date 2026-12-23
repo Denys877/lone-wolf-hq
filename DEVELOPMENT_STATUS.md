@@ -4,11 +4,28 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 23.12.2026 · итоговая сверка completed CI
+
+Проверен HEAD `2ef7c2710fb17fc27c50c259496f1c91c2d22912` и completed job logs. Исторические записи ниже сохранены; их отметки «ожидается» заменены текущим итогом здесь.
+
+| Ревизия / CI | job rules/accounts | Профиль | HTTP / уникальные квитанции | Длительность | p50 / p95 |
+| --- | --- | --- | --- | --- | --- |
+| [bd661c7](https://github.com/Denys877/lone-wolf-hq/actions/runs/51394986467) | success / success, 476/476 | extended | 480 / 84 | 609252 мс | 9 / 16 мс |
+| [ff82f72](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396098645) | success / success, 480/480 | extended final v2 | 480 / 84 | 609750 мс | 17 / 25 мс |
+| [562032c](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396652579) | success / success, 480/480 | smoke, opt-in extended skipped | 224 / 56 | 65434 мс | 10 / 18 мс |
+
+- Все rules: 0 failures/cancelled/skipped. Во всех трёх accounts отдельный burst двух сеансов с одним ключом: 30 accepted, 10 ожидаемых HTTP 429, одна training receipt. Длительные тесты — 4 аккаунта/8 сеансов, 20 раундов; ноль неожиданных HTTP errors, mixed snapshots или нарушений проверяемых инвариантов. p95 ниже локального порога 250 мс. Это не production capacity; распределение lock waits/SQL timeouts в метриках длительного профиля отдельно не измерено.
+- Дополнительные smoke bd661c7: 224/56, 65467 мс, p50/p95 10/17; ff82f72: 224/56, 65717 мс, 17/30. Mixed bd661c7: 5 мутаций, 53 мс, 47 HTTP, p50/p95 5/42; ff82f72: 84 мс, 47 HTTP, 7/54; 562032c: 46 мс, 47 HTTP, 5/26. Один свободный слот/одна daily claim, без mixed snapshots или duplicate effects. Пять подписанных сеансов + второй аккаунт.
+- В каждом completed accounts успешно прошли PostgreSQL 17 schema/backup restore, Deno, аудит effective privileges (отрицательный grant regression), training/hunt/shop/quest/крафт/экипировка/награды, re-entry, UTC rollover, shared limiter, snapshot v1 и v2. Финальные v2 ff82f72/562032c: restricted role, authenticated account binding, committed/uncommitted materials/potions/daily/quest/achievement MVCC, revocation, неизменный v1. В логах PostgreSQL есть ожидаемые отрицательные проверки permission denied, forbidden, bag_full, request_conflict, insufficient_gold и другие; не интерпретировать как неожиданные сбои. Часть mutation adapters (включая daily) owner-only в disposable DB, это не hosted runtime audit.
+- [Browser 562032c](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396652705) success: Chrome 159.0.8154.58, 6 ширин, 3 языка, 10 форм/стадий, 429 legacy/v1/v2 до мутации/после commit, только явный replay, отсутствие фоновых повторов/split fallback; recovery с/без Web Locks. [Clan storage ff82f72](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396098627) и [562032c](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396652635) success.
+- Новая отдельная offline DB rehearsal `2ef7c27`: [CI](https://github.com/Denys877/lone-wolf-hq/actions/runs/51400184697) job device-alpha-rehearsal **success**, rules 480/480, accounts ещё выполняется на момент сверки; [clan-storage](https://github.com/Denys877/lone-wolf-hq/actions/runs/51400184755) success. Лог: чистая disconnected RPG DB без HQ/pg_net/login ролей, отрицательные искусственные net и Members gates сработали, два аккаунта и общий снимок двух сеансов подтверждены. Это одноразовый стенд, не опубликованный тестовый сервис.
+- **Stage A OPEN**: нужны реальный iPhone/Android Telegram WebView, полный network ACL/role/HQ gate на выбранной изолированной среде и допуск тестового хоста. Не активировать hosted endpoints. Удалённые БД, main, HQ, ACL, production, платежи не менялись.
+
 ## 23.12.2026 · подготовка закрытой альфы на физических устройствах
 
 - Два длительных профиля **success**: [bd661c7](https://github.com/Denys877/lone-wolf-hq/actions/runs/51394986467) — 609252 мс, 480 HTTP/84 квитанции, p50 9/p95 16 мс; [ff82f72](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396098645) — 609750 мс, 480 HTTP/84 квитанции, p50 17/p95 25 мс. По 4 аккаунта/8 сеансов, без неожиданных HTTP-ошибок и смешанных снимков; это изолированный профиль, не оценка production capacity. [562032c](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396652579) rules/accounts success; browser success.
 - Только чтение тестового Supabase: pg_net присутствует, 6 активных cron jobs, из них 2 с обращением к сетевым функциям. Не удалять pg_net, не менять ACL и не отключать задания HQ. Решение — отдельный plain PostgreSQL без HQ и pg_net; не использовать существующие проекты. Удалённые БД не изменялись.
-- Добавлен отдельный offline disposable Docker rehearsal + preflight SQL с отрицательными проверками net/HQ, учётными записями и сессиями. CI device-alpha-rehearsal ожидается. [Инструкция тестировщика и условия допуска](release/clan-empire-device-alpha.md). Стенд не опубликован; нужен отдельный разрешённый хост/HTTPS, тестовый Telegram bot, проверка ролей мутаций, согласование remote DB, реальные устройства. Stage A OPEN; main/HQ/production без изменений.
+- Добавлен отдельный offline disposable Docker rehearsal + preflight SQL с отрицательными проверками net/HQ, учётными записями и сессиями. CI device-alpha-rehearsal success (см. итоговую сверку выше). [Инструкция тестировщика и условия допуска](release/clan-empire-device-alpha.md). Стенд не опубликован; нужен отдельный разрешённый хост/HTTPS, тестовый Telegram bot, проверка ролей мутаций, согласование remote DB, реальные устройства. Stage A OPEN; main/HQ/production без изменений.
 
 ## 23.12.2026 · расширенное чтение этапа A и длительная нагрузка
 
