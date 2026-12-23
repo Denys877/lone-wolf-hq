@@ -1,4 +1,5 @@
 """Run with Python Playwright and local Chromium. No live server or credentials."""
+from os import environ
 from pathlib import Path
 from shutil import which
 from urllib.parse import urlsplit
@@ -166,7 +167,7 @@ def check_preview(browser):
 
 
 def check_view(browser):
-    context = browser.new_context(viewport={"width": 320, "height": 720}, is_mobile=True, has_touch=True)
+    context = browser.new_context(viewport={"width": 320, "height": 720}, is_mobile=True, has_touch=True, service_workers="block")
     context.route("**/*", local_only)
     peer, page = context.new_page(), context.new_page()
     peer.goto(ORIGIN)
@@ -326,7 +327,10 @@ def check_alpha(browser):
 
 if __name__ == "__main__":
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=which("chromium") or which("google-chrome"))
+        executable = environ.get("CLAN_EMPIRE_BROWSER") or which("google-chrome") or which("chromium")
+        if not executable:
+            raise RuntimeError("No installed Chromium/Chrome executable")
+        browser = pw.chromium.launch(executable_path=executable)
         try:
             check_preview(browser)
             check_view(browser)

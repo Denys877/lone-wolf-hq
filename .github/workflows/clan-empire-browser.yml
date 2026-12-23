@@ -1,0 +1,23 @@
+name: Clan Empire offline browser validation
+on:
+  push:
+    branches: ['feature/clan-empire-v0.1']
+    paths: ['release/clan-empire-preview/**', 'server/clan-empire/browser-recovery.py', '.github/workflows/clan-empire-browser.yml']
+permissions:
+  contents: read
+jobs:
+  offline-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify installed browser and prepare isolated Python environment
+        run: |
+          browser=$(command -v google-chrome || command -v chromium)
+          test -x "$browser"
+          "$browser" --version
+          echo "CLAN_EMPIRE_BROWSER=$browser" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/clan-browser"
+          "$RUNNER_TEMP/clan-browser/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: playwright==1.62.0 greenlet==3.5.5 pyee==13.0.1 typing-extensions==4.16.0
+      - name: Run offline responsive, storage and reconnect tests
+        run: '"$RUNNER_TEMP/clan-browser/bin/python" server/clan-empire/browser-recovery.py'
