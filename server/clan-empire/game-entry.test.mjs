@@ -96,3 +96,77 @@ test("session hunt uses one snapshot, standalone hunt still refreshes the charac
  await e.hunt.hunt("forest_beast",character.gameId);
  assert.equal(reads,2);
 });
+
+test("HTTP 429 at login pauses requests then permits explicit retry of unconsumed Telegram proof",async()=>{
+ let clock=now,logins=0,reads=0;
+ const e=make(async(url,opts)=>{
+  if(url.endsWith("/login")){
+   assert.deepEqual(JSON.parse(opts.body),{proof});
+   if(++logins===1)return new Response(null,{status:429,headers:{"Retry-After":"60"}});
+   return response({session:{token,expiresAt:new Date(clock+10000).toISOString()}});
+  }
+  reads++;return response({character});
+ },{now:()=>clock});
+ await e.enter();
+ assert.equal(e.getState().error,"rate_limited");
+ assert.equal(e.retryAfterSeconds(),60);
+ await e.enter();
+ assert.equal(logins,1);
+ clock+=59999;await e.enter();
+ assert.equal(logins,1);
+ clock++;
+ assert.equal(e.retryAfterSeconds(),0);
+ assert.equal(reads,0);
+ await e.enter();
+ assert.equal(e.getState().phase,"ready");
+ assert.equal(logins,2);assert.equal(reads,1);
+});
+
+test("two entries share server quota and recover manually after 429, without automatic training replay",async()=>{
+ const {createCharacterApi}=await import("./character-api.mjs");
+ let clock=now,hits=0,network=0,limited=0,energy=100,logins=0;
+ const receipts=new Map(),tokens=["A".repeat(43),"B".repeat(43)];
+ const verify=proof=>assert.ok(tokens.includes(proof));
+ const handler=createCharacterApi({
+  allowedOrigins:["https://alpha.example"],
+  rateLimit:async({key})=>{assert.equal(key,"shared-test-key");if(hits===30)return false;hits++;return true;},
+  sessionService:{login:async()=>({token:tokens[logins++],expiresAt:new Date(now+120000).toISOString()}),logout:async()=>{}},
+  service:{get:async({proof})=>{verify(proof);return {...character,energy};},register:async()=>assert.fail("registration")},
+  walletService:async proof=>{verify(proof);return {gold:100,crystals:0};},
+  trainingService:async({proof,requestId})=>{
+   verify(proof);
+   if(!receipts.has(requestId)){energy-=5;receipts.set(requestId,{level:1,xp:5,energy});}
+   return receipts.get(requestId);
+  }
+ });
+ const transport=async(url,options)=>{
+  network++;
+  const headers=new Headers(options.headers);headers.set("Origin","https://alpha.example");
+  const reply=await handler(new Request(url,{...options,headers}),{rateKey:"shared-test-key"});
+  if(reply.status===429)limited++;
+  return reply;
+ };
+ const entries=[make(transport,{now:()=>clock,enableTraining:true}),make(transport,{now:()=>clock,enableTraining:true})];
+ await Promise.all(entries.map(e=>e.enter()));
+ assert.ok(entries.every(e=>e.getState().phase==="ready"));
+ assert.equal(hits,4);
+ for(let i=0;i<13;i++)await Promise.all(entries.map(e=>e.wallet.read()));
+ assert.equal(hits,30);
+ const requestId=character.gameId;
+ await Promise.all(entries.map(e=>assert.rejects(e.training.train(requestId),/rate_limited/)));
+ assert.equal(limited,2);assert.equal(network,32);assert.equal(receipts.size,0);
+ await Promise.all(entries.map(e=>assert.rejects(e.wallet.read(),/rate_limited/)));
+ assert.equal(network,32);
+ clock+=59999;
+ await assert.rejects(entries[0].training.train(requestId),/rate_limited/);
+ assert.equal(network,32);
+ // Simulated next server window. Actual PostgreSQL minute-boundary test lives in rate-window.integration.mjs.
+ clock++;hits=0;
+ assert.equal(receipts.size,0);
+ await Promise.all(entries.map(e=>e.wallet.read()));
+ assert.equal(network,34);
+ assert.equal(receipts.size,0);
+ const results=await Promise.all(entries.map(e=>e.training.train(requestId)));
+ assert.deepEqual(results,[{level:1,xp:5,energy:95},{level:1,xp:5,energy:95}]);
+ assert.equal(receipts.size,1);assert.equal(energy,95);
+});
