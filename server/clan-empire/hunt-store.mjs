@@ -39,7 +39,7 @@ export function createHuntStore(driver,{random,enableForge=false}={}){
     if(level>lockedLevel)await recordChronicle({query,accountId,eventKey:"level:"+id,eventType:"level_up",details:{from:lockedLevel,to:level}});
     for(const tier of [10,25,50,100])if(lockedLevel<tier&&level>=tier)await recordChronicle({query,accountId,eventKey:"title:"+id+":"+tier,eventType:"title_unlock",details:{level:tier}});
    },
-   async recordAchievement(id,result,characterRules){return recordAchievementEvent({query,accountId:requireAccount(),eventKey:"hunt:"+id,eventType:result.victory?"hunt_win":"hunt_loss",totalXp:result.state.totalXp,rules:characterRules});},
+   async recordAchievement(id,result,characterRules,enableChronicle=false){return recordAchievementEvent({query,accountId:requireAccount(),eventKey:"hunt:"+id,eventType:result.victory?"hunt_win":"hunt_loss",totalXp:result.state.totalXp,rules:characterRules,enableChronicle});},
    async readLoot(id){const rows=await query(LOOT_SQL.receipt,[requireAccount(),id]);if(rows.length>1)throw Error("unexpected_row_count");return rows[0]?.item_id??null;},
    async awardLoot(id,level){if(typeof random!=="function")throw Error("loot_random_unavailable");return awardLockedHuntLoot({query,accountId:requireAccount(),requestId:id,level,random});},
    async insertReceipt(id,result){await one(HUNT_SQL.insert,[requireAccount(),id,result.enemyId,result]);}
