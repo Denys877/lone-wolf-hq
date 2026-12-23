@@ -9,7 +9,8 @@ export function renderHuntReport(root,{state,language="ru",onRetry}){
  const t=Object.hasOwn(labels,language)?labels[language]:labels.ru;
  const doc=root.ownerDocument;
  const node=(tag,value)=>{const n=doc.createElement(tag);n.textContent=value;return n;};
- root.replaceChildren(node("h3",t.title));
+ const bossTitle=({ru:"Битва с боссом",uk:"Битва з босом",en:"Boss battle"})[language]??"Boss battle";
+ root.replaceChildren(node("h3",state.result?.bossId?bossTitle:t.title));
  root.classList.add("hunt-report");
  const status=node("p",state.busy?t.busy:state.error?t.error:"");status.setAttribute("role","status");root.append(status);
  if(state.pending&&!state.busy&&typeof onRetry==="function"){
