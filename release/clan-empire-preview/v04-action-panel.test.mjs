@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {renderV04ActionPanel} from "./v04-action-panel.mjs";
+function fixture(){
+ const node=()=>({children:[],append(x){this.children.push(x);},setAttribute(){},isConnected:true});
+ const root=node();root.ownerDocument={createElement:node,createDocumentFragment:node};
+ root.replaceChildren=f=>{root.children=f.children;};
+ return root;
+}
+test("pending action disables new purchases and requires refresh before retry",async()=>{
+ const root=fixture(),calls=[];
+ const session={refresh:async()=>calls.push("refresh"),retry:async()=>calls.push("retry"),execute:async(...a)=>calls.push(a)};
+ const actions=[{kind:"forge",args:["item"],label:"Upgrade"}];
+ renderV04ActionPanel(root,{session,state:{pending:{},refreshRequired:true},actions,language:"en"});
+ assert.equal(root.children[1].textContent,"Refresh data");
+ assert.equal(root.children[2].disabled,true);
+ assert.equal(root.children[3].disabled,true);
+ await root.children[1].onclick();assert.deepEqual(calls,["refresh"]);
+ renderV04ActionPanel(root,{session,state:{pending:{},refreshRequired:false},actions,language:"uk"});
+ assert.equal(root.children[1].textContent,"Повторити запит");
+ await root.children[1].onclick();assert.deepEqual(calls,["refresh","retry"]);
+});
+test("ready action forwards only descriptor arguments",async()=>{
+ const root=fixture(),calls=[];
+ renderV04ActionPanel(root,{session:{execute:async(...a)=>calls.push(a)},state:{},actions:[{kind:"boss",args:["boss-1"],label:"Fight"}]});
+ await root.children[1].onclick();assert.deepEqual(calls,[["boss","boss-1"]]);
+});
