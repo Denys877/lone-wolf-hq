@@ -14,7 +14,7 @@ export const INVENTORY_SQL=Object.freeze({
  catalog:"select id,slot,rarity,min_level,strength,defense,endurance from clan_empire.item_templates",
  update:"update clan_empire.inventory_items set equipped=$3 where account_id=$1 and id=$2 returning id"
 });
-export function createInventoryStore(driver,resolveLevel,{includeStats=false,enableForge=false,enableAchievements=false}={}){
+export function createInventoryStore(driver,resolveLevel,{includeStats=false,enableForge=false,enableAchievements=false,enableChronicle=false}={}){
  if(typeof driver?.transaction!=="function"||typeof resolveLevel!=="function")throw Error("invalid_dependencies");
  function calculate(items,catalog,level){if(!enableForge)return equipmentBonuses(items,catalog,level);const perItem=new Map(items.map(i=>[i.id,{...catalog.get(i.templateId),bonuses:forgeBonuses(i.templateId,i.upgrade)}]));return equipmentBonuses(items.map(i=>({...i,templateId:i.id})),perItem,level);}
  async function statsContext(character,query){
@@ -51,7 +51,7 @@ export function createInventoryStore(driver,resolveLevel,{includeStats=false,ena
  if(enableAchievements&&changes.some(i=>i.equipped)){
  const ruleRows=ctx?null:await query(INVENTORY_SQL.rules,[character.rules_version]);
  if(!ctx&&ruleRows.length!==1)throw Error("unknown_rules");
- await recordAchievementEvent({query,accountId:account,eventKey:"equipment:first",eventType:"equipment_equipped",totalXp:int(character.total_xp),rules:ctx?.r??rules(ruleRows[0])});
+ await recordAchievementEvent({query,accountId:account,eventKey:"equipment:first",eventType:"equipment_equipped",totalXp:int(character.total_xp),rules:ctx?.r??rules(ruleRows[0]),enableChronicle});
  }
  const bonuses=calculate(next.items,catalog,level);
  return {...next,bonuses,...(ctx?{stats:combatStats(ctx.xp,bonuses,ctx.r)}:{})};
