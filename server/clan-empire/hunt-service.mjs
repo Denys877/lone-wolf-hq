@@ -22,7 +22,7 @@ export function createHuntService({verifySession,store,enableRewards=false,enabl
    await tx.insertReceipt(requestId,result);
    if(enableMaterials)await tx.creditMaterials(requestId,result.materials);
    if(enableChronicle)await tx.recordHuntChronicle(requestId,result,character.rules);
-   if(enableAchievements)await tx.recordAchievement(requestId,result,character.rules);
+   if(enableAchievements)await tx.recordAchievement(requestId,result,character.rules,enableChronicle);
    if(enableLoot)return {...result,lootItemId:await tx.awardLoot(requestId,result.level)};
    return result;
   });
