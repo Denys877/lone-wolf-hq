@@ -291,3 +291,56 @@ for(const ending of ["logout","expiry"])test("do not dispatch an action whose ca
  assert.equal(logouts,ending==="logout"?1:0);
  assert.equal(e.hasSession(),false);
 });
+
+test("legacy hunt hides the receipt if its follow-up read invalidates the session",async()=>{
+ let reads=0,hunts=0;
+ const e=make(async url=>{
+  if(url.endsWith("/login"))return response({session});
+  if(url.endsWith("/hunt/resolve")){
+   hunts++;
+   return response({hunt:{enemyId:"forest_beast",victory:true,level:1,xp:20,rounds:[{turn:1,dealt:35,received:0,health:100,enemyHealth:0}]}});
+  }
+  return ++reads===1?response({character}):response({},401);
+ });
+ await e.enter();
+ await assert.rejects(e.hunt.hunt("forest_beast",character.gameId),/authentication_required/);
+ assert.equal(hunts,1);
+ assert.equal(e.hasSession(),false);
+});
+
+test("legacy hunt cannot publish a receipt after same-character relogin during its follow-up read",async()=>{
+ let clock=now,logins=0,reads=0;
+ const started=Promise.withResolvers(),reply=Promise.withResolvers();
+ const e=make(async url=>{
+  if(url.endsWith("/login"))return response({session:{token:++logins===1?token:"B".repeat(43),expiresAt:new Date(clock+10000).toISOString()}});
+  if(url.endsWith("/hunt/resolve"))return response({hunt:{enemyId:"forest_beast",victory:true,level:1,xp:20,rounds:[{turn:1,dealt:35,received:0,health:100,enemyHealth:0}]}});
+  if(++reads===2){started.resolve();return reply.promise;}
+  return response({character});
+ },{now:()=>clock,getTelegramProof:()=>logins===0?proof:"hash="+"b".repeat(64)});
+ await e.enter();
+ const old=e.hunt.hunt("forest_beast",character.gameId);
+ await started.promise;
+ clock+=10000;
+ await e.enter();
+ assert.equal(e.getState().phase,"ready");
+ reply.resolve(response({character:{...character,totalXp:20}}));
+ await assert.rejects(old,/authentication_required/);
+ assert.equal(e.getState().character.totalXp,0);
+ assert.equal(e.hasSession(),true);
+});
+
+test("legacy quest preserves a confirmed claim when only the follow-up read fails",async()=>{
+ let reads=0,claims=0;
+ const expected={alreadyClaimed:false,reward:{gold:20,crystals:0,xp:5}};
+ const e=make(async url=>{
+  if(url.endsWith("/login"))return response({session});
+  if(url.endsWith("/quests/claim")){claims++;return response({claim:expected});}
+  if(++reads===2)throw Error("offline after confirmed reward");
+  return response({character});
+ });
+ await e.enter();
+ assert.deepEqual(await e.quests.claim("daily_hunts"),expected);
+ assert.equal(claims,1);
+ assert.equal(reads,2);
+ assert.equal(e.hasSession(),true);
+});
