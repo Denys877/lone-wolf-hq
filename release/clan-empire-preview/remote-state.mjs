@@ -1,0 +1,31 @@
+// Publish only complete server snapshots; discard results after logout or newer refresh.
+export function createRemoteState({character,wallet,inventory,onChange}){
+ if(typeof character?.read!=="function"||typeof wallet?.read!=="function"||typeof inventory?.list!=="function"||typeof onChange!=="function")throw Error("invalid_configuration");
+ let generation=0,current=null,busy=false;
+ async function refresh(){
+ const ticket=++generation;
+ try{
+ const c=await character.read();
+ if(ticket!==generation)return null;
+ if(!c){current=null;onChange(null);return null;}
+ const [w,i]=await Promise.all([wallet.read(),inventory.list()]);
+ if(ticket!==generation)return null;
+ current=Object.freeze({character:c,wallet:w,inventory:i});onChange(current);return current;
+ }catch(error){if(ticket!==generation)return null;current=null;onChange(null);throw error;}
+ }
+ async function mutate(action){
+ if(typeof action!=="function")throw Error("invalid_action");
+ if(busy)throw Error("action_pending");
+ if(!current)throw Error("snapshot_required");
+ busy=true;const ticket=generation;
+ try{
+ const receipt=await action();
+ if(ticket!==generation)throw Error("session_changed");
+ try{await refresh();}catch{throw Error("action_completed_refresh_required");}
+ return receipt;
+ }catch(error){if(ticket===generation){current=null;onChange(null);}throw error;}
+ finally{busy=false;}
+ }
+ function clear(){generation++;current=null;onChange(null);}
+ return Object.freeze({refresh,mutate,clear,getSnapshot:()=>current});
+}
