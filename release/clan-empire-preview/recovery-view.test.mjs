@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {recoveryTimes} from "./recovery-view.mjs";test("partial recovery uses remaining tick time",()=>{assert.deepEqual(recoveryTimes(90,100,0,300000,60000),{next:240000,full:2940000});assert.deepEqual(recoveryTimes(100,100,0,300000,60000),{next:0,full:0});});

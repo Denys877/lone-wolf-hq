@@ -1,0 +1,5 @@
+import {DEFAULT_RULES,progression} from "./demo-rules/rules.mjs";
+import {HEALTH_REGEN_MS} from "./demo-rules/health.mjs";
+import {questCountdown} from "./quest-view.mjs";
+export function recoveryTimes(value,max,at,interval,now){const missing=Math.max(0,max-value);return {next:missing?Math.max(0,at+interval-now):0,full:missing?Math.max(0,at+missing*interval-now):0};}
+export function updateRecovery(root,state,now,lang){const t=({ru:["Здоровье","Энергия","Следующая единица","Полное восстановление","Полностью восстановлено"],uk:["Здоров’я","Енергія","Наступна одиниця","Повне відновлення","Повністю відновлено"],en:["Health","Energy","Next point","Full recovery","Fully restored"]})[lang]??["Health","Energy","Next point","Full recovery","Fully restored"];const values=[recoveryTimes(state.health,progression(state.totalXp).stats.health,state.healthAt,HEALTH_REGEN_MS,now),recoveryTimes(state.energy,DEFAULT_RULES.maxEnergy,state.energyAt,DEFAULT_RULES.regenMs,now)];root.textContent=values.map((v,i)=>t[i]+": "+(v.full===0?t[4]:t[2]+" "+questCountdown(v.next,0)+" · "+t[3]+" "+questCountdown(v.full,0))).join(" | ");}
