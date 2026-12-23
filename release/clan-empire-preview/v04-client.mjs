@@ -11,6 +11,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  if(response.status===401)throw Error("authentication_required");
  if(response.status===429)throw Error("rate_limited");
  let data;try{data=await response.json();}catch{throw Error("invalid_response");}
+ if(response.status!==409&&["upgrade_unavailable","potion_limit","potion_unavailable","already_full","craft_unavailable","bag_full","insufficient_gold","boss_unavailable","character_recovering","insufficient_energy"].includes(data?.error))throw Error("service_unavailable");
  if(!response.ok)throw Error(typeof data?.error==="string"&&/^[a-z_]{1,64}$/.test(data.error)?data.error:"service_unavailable");
  if(!data||typeof data[key]!=="object"||data[key]===null)throw Error("invalid_response");
  return data[key];
