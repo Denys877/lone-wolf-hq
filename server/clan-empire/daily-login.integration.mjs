@@ -53,5 +53,34 @@ try{
  const independent=await claim(other,current);
  assert.equal(independent.gold,10);
  assert.equal(independent.step,1);
- console.log("Daily UTC rollover, concurrent replay, rollback, chronicle and account isolation passed");
+ // Independent devices may submit distinct UUIDs for the same UTC day.
+ // Race both players' claims, including repeated UUIDs, under real row locks.
+ const pair=[String(Number(subject)+2),String(Number(subject)+3)];
+ const accounts=[];
+ for(const player of pair){
+  const [{id:accountId}]=await sql`select clan_empire.register_verified_identity('telegram',${player},'Daily race','black') as id`;
+  accounts.push(accountId);
+ }
+ const ids=Array.from({length:4},()=>randomUUID());
+ const calls=pair.flatMap(player=>ids.flatMap(requestId=>[
+  {player,requestId},{player,requestId}
+ ]));
+ const race=await Promise.all(calls.map(({player,requestId})=>claim(player,requestId)));
+ for(const [index,accountId] of accounts.entries()){
+  const outcomes=race.slice(index*8,index*8+8);
+  for(let i=0;i<8;i+=2){
+   assert.deepEqual(outcomes[i],outcomes[i+1]);
+   assert.equal(outcomes[i].gold,10);
+   assert.equal(outcomes[i].step,1);
+  }
+  assert.equal(outcomes.filter((r,i)=>i%2===0&&!r.alreadyClaimed).length,1);
+  const [row]=await sql`select
+   (select count(*)::int from clan_empire.daily_login_claims where account_id=${accountId}) as days,
+   (select count(*)::int from clan_empire.daily_login_receipts where account_id=${accountId}) as receipts,
+   (select count(*)::int from clan_empire.wallet_events where account_id=${accountId}) as events,
+   (select count(*)::int from clan_empire.character_chronicle where account_id=${accountId}) as history,
+   (select gold::int from clan_empire.wallets where account_id=${accountId}) as gold`;
+  assert.deepEqual(row,{days:1,receipts:4,events:1,history:1,gold:10});
+ }
+ console.log("Daily UTC rollover, concurrent replay, distinct UUIDs, rollback, chronicle and account isolation passed");
 }finally{await sql.end({timeout:5});}
