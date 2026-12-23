@@ -6,11 +6,15 @@ export function createV04Session({entry,storage,onSnapshot,onState,newId}){
  const initial=entry.getState();
  if(initial.phase!=="ready"||!initial.character?.gameId||!entry.v04)throw Error("authentication_required");
  const gameId=initial.character.gameId;
+ // A replacement login can resolve to the same character. A retained panel
+ // must not start operations under that replacement session.
+ const stamp=entry.sessionStamp?.();
+ if(!entry.hasSession()||(entry.sessionStamp&&!stamp))throw Error("authentication_required");
  let closed=false,equipmentBusy=false;
  function viewState(s){return Object.freeze({...s,busy:s.busy||equipmentBusy});}
  function guard(){
   const s=entry.getState();
-  if(closed||s.phase!=="ready"||s.character?.gameId!==gameId||!entry.hasSession())throw Error("authentication_required");
+  if(closed||s.phase!=="ready"||s.character?.gameId!==gameId||!entry.hasSession()||entry.sessionStamp?.()!==stamp)throw Error("authentication_required");
   return s;
  }
  const remote=createRemoteState({
