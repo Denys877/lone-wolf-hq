@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {createCharacterApi} from "./character-api.mjs";
 const origin="https://alpha.example.com",requestId="00000000-0000-4000-8000-000000000001";
 const cases=[
+ ["training/resolve","trainingService","training",{proof:"session",requestId}],
  ["potion/change","potionService","potion",{proof:"session",id:"health",action:"buy",requestId}],
  ["forge/upgrade","forgeService","forge",{proof:"session",itemId:requestId,requestId}],
  ["craft/create","craftingService","craft",{proof:"session",templateId:"weapon_common",requestId}],
@@ -22,4 +23,16 @@ for(const [path,key,result,body] of cases)test(path+" is opt-in and rejects spoo
  assert.equal(calls,0);
  const response=await handle(req(path,body),{rateKey:"test"});
  assert.equal(response.status,200);assert.deepEqual(await response.json(),{[result]:{ok:true}});assert.equal(calls,1);
+});
+
+test("training API rejects invalid request IDs and maps insufficient energy",async()=>{
+ let calls=0;
+ const handle=createCharacterApi({...config,trainingService:async()=>{calls++;throw Error("insufficient_energy");}});
+ const body={proof:"session",requestId};
+ assert.equal((await handle(req("training/resolve",{...body,requestId:"bad"}),{rateKey:"test"})).status,400);
+ assert.equal(calls,0);
+ const response=await handle(req("training/resolve",body),{rateKey:"test"});
+ assert.equal(response.status,409);assert.deepEqual(await response.json(),{error:"insufficient_energy"});
+ const limited=createCharacterApi({...config,rateLimit:async()=>false,trainingService:async()=>{throw Error("unexpected_call");}});
+ assert.equal((await limited(req("training/resolve",body),{rateKey:"test"})).status,429);
 });
