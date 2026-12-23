@@ -361,3 +361,11 @@ jobs:
         env:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
         run: node server/clan-empire/snapshot-soak.integration.mjs
+
+      - name: Validate isolated fortress economy and atomic upgrades
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < server/clan-empire/fortress-upgrades.sql
+          node server/clan-empire/fortress-upgrades.integration.mjs
