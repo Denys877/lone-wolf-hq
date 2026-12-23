@@ -26,3 +26,11 @@ test("storage failure prevents dispatch",async()=>{
  await assert.rejects(c.execute("forge","item"),/quota/);
  assert.equal(s.calls.length,0);
 });
+test("logout remains possible if storage becomes unavailable after dispatch",async()=>{
+ const s=setup(),c=s.create();
+ await c.execute("forge","item");
+ s.storage.getItem=()=>{throw Error("storage_unavailable");};
+ c.reset();
+ assert.equal(c.getState().pending.requestId,"request-1");
+ assert.equal(c.getState().refreshRequired,true);
+});

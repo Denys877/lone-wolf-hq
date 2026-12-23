@@ -21,3 +21,12 @@ test("reject malformed operations and propagate storage failures",()=>{
  s.setItem=()=>{throw Error("quota");};
  assert.throws(()=>j.save(op),/quota/);
 });
+test("malformed arguments cannot replace the request ID on replay",()=>{
+ const s=storage(),journal=createPendingOperation({storage:s,gameId:"a"});
+ for(const [kind,args] of [["forge",[]],["hunt",["beast","other"]],["training",["other"]],["potion",["health","wrong"]],["boss",[1]],["craft",Array(1)],["constructor",[]]]){
+  assert.throws(()=>journal.save({kind,args,requestId:"original"}),/invalid_pending_operation/);
+ }
+ assert.equal(journal.read(),null);
+ s.setItem("clan-empire:v04:pending:a",JSON.stringify({...op,args:["item-1","other"]}));
+ assert.throws(()=>journal.read(),/invalid_pending_operation/);
+});

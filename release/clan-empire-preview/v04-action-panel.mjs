@@ -4,7 +4,7 @@ const strings={
  en:{busy:"Working…",refresh:"Refresh data",retry:"Retry request",pending:"An operation is pending",error:"Could not complete action"}
 };
 // The caller supplies server-derived action descriptors, never local reward calculations.
-export function renderV04ActionPanel(root,{session,state,actions,language="ru",onError=()=>{}}){
+export function renderV04ActionPanel(root,{session,state,actions,snapshot,language="ru",onError=()=>{}}){
  const t=strings[language]??strings.ru,doc=root.ownerDocument;
  const fragment=doc.createDocumentFragment();
  function button(label,disabled,fn){
@@ -13,8 +13,11 @@ export function renderV04ActionPanel(root,{session,state,actions,language="ru",o
   fragment.append(b);
  }
  const status=doc.createElement("p");status.setAttribute("role","status");
- status.textContent=state.busy?t.busy:state.pending?t.pending:state.error?t.error:"";
+ const expired=state.error==="authentication_required";
+ const login={ru:"Откройте игру заново в Telegram для повторного входа.",uk:"Відкрийте гру знову в Telegram для повторного входу.",en:"Reopen the game in Telegram to sign in again."};
+ status.textContent=state.busy?t.busy:expired?(login[language]??login.ru):state.pending?t.pending:state.error?t.error:"";
  fragment.append(status);
+ if(expired){root.replaceChildren(fragment);return;}
  const r=state.result;
  if(r&&typeof r.victory==="boolean"&&typeof r.enemyId==="string"&&Array.isArray(r.rounds)){
   const labels=({ru:["Победа","Поражение","Опыт","Золото","Кристаллы","Получена добыча"],uk:["Перемога","Поразка","Досвід","Золото","Кристали","Отримано здобич"],en:["Victory","Defeat","XP","Gold","Crystals","Loot received"]})[language]??["Victory","Defeat","XP","Gold","Crystals","Loot received"];
@@ -26,7 +29,13 @@ export function renderV04ActionPanel(root,{session,state,actions,language="ru",o
  }
  if(r&&Number.isSafeInteger(r.xp)&&Number.isSafeInteger(r.level)&&Number.isSafeInteger(r.energy)&&typeof r.victory!=="boolean"){
   const labels=({ru:["Тренировка завершена","Уровень","Энергия"],uk:["Тренування завершено","Рівень","Енергія"],en:["Training complete","Level","Energy"]})[language]??["Training complete","Level","Energy"];
-  const result=doc.createElement("p");result.textContent=labels[0]+" · +"+r.xp+" XP · "+labels[1]+": "+r.level+" · "+labels[2]+": "+r.energy;fragment.append(result);
+  // A replayed receipt describes the original training. The latest level
+  // and energy can already include additional actions on another device.
+  const current=snapshot?.character;
+  const result=doc.createElement("p");
+  result.textContent=labels[0]+" · +"+r.xp+" XP";
+  if(current)result.textContent+=" · "+labels[1]+": "+current.level+" · "+labels[2]+": "+current.energy;
+  fragment.append(result);
  }
  if(state.refreshRequired)button(t.refresh,state.busy,()=>session.refresh());
  if(state.pending)button(t.retry,state.busy||state.refreshRequired,()=>session.retry());

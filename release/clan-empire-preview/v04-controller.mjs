@@ -32,6 +32,6 @@ export function createV04Controller({client,remote,onState,journal=null,newId=()
  catch(e){if(g===epoch)publish({...state,busy:false,refreshRequired:true,error:e?.message??"service_unavailable"});}
  }
  function retry(){if(state.pending)return execute(state.pending.kind,...state.pending.args);}
- function reset(){epoch++;remote.clear();const pending=journal?.read()??null;publish({busy:false,pending,result:null,error:null,refreshRequired:!!pending});}
+ function reset(){epoch++;remote.clear();const pending=journal?state.pending:null;publish({busy:false,pending,result:null,error:null,refreshRequired:!!pending});}
  return Object.freeze({execute,retry,refresh,reset,getState:()=>state});
 }

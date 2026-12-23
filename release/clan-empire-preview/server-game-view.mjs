@@ -17,7 +17,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
    onChange:(id,action)=>session.changeEquipment(id,action).catch(onError)
   });
   if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state,language,category,onCategory:value=>{category=value;draw();},onError});
-  renderV04ActionPanel(actionRoot,{session,state,language,onError,actions:snapshot?[...forestActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language)]:[]});
+  renderV04ActionPanel(actionRoot,{session,state,snapshot,language,onError,actions:snapshot?[...forestActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language)]:[]});
  }
  session=createV04Session({entry,storage,onSnapshot:value=>{snapshot=value;draw();},onState:value=>{state=value;draw();}});
  state=session.getState();draw();

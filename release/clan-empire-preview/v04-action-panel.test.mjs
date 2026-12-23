@@ -25,3 +25,16 @@ test("ready action forwards only descriptor arguments",async()=>{
  renderV04ActionPanel(root,{session:{execute:async(...a)=>calls.push(a)},state:{},actions:[{kind:"boss",args:["boss-1"],label:"Fight"}]});
  await root.children[1].onclick();assert.deepEqual(calls,[["boss","boss-1"]]);
 });
+test("training receipt cannot replace current energy or level from another device",()=>{
+ const root=fixture();
+ renderV04ActionPanel(root,{state:{result:{xp:5,level:1,energy:95}},snapshot:{character:{level:2,energy:80}},actions:[],language:"en"});
+ assert.equal(root.children[1].textContent,"Training complete · +5 XP · Level: 2 · Energy: 80");
+});
+test("expired sessions direct players to Telegram instead of retrying with an invalid token",()=>{
+ for(const language of ["ru","uk","en"]){
+  const root=fixture();
+  renderV04ActionPanel(root,{state:{error:"authentication_required",pending:{},refreshRequired:true},actions:[],language});
+  assert.equal(root.children.length,1);
+  assert.match(root.children[0].textContent,/Telegram/);
+ }
+});
