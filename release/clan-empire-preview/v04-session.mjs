@@ -2,7 +2,7 @@ import {createV04Controller} from "./v04-controller.mjs";
 import {createRemoteState} from "./remote-state.mjs";
 import {createPendingOperation} from "./pending-operation.mjs";
 // Construct only after authenticated entry has completed.
-export function createV04Session({entry,storage,onSnapshot,onState,newId}){
+export function createV04Session({entry,storage,onSnapshot,onState,newId,onEquipmentSettled=()=>{}}){
  const initial=entry.getState();
  if(initial.phase!=="ready"||!initial.character?.gameId||!entry.v04)throw Error("authentication_required");
  const gameId=initial.character.gameId;
@@ -32,10 +32,18 @@ export function createV04Session({entry,storage,onSnapshot,onState,newId}){
   execute:(...args)=>{guard();if(equipmentBusy)throw Error("action_pending");return controller.execute(...args);},
   async changeEquipment(id,action){
    guard();const s=controller.getState();if(equipmentBusy||s.busy||s.pending||s.refreshRequired)throw Error("action_pending");
-   equipmentBusy=true;
-   try{onState(viewState(s));return await remote.mutate(async()=>{guard();const result=await entry.inventory.change(id,action);guard();return result;});}
+   equipmentBusy=true;let attempted=false;
+   try{onState(viewState(s));return await remote.mutate(async()=>{guard();attempted=true;const result=await entry.inventory.change(id,action);guard();return result;});}
    catch(e){if(!closed){remote.clear();await controller.refresh();}throw e;}
-   finally{equipmentBusy=false;if(!closed)onState(viewState(controller.getState()));}
+   finally{
+    equipmentBusy=false;
+    if(!closed){
+     onState(viewState(controller.getState()));
+     // A lost response may follow a committed equip. Prompt peer tabs to
+     // read progress, never to repeat the operation.
+     if(attempted)try{onEquipmentSettled();}catch{}
+    }
+   }
   },
   retry:()=>{guard();if(equipmentBusy)throw Error("action_pending");return controller.retry();},
   refresh:async()=>{guard();if(equipmentBusy)throw Error("action_pending");return controller.refresh();},
