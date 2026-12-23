@@ -10,6 +10,7 @@ export function createTrainingClient({apiOrigin,getCredentials,fetchImpl=fetch})
  let r;try{r=await fetchImpl(base+"/v1/training/resolve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({proof:c.proof,requestId}),credentials:"omit",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});}catch{throw Error("service_unavailable");}
  if(r.status===401)throw Error("authentication_required");
  if(r.status===429)throw Error("rate_limited");
+ if(r.status===409){let body;try{body=await r.json();}catch{}if(body?.error==="insufficient_energy")throw Error("insufficient_energy");}
  if(!r.ok)throw Error("service_unavailable");
  let d;try{d=(await r.json())?.training;}catch{throw Error("invalid_response");}
  if(!d||!Number.isSafeInteger(d.xp)||d.xp<0||!Number.isSafeInteger(d.level)||d.level<1||d.level>100||!Number.isSafeInteger(d.energy)||d.energy<0)throw Error("invalid_response");
