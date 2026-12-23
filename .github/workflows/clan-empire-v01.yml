@@ -276,3 +276,8 @@ jobs:
         env:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
         run: node server/clan-empire/potion-store.integration.mjs
+
+      - name: Validate concurrent forge persistence
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node server/clan-empire/forge-store.integration.mjs
