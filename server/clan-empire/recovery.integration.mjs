@@ -3,6 +3,9 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import postgres from "postgres";
+import {createInventoryService} from "./inventory-service.mjs";
+import {createInventoryStore} from "./inventory-store.mjs";
+import {performance} from "node:perf_hooks";
 import {createCharacterApi} from "./character-api.mjs";
 import {createDailyLoginService,createDailyLoginStore} from "./daily-login-store.mjs";
 import {createTrainingService} from "./training-service.mjs";
@@ -36,6 +39,7 @@ async function verifySession(proof){
 }
 const handle=createCharacterApi({
  service:{get:async()=>null,register:async()=>null},allowedOrigins:[origin],rateLimit:async()=>true,
+ inventoryService:createInventoryService({verifySession,store:createInventoryStore(driver,()=>assert.fail("missing stored rules"),{includeStats:true,enableForge:true})}),
  dailyLoginService:createDailyLoginService({verifySession,store:createDailyLoginStore(driver)}),
  trainingService:createTrainingService({verifySession,store:createTrainingStore(driver)}),
  huntService:createHuntService({verifySession,store:createHuntStore(driver,{random:()=>0}),enableLoot:true,enableRewards:true}),
@@ -221,4 +225,39 @@ try{
   d.close();
  }
  console.log("Hunt loot, crafting and shop serialized the last bag slot without extra costs");
+ // Two independent authenticated devices race equipment in the same slot.
+ const proofs=[randomUUID(),randomUUID()];
+ proofs.forEach(proof=>active.add(proof));
+ async function post(path,proof,body){
+  const res=await handle(new Request(origin+path,{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof,...body})}),{rateKey:"local"});
+  assert.equal(res.status,200,path);
+  return res.json();
+ }
+ const candidates=(await sql`select id from clan_empire.inventory_items where account_id=${id} and template_id='weapon_common' order by id limit 2`).map(item=>item.id);
+ assert.equal(candidates.length,2);
+ const equips=await Promise.all(candidates.map((itemId,i)=>post("/v1/inventory/change",proofs[i],{itemId,action:"equip"})));
+ for(const {inventory} of equips)assert.equal(inventory.items.filter(i=>i.equipped&&i.templateId==="weapon_common").length,1);
+ const reads=await Promise.all(proofs.map(proof=>post("/v1/inventory/list",proof,{})));
+ assert.deepEqual(reads[0],reads[1]);
+ assert.equal(reads[0].inventory.items.length,20);
+ const equipped=reads[0].inventory.items.filter(i=>i.equipped);
+ assert.equal(equipped.length,1);
+ assert.ok(candidates.includes(equipped[0].id));
+ assert.deepEqual(await snapshot(),full);
+ // Bounded burst through the genuine HTTP handler and PostgreSQL stores.
+ // Same receipt from both devices must not grant an extra daily reward.
+ const requestId=randomUUID();
+ const countReceipts=async()=>Number((await sql`select count(*) as n from clan_empire.daily_login_receipts where account_id=${id}`)[0].n);
+ const receiptCount=await countReceipts();
+ const started=performance.now();
+ const replies=await Promise.all(Array.from({length:32},(_,i)=>post("/v1/daily/claim",proofs[i%2],{requestId})));
+ const elapsed=Math.round(performance.now()-started);
+ for(const reply of replies){
+  assert.deepEqual(reply,replies[0]);
+  assert.equal(reply.daily.alreadyClaimed,true);
+ }
+ assert.equal(await countReceipts(),receiptCount+1);
+ assert.deepEqual(await snapshot(),full);
+ proofs.forEach(proof=>active.delete(proof));
+ console.log("Two independent equipment sessions converged; 32 concurrent HTTP reward replays completed in "+elapsed+" ms, one receipt and zero added rewards");
 }finally{await sql.end({timeout:5});}
