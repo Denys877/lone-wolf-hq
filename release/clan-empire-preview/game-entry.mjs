@@ -1,3 +1,4 @@
+import {createRequestWindow} from "./request-window.mjs";
 import {createTrainingClient} from "./training-client.mjs";
 import {createV04Client} from "./v04-client.mjs";
 import {createHuntClient} from "./hunt-client.mjs";
@@ -11,12 +12,13 @@ import {createRegistrationController} from "./registration-controller.mjs";
 const known=new Set(["authentication_required","rate_limited","invalid_response","service_unavailable"]);
 export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=Date.now,onState,enableV04=false,enableTraining=false}){
  if(typeof onState!=="function")throw Error("invalid_configuration");
- const session=createTelegramSessionClient({apiOrigin,getTelegramProof,fetchImpl,now});
+ const requests=createRequestWindow({fetchImpl,now});
+ const session=createTelegramSessionClient({apiOrigin,getTelegramProof,fetchImpl:requests.request,now});
  let state=Object.freeze({phase:"idle",character:null,error:null}),epoch=0,entering=false,leaving=false;
  function publish(next){state=Object.freeze({...next});onState(state);}
  const transport={apiOrigin,getCredentials:session.getCredentials,async fetchImpl(url,options){
   const {proof}=JSON.parse(options.body);
-  const response=await fetchImpl(url,options);
+  const response=await requests.request(url,options);
   if(response.status===401)session.invalidate(proof);
   return response;
  }};
@@ -24,7 +26,7 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
  async function enter(){
   if(entering||leaving||state.phase==="loading")return;
   const g=epoch;entering=true;publish({phase:"loading",character:null,error:null});
-  try{await session.login();if(g===epoch)await controller.load();}
+  try{if(requests.seconds()>0)throw Error("rate_limited");await session.login();if(g===epoch)await controller.load();}
   catch(e){if(g===epoch)publish({phase:"error",character:null,error:known.has(e?.message)?e.message:"service_unavailable"});}
   finally{if(g===epoch)entering=false;}
  }
@@ -61,7 +63,9 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   return result;
  }});
  const huntTransport=scoped(createHuntClient(transport));
- const hunt=Object.freeze({async hunt(enemyId,requestId){
+ // The server game session refreshes the entire snapshot after a mutation.
+ // Legacy hunt panels still need the character-only refresh below.
+ const hunt=Object.freeze({resolve:huntTransport.hunt,async hunt(enemyId,requestId){
   if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");
   const g=epoch,gameId=state.character.gameId;
   const result=await huntTransport.hunt(enemyId,requestId);
@@ -81,5 +85,5 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   if(g!==epoch||entering||leaving||state.phase!=="ready"||character?.gameId!==gameId||state.character.gameId!==gameId)throw Error("authentication_required");
   publish({...state,character});return character;
  }
- return Object.freeze({readCharacter,inventory,wallet,quests,shop,hunt,...(v04?{v04}:{}),...(training?{training}:{}),enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
+ return Object.freeze({retryAfterSeconds:requests.seconds,readCharacter,inventory,wallet,quests,shop,hunt,...(v04?{v04}:{}),...(training?{training}:{}),enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
 }

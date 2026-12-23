@@ -54,3 +54,45 @@ for(const status of [200,401])test("late wallet "+status+" cannot affect a new l
  assert.equal(e.hasSession(),true);
  assert.equal(e.getState().phase,"ready");
 });
+
+test("one entry coalesces overlapping reads and waits after 429 without automatically sending a mutation",async()=>{
+ let clock=now,reads=0,mutations=0;
+ const e=make(async url=>{
+  if(url.endsWith("/login"))return response({session});
+  if(url.endsWith("/wallet/read")){
+   reads++;
+   if(reads===1)return new Response(null,{status:429,headers:{"Retry-After":"3"}});
+   return response({wallet:{gold:100,crystals:0}});
+  }
+  if(url.endsWith("/training/resolve")){mutations++;return response({training:{level:1,xp:5,energy:95}});}
+  return response({character});
+ },{now:()=>clock,enableTraining:true});
+ await e.enter();
+ const results=await Promise.allSettled([e.wallet.read(),e.wallet.read()]);
+ assert.ok(results.every(r=>r.reason?.message==="rate_limited"));
+ assert.equal(reads,1);
+ assert.equal(e.retryAfterSeconds(),3);
+ await assert.rejects(e.training.train(character.gameId),/rate_limited/);
+ await assert.rejects(e.wallet.read(),/rate_limited/);
+ assert.equal(reads,1);
+ clock+=3000;
+ assert.equal(e.retryAfterSeconds(),0);
+ assert.equal((await e.wallet.read()).gold,100);
+ assert.equal(reads,2);assert.equal(mutations,0);
+ await e.training.train(character.gameId);
+ assert.equal(mutations,1);
+});
+
+test("session hunt uses one snapshot, standalone hunt still refreshes the character",async()=>{
+ let reads=0;
+ const e=make(async url=>{
+  if(url.endsWith("/login"))return response({session});
+  if(url.endsWith("/hunt/resolve"))return response({hunt:{enemyId:"forest_beast",victory:true,level:1,xp:20,rounds:[{turn:1,dealt:35,received:0,health:100,enemyHealth:0}]}});
+  reads++;return response({character});
+ });
+ await e.enter();
+ await e.hunt.resolve("forest_beast",character.gameId);
+ assert.equal(reads,1);
+ await e.hunt.hunt("forest_beast",character.gameId);
+ assert.equal(reads,2);
+});

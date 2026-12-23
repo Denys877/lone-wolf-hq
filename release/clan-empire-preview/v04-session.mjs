@@ -20,7 +20,7 @@ export function createV04Session({entry,storage,onSnapshot,onState,newId}){
   onChange:s=>{if(!closed)onSnapshot(s);}
  });
  const client=Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async(...args)=>{guard();const result=await entry.v04[k](...args);guard();return result;}]));
- if(typeof entry.hunt?.hunt==="function")client.hunt=async(...args)=>{guard();const result=await entry.hunt.hunt(...args);guard();return result;};
+ if(typeof entry.hunt?.hunt==="function")client.hunt=async(...args)=>{guard();const result=await (entry.hunt.resolve??entry.hunt.hunt)(...args);guard();return result;};
  if(typeof entry.shop?.purchase==="function")client.purchase=async(...args)=>{guard();const result=await entry.shop.purchase(...args);guard();return result;};
  if(typeof entry.training?.train==="function")client.training=async(...args)=>{guard();const result=await entry.training.train(...args);guard();return result;};
  const controller=createV04Controller({client,remote,journal:createPendingOperation({storage,gameId:String(gameId)}),onState:s=>{if(!closed)onState(viewState(s));},...(newId?{newId}:{})});
