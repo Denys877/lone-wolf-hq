@@ -3,7 +3,7 @@ import {huntReward} from "./economy.mjs";
 import {resolveHuntCycle} from "./hunt-cycle.mjs";
 // Store contract: one transaction, lock character before reading ledger,
 // commit character and immutable receipt together; rollback on any error.
-export function createHuntService({verifySession,store,enableRewards=false,enableLoot=false,enableEquipment=false,enableMaterials=false}){
+export function createHuntService({verifySession,store,enableRewards=false,enableLoot=false,enableEquipment=false,enableMaterials=false,enableAchievements=false}){
  if(typeof verifySession!=="function"||typeof store?.transaction!=="function")throw Error("invalid_configuration");
  return async function hunt({proof,requestId,enemyId}){
   if(typeof requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId)||typeof enemyId!=="string")throw Error("invalid_request");
@@ -21,6 +21,7 @@ export function createHuntService({verifySession,store,enableRewards=false,enabl
    if(enableMaterials)result.materials=huntMaterials(result);
    await tx.insertReceipt(requestId,result);
    if(enableMaterials)await tx.creditMaterials(requestId,result.materials);
+   if(enableAchievements)await tx.recordAchievement(requestId,result,character.rules);
    if(enableLoot)return {...result,lootItemId:await tx.awardLoot(requestId,result.level)};
    return result;
   });
