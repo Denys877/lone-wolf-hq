@@ -51,3 +51,33 @@ test("429 backs off reads and writes without deferring them, preserving explicit
   assert.equal((await send("wallet/read")).status,200);
  }
 });
+
+for(const route of ["wallet/read","chronicle/list"])test("interleaved requests share only identical reads: "+route,async()=>{
+ const gate=Promise.withResolvers();let calls=0;
+ const {request}=createRequestWindow({now:Date.now,fetchImpl:async(_url,{body})=>{
+  calls++;await gate.promise;return Response.json({body});
+ }});
+ const send=body=>request(base+route,{method:"POST",body});
+ const p=[send("page-a"),send("page-b"),send("page-a"),send("page-b")];
+ assert.equal(calls,2);
+ gate.resolve();
+ assert.deepEqual(await Promise.all(p.map(async r=>(await r).json())),
+  [{body:"page-a"},{body:"page-b"},{body:"page-a"},{body:"page-b"}]);
+ await send("page-a");assert.equal(calls,3);
+});
+
+test("in-flight reads with different destinations, methods or headers never share a response",async()=>{
+ const gate=Promise.withResolvers();let calls=0;
+ const {request}=createRequestWindow({now:Date.now,fetchImpl:async(url)=>{
+  const n=++calls;await gate.promise;return Response.json({url,n});
+ }});
+ const a=base+"wallet/read",b="https://other.example/v1/wallet/read",body="a";
+ const p=[
+  request(a,{method:"POST",body,headers:{"X-Mode":"first"}}),
+  request(b,{method:"POST",body,headers:{"X-Mode":"first"}}),
+  request(a,{method:"POST",body,headers:{"X-Mode":"second"}}),
+  request(a,{method:"PUT",body,headers:{"X-Mode":"first"}}),
+ ];
+ assert.equal(calls,4);gate.resolve();
+ assert.deepEqual((await Promise.all(p.map(async r=>(await r).json()))).map(x=>x.n),[1,2,3,4]);
+});
