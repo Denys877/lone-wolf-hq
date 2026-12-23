@@ -51,5 +51,8 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,langua
   if(!["training","hunt","boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
   button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>session.execute(action.kind,...action.args));
  }
+ if(snapshot&&!state.refreshRequired&&!state.pending&&typeof session?.refresh==="function"){
+  button(t.refresh,!!state.busy,()=>session.refresh());
+ }
  root.replaceChildren(fragment);
 }

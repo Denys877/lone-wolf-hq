@@ -119,6 +119,12 @@ def check_view(browser):
     for language in ["ru", "uk", "en"]:
         page.evaluate("language=>view.setLanguage(language)", language)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), language
+        assert page.evaluate("Array.from(document.querySelectorAll('#action-panel button')).every(b=>b.offsetHeight>=44 && b.scrollWidth<=b.clientWidth)")
+    assert page.get_by_text("Wild wolf · Lv. 5", exact=True).is_disabled()
+    assert page.get_by_text("Forest beast · 10 energy", exact=True).is_enabled()
+    page.evaluate("window.gold=450")
+    page.get_by_text("Refresh data", exact=True).click()
+    page.wait_for_function("document.querySelector('.wallet-gold dd')?.textContent==='450'")
     page.evaluate("window.gold=400")
     peer.evaluate("""key=>localStorage.setItem(key,JSON.stringify({
        kind:'training',args:[],requestId:crypto.randomUUID()}))""", KEY)

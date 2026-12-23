@@ -32,3 +32,14 @@ header select{max-width:100%;min-height:44px;margin:4px 2px;font-size:16px}heade
 @media(max-width:320px){#character-tabs{gap:5px}#character-tabs button{font-size:.85rem;padding:8px 4px}}
 
 .battle-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.battle-tabs button{font:600 .85rem Georgia,serif;min-height:48px;min-width:0;overflow-wrap:anywhere;padding:6px 3px;color:#eee0bc;background:#302719;border:1px solid #8a7346;border-radius:8px}.battle-tabs button[aria-current=page]{background:#5b4725;color:#ffe29a;border-color:var(--gold)}
+
+/* Private alpha action controls */
+#action-panel{display:grid;gap:8px;margin-block:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+#action-panel>:not(button){grid-column:1/-1;margin:0;line-height:1.45}
+#action-panel [role=status]{color:#e5c582}
+#action-panel [role=status]:empty{display:none}
+#action-panel button{min-width:0;min-height:48px;padding:10px;font:600 1rem Georgia,serif;color:#f5e2ae;background:linear-gradient(160deg,#372b18,#1a1713);border:1px solid #aa8747;border-radius:8px;overflow-wrap:anywhere;touch-action:manipulation}
+#action-panel button:disabled{background:#1b1916;color:#b9b1a2;border-color:#554832}
+#action-panel button:focus-visible,#action-panel summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#action-panel button:active:not(:disabled){background:#503b1a}
+#action-panel summary{padding-block:12px;color:var(--gold);cursor:pointer}
