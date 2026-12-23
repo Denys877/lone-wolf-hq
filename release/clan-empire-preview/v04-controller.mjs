@@ -19,7 +19,7 @@ export function createV04Controller({client,remote,onState,journal=null,newId=()
  }catch(e){
  if(g!==epoch)return;
  const error=e?.message??"service_unavailable";
- let completed=error==="action_completed_refresh_required"||(kind==="training"&&error==="insufficient_energy");
+ let completed=error==="action_completed_refresh_required"||(kind==="training"&&error==="insufficient_energy")||(kind==="hunt"&&error==="hunt_unavailable");
  if(completed&&journal){try{journal.clear(pending);}catch{completed=false;}}
  publish({busy:false,pending:completed?null:pending,result:null,error,refreshRequired:true});
  }
