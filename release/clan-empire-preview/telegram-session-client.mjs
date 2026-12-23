@@ -42,7 +42,7 @@ export function createTelegramSessionClient({apiOrigin,getTelegramProof,fetchImp
    const expiresAt=Date.parse(session?.expiresAt);
    if(!tokenPattern.test(session?.token??"")||!Number.isFinite(expiresAt)||expiresAt<=now())throw Error("invalid_response");
    if(g!==generation){try{await request("logout",session.token);}catch{}throw Error("authentication_required");}
-   current={token:session.token,expiresAt};
+   current={token:session.token,expiresAt,stamp:Symbol("session")};
   })();
   pending=task;
   try{await task;}finally{if(pending===task)pending=null;}
@@ -53,5 +53,7 @@ export function createTelegramSessionClient({apiOrigin,getTelegramProof,fetchImp
  }
  // A late 401 must never clear a replacement token.
  function invalidate(proof){if(current&&current.token===proof)current=null;}
- return Object.freeze({login,getCredentials,logout,invalidate});
+ // Opaque per-login identity; never exposes the token to view controllers.
+ function getSessionStamp(){return getCredentials()?current.stamp:null;}
+ return Object.freeze({login,getCredentials,getSessionStamp,logout,invalidate});
 }
