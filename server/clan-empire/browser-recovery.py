@@ -106,16 +106,25 @@ def check_view(browser):
       const {mountServerGame}=await import('/server-game-view.mjs');
       const character={gameId:'player',form:'silver',nickname:'Wolf',level:1,energy:100,maxEnergy:100,
        health:100,maxHealth:100,xpIntoLevel:0,xpToNext:100,strength:10,defense:5,endurance:10};
-      window.gold=500;window.calls=0;window.reads=0;
-      const entry={getState:()=>({phase:'ready',character}),hasSession:()=>true,
+      window.gold=500;window.calls=0;window.reads=0;window.active=true;
+      const previous=Object.getOwnPropertyDescriptor(window,'localStorage');
+      Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new DOMException('Denied','SecurityError')}});
+      window.allowStorage=()=>Object.defineProperty(window,'localStorage',previous);
+      const entry={getState:()=>({phase:'ready',character}),hasSession:()=>window.active,
        readCharacter:async()=>{reads++;return character;},
        wallet:{read:async()=>({gold,crystals:0})},
        inventory:{list:async()=>({items:[],bonuses:{strength:0,defense:0,endurance:0}})},
        training:{train:async()=>{calls++;throw Error('offline');}},v04:{}};
-      window.view=mountServerGame({doc:document,entry,storage:localStorage,
+      window.view=mountServerGame({doc:document,entry,
        inventoryRoot:document.querySelector('#inventory-panel'),actionRoot:document.querySelector('#action-panel')});
       await view.refresh();
     }""")
+    page.get_by_text("Хранилище недоступно", exact=False).wait_for()
+    assert page.get_by_text("Тренировка · 5 энергии", exact=True).is_disabled()
+    assert page.locator(".wallet-gold dd").inner_text() == "500"
+    page.evaluate("void allowStorage()")
+    page.get_by_text("Обновить данные", exact=True).click()
+    page.wait_for_function("!document.querySelector('#action-panel button').disabled")
     for language in ["ru", "uk", "en"]:
         page.evaluate("language=>view.setLanguage(language)", language)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), language
@@ -135,6 +144,10 @@ def check_view(browser):
     page.get_by_text("Retry request", exact=True).wait_for(state="detached")
     page.evaluate("window.gold=350;dispatchEvent(new Event('online'))")
     page.wait_for_function("document.querySelector('.wallet-gold dd')?.textContent==='350'")
+    page.evaluate("window.active=false")
+    page.get_by_text("Training · 5 energy", exact=True).click()
+    page.get_by_text("Reopen the game in Telegram", exact=False).wait_for()
+    assert page.locator("#character-panel").is_hidden()
     assert page.evaluate("calls") == 0
     assert page.evaluate("() => {view.close();const n=reads;dispatchEvent(new Event('online'));return Promise.resolve().then(()=>reads===n)}")
     context.close()

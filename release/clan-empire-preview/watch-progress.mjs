@@ -21,7 +21,9 @@ export function watchProgress({doc,gameId,storage,busy,refresh,onError}){
  function visible(){if(!doc.hidden)signal();}
  function restored(event){if(event.persisted)signal();}
  function changed(event){
-  if(event.storageArea===storage&&(event.key===key||event.key===null))signal();
+  if(event.key!==key&&event.key!==null)return;
+  try{if(event.storageArea===storage||storage.matches?.(event.storageArea))signal();}
+  catch{signal();}
  }
  const listeners=[[win,"online",signal],[win,"pageshow",restored],[win,"storage",changed],[doc,"visibilitychange",visible]];
  for(const [target,name,fn] of listeners)target?.addEventListener?.(name,fn);
