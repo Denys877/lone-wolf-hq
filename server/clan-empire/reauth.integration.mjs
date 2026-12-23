@@ -86,7 +86,7 @@ try{
  assert.equal(other.snapshot().inventory.items.length,0);
  await other.session.retry();
  assert.equal(sent.length,1);
- other.session.close();await other.entry.logout();
+ // Keep the second account active while the first account recovers.
  const second=await launch(initData(subject));
  assert.equal(second.snapshot().character.totalXp,5);
  await sessionService.logout(sent[0].proof);
@@ -105,6 +105,26 @@ try{
  assert.equal(second.snapshot().inventory.items[0].equipped,true);
  assert.equal(second.snapshot().inventory.items[0].upgrade,3);
  assert.equal(memory.size,0);
+ // Identical UUIDs are scoped by the authenticated account, not globally.
+ // Exercise real restricted training transactions across two active sessions.
+ const sharedId=randomUUID();
+ const results=await Promise.all(Array.from({length:8},(_,i)=>
+  (i%2?other:second).entry.training.train(sharedId)));
+ results.forEach((result,i)=>assert.deepEqual(result,results[i%2]));
+ assert.deepEqual(results[0],{level:1,xp:5,energy:90});
+ assert.deepEqual(results[1],{level:1,xp:5,energy:95});
+ await Promise.all([second.session.refresh(),other.session.refresh()]);
+ assert.equal(second.snapshot().character.totalXp,10);
+ assert.equal(other.snapshot().character.totalXp,5);
+ assert.equal(second.snapshot().inventory.items[0].id,itemId);
+ assert.equal(other.snapshot().inventory.items.length,0);
+ for(const player of [subject,subject+1]){
+  const [row]=await sql`select count(*)::int as n from clan_empire.training_receipts r
+   join clan_empire.identities i using(account_id)
+   where i.provider='telegram' and i.subject=${String(player)} and r.request_id=${sharedId}`;
+  assert.equal(row.n,1);
+ }
+ other.session.close();await other.entry.logout();
  second.session.close();await second.entry.logout();
- console.log("Signed Telegram re-entry, account isolation, revocation and training replay passed");
+ console.log("Signed Telegram re-entry, account isolation, revocation and concurrent UUID-scoped training replay passed");
 }finally{await sql.end({timeout:5});}
