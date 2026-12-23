@@ -269,7 +269,7 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          for feature in daily-login forge potions materials achievements chronicle boss; do
+          for feature in daily-login daily-receipts forge potions materials achievements chronicle boss; do
             docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "release/sql-draft/clan-empire-v04-$feature.sql"
           done
           docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < release/sql-draft/clan-empire-v04-daily-login.test.sql
@@ -304,3 +304,8 @@ jobs:
         env:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
         run: node server/clan-empire/reauth.integration.mjs
+
+      - name: Validate daily reward replay across UTC days
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node server/clan-empire/daily-login.integration.mjs

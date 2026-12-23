@@ -71,10 +71,12 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       const body=await parseBody(request);
       if(actions.has(url.pathname)){
         const a=actions.get(url.pathname),keys=["proof",...a.keys];
+        // Legacy clients claim once per UTC day. Updated clients also bind retries to a UUID.
+        if(a.result==="daily"&&body&&Object.hasOwn(body,"requestId"))keys.push("requestId");
         if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==keys.length||keys.some(k=>!Object.hasOwn(body,k)||typeof body[k]!=="string"||!body[k]||body[k].length>(k==="proof"?16384:64)))return respond(400,{error:"invalid_request"});
-        if(a.keys.includes("requestId")&&!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(body.requestId))return respond(400,{error:"invalid_request"});
+        if(keys.includes("requestId")&&!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(body.requestId))return respond(400,{error:"invalid_request"});
         if(a.result==="potion"&&(!["health","energy"].includes(body.id)||!["buy","use"].includes(body.action)))return respond(400,{error:"invalid_request"});
-        return respond(200,{[a.result]:await a.service(a.result==="daily"?body.proof:body)});
+        return respond(200,{[a.result]:a.result==="daily"?await a.service(body.proof,body.requestId):await a.service(body)});
       }
       if(url.pathname==="/v1/boss/resolve"){
         const keys=["proof","bossId","requestId"];

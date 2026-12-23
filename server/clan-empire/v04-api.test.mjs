@@ -36,3 +36,14 @@ test("training API rejects invalid request IDs and maps insufficient energy",asy
  const limited=createCharacterApi({...config,rateLimit:async()=>false,trainingService:async()=>{throw Error("unexpected_call");}});
  assert.equal((await limited(req("training/resolve",body),{rateKey:"test"})).status,429);
 });
+
+test("daily accepts an optional stable UUID and never a client-supplied claim date",async()=>{
+ const calls=[];
+ const handle=createCharacterApi({...config,dailyLoginService:async(...args)=>{calls.push(args);return {};}});
+ const send=extra=>handle(req("daily/claim",{proof:"session",...extra}),{rateKey:"test"});
+ for(const extra of [{requestId:null},{requestId:"bad"},{requestId,day:"2026-01-01"},{requestId,gold:100}]){
+  assert.equal((await send(extra)).status,400);
+ }
+ assert.equal((await send({requestId})).status,200);
+ assert.deepEqual(calls,[["session",requestId]]);
+});

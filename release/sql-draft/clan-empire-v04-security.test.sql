@@ -2,7 +2,7 @@
 do $$
 declare t text; r text; p text;
 begin
- foreach t in array array['daily_login_claims','forge_receipts','potion_stock','potion_receipts','material_stock','material_hunt_receipts','craft_receipts','character_achievement_events','character_achievements','character_chronicle','boss_receipts'] loop
+ foreach t in array array['daily_login_claims','daily_login_receipts','forge_receipts','potion_stock','potion_receipts','material_stock','material_hunt_receipts','craft_receipts','character_achievement_events','character_achievements','character_chronicle','boss_receipts'] loop
   if not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relname=t and c.relrowsecurity) then raise exception 'Missing RLS: %',t; end if;
   foreach r in array array['anon','authenticated','service_role','clan_empire_runtime','clan_empire_hunt_runtime'] loop
    foreach p in array array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] loop
