@@ -13,3 +13,5 @@
 .inventory-effective-row:last-child{border-bottom:0}.inventory-effective-label{min-width:0;overflow-wrap:anywhere}.inventory-effective-value{margin:0;color:#d4b46a;font-weight:bold;font-variant-numeric:tabular-nums;flex-shrink:0}
 
 .inventory-comparison{display:grid;gap:3px;font-size:.72rem;overflow-wrap:anywhere}.inventory-comparison .delta-positive{color:#8ed49b}.inventory-comparison .delta-negative{color:#ef9990}.inventory-item-description{overflow-wrap:anywhere}
+
+.inventory-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.inventory-filters label{display:grid;gap:4px;min-width:0}.inventory-filters select{width:100%;min-height:44px;background:#171410;color:#e3c88a;border:1px solid #9c793b;border-radius:6px}.inventory-filter-count{font-variant-numeric:tabular-nums}

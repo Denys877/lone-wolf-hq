@@ -8,6 +8,8 @@ const words={
 const rarities=["common","uncommon","rare","epic","legendary"];
 export function itemDescription(item,language="ru"){const w=words[language]??words.ru;if(!item||!slots.includes(item.slot)||!rarities.includes(item.rarity))return null;return [w[slots.indexOf(item.slot)],w[17+rarities.indexOf(item.rarity)],...["strength","defense","endurance"].filter(k=>Number.isSafeInteger(item.bonuses?.[k])&&item.bonuses[k]>0).map(k=>w[13+["strength","defense","endurance"].indexOf(k)]+": +"+item.bonuses[k])].join(" · ");}
 export function equipmentDelta(item,equipped){if(!item||equipped&&item.slot!==equipped.slot)return null;return Object.fromEntries(["strength","defense","endurance"].map(k=>[k,(item.bonuses?.[k]??0)-(equipped?.bonuses?.[k]??0)]));}
+const filters=new WeakMap();
+export function filterBag(items,slot="all",rarity="all"){return items.filter(i=>!i.equipped&&(slot==="all"||i.slot===slot)&&(rarity==="all"||i.rarity===rarity));}
 export function renderInventory(root,{inventory,language="ru",busy=false,onChange,onSell,salePrice}){
  const w=words[language]??words.ru;
  const doc=root.ownerDocument;
@@ -34,8 +36,13 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  const bag=inventory.items.filter(i=>!i.equipped);
  root.append(el("h3","inventory-title",w[10]+" "+bag.length+"/20"));
  const grid=el("div","inventory-bag");
- for(let i=0;i<20;i++)grid.append(cell(bag[i],bag[i]?.slot));
- root.append(grid);
+ const filter=filters.get(root)??{slot:"all",rarity:"all"};filters.set(root,filter);
+ const t=({ru:["Все","Тип предмета","Редкость","Нет подходящих предметов"],uk:["Усі","Тип предмета","Рідкість","Немає відповідних предметів"],en:["All","Item type","Rarity","No matching items"]})[language]??["All","Item type","Rarity","No matching items"];
+ const controls=el("div","inventory-filters");
+ const count=el("p","inventory-filter-count");
+ function drawBag(){const visible=filterBag(inventory.items,filter.slot,filter.rarity);const all=filter.slot==="all"&&filter.rarity==="all";grid.replaceChildren();for(let i=0;i<(all?20:visible.length);i++)grid.append(cell(visible[i],visible[i]?.slot));if(!all&&!visible.length)grid.append(el("p","",t[3]));count.textContent=visible.length+"/"+bag.length;}
+ for(const [key,options,offset,label] of [["slot",slots,0,t[1]],["rarity",rarities,17,t[2]]]){const wrapper=el("label","",label),select=el("select","");for(const [i,value] of ["all",...options].entries()){const option=el("option","",i===0?t[0]:w[offset+i-1]);option.value=value;select.append(option);}select.value=filter[key];select.onchange=()=>{filter[key]=select.value;drawBag();};wrapper.append(select);controls.append(wrapper);}
+ root.append(controls,count,grid);drawBag();
  const stats=el("div","inventory-bonuses");
  ["strength","defense","endurance"].forEach((key,i)=>stats.append(el("p","inventory-stat",w[13+i]+": +"+inventory.bonuses[key])));
  root.append(stats);
