@@ -49,21 +49,21 @@ const handle=createCharacterApi({
 });
 const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
 const sent=[];
-async function launch(init){
+async function launch(init,deviceStorage=storage,dropTraining=false){
  let latest;
  const entry=createGameEntry({apiOrigin:origin,getTelegramProof:()=>init,enableV04:true,enableTraining:true,onState(){},
   async fetchImpl(url,options){
    const response=await handle(new Request(url,{...options,headers:{...options.headers,origin}}),{rateKey:"local"});
    if(url.endsWith("/training/resolve")){
     sent.push({...JSON.parse(options.body),status:response.status});
-    if(sent.length===1)throw Error("offline");
+    if(sent.length===1||dropTraining){dropTraining=false;throw Error("offline");}
    }
    return response;
   }});
  await entry.enter();
  if(entry.getState().phase==="new")await entry.register("CI Wolf","black");
  assert.equal(entry.getState().phase,"ready");
- const session=createV04Session({entry,storage,onSnapshot:s=>latest=s,onState(){}});
+ const session=createV04Session({entry,storage:deviceStorage,onSnapshot:s=>latest=s,onState(){}});
  await session.refresh();
  assert.ok(latest,session.getState().error);
  return {entry,session,snapshot:()=>latest};
@@ -147,5 +147,44 @@ try{
  assert.equal(survivingRow.n,1);
  other.session.close();
  second.session.close();await second.entry.logout();
+ // Two signed sessions for a third account, each in entirely separate
+ // device storage. A's committed-but-lost training is not in B's journal.
+ function independentStorage(){
+  const data=new Map();
+  return {data,getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ }
+ const storeA=independentStorage(),storeB=independentStorage();
+ const deviceA=await launch(initData(subject+2),storeA,true);
+ const deviceB=await launch(initData(subject+2),storeB);
+ assert.equal(deviceA.snapshot().character.gameId,deviceB.snapshot().character.gameId);
+ const start=sent.length;
+ await deviceA.session.execute("training");
+ assert.equal(sent[start].status,200);
+ assert.equal(deviceA.session.getState().pending.requestId,sent[start].requestId);
+ assert.equal(storeB.data.size,0);
+ assert.equal(deviceB.snapshot().character.totalXp,0);
+ await deviceB.session.refresh();
+ assert.equal(deviceB.snapshot().character.totalXp,5);
+ await deviceB.session.execute("training");
+ assert.notEqual(sent[start].requestId,sent[start+1].requestId);
+ assert.notEqual(sent[start].proof,sent[start+1].proof);
+ await deviceA.session.retry();
+ assert.equal(sent.length,start+2);
+ await deviceA.session.refresh();
+ await deviceA.session.retry();
+ assert.equal(sent[start+2].requestId,sent[start].requestId);
+ assert.equal(deviceA.session.getState().pending,null);
+ assert.equal(storeA.data.size,0);
+ assert.equal(storeB.data.size,0);
+ for(const d of [deviceA,deviceB]){
+  await d.session.refresh();
+  assert.equal(d.snapshot().character.totalXp,10);
+  assert.equal(d.snapshot().character.energy,90);
+ }
+ deviceA.session.close();await deviceA.entry.logout();
+ await deviceB.session.execute("training");
+ assert.equal(deviceB.snapshot().character.totalXp,15);
+ deviceB.session.close();await deviceB.entry.logout();
+ console.log("Independent signed same-account devices converged after lost response and one device logout");
  console.log("Signed Telegram re-entry, account isolation, revocation, concurrent UUID-scoped replay and pre-dispatch cancellation passed");
 }finally{await sql.end({timeout:5});}
