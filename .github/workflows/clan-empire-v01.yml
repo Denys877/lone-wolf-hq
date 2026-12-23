@@ -92,6 +92,11 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < release/sql-draft/clan-empire-v02-health-clock.sql
           node server/clan-empire/hunt-store.integration.mjs
 
+      - name: Validate concurrent training and rollback under restricted role
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node server/clan-empire/training-store.integration.mjs
+
       - name: Validate least privilege hunting role
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
