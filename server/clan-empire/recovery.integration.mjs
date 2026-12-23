@@ -186,4 +186,39 @@ try{
  assert.deepEqual(await snapshot(),spent);
  empty.close();
  console.log("Shop, forge and alchemy compete for one debit with confirmed rejections");
+ // One remaining bag slot. A hunt can still finish without loot if a
+ // purchase or craft takes the slot. Neither loser may consume resources.
+ await sql`select clan_empire.apply_wallet_event(${id},'ci:recovery:bag',100,0)`;
+ await sql`update clan_empire.characters set energy=10,energy_at=clock_timestamp() where account_id=${id}`;
+ await sql`update clan_empire.material_stock set quantity=case material_id when 'hide' then 1 else 4 end
+  where account_id=${id} and material_id in ('bone','hide')`;
+ await sql`insert into clan_empire.inventory_items(account_id,template_id,slot)
+  select ${id},'weapon_common','weapon' from generate_series(1,${19-spent.inventory.items.length}::int)`;
+ const beforeBag=await snapshot();
+ assert.equal(beforeBag.inventory.items.length,19);
+ const racers=[open(new Map()),open(new Map()),open(new Map())];
+ await Promise.all(racers.map(d=>d.session.refresh()));
+ const [hunt,craft,shop]=racers.map(d=>d.session);
+ await Promise.all([hunt.execute("hunt","forest_beast"),craft.execute("craft","weapon_common"),shop.execute("purchase","weapon_common")]);
+ const battle=hunt.getState().result,created=craft.getState().result,bought=shop.getState().result;
+ assert.equal(battle.victory,true);
+ const awarded=[battle.lootItemId,created?.item.id,bought?.itemId].filter(Boolean);
+ assert.equal(awarded.length,1);
+ if(!created)assert.equal(craft.getState().error,"bag_full");
+ if(!bought)assert.equal(shop.getState().error,"purchase_rejected");
+ const full=await snapshot();
+ assert.equal(full.inventory.items.length,20);
+ assert.ok(full.inventory.items.some(item=>item.id===awarded[0]));
+ assert.equal(full.wallet.gold,bought?10:110);
+ assert.equal(full.character.energy,0);
+ assert.equal(full.character.totalXp,beforeBag.character.totalXp+20);
+ const remaining=await sql`select material_id,quantity from clan_empire.material_stock where account_id=${id} and material_id in ('bone','hide') order by material_id`;
+ assert.deepEqual(remaining.map(r=>Number(r.quantity)),created?[0,0]:[4,1]);
+ await Promise.all(racers.map(d=>d.session.refresh()));
+ for(const d of racers){
+  assert.deepEqual(d.latest(),full);
+  assert.equal(d.session.getState().pending,null);
+  d.close();
+ }
+ console.log("Hunt loot, crafting and shop serialized the last bag slot without extra costs");
 }finally{await sql.end({timeout:5});}
