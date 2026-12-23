@@ -1,10 +1,16 @@
 // Publish only complete server snapshots; discard results after logout or newer refresh.
-export function createRemoteState({character,wallet,inventory,onChange}){
- if(typeof character?.read!=="function"||typeof wallet?.read!=="function"||typeof inventory?.list!=="function"||typeof onChange!=="function")throw Error("invalid_configuration");
+export function createRemoteState({character,wallet,inventory,atomicRead,onChange}){
+ if((atomicRead!==undefined?typeof atomicRead!=="function":typeof character?.read!=="function"||typeof wallet?.read!=="function"||typeof inventory?.list!=="function")||typeof onChange!=="function")throw Error("invalid_configuration");
  let generation=0,current=null,busy=false;
  async function refresh(){
  const ticket=++generation;
  try{
+ if(atomicRead){
+  const snapshot=await atomicRead();
+  if(ticket!==generation)return null;
+  if(snapshot?.version!==1||!snapshot.character||!snapshot.wallet||!snapshot.inventory)throw Error("invalid_response");
+  current=Object.freeze(snapshot);onChange(current);return current;
+ }
  // A purchase may commit between separate reads. Bracket the character
  // and bag with wallet reads, retrying reads only once if the balance moves.
  let before=await wallet.read();

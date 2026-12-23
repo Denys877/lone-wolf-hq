@@ -3,11 +3,11 @@ import {renderAlphaRegistration} from "./alpha-registration.mjs";
 import {createGameEntry} from "./game-entry.mjs";
 import {mountServerGame} from "./server-game-view.mjs";
 const testOrigin="https://muuljcthjwwcmahyryry.supabase.co/functions/v1/clan-empire-alpha";
-export async function startAlpha({doc,enabled=false,enableTraining=false,enableDaily=false,enableBosses=false,apiOrigin,getTelegramProof,storage,fetchImpl=fetch,getActions=()=>[]}){
+export async function startAlpha({doc,enabled=false,enableTraining=false,enableDaily=false,enableBosses=false,enableAtomicSnapshot=false,apiOrigin,getTelegramProof,storage,fetchImpl=fetch,getActions=()=>[]}){
  if(enabled!==true||apiOrigin!==testOrigin)throw Error("alpha_disabled");
  const status=doc.getElementById("alpha-status"),lang=doc.getElementById("lang");
  let view=null,closed=false;
- const entry=createGameEntry({apiOrigin,getTelegramProof,fetchImpl,enableV04:true,enableTraining,onState:s=>{
+ const entry=createGameEntry({apiOrigin,getTelegramProof,fetchImpl,enableV04:true,enableTraining,enableAtomicSnapshot,onState:s=>{
   if(closed)return;
   status.textContent=s.phase==="ready"?"":s.phase;
   if(s.phase!=="ready"&&view){view.close();view=null;}
