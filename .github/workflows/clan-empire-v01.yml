@@ -314,3 +314,8 @@ jobs:
         env:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
         run: node server/clan-empire/snapshot.integration.mjs
+
+      - name: Validate shared HTTP limits and replay across a real minute boundary
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node server/clan-empire/rate-window.integration.mjs

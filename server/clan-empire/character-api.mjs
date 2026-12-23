@@ -67,7 +67,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
     if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get("content-type")??""))return respond(415,{error:"json_required"});
     try{
       if(typeof rateKey!=="string"||!rateKey||rateKey.length>256)throw new Error("missing_rate_key");
-      if(await rateLimit({key:rateKey,path:url.pathname})!==true)return respond(429,{error:"rate_limited"},{"Retry-After":"60"});
+      if(await rateLimit({key:rateKey,path:url.pathname})!==true)return respond(429,{error:"rate_limited"},{"Retry-After":"60","Access-Control-Expose-Headers":"Retry-After"});
       const body=await parseBody(request);
       if(actions.has(url.pathname)){
         const a=actions.get(url.pathname),keys=["proof",...a.keys];

@@ -15,12 +15,7 @@ export async function createGameRuntime({query,botToken,rateSecret,allowedOrigin
  if(role?.rows?.length!==1||role.rows[0].role!=="clan_empire_runtime")throw Error("invalid_database_role");
  const sessions=createTelegramSessionService({botToken,allowSubject,store:createTelegramSessionStore(checked)});
  const service=createCharacterService({store:createCharacterStore(checked),verifyTelegram:()=>{throw Error("invalid_credentials");},verifyTelegramSession:sessions.verify,verifyWeb:()=>{throw Error("invalid_web_credentials");}});
- const rateLimit=async({key})=>{
-  const hash=createHmac("sha256",rateSecret).update(key,"utf8").digest("hex");
-  const result=await checked(RATE_SQL,[hash]);
-  if(result?.rows?.length!==1||typeof result.rows[0].allowed!=="boolean")throw Error("invalid_database_response");
-  return result.rows[0].allowed;
- };
+ const rateLimit=createRateLimiter(checked,rateSecret);
  let shopService;
  if(shopQuery!==undefined){
   if(typeof shopQuery!=="function")throw Error("invalid_shop_configuration");
@@ -32,4 +27,14 @@ export async function createGameRuntime({query,botToken,rateSecret,allowedOrigin
   }});
  }
  return createCharacterApi({service,sessionService:sessions,allowedOrigins,rateLimit,shopService});
+}
+
+export function createRateLimiter(query,rateSecret){
+ if(typeof query!=="function"||typeof rateSecret!=="string"||rateSecret.length<32)throw Error("invalid_server_configuration");
+ return async({key})=>{
+  const hash=createHmac("sha256",rateSecret).update(key,"utf8").digest("hex");
+  const result=await query(RATE_SQL,[hash]);
+  if(result?.rows?.length!==1||typeof result.rows[0].allowed!=="boolean")throw Error("invalid_database_response");
+  return result.rows[0].allowed;
+ };
 }
