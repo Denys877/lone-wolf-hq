@@ -38,3 +38,14 @@ test("expired sessions direct players to Telegram instead of retrying with an in
   assert.match(root.children[0].textContent,/Telegram/);
  }
 });
+
+test("daily replays show the actual UTC date without suggesting another credit",()=>{
+ for(const [language,label] of [["ru","Награда уже получена"],["uk","Нагороду вже отримано"],["en","Reward already claimed"]]){
+  const root=fixture();
+  const result={day:"2026-12-31",step:7,alreadyClaimed:true,gold:60};
+  renderV04ActionPanel(root,{state:{result},actions:[],language});
+  const text=root.children[1].textContent;
+  assert.ok(text.includes(label)&&text.includes("2026-12-31 UTC")&&text.includes("7/7")&&text.includes("60"));
+  assert.ok(!text.includes("+60"));
+ }
+});

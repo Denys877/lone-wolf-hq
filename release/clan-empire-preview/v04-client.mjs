@@ -35,19 +35,31 @@ const conflicts=new Set(["request_conflict","upgrade_unavailable","potion_limit"
  "character_recovering","insufficient_energy"]);
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+function validBattle(r){
+ if(!Array.isArray(r.rounds)||r.rounds.length<1||r.rounds.length>100)return false;
+ if(!r.rounds.every((round,i)=>round?.turn===i+1&&["dealt","received","health","enemyHealth"].every(k=>count(round[k]))))return false;
+ if(r.victory!==(r.rounds.at(-1).enemyHealth===0))return false;
+ if(!r.victory&&(r.gold!==0||r.xp!==0))return false;
+ return r.reward?.gold===r.gold&&r.reward.crystals===0;
+}
+function validDay(day){
+ if(typeof day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;
+ const date=new Date(day+"T00:00:00Z");
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===day;
+}
 function validReceipt(key,r,args){
  if(!record(r))return false;
  switch(key){
   case "boss":return r.bossId===args.bossId&&typeof r.victory==="boolean"&&count(r.xp)&&count(r.gold)
-   &&count(r.level)&&r.level>=1&&r.level<=100&&Array.isArray(r.rounds)&&r.rounds.length>0;
+   &&count(r.level)&&r.level>=1&&r.level<=100&&validBattle(r);
   case "potion":return r.id===args.id&&r.action===args.action&&count(r.stock)&&r.stock<=10
    &&count(r.wallet?.gold)&&count(r.wallet?.crystals)&&count(r.health)&&count(r.energy);
   case "forge":return r.itemId===args.itemId&&count(r.upgrade)&&r.upgrade>=1&&r.upgrade<=5
    &&count(r.goldPaid)&&r.goldPaid>0&&count(r.goldAfter);
   case "craft":return r.templateId===args.templateId&&r.item?.templateId===args.templateId
-   &&typeof r.item.id==="string"&&!!r.item.id&&record(r.materials)&&Object.values(r.materials).every(count);
-  case "daily":return typeof r.alreadyClaimed==="boolean"&&typeof r.day==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(r.day)
-   &&count(r.step)&&r.step>=1&&r.step<=7&&count(r.gold);
+   &&typeof r.item.id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.item.id)&&record(r.materials)&&Object.values(r.materials).every(count);
+  case "daily":return typeof r.alreadyClaimed==="boolean"&&validDay(r.day)
+   &&count(r.step)&&r.step>=1&&r.step<=7&&count(r.gold)&&r.gold>0;
   case "chronicle":return Array.isArray(r.items);
   default:return false;
  }

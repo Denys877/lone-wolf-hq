@@ -4,7 +4,7 @@ import {createV04Client} from "./v04-client.mjs";
 const apiOrigin="https://alpha.example.com/functions/v1/clan-empire-alpha",requestId="00000000-0000-4000-8000-000000000001";
 const getCredentials=()=>({provider:"telegram_session",proof:"session-token"});
 const receipts={
- boss:{bossId:"forest_guardian",victory:true,xp:90,gold:45,level:5,rounds:[{turn:1}]},
+ boss:{bossId:"forest_guardian",victory:true,xp:90,gold:45,level:5,reward:{gold:45,crystals:0},rounds:[{turn:1,dealt:100,received:0,health:100,enemyHealth:0}]},
  potion:{id:"health",action:"buy",stock:1,wallet:{gold:0,crystals:0},health:100,energy:100},
  forge:{itemId:requestId,upgrade:1,goldPaid:50,goldAfter:0},
  craft:{templateId:"weapon_common",item:{id:requestId,templateId:"weapon_common"},materials:{bone:0,hide:0}},
@@ -61,5 +61,21 @@ test("server error strings cannot signal local completion or a false rejection",
  for(const [status,error] of [[409,"action_completed_refresh_required"],[503,"action_completed_refresh_required"],[500,"insufficient_gold"]]){
   const client=createV04Client({apiOrigin,getCredentials,fetchImpl:async()=>Response.json({error},{status})});
   await assert.rejects(client.forge(requestId,requestId),/service_unavailable/);
+ }
+});
+
+test("inconsistent battle, calendar and crafted item receipts stay unconfirmed",async()=>{
+ const boss=receipts.boss;
+ for(const [key,args,broken] of [
+  ["boss",[boss.bossId,requestId],{...boss,rounds:[null]}],
+  ["boss",[boss.bossId,requestId],{...boss,rounds:[{...boss.rounds[0],turn:2}]}],
+  ["boss",[boss.bossId,requestId],{...boss,victory:false}],
+  ["boss",[boss.bossId,requestId],{...boss,gold:90}],
+  ["daily",[requestId],{...receipts.daily,day:"2026-02-29"}],
+  ["daily",[requestId],{...receipts.daily,gold:0}],
+  ["craft",["weapon_common",requestId],{...receipts.craft,item:{templateId:"weapon_common",id:"wrong"}}]
+ ]){
+  const c=createV04Client({apiOrigin,getCredentials,fetchImpl:async()=>Response.json({[key]:broken})});
+  await assert.rejects(c[key](...args),/invalid_response/);
  }
 });

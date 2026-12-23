@@ -27,7 +27,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,langua
  fragment.append(status);
  if(expired){root.replaceChildren(fragment);return;}
  const r=state.result;
- if(r&&typeof r.victory==="boolean"&&typeof r.enemyId==="string"&&Array.isArray(r.rounds)){
+ if(r&&typeof r.victory==="boolean"&&(typeof r.enemyId==="string"||typeof r.bossId==="string")&&Array.isArray(r.rounds)){
   const labels=({ru:["Победа","Поражение","Опыт","Золото","Кристаллы","Получена добыча"],uk:["Перемога","Поразка","Досвід","Золото","Кристали","Отримано здобич"],en:["Victory","Defeat","XP","Gold","Crystals","Loot received"]})[language]??["Victory","Defeat","XP","Gold","Crystals","Loot received"];
   const result=doc.createElement("p");result.textContent=[r.victory?labels[0]:labels[1],labels[2]+": "+r.xp,...(r.reward?[labels[3]+": "+r.reward.gold,labels[4]+": "+r.reward.crystals]:[]),...(r.lootItemId?[labels[5]]:[])].join(" · ");fragment.append(result);
   const terms=({ru:["Ход боя","Раунд","Нанесено","Получено","Здоровье","Здоровье врага"],uk:["Хід бою","Раунд","Завдано","Отримано","Здоров’я","Здоров’я ворога"],en:["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"]})[language]??["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"];
@@ -43,6 +43,17 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,langua
   const result=doc.createElement("p");
   result.textContent=labels[0]+" · +"+r.xp+" XP";
   if(current)result.textContent+=" · "+labels[1]+": "+current.level+" · "+labels[2]+": "+current.energy;
+  fragment.append(result);
+ }
+ if(r&&typeof r.alreadyClaimed==="boolean"&&typeof r.day==="string"){
+  const words={
+   ru:["Награда получена","Награда уже получена","День","Золото"],
+   uk:["Нагороду отримано","Нагороду вже отримано","День","Золото"],
+   en:["Reward claimed","Reward already claimed","Day","Gold"]
+  };
+  const labels=words[language]??words.ru;
+  const result=doc.createElement("p");
+  result.textContent=[labels[Number(r.alreadyClaimed)],r.day+" UTC",labels[2]+" "+r.step+"/7",labels[3]+": "+r.gold].join(" · ");
   fragment.append(result);
  }
  if(state.refreshRequired)button(t.refresh,state.busy,()=>session.refresh());
