@@ -124,7 +124,28 @@ try{
    where i.provider='telegram' and i.subject=${String(player)} and r.request_id=${sharedId}`;
   assert.equal(row.n,1);
  }
- other.session.close();await other.entry.logout();
+ // The cancelled player captured credentials but has not reached fetch.
+ // An independent account must still be able to use that same UUID.
+ const cancelledId=randomUUID();
+ const cancelled=other.entry.training.train(cancelledId);
+ const leave=other.entry.logout();
+ const surviving=second.entry.training.train(cancelledId);
+ await assert.rejects(cancelled,/authentication_required/);
+ await leave;
+ assert.deepEqual(await surviving,{level:1,xp:5,energy:85});
+ assert.equal(sent.filter(r=>r.requestId===cancelledId).length,1);
+ await second.session.refresh();
+ assert.equal(second.snapshot().character.totalXp,15);
+ const cancelledRows=await sql`select c.total_xp::int as xp,c.energy,
+  (select count(*)::int from clan_empire.training_receipts r where r.account_id=c.account_id and r.request_id=${cancelledId}) as receipts
+  from clan_empire.characters c join clan_empire.identities i using(account_id)
+  where i.provider='telegram' and i.subject=${String(subject+1)}`;
+ assert.deepEqual(Array.from(cancelledRows),[{xp:5,energy:95,receipts:0}]);
+ const [survivingRow]=await sql`select count(*)::int as n from clan_empire.training_receipts r
+   join clan_empire.identities i using(account_id)
+   where i.provider='telegram' and i.subject=${String(subject)} and r.request_id=${cancelledId}`;
+ assert.equal(survivingRow.n,1);
+ other.session.close();
  second.session.close();await second.entry.logout();
- console.log("Signed Telegram re-entry, account isolation, revocation and concurrent UUID-scoped training replay passed");
+ console.log("Signed Telegram re-entry, account isolation, revocation, concurrent UUID-scoped replay and pre-dispatch cancellation passed");
 }finally{await sql.end({timeout:5});}
