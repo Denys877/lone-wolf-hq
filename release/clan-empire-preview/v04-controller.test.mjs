@@ -35,3 +35,14 @@ test("confirmed training rejection releases pending operation after refresh",asy
  await c.execute("training");assert.equal(c.getState().pending,null);assert.equal(c.getState().refreshRequired,true);
  await c.refresh();await c.execute("craft","weapon_common");assert.equal(c.getState().result.ok,true);
 });
+
+test("confirmed hunt rejection releases pending operation after refresh",async()=>{
+ const {controller:c}=fixture({hunt:async()=>{throw Error("hunt_unavailable");}});
+ await c.execute("hunt","forest_beast");assert.equal(c.getState().pending,null);assert.equal(c.getState().refreshRequired,true);
+ await c.refresh();await c.execute("craft","weapon_common");assert.equal(c.getState().result.ok,true);
+});
+test("ambiguous hunt failure preserves pending request",async()=>{
+ const {controller:c}=fixture({hunt:async()=>{throw Error("service_unavailable");}});
+ await c.execute("hunt","forest_beast");assert.equal(c.getState().pending.requestId,"stable-id");
+ await c.refresh();await assert.rejects(c.execute("craft","weapon_common"),/action_pending/);
+});
