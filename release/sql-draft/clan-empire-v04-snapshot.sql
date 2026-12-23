@@ -7,7 +7,7 @@ grant usage on schema clan_empire to clan_empire_snapshot_owner,clan_empire_snap
 grant select(token_hash,subject,expires_at,revoked_at) on clan_empire.telegram_sessions to clan_empire_snapshot_owner;
 grant select(provider,subject,account_id) on clan_empire.identities to clan_empire_snapshot_owner;
 grant select(id,game_id) on clan_empire.accounts to clan_empire_snapshot_owner;
-grant select(account_id,nickname,form,total_xp,health,energy,energy_at,rules_version) on clan_empire.characters to clan_empire_snapshot_owner;
+grant select(account_id,nickname,form,total_xp,health,health_at,energy,energy_at,rules_version) on clan_empire.characters to clan_empire_snapshot_owner;
 grant select on clan_empire.rules to clan_empire_snapshot_owner;
 grant select(account_id,gold,crystals) on clan_empire.wallets to clan_empire_snapshot_owner;
 grant select(id,account_id,template_id,equipped,upgrade_rank) on clan_empire.inventory_items to clan_empire_snapshot_owner;
@@ -28,7 +28,7 @@ returns jsonb language sql stable security definer set search_path='' as $$
  select pg_catalog.jsonb_build_object(
    'character',pg_catalog.jsonb_build_object(
       'gameId',a.game_id,'nickname',c.nickname,'form',c.form,'totalXp',c.total_xp,
-      'health',c.health,'energy',c.energy,
+      'health',c.health,'healthAt',floor(extract(epoch from c.health_at)*1000)::bigint,'energy',c.energy,
       'energyAt',floor(extract(epoch from c.energy_at)*1000)::bigint,
       'now',floor(extract(epoch from pg_catalog.statement_timestamp())*1000)::bigint,
       'rules',pg_catalog.jsonb_build_object(

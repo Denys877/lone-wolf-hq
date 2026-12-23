@@ -1,4 +1,5 @@
 import {createHash} from "node:crypto";
+import {restoreHealth} from "./health.mjs";
 import {characterSnapshot} from "./character-service.mjs";
 import {forgeBonuses} from "./forge.mjs";
 import {equipmentBonuses} from "./inventory.mjs";
@@ -9,6 +10,8 @@ const safe=n=>Number.isSafeInteger(n)&&n>=0;
 export function buildAtomicSnapshot(raw){
  if(!raw?.character||!safe(raw.wallet?.gold)||!safe(raw.wallet?.crystals)||!Array.isArray(raw.items)||raw.items.length>29)throw Error("invalid_snapshot");
  const character=characterSnapshot(raw.character),catalog=new Map();
+ // Keep the same authoritative recovery calculation as hunt/potions/bosses.
+ character.health=restoreHealth(raw.character,raw.character.now,raw.character.rules).health;
  const items=raw.items.map(row=>{
   if(!uuid.test(row?.id??"")||typeof row.templateId!=="string"||row.templateId!==row.slot+"_"+row.rarity||!safe(row.upgrade)||row.upgrade>5)throw Error("invalid_snapshot");
   catalog.set(row.id,{slot:row.slot,rarity:row.rarity,minLevel:row.minLevel,bonuses:forgeBonuses(row.templateId,row.upgrade)});

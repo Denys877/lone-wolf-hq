@@ -5,7 +5,7 @@ import {DEFAULT_RULES} from "./rules.mjs";
 import {buildAtomicSnapshot,createSnapshotService,SNAPSHOT_SQL} from "./snapshot-service.mjs";
 import {createCharacterApi} from "./character-api.mjs";
 const proof="a".repeat(43),identity={provider:"telegram",subject:"123"};
-const raw=()=>({character:{gameId:"00000000-0000-4000-8000-000000000001",nickname:"Wolf",form:"black",totalXp:0,health:100,energy:50,energyAt:1000,now:301000,rules:DEFAULT_RULES},wallet:{gold:80,crystals:0},items:[{id:"00000000-0000-4000-8000-000000000002",templateId:"weapon_common",slot:"weapon",rarity:"common",minLevel:1,equipped:true,upgrade:1}]});
+const raw=()=>({character:{gameId:"00000000-0000-4000-8000-000000000001",nickname:"Wolf",form:"black",totalXp:0,health:100,healthAt:1000,energy:50,energyAt:1000,now:301000,rules:DEFAULT_RULES},wallet:{gold:80,crystals:0},items:[{id:"00000000-0000-4000-8000-000000000002",templateId:"weapon_common",slot:"weapon",rarity:"common",minLevel:1,equipped:true,upgrade:1}]});
 test("atomic snapshot builds authoritative upgraded stats and energy at one server time",()=>{
  const s=buildAtomicSnapshot(raw());
  assert.equal(s.version,1);assert.equal(s.character.energy,51);
@@ -37,4 +37,16 @@ test("snapshot endpoint disabled by default; origin, rate and exact proof body e
  assert.equal(calls,0);allow=true;
  const result=await post(handler,{proof});assert.equal(result.status,200);assert.equal(result.headers.get("cache-control"),"no-store");
  assert.equal((await result.json()).snapshot.wallet.gold,80);assert.equal(calls,1);
+});
+
+test("recovered health in snapshot matches hunt eligibility without changing stored HP",()=>{
+ const value=raw();
+ value.character.health=0;
+ value.character.healthAt=value.character.now-60000;
+ const snapshot=buildAtomicSnapshot(value);
+ assert.equal(snapshot.character.health,1);
+ assert.equal(value.character.health,0);
+ assert.equal(value.character.healthAt,value.character.now-60000);
+ const future=raw();future.character.healthAt=future.character.now+1;
+ assert.throws(()=>buildAtomicSnapshot(future),/invalid_health_state/);
 });

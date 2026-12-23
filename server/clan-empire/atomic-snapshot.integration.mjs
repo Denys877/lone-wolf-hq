@@ -83,9 +83,9 @@ try{
  assert.ok(newest.inventory.stats.strength>committed.inventory.stats.strength);
  assert.equal(newest.wallet.gold,100);assert.equal((await read(other)).inventory.items.length,0);
  // Time is read-only: energy displayed after regeneration but stored unchanged.
- await a`update clan_empire.characters set energy=50,energy_at=clock_timestamp()-interval '6 minutes' where account_id=${id}`;
- const restored=await read(token);assert.equal(restored.character.energy,51);
- assert.equal((await a`select energy from clan_empire.characters where account_id=${id}`)[0].energy,50);
+ await a`update clan_empire.characters set energy=50,energy_at=clock_timestamp()-interval '6 minutes',health=0,health_at=clock_timestamp()-interval '90 seconds' where account_id=${id}`;
+ const restored=await read(token);assert.equal(restored.character.energy,51);assert.equal(restored.character.health,1);
+ assert.deepEqual((await a`select energy,health::int from clan_empire.characters where account_id=${id}`)[0],{energy:50,health:0});
  await sessions.logout(token);
  assert.equal((await post(token)).status,401);assert.equal((await read(peer)).wallet.gold,100);
  assert.equal((await roleQuery("clan_empire_snapshot_runtime",SNAPSHOT_SQL,[hash(token),subject])).rows[0].snapshot,null);
