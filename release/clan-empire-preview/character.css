@@ -15,3 +15,5 @@ header select{max-width:100%;min-height:44px;margin:4px 2px;font-size:16px}heade
 .hunt-artwork{aspect-ratio:16/9;border:1px solid #9c793b;border-radius:8px;display:grid;place-items:center;overflow:hidden;background:#14120f;color:#c6a15b;text-align:center}.hunt-artwork img{width:100%;height:100%;object-fit:contain}.hunt-artwork [hidden]{display:none!important}.hunt-artwork span{padding:8px;font-size:.8rem}
 
 .home-summary{border:1px solid #9c793b;border-radius:8px;padding:12px}.home-summary dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0}.home-summary dd{margin:0;color:#e3c88a;font-variant-numeric:tabular-nums}
+
+.rpg-personal-title{text-align:center;color:#e3c88a;border:1px solid #9c793b;border-radius:6px;padding:6px;margin:6px auto;max-width:90%;font-family:Georgia,serif}.rpg-personal-title[data-tier='5']{border-color:#e9c65e;color:#ffe29a}
