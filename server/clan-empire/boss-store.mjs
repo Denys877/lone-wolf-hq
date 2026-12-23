@@ -1,0 +1,43 @@
+import {recordChronicle} from "./chronicle-store.mjs";
+import {changeMaterials} from "./materials.mjs";
+import {forgeBonuses} from "./forge.mjs";
+import {int,rules} from "./db-rules.mjs";
+import {equipmentBonuses} from "./inventory.mjs";
+import {progression} from "./rules.mjs";
+// Draft adapter. Requires a dedicated transaction driver and reviewed DB grants.
+export const BOSS_SQL=Object.freeze({
+ lock:`select c.account_id,c.total_xp,c.health,c.energy, floor(extract(epoch from c.energy_at)*1000)::bigint as energy_at_ms,floor(extract(epoch from c.health_at)*1000)::bigint as health_at_ms,to_jsonb(r) as rules from clan_empire.identities i join clan_empire.characters c on c.account_id=i.account_id join clan_empire.rules r on r.version=c.rules_version where i.provider=$1 and i.subject=$2 for update of c`,
+ equipment:`select i.id,i.template_id,i.equipped,t.slot,t.rarity,t.min_level,t.strength,t.defense,t.endurance from clan_empire.inventory_items i join clan_empire.item_templates t on t.id=i.template_id and t.slot=i.slot where i.account_id=$1 and i.equipped order by i.id`,
+ equipmentForge:`select i.id,i.template_id,i.equipped,i.upgrade_rank,t.slot,t.rarity,t.min_level,t.strength,t.defense,t.endurance from clan_empire.inventory_items i join clan_empire.item_templates t on t.id=i.template_id and t.slot=i.slot where i.account_id=$1 and i.equipped order by i.id`,
+ materialCredit:`insert into clan_empire.material_stock(account_id,material_id,quantity) values($1,$2,$3) on conflict(account_id,material_id) do update set quantity=clan_empire.material_stock.quantity+excluded.quantity returning quantity`,
+ time:`select floor(extract(epoch from clock_timestamp())*1000)::bigint as now_ms`,
+ receipt:`select result from clan_empire.boss_receipts where account_id=$1 and request_id=$2::uuid`,
+ save:`update clan_empire.characters set total_xp=$2,health=$3,energy=$4,energy_at=to_timestamp($5::double precision/1000),health_at=to_timestamp($6::double precision/1000) where account_id=$1 returning account_id`,
+ reward:`select clan_empire.apply_wallet_event($1::uuid,$2,$3::bigint,$4::bigint) as balance`,
+ insert:`insert into clan_empire.boss_receipts(account_id,request_id,boss_id,result) values($1,$2::uuid,$3,$4::jsonb) returning request_id`
+});
+export function createBossStore(driver,{enableForge=false,enableChronicle=false}={}){
+ if(typeof driver?.transaction!=="function")throw Error("invalid_driver");
+ return {transaction(identity,fn){return driver.transaction(async query=>{
+  let account=null,lockedLevel=null;
+  const requireAccount=()=>{if(!account)throw Error("character_not_locked");return account;};
+  async function one(sql,args){const rows=await query(sql,args);if(!Array.isArray(rows)||rows.length!==1)throw Error("unexpected_row_count");return rows[0];}
+  return fn({
+   async lockCharacter(){if(account)throw Error("already_locked");const rows=await query(BOSS_SQL.lock,[identity.provider,identity.subject]);if(rows.length===0)return null;if(rows.length!==1)throw Error("unexpected_row_count");const r=rows[0];account=r.account_id;lockedLevel=progression(int(r.total_xp),rules(r.rules)).level;return {state:{totalXp:int(r.total_xp),health:int(r.health),energy:int(r.energy),energyAt:int(r.energy_at_ms),healthAt:int(r.health_at_ms)},rules:rules(r.rules)};},
+   async readEquipmentBonuses(){const rows=await query(enableForge?BOSS_SQL.equipmentForge:BOSS_SQL.equipment,[requireAccount()]);const catalog=new Map(rows.map(r=>[enableForge?r.id:r.template_id,{slot:r.slot,rarity:r.rarity,minLevel:int(r.min_level),bonuses:enableForge?forgeBonuses(r.template_id,int(r.upgrade_rank)):{strength:int(r.strength),defense:int(r.defense),endurance:int(r.endurance)}}]));return equipmentBonuses(rows.map(r=>({id:r.id,templateId:enableForge?r.id:r.template_id,equipped:r.equipped})),catalog,lockedLevel);},
+   async serverTime(){requireAccount();return int((await one(BOSS_SQL.time,[])).now_ms);},
+   async readReceipt(id){const rows=await query(BOSS_SQL.receipt,[requireAccount(),id]);if(rows.length>1)throw Error("unexpected_row_count");return rows[0]?.result??null;},
+   async saveState(s){await one(BOSS_SQL.save,[requireAccount(),int(s.totalXp),int(s.health),int(s.energy),int(s.energyAt),int(s.healthAt)]);},
+   async creditReward(id,reward){await one(BOSS_SQL.reward,[requireAccount(),"boss:"+id,int(reward.gold),int(reward.crystals)]);},
+   async creditMaterials(id,reward){const a=requireAccount();const validated=changeMaterials({},reward);for(const [material,n] of Object.entries(validated).sort(([a],[b])=>a.localeCompare(b)))if(n)await one(BOSS_SQL.materialCredit,[a,material,n]);},
+   async recordChronicle(id,result,character){
+    if(!enableChronicle)return;
+    const accountId=requireAccount(),level=progression(result.state.totalXp,character.rules).level;
+    await recordChronicle({query,accountId,eventKey:"hunt:"+id,eventType:result.victory?"boss_win":"boss_loss",details:{bossId:result.bossId,level}});
+    if(level>lockedLevel)await recordChronicle({query,accountId,eventKey:"boss-level:"+id,eventType:"level_up",details:{from:lockedLevel,to:level}});
+    for(const tier of [10,25,50,100])if(lockedLevel<tier&&level>=tier)await recordChronicle({query,accountId,eventKey:"boss-title:"+id+":"+tier,eventType:"title_unlock",details:{level:tier}});
+   },
+   async insertReceipt(id,result){await one(BOSS_SQL.insert,[requireAccount(),id,result.bossId,result]);}
+  });
+ });}};
+}
