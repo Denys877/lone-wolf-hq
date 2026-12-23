@@ -319,3 +319,8 @@ jobs:
         env:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
         run: node server/clan-empire/rate-window.integration.mjs
+
+      - name: Validate concurrent player events and UTC quest history
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node server/clan-empire/progress-events.integration.mjs

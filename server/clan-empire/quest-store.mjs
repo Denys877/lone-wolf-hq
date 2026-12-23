@@ -6,6 +6,7 @@ export const QUEST_SQL=Object.freeze({
  time:"select floor(extract(epoch from clock_timestamp())*1000)::bigint as now_ms",
  counts:"select clan_empire.quest_counts($1::uuid,to_timestamp($2::double precision/1000),to_timestamp($3::double precision/1000)) as counts",
  claimed:"select quest_id from clan_empire.quest_claims where account_id=$1 and period_start=to_timestamp($2::double precision/1000)",
+ period:"select (extract(epoch from period_start)*1000)::bigint as start_ms from clan_empire.quest_claims where account_id=$1 and quest_id=$2 order by period_start desc limit 1",
  claim:"select clan_empire.claim_quest($1::uuid,$2) as result"
 });
 export function createQuestStore(driver,{enableChronicle=false}={}){
@@ -35,10 +36,12 @@ export function createQuestStore(driver,{enableChronicle=false}={}){
    const rows=await query(QUEST_SQL.claim,[id,questId]);
    if(rows.length!==1)throw Error("unexpected_row_count");
    const result=rows[0].result;
-   if(enableChronicle){
-    const claims=await query("select period_start::text as period_start from clan_empire.quest_claims where account_id=$1 and quest_id=$2 order by period_start desc limit 1",[id,questId]);
-    if(claims.length!==1)throw Error("missing_quest_claim");
-    await recordChronicle({query,accountId:id,eventKey:"quest:"+questId+":"+claims[0].period_start,eventType:"quest_claim",details:{questId,periodStart:claims[0].period_start}});
+   if(enableChronicle&&result.alreadyClaimed===false){
+    const claims=await query(QUEST_SQL.period,[id,questId]);
+    const start=Number(claims[0]?.start_ms);
+    if(claims.length!==1||!Number.isSafeInteger(start)||start<0)throw Error("missing_quest_claim");
+    await recordChronicle({query,accountId:id,eventKey:"quest:"+questId+":"+start,eventType:"quest_claim",
+     details:{questId,periodStart:new Date(start).toISOString()}});
    }
    return result;
   });}

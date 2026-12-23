@@ -33,7 +33,7 @@ export function createBossStore(driver,{enableForge=false,enableChronicle=false}
    async recordChronicle(id,result,character){
     if(!enableChronicle)return;
     const accountId=requireAccount(),level=progression(result.state.totalXp,character.rules).level;
-    await recordChronicle({query,accountId,eventKey:"hunt:"+id,eventType:result.victory?"boss_win":"boss_loss",details:{bossId:result.bossId,level}});
+    await recordChronicle({query,accountId,eventKey:"boss:"+id,eventType:result.victory?"boss_win":"boss_loss",details:{bossId:result.bossId,level}});
     if(level>lockedLevel)await recordChronicle({query,accountId,eventKey:"boss-level:"+id,eventType:"level_up",details:{from:lockedLevel,to:level}});
     for(const tier of [10,25,50,100])if(lockedLevel<tier&&level>=tier)await recordChronicle({query,accountId,eventKey:"boss-title:"+id+":"+tier,eventType:"title_unlock",details:{level:tier}});
    },
