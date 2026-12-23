@@ -1,3 +1,4 @@
+import {renderAlphaRegistration} from "./alpha-registration.mjs";
 import {createGameEntry} from "./game-entry.mjs";
 import {mountServerGame} from "./server-game-view.mjs";
 const testOrigin="https://muuljcthjwwcmahyryry.supabase.co/functions/v1/clan-empire-alpha";
@@ -10,7 +11,10 @@ export async function startAlpha({doc,enabled=false,apiOrigin,getTelegramProof,s
   status.textContent=s.phase==="ready"?"":s.phase;
   if(s.phase!=="ready"&&view){view.close();view=null;}
  }});
- const onLanguage=()=>view?.setLanguage(lang.value);
+ const registrationRoot=doc.getElementById("registration-panel");
+ let handle;
+ function drawRegistration(){if(handle&&entry.getState().phase==="new")renderAlphaRegistration(registrationRoot,{session:handle,language:lang.value});}
+ const onLanguage=()=>{view?.setLanguage(lang.value);if(!registrationRoot.querySelector("button:disabled"))drawRegistration();};
  lang.addEventListener("change",onLanguage);
  async function mountReady(){
   if(!closed&&!view&&entry.getState().phase==="ready"){
@@ -19,5 +23,6 @@ export async function startAlpha({doc,enabled=false,apiOrigin,getTelegramProof,s
   }
  }
  try{await entry.enter();await mountReady();}catch(e){view?.close();lang.removeEventListener("change",onLanguage);await entry.logout().catch(()=>{});throw e;}
- return Object.freeze({getState:entry.getState,async register(nickname,form){if(closed||entry.getState().phase!=="new")throw Error("registration_unavailable");await entry.register(nickname,form);await mountReady();return entry.getState();},async close(){if(closed)return;closed=true;view?.close();lang.removeEventListener("change",onLanguage);await entry.logout();}});
+ handle=Object.freeze({getState:entry.getState,async register(nickname,form){if(closed||entry.getState().phase!=="new")throw Error("registration_unavailable");await entry.register(nickname,form);await mountReady();return entry.getState();},async close(){if(closed)return;closed=true;registrationRoot.replaceChildren();registrationRoot.hidden=true;view?.close();lang.removeEventListener("change",onLanguage);await entry.logout();}});
+ drawRegistration();return handle;
 }
