@@ -1,13 +1,13 @@
 // One pending mutation per controller. Retry the same request ID after ambiguous failure.
 export function createV04Controller({client,remote,onState,journal=null,newId=()=>crypto.randomUUID()}){
- if(typeof remote?.mutate!=="function"||typeof remote?.refresh!=="function"||typeof onState!=="function"||typeof newId!=="function"||!["boss","potion","forge","craft","daily"].every(k=>typeof client?.[k]==="function"))throw Error("invalid_configuration");
+ if(typeof remote?.mutate!=="function"||typeof remote?.refresh!=="function"||typeof onState!=="function"||typeof newId!=="function"||!["boss","potion","forge","craft","daily",...(typeof client.hunt==="function"?["hunt"]:[])].every(k=>typeof client?.[k]==="function"))throw Error("invalid_configuration");
  if(journal&&!["read","save","clear"].every(k=>typeof journal[k]==="function"))throw Error("invalid_configuration");
  const restored=journal?.read()??null;
  let epoch=0,state=Object.freeze({busy:false,pending:restored,result:null,error:null,refreshRequired:!!restored});
  function publish(next){state=Object.freeze(next);onState(state);}
  async function execute(kind,...args){
  if(state.busy||state.refreshRequired)return;
- if(!["boss","potion","forge","craft","daily"].includes(kind))throw Error("invalid_action");
+ if(!["boss","potion","forge","craft","daily",...(typeof client.hunt==="function"?["hunt"]:[])].includes(kind))throw Error("invalid_action");
  if(state.pending&&(state.pending.kind!==kind||JSON.stringify(state.pending.args)!==JSON.stringify(args)))throw Error("action_pending");
  const pending=state.pending??Object.freeze({kind,args:Object.freeze([...args]),requestId:kind==="daily"?null:newId()});
  journal?.save(pending);
