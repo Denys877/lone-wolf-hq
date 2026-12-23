@@ -1,3 +1,4 @@
+import {createV04Client} from "./v04-client.mjs";
 import {createHuntClient} from "./hunt-client.mjs";
 import {createShopClient} from "./shop-client.mjs";
 import {createInventoryClient} from "./inventory-client.mjs";
@@ -7,7 +8,7 @@ import {createTelegramSessionClient} from "./telegram-session-client.mjs";
 import {createCharacterClient} from "./character-client.mjs";
 import {createRegistrationController} from "./registration-controller.mjs";
 const known=new Set(["authentication_required","rate_limited","invalid_response","service_unavailable"]);
-export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=Date.now,onState}){
+export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=Date.now,onState,enableV04=false}){
  if(typeof onState!=="function")throw Error("invalid_configuration");
  const session=createTelegramSessionClient({apiOrigin,getTelegramProof,fetchImpl,now});
  let state=Object.freeze({phase:"idle",character:null,error:null}),epoch=0,entering=false,leaving=false;
@@ -55,5 +56,13 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
  }});
  const shopTransport=createShopClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
  const shop=Object.freeze({async catalog(){if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");return shopTransport.catalog();},async purchase(templateId,requestId){if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");return shopTransport.purchase(templateId,requestId);}});
- return Object.freeze({inventory,wallet,quests,shop,hunt,enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
+ const v04Transport=enableV04===true?createV04Client({apiOrigin,fetchImpl,getCredentials:session.getCredentials}):null;
+ const v04=v04Transport?Object.freeze(Object.fromEntries(["boss","potion","forge","craft","daily","chronicle"].map(key=>[key,async(...args)=>{
+  if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");
+  const g=epoch,gameId=state.character.gameId;
+  const result=await v04Transport[key](...args);
+  if(g!==epoch||entering||leaving||state.phase!=="ready"||state.character.gameId!==gameId)throw Error("authentication_required");
+  return result;
+ }]))):null;
+ return Object.freeze({inventory,wallet,quests,shop,hunt,...(v04?{v04}:{}),enter,refresh:enter,logout,register:(name,form)=>{if(!entering&&!leaving)return controller.register(name,form);},hasSession:()=>!!session.getCredentials(),getState:()=>state});
 }
