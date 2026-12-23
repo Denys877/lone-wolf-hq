@@ -15,7 +15,7 @@ def local_only(route):
     url = route.request.url
     if url == ORIGIN + "/":
         route.fulfill(content_type="text/html", body='<meta name="viewport" content="width=device-width">')
-    elif url.startswith(ORIGIN + "/") and url.endswith((".mjs", ".css", "/alpha.html")):
+    elif url.startswith(ORIGIN + "/") and url.endswith((".mjs", ".css", "/alpha.html", "/index.html")):
         path = (ROOT / urlsplit(url).path.lstrip("/")).resolve()
         if path.is_relative_to(ROOT) and path.is_file():
             mime = {".mjs": "text/javascript", ".html": "text/html", ".css": "text/css"}
@@ -67,7 +67,22 @@ def exercise(browser, width, locks):
         page.goto(ORIGIN)
         assert page.evaluate("!!navigator.locks") == locks
         page.evaluate(BOOT, page == first)
+    if locks:
+        # Queue both tabs behind a barrier before either can write the journal.
+        first.evaluate("""key=>{void navigator.locks.request(key,()=>new Promise(resolve=>{
+          window.releaseBarrier=resolve;
+        }))}""", KEY)
+        first.wait_for_function("typeof releaseBarrier==='function'", timeout=5000)
     first.evaluate("void session.execute('purchase','weapon_common')")
+    if locks:
+        queued = "async n=>(await navigator.locks.query()).pending.length===n"
+        first.wait_for_function(queued, arg=1, timeout=5000)
+        second.evaluate("""void session.execute('purchase','weapon_common')
+          .catch(e=>window.blocked=e.message)""")
+        first.wait_for_function(queued, arg=2, timeout=5000)
+        first.evaluate("releaseBarrier()")
+        second.wait_for_function("window.blocked==='action_pending'", timeout=5000)
+        assert second.evaluate("session.getState().refreshRequired")
     first.wait_for_function("window.committed === true", timeout=5000)
     first.close()
     saved = second.evaluate("key=>localStorage.getItem(key)", KEY)
@@ -93,6 +108,61 @@ def exercise(browser, width, locks):
     assert second.evaluate("key=>localStorage.getItem(key)", KEY) is None
     context.close()
     print(f"PASS tab closure, shared storage, single purchase, width={width}, Web Locks={locks}")
+
+
+def check_preview(browser):
+    context = browser.new_context(service_workers="block")
+    context.route("**/*", local_only)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(ORIGIN + "/index.html")
+    page.wait_for_selector("#game-nav button", timeout=5000)
+    for width in [320, 375, 390, 430, 768, 1280]:
+        page.set_viewport_size({"width": width, "height": 844})
+        for language in ["ru", "uk", "en"]:
+            page.select_option("#lang", language)
+            problems = page.evaluate("""() => {
+              const failures=[];
+              const nav=()=>Array.from(document.querySelectorAll('#game-nav button'));
+              const select=(id,value)=>{
+                const el=document.getElementById(id);
+                el.value=value;
+                el.dispatchEvent(new Event('change'));
+              };
+              function layout(label){
+                if(document.documentElement.scrollWidth>innerWidth)failures.push(label+' overflow');
+                for(const button of document.querySelectorAll('button')){
+                  if(button.offsetWidth && button.scrollWidth>button.clientWidth+1)
+                    failures.push(label+' clipped '+button.textContent);
+                }
+              }
+              if(nav().map(b=>Number(b.disabled)).join('')!=='00011')failures.push('navigation');
+              for(const i of [1,2,0]){
+                nav()[i].click();
+                if(!nav()[i].matches('[aria-current=page]'))failures.push('inactive '+i);
+                layout(nav()[i].textContent);
+              }
+              for(const form of ['black','silver']){
+                select('demo-form',form);
+                [1,10,25,50,100].forEach((level,index)=>{
+                  select('demo-stage',level);
+                  const img=document.querySelector('#appearance img');
+                  const label=form+' '+level;
+                  if(!img.src.endsWith('/'+form+'/stage-'+(index+1)+'.webp') ||
+                     !img.hidden || !document.querySelector('#appearance span').offsetWidth)
+                    failures.push('art '+label);
+                  layout(label);
+                });
+              }
+              select('demo-stage',1);
+              return failures;
+            }""")
+            if problems:
+                errors.append((width, language, problems[:4]))
+    context.close()
+    assert not errors, errors
+    print("PASS preview navigation and missing art at six widths, three languages, ten forms/stages")
 
 
 def check_view(browser):
@@ -258,6 +328,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which("chromium") or which("google-chrome"))
         try:
+            check_preview(browser)
             check_view(browser)
             check_alpha(browser)
             for width in [320, 390, 430]:
