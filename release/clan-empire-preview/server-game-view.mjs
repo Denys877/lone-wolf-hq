@@ -1,0 +1,23 @@
+import {createV04Session} from "./v04-session.mjs";
+import {renderServerCharacter} from "./server-character-view.mjs";
+import {renderServerInventory} from "./server-inventory-view.mjs";
+import {renderV04ActionPanel} from "./v04-action-panel.mjs";
+export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,language="ru",getActions=()=>[],onError=()=>{}}){
+ let snapshot=null,closed=false,session,state;
+ function draw(){
+  if(closed||!session)return;
+  renderServerCharacter(doc,snapshot,language);
+  renderServerInventory(inventoryRoot,snapshot,language,{
+   busy:!snapshot||state.busy||!!state.pending||state.refreshRequired,
+   onChange:(id,action)=>session.changeEquipment(id,action).catch(onError)
+  });
+  renderV04ActionPanel(actionRoot,{session,state,language,onError,actions:snapshot?getActions(snapshot):[]});
+ }
+ session=createV04Session({entry,storage,onSnapshot:value=>{snapshot=value;draw();},onState:value=>{state=value;draw();}});
+ state=session.getState();draw();
+ return Object.freeze({
+  refresh:()=>session.refresh(),
+  setLanguage(value){if(!["ru","uk","en"].includes(value))throw Error("invalid_language");language=value;draw();},
+  close(){if(closed)return;closed=true;session.close();snapshot=null;renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();}
+ });
+}
