@@ -49,7 +49,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:refresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language)]:[]});
  }
  let watcher;
- session=createV04Session({entry,storage,onSnapshot:value=>{snapshot=value;draw();},onState:value=>{state=value;draw();watcher?.resume();}});
+ session=createV04Session({entry,storage,onEquipmentSettled:()=>watcher?.notifyEquipment(),onSnapshot:value=>{snapshot=value;draw();},onState:value=>{state=value;draw();watcher?.resume();}});
  state=session.getState();draw();
  async function refresh(){
   if(closed||remaining()>0)return;
