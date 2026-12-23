@@ -17,3 +17,5 @@
 .inventory-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.inventory-filters label{display:grid;gap:4px;min-width:0}.inventory-filters select{width:100%;min-height:44px;background:#171410;color:#e3c88a;border:1px solid #9c793b;border-radius:6px}.inventory-filter-count{font-variant-numeric:tabular-nums}
 
 .item-artwork{aspect-ratio:1;border:1px solid var(--item-frame,#777);border-radius:6px;background:#14120f;overflow:hidden;display:grid;place-items:center;max-width:100%;width:100%}.item-artwork img{width:100%;height:100%;object-fit:contain}.item-artwork img[hidden]{display:none!important}[data-rarity=common]{--item-frame:#929292}[data-rarity=uncommon]{--item-frame:#32965d}[data-rarity=rare]{--item-frame:#4285f4}[data-rarity=epic]{--item-frame:#a855f7}[data-rarity=legendary]{--item-frame:#d4af37}
+
+.item-artwork .artwork-pending{visibility:hidden}
