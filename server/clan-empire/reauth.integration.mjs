@@ -1,0 +1,100 @@
+// Disposable loopback database, synthetic signed Telegram data, no external HTTP.
+import assert from "node:assert/strict";
+import {createHmac,randomInt,randomUUID} from "node:crypto";
+import postgres from "postgres";
+import {createCharacterApi} from "./character-api.mjs";
+import {createCharacterService} from "./character-service.mjs";
+import {createCharacterStore} from "./character-store.mjs";
+import {createTelegramSessionService,createTelegramSessionStore} from "./telegram-session.mjs";
+import {createTrainingService} from "./training-service.mjs";
+import {createTrainingStore} from "./training-store.mjs";
+import {createInventoryService} from "./inventory-service.mjs";
+import {createInventoryStore} from "./inventory-store.mjs";
+import {createWalletService} from "./wallet-service.mjs";
+import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
+import {createV04Session} from "../../release/clan-empire-preview/v04-session.mjs";
+
+const port=Number(process.env.PG_TEST_PORT);
+if(!Number.isInteger(port)||port<1||port>65535)throw Error("invalid_ci_port");
+const sql=postgres({host:"127.0.0.1",port,database:"empire_ci",username:"postgres",password:"local-test-only",ssl:false,prepare:false});
+const origin="https://alpha.example.com",botToken=randomUUID();
+const subject=randomInt(10000000000,90000000000);
+function initData(id){
+ const fields={auth_date:String(Math.floor(Date.now()/1000)),query_id:randomUUID(),user:JSON.stringify({id,first_name:"CI"})};
+ const check=Object.keys(fields).sort().map(k=>k+"="+fields[k]).join("\n");
+ const secret=createHmac("sha256","WebAppData").update(botToken).digest();
+ return new URLSearchParams({...fields,hash:createHmac("sha256",secret).update(check).digest("hex")}).toString();
+}
+const query=(statement,params)=>sql.begin(async tx=>{
+ await tx.unsafe("set local role service_role");
+ return {rows:await tx.unsafe(statement,params)};
+});
+const sessionService=createTelegramSessionService({botToken,store:createTelegramSessionStore(query)});
+const verifySession=sessionService.verify;
+const unavailable=()=>{throw Error("invalid_credentials");};
+const service=createCharacterService({store:createCharacterStore(query),verifyTelegramSession:verifySession,verifyTelegram:unavailable,verifyWeb:unavailable});
+const driver={transaction:fn=>sql.begin(tx=>fn(async(statement,params)=>Array.from(await tx.unsafe(statement,params))))};
+const trainingStore=createTrainingStore({transaction:fn=>driver.transaction(async run=>{
+ await run("set local role clan_empire_training_runtime",[]);
+ return fn(run);
+})});
+const handle=createCharacterApi({
+ service,sessionService,allowedOrigins:[origin],rateLimit:async()=>true,
+ trainingService:createTrainingService({verifySession,store:trainingStore}),
+ inventoryService:createInventoryService({verifySession,store:createInventoryStore(driver,()=>assert.fail("missing stored rules"),{includeStats:true,enableForge:true})}),
+ walletService:createWalletService({verifySession,store:{async read({provider,subject}){
+  const [r]=await sql`select clan_empire.read_verified_wallet(${provider},${subject}) as wallet`;
+  return r.wallet;
+ }}})
+});
+const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+const sent=[];
+async function launch(init){
+ let latest;
+ const entry=createGameEntry({apiOrigin:origin,getTelegramProof:()=>init,enableV04:true,enableTraining:true,onState(){},
+  async fetchImpl(url,options){
+   const response=await handle(new Request(url,{...options,headers:{...options.headers,origin}}),{rateKey:"local"});
+   if(url.endsWith("/training/resolve")){
+    sent.push({...JSON.parse(options.body),status:response.status});
+    if(sent.length===1)throw Error("offline");
+   }
+   return response;
+  }});
+ await entry.enter();
+ if(entry.getState().phase==="new")await entry.register("CI Wolf","black");
+ assert.equal(entry.getState().phase,"ready");
+ const session=createV04Session({entry,storage,onSnapshot:s=>latest=s,onState(){}});
+ await session.refresh();
+ assert.ok(latest,session.getState().error);
+ return {entry,session,snapshot:()=>latest};
+}
+try{
+ const original=initData(subject);
+ const first=await launch(original);
+ await first.session.execute("training");
+ assert.equal(sent[0].status,200);
+ assert.equal(first.session.getState().pending.requestId,sent[0].requestId);
+ assert.ok(!JSON.stringify([...memory]).includes(sent[0].proof));
+ first.session.close(); // App disappears before logout.
+ await assert.rejects(sessionService.login(original),/session_unavailable/);
+ const other=await launch(initData(subject+1));
+ assert.equal(other.session.getState().pending,null);
+ assert.equal(other.snapshot().character.totalXp,0);
+ await other.session.retry();
+ assert.equal(sent.length,1);
+ other.session.close();await other.entry.logout();
+ const second=await launch(initData(subject));
+ assert.equal(second.snapshot().character.totalXp,5);
+ await sessionService.logout(sent[0].proof);
+ await assert.rejects(verifySession(sent[0].proof),/invalid_credentials/);
+ await second.session.retry();
+ assert.equal(sent.length,2);
+ assert.equal(sent[1].status,200);
+ assert.notEqual(sent[1].proof,sent[0].proof);
+ assert.equal(sent[1].requestId,sent[0].requestId);
+ assert.equal(second.snapshot().character.totalXp,5);
+ assert.equal(second.snapshot().character.energy,95);
+ assert.equal(memory.size,0);
+ second.session.close();await second.entry.logout();
+ console.log("Signed Telegram re-entry, account isolation, revocation and training replay passed");
+}finally{await sql.end({timeout:5});}

@@ -299,3 +299,8 @@ jobs:
         env:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
         run: node server/clan-empire/recovery.integration.mjs
+
+      - name: Validate signed Telegram re-entry and account isolation after app closure
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node server/clan-empire/reauth.integration.mjs
