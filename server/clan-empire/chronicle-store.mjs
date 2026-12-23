@@ -2,7 +2,8 @@ const TYPES=new Set(["hunt_win","hunt_loss","boss_win","boss_loss","level_up","t
 export const CHRONICLE_SQL=Object.freeze({
  insert:"insert into clan_empire.character_chronicle(account_id,event_key,event_type,details) values($1,$2,$3,$4::jsonb) on conflict(account_id,event_key) do nothing returning event_key",
  existing:"select event_type,details=$3::jsonb as same_details from clan_empire.character_chronicle where account_id=$1 and event_key=$2",
- list:"select event_key,event_type,details,created_at::text as created_at from clan_empire.character_chronicle where account_id=$1 and ($2::timestamptz is null or (created_at,event_key)<($2::timestamptz,$3::text)) order by created_at desc,event_key desc limit $4"
+ // Bind the cursor as text so the driver cannot round it to JS milliseconds.
+ list:"select event_key,event_type,details,created_at::text as created_at from clan_empire.character_chronicle where account_id=$1 and ($2::text::timestamptz is null or (created_at,event_key)<($2::text::timestamptz,$3::text)) order by created_at desc,event_key desc limit $4"
 });
 // Internal transaction helper: never expose arbitrary event writes to clients.
 export async function recordChronicle({query,accountId,eventKey,eventType,details={}}){

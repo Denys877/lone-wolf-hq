@@ -115,4 +115,16 @@ try{
  assert.deepEqual(summary,{xp:xpThreshold(100),hunts:3});
  assert.deepEqual(await events(players[1]),second);
  console.log("Training, boss and quest level milestones: rollback, retries and isolated achievements passed");
+ // Three time groups within one millisecond. The cursor must preserve all six
+ // fractional digits even when the driver serializes timestamptz via Date.
+ await sql`update clan_empire.character_chronicle set created_at=
+   '2026-01-01 00:00:00.000100+00'::timestamptz +
+   case event_type when 'level_up' then interval '1 microsecond'
+                   when 'title_unlock' then interval '2 microseconds'
+                   else interval '3 microseconds' end
+   where account_id=${account}`;
+ const expected=await sql`select event_key from clan_empire.character_chronicle
+  where account_id=${account} order by created_at desc,event_key desc`;
+ assert.deepEqual((await events(proof)).map(r=>r.eventKey),expected.map(r=>r.event_key));
+ console.log("Microsecond cursors and identical timestamps preserve every event in order");
 }finally{await sql.end({timeout:5});}
