@@ -31,7 +31,14 @@ export function createGameEntry({apiOrigin,getTelegramProof,fetchImpl=fetch,now=
   catch{publish({phase:"error",character:null,error:"logout_unconfirmed"});}
   finally{leaving=false;}
  }
- const inventory=createInventoryClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
+ const inventoryTransport=createInventoryClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
+ const inventory=Object.freeze(Object.fromEntries(["list","change"].map(key=>[key,async(...args)=>{
+  if(state.phase!=="ready"||entering||leaving)throw Error("authentication_required");
+  const g=epoch,gameId=state.character.gameId;
+  const result=await inventoryTransport[key](...args);
+  if(g!==epoch||entering||leaving||state.phase!=="ready"||state.character.gameId!==gameId)throw Error("authentication_required");
+  return result;
+ }])));
  const wallet=createWalletClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
  const questTransport=createQuestClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
  const characterReader=createCharacterClient({apiOrigin,fetchImpl,getCredentials:session.getCredentials});
