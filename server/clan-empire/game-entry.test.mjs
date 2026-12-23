@@ -170,3 +170,40 @@ test("two entries share server quota and recover manually after 429, without aut
  assert.deepEqual(results,[{level:1,xp:5,energy:95},{level:1,xp:5,energy:95}]);
  assert.equal(receipts.size,1);assert.equal(energy,95);
 });
+
+for(const replacement of ["logout","expiry"])test("old game panel cannot act after same-character session replacement: "+replacement,async()=>{
+ const {createV04Session}=await import("../../release/clan-empire-preview/v04-session.mjs");
+ let clock=now,logins=0,mutations=0,reads=0;
+ const e=make(async(url,opts)=>{
+  if(url.endsWith("/login"))return response({session:{token:++logins===1?token:"B".repeat(43),expiresAt:new Date(clock+10000).toISOString()}});
+  if(url.endsWith("/logout"))return response({ok:true});
+  if(url.endsWith("/training/resolve")){
+   mutations++;
+   assert.equal(JSON.parse(opts.body).proof,"B".repeat(43));
+   return response({training:{level:1,xp:5,energy:95}});
+  }
+  reads++;
+  if(url.endsWith("/wallet/read"))return response({wallet:{gold:100,crystals:0}});
+  if(url.endsWith("/inventory/list"))return response({inventory:{items:[],bonuses:{strength:0,defense:0,endurance:0}}});
+  return response({character:{...character,energy:100-5*mutations}});
+ },{now:()=>clock,enableV04:true,enableTraining:true,getTelegramProof:()=>logins===0?proof:"hash="+"b".repeat(64)});
+ const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+ const mount=()=>createV04Session({entry:e,storage,onSnapshot(){},onState(){},newId:()=>character.gameId});
+ await e.enter();
+ const old=mount();await old.refresh();
+ assert.equal(old.getState().refreshRequired,false);
+ if(replacement==="logout")await e.logout();else clock+=10000;
+ await e.enter();
+ assert.equal(e.getState().phase,"ready");
+ assert.equal(e.getState().character.gameId,character.gameId);
+ const before=reads;
+ await assert.rejects(async()=>old.execute("training"),/authentication_required/);
+ await assert.rejects(old.refresh(),/authentication_required/);
+ assert.equal(reads,before);
+ assert.equal(mutations,0);
+ assert.equal(memory.size,0);
+ const fresh=mount();await fresh.refresh();await fresh.execute("training");
+ assert.equal(mutations,1);
+ assert.equal(memory.size,0);
+ old.close();fresh.close();
+});
