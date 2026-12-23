@@ -332,3 +332,11 @@ jobs:
         run: |
           docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < release/sql-draft/clan-empire-v04-snapshot.sql
           node server/clan-empire/atomic-snapshot.integration.mjs
+
+      - name: Validate private clan admission and concurrent membership
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < server/clan-empire/clan-membership.sql
+          node server/clan-empire/clan-membership.integration.mjs
