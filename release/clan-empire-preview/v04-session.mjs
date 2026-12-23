@@ -14,24 +14,24 @@ export function createV04Session({entry,storage,onSnapshot,onState,newId}){
   return s;
  }
  const remote=createRemoteState({
-  character:{read:async()=>guard().character},
+  character:{read:async()=>{guard();const character=await entry.readCharacter();guard();return character;}},
   wallet:{read:async()=>{guard();const w=await entry.wallet.read();guard();return w;}},
   inventory:{list:async()=>{guard();const i=await entry.inventory.list();guard();return i;}},
   onChange:s=>{if(!closed)onSnapshot(s);}
  });
- const client=Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async(...args)=>{guard();const result=await entry.v04[k](...args);try{guard();await entry.refresh();guard();}catch{throw Error("action_completed_refresh_required");}return result;}]));
+ const client=Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async(...args)=>{guard();const result=await entry.v04[k](...args);guard();return result;}]));
  const controller=createV04Controller({client,remote,journal:createPendingOperation({storage,gameId:String(gameId)}),onState:s=>{if(!closed)onState(viewState(s));},...(newId?{newId}:{})});
  return Object.freeze({
   execute:(...args)=>{guard();if(equipmentBusy)throw Error("action_pending");return controller.execute(...args);},
   async changeEquipment(id,action){
    guard();const s=controller.getState();if(equipmentBusy||s.busy||s.pending||s.refreshRequired)throw Error("action_pending");
    equipmentBusy=true;
-   try{onState(viewState(s));return await remote.mutate(async()=>{guard();const result=await entry.inventory.change(id,action);try{guard();await entry.refresh();guard();}catch{throw Error("action_completed_refresh_required");}return result;});}
+   try{onState(viewState(s));return await remote.mutate(async()=>{guard();const result=await entry.inventory.change(id,action);guard();return result;});}
    catch(e){if(!closed){remote.clear();await controller.refresh();}throw e;}
    finally{equipmentBusy=false;if(!closed)onState(viewState(controller.getState()));}
   },
   retry:()=>{guard();if(equipmentBusy)throw Error("action_pending");return controller.retry();},
-  refresh:async()=>{guard();if(equipmentBusy)throw Error("action_pending");await entry.refresh();guard();return controller.refresh();},
+  refresh:async()=>{guard();if(equipmentBusy)throw Error("action_pending");return controller.refresh();},
   getState:()=>{guard();return viewState(controller.getState());},
   close(){if(!closed){closed=true;controller.reset();}}
  });
