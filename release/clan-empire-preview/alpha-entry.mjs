@@ -1,0 +1,23 @@
+import {createGameEntry} from "./game-entry.mjs";
+import {mountServerGame} from "./server-game-view.mjs";
+const testOrigin="https://muuljcthjwwcmahyryry.supabase.co/functions/v1/clan-empire-alpha";
+export async function startAlpha({doc,enabled=false,apiOrigin,getTelegramProof,storage,fetchImpl=fetch,getActions=()=>[]}){
+ if(enabled!==true||apiOrigin!==testOrigin)throw Error("alpha_disabled");
+ const status=doc.getElementById("alpha-status"),lang=doc.getElementById("lang");
+ let view=null,closed=false;
+ const entry=createGameEntry({apiOrigin,getTelegramProof,fetchImpl,enableV04:true,onState:s=>{
+  if(closed)return;
+  status.textContent=s.phase==="ready"?"":s.phase;
+  if(s.phase!=="ready"&&view){view.close();view=null;}
+ }});
+ const onLanguage=()=>view?.setLanguage(lang.value);
+ lang.addEventListener("change",onLanguage);
+ try{
+  await entry.enter();
+  if(entry.getState().phase==="ready"){
+   view=mountServerGame({doc,entry,storage,inventoryRoot:doc.getElementById("inventory-panel"),actionRoot:doc.getElementById("action-panel"),language:lang.value,getActions,onError:()=>{status.textContent=({ru:"Ошибка операции",uk:"Помилка операції",en:"Action failed"})[lang.value]??"Action failed";}});
+   await view.refresh();
+  }
+ }catch(e){view?.close();lang.removeEventListener("change",onLanguage);await entry.logout().catch(()=>{});throw e;}
+ return Object.freeze({getState:entry.getState,async close(){if(closed)return;closed=true;view?.close();lang.removeEventListener("change",onLanguage);await entry.logout();}});
+}
