@@ -26,3 +26,11 @@ test("equipment is read server-side once and replay preserves original combat",a
  assert.deepEqual(await service(req),first);
  assert.equal(reads,1);assert.equal(saves,1);
 });
+
+test("concurrent reward retries credit gold only once and ignore client reward",async()=>{
+ let state={totalXp:0,health:100,healthAt:0,energy:100,energyAt:0},receipt=null,gold=0,credits=0,tail=Promise.resolve();
+ const service=createHuntService({enableRewards:true,verifySession:async()=>({provider:"telegram",subject:"123"}),store:{transaction(identity,fn){const job=tail.then(()=>fn({lockCharacter:async()=>({state,rules:DEFAULT_RULES}),readReceipt:async()=>receipt,serverTime:async()=>0,saveState:async s=>{state=s;},creditReward:async(k,r)=>{assert.equal(k,id);gold+=r.gold;credits++;},insertReceipt:async(k,r)=>{receipt=r;}}));tail=job.catch(()=>{});return job;}}});
+ const results=await Promise.all(Array.from({length:12},()=>service({...req,reward:{gold:999999,crystals:999999},xp:999999})));
+ assert.equal(gold,10);assert.equal(credits,1);assert.equal(state.totalXp,20);assert.equal(state.energy,90);
+ assert.ok(results.every(r=>r.reward.gold===10&&r.reward.crystals===0));
+});
