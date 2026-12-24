@@ -4,6 +4,10 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## Этап A · завершение сеанса
+
+Исходные Actions ac63ca4 прошли (51629841733, 51629841734, 51629841815). При окончательном pagehide и ошибке чтения персонажа клиент закрытой альфы отзывает выданный токен. Только logout использует keepalive. Фоновый режим и BFCache сохраняют сеанс. Принудительное завершение WebView может пропустить событие. Лимит 5 выдач за 10 минут действует даже после выхода. Причина отказа iPhone требует кода с устройства. Локально Node 24 прошёл 516/516. БД и политика входа без изменений.
+
 ## 24.12.2026 · Physical iPhone re-entry failure — diagnostic only (CI pending)
 
 - Owner's 17:54 screenshot after reopening via Telegram shows “Доступ не подтверждён. Откройте игру заново из тестового бота.” The earlier successful iPhone smoke is not sufficient evidence for repeat-login reliability. Actual failed HTTP status and cause are not yet observed.

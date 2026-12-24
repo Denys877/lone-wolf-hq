@@ -12,9 +12,9 @@ export async function startAlpha(options){
 export async function startIsolatedAlpha(options){
  const location=options.doc?.location;
  if(options.enabled!==true||location?.protocol!=="https:"||location.pathname!=="/clan-empire-test/"||options.apiOrigin!==location.origin||location.hostname==="supabase.co"||location.hostname?.endsWith(".supabase.co"))throw Error("alpha_disabled");
- return startConfiguredAlpha({...options,enableTraining:true,enableDaily:true,enableBosses:false,enableAtomicSnapshotV2:true,getActions:craftActions});
+ return startConfiguredAlpha({...options,lifecycle:options.doc.defaultView,enableTraining:true,enableDaily:true,enableBosses:false,enableAtomicSnapshotV2:true,getActions:craftActions});
 }
-async function startConfiguredAlpha({doc,enableTraining=false,enableDaily=false,enableBosses=false,enableAtomicSnapshot=false,enableAtomicSnapshotV2=false,apiOrigin,getTelegramProof,storage,fetchImpl=fetch,getActions=()=>[]}){
+async function startConfiguredAlpha({doc,lifecycle,enableTraining=false,enableDaily=false,enableBosses=false,enableAtomicSnapshot=false,enableAtomicSnapshotV2=false,apiOrigin,getTelegramProof,storage,fetchImpl=fetch,getActions=()=>[]}){
  const status=doc.getElementById("alpha-status"),lang=doc.getElementById("lang");
  let view=null,closed=false;
  const entry=createGameEntry({apiOrigin,getTelegramProof,fetchImpl,enableV04:true,enableTraining,enableAtomicSnapshot,enableAtomicSnapshotV2,onState:s=>{
@@ -33,7 +33,29 @@ async function startConfiguredAlpha({doc,enableTraining=false,enableDaily=false,
    await view.refresh();
   }
  }
- try{await entry.enter();await mountReady();}catch(e){view?.close();lang.removeEventListener("change",onLanguage);await entry.logout().catch(()=>{});throw e;}
- handle=Object.freeze({getState:entry.getState,async register(nickname,form){if(closed||entry.getState().phase!=="new")throw Error("registration_unavailable");await entry.register(nickname,form);await mountReady();return entry.getState();},async close(){if(closed)return;closed=true;registrationRoot.replaceChildren();registrationRoot.hidden=true;view?.close();lang.removeEventListener("change",onLanguage);await entry.logout();}});
- drawRegistration();return handle;
+ // A cached page may resume. Only revoke on final departure, never on backgrounding.
+ function onHide(event){if(!event.persisted)void close().catch(()=>{});}
+ async function close(){
+  if(closed)return;
+  closed=true;
+  lifecycle?.removeEventListener("pagehide",onHide);
+  lang.removeEventListener("change",onLanguage);
+  const revoke=entry.logout();
+  try{registrationRoot.replaceChildren();registrationRoot.hidden=true;view?.close();}
+  finally{await revoke;}
+ }
+ lifecycle?.addEventListener("pagehide",onHide);
+ try{
+  await entry.enter();
+  if(lifecycle&&entry.getState().phase==="error"){
+   const failed=entry.getState();
+   await close();
+   return Object.freeze({getState:()=>failed,close});
+  }
+  await mountReady();
+  handle=Object.freeze({getState:entry.getState,async register(nickname,form){if(closed||entry.getState().phase!=="new")throw Error("registration_unavailable");await entry.register(nickname,form);await mountReady();return entry.getState();},close});
+  if(!closed)drawRegistration();
+  return handle;
+ }catch(e){await close().catch(()=>{});throw e;}
+
 }

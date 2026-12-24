@@ -25,7 +25,7 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
    const stage=diagnosing?initialStages.get(new URL(url).pathname):null;
    const call=async()=>{
     try{
-     const response=await fetchImpl(url,{...options,credentials:"omit",redirect:"error",cache:"no-store"});
+     const response=await fetchImpl(url,{...options,keepalive:new URL(url).pathname==="/v1/session/logout",credentials:"omit",redirect:"error",cache:"no-store"});
      if(stage&&diagnosing)lastCode=stage+"-"+(Number.isInteger(response.status)&&response.status>=100&&response.status<=599?response.status:"UNKNOWN");
      return response;
     }catch(error){if(stage&&diagnosing)lastCode=stage+"-NETWORK";throw error;}

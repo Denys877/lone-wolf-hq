@@ -114,3 +114,28 @@ test("real bootstrap entry distinguishes rejected Telegram session from failed c
   assert.doesNotMatch(status.textContent,/private|bbbb/);
  }
 });
+test("isolated departure during character read and failed entry release only the issued session",async()=>{
+ for(const leaving of [true,false]){
+  const win=new EventTarget(),status={},lang={value:"uk",addEventListener(){},removeEventListener(){}};
+  const doc={defaultView:win,location:new URL(origin+"/clan-empire-test/"),getElementById:id=>id==="alpha-status"?status:id==="lang"?lang:{replaceChildren(){}}};
+  const token="z".repeat(43),calls=[];
+  const h=await bootClosedAlpha({doc,telegram,fetchImpl:async(u,o)=>{
+   if(u===url)return config({enabled:true,apiOrigin:origin});
+   const route=u.split("/").pop();
+   calls.push([route,o.keepalive]);
+   if(route==="login")return Response.json({session:{token,expiresAt:"2099-01-01T00:00:00Z"}});
+   if(route==="logout"){
+    calls.push([JSON.parse(o.body).proof===token,o.credentials,o.redirect]);
+    return Response.json({ok:true});
+   }
+   win.dispatchEvent(Object.assign(new Event("pagehide"),{persisted:true}));
+   calls.push(["cached"]);
+   if(leaving)win.dispatchEvent(new Event("pagehide"));
+   return Response.json({},{status:503});
+  }});
+  if(!leaving)assert.match(status.textContent,/CHARACTER-503-SERVICE$/);
+  win.dispatchEvent(new Event("pagehide"));
+  await h.close();
+  assert.deepEqual(calls,[["login",false],["read",false],["cached"],["logout",true],[true,"omit","error"]]);
+ }
+});
