@@ -74,3 +74,9 @@ reviewed again for the final host; it is not a substitute for role/ACL auditing.
    в DEVELOPMENT_STATUS.md. Тестовые персонажи не переносятся в HQ или production.
 
 At the current checkpoint no web address or test bot has been activated.
+
+## Подготовка запуска @LoneWolfClanEmpireTestBot
+
+Вызвать prepareTestLaunch из server/clan-empire/test-launch.mjs только на сервере. approvedHost берётся из согласованной конфигурации отдельного стенда, никогда из запроса. Для альфы выбран путь /clan-empire-test/ на этом HTTPS-хосте. Передать origin и allowSubject в createClosedAlpha. Перезагрузить конфигурацию на всех экземплярах при изменении списка. Для полного отключения тестировщика отозвать действующие сеансы. Проверить отказ постороннему аккаунту до выдачи ссылки. Не публиковать закрытые игровые данные в статике.
+
+После согласования проверить в Telegram имя бота по серверному токену, использовать menu только для этого бота. Конфиг не проверяет DNS, TLS или владельца домена и сам не отправляет запросов. При откате убрать меню тестового бота, закрыть тестовый endpoint и отозвать игровые сеансы. Не использовать ключи HQ.
