@@ -1,18 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createClosedAlphaDriver,ALPHA_ROLE_SQL,ALPHA_ACTIVE_ROLE_SQL} from "./closed-alpha-driver.mjs";
+import {createClosedAlphaDriver,createRenderAlphaDriver,ALPHA_ROLE_SQL,ALPHA_ACTIVE_ROLE_SQL} from "./closed-alpha-driver.mjs";
 import {HUNT_SQL} from "./hunt-store.mjs";
 import {TRAINING_SQL} from "./training-store.mjs";
 import {PURCHASE_SQL} from "./shop-purchase-adapter.mjs";
 import {RATE_SQL} from "./runtime.mjs";
 const account="00000000-0000-4000-8000-000000000001",other="00000000-0000-4000-8000-000000000002",hash="a".repeat(64);
-function fixture({admin=false,missing=false}={}){
+function fixture({admin=false,missing=false,render=false}={}){
+ const loginRole=render?"render_alpha_login":"ci_alpha_login",database=render?"empire_alpha_test":"empire_ci";
  const calls=[];let begins=0;
  const sql={async begin(fn){
-  begins++;let role="ci_alpha_login";
+  begins++;let role=loginRole;
   const tx={async unsafe(s,p=[]){
    calls.push([s,p]);
-   if(s===ALPHA_ROLE_SQL)return [{login:"ci_alpha_login",role,db:"empire_ci",rolsuper:admin,rolinherit:false,rolcreaterole:false,rolcreatedb:false,rolreplication:false,rolbypassrls:false,rolcanlogin:true}];
+   if(s===ALPHA_ROLE_SQL)return [{login:loginRole,role,db:database,rolsuper:admin,rolinherit:false,rolcreaterole:false,rolcreatedb:false,rolreplication:false,rolbypassrls:false,rolcanlogin:true}];
    if(s.startsWith("set local role ")){role=s.slice(15);return [];}
    if(s===ALPHA_ACTIVE_ROLE_SQL)return [{role}];
    if(s.startsWith("select subject from clan_empire.telegram_sessions"))return missing?[]:[{subject:"123"}];
@@ -21,7 +22,7 @@ function fixture({admin=false,missing=false}={}){
   }};
   return fn(tx);
  }};
- return {driver:createClosedAlphaDriver({sql,loginRole:"ci_alpha_login",database:"empire_ci"}),calls,begins:()=>begins};
+ return {driver:(render?createRenderAlphaDriver:createClosedAlphaDriver)({sql,loginRole,database}),calls,begins:()=>begins};
 }
 test("CI driver refuses admin credentials and unknown roles or statements",async()=>{
  assert.throws(()=>createClosedAlphaDriver({sql:{begin(){}},loginRole:"postgres",database:"empire_ci"}),/isolated_ci_required/);
@@ -63,4 +64,18 @@ test("missing session never exposes mutation role, shop validates subject",async
   await query(PURCHASE_SQL,["telegram","123","weapon_common",account]);
  });
  assert.equal(valid.calls.filter(([s])=>s===PURCHASE_SQL).length,1);
+});
+
+
+test("Render driver accepts only named persistent test login/database, keeps isolation and uses only fixed Render roles",async()=>{
+ const sql={begin(){}};
+ for(const c of [{loginRole:"empire_alpha_owner",database:"empire_alpha_test"},{loginRole:"render_alpha_login",database:"postgres"},{loginRole:"ci_alpha_login",database:"empire_ci"}])assert.throws(()=>createRenderAlphaDriver({sql,...c}),/isolated_render_required/);
+ const f=fixture({render:true});
+ await f.driver.transaction("training",async({lock,query})=>{
+  assert.equal(await lock(hash),"123");
+  await assert.rejects(query(TRAINING_SQL.save,[other,5,95,0]),/account_scope_denied/);
+  await query(TRAINING_SQL.save,[account,5,95,0]);
+ });
+ assert.ok(f.calls.some(([s])=>s==="set local role render_alpha_training"));
+ assert.ok(!f.calls.some(([s])=>s==="set local role ci_alpha_training"));
 });

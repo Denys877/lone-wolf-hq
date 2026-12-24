@@ -1,0 +1,66 @@
+// Disposable GitHub Actions only. Owner resembles a managed PostgreSQL login,
+// not postgres/superuser. Never accepts connection URLs or remote coordinates.
+import assert from "node:assert/strict";
+import {createHmac,randomUUID,randomBytes} from "node:crypto";
+import {once} from "node:events";
+import postgres from "postgres";
+import {provisionRenderAlpha} from "./render-alpha-provision.mjs";
+import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
+import {createClosedAlpha} from "./closed-alpha.mjs";
+import {createRenderAlphaServer} from "./render-alpha.mjs";
+import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
+const port=Number(process.env.PG_TEST_PORT);
+if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
+const connect=(username,password)=>postgres({host:"127.0.0.1",port,database:"empire_alpha_test",username,password,ssl:false,max:4,prepare:false,onnotice(){}});
+const owner=connect("empire_alpha_owner","local-owner-only"),password=randomBytes(32).toString("hex");
+const config={sql:owner,runtimePassword:password,confirmed:true};
+let runtime,server;
+const origin="https://fixture.onrender.com",token=randomUUID(),allowedIds=["12345678901","12345678902"];
+function proof(id){
+ const fields={auth_date:String(Math.floor(Date.now()/1000)),query_id:randomUUID(),user:JSON.stringify({id:Number(id),first_name:"CI"})};
+ const check=Object.keys(fields).sort().map(k=>k+"="+fields[k]).join("\n");
+ const secret=createHmac("sha256","WebAppData").update(token).digest();
+ return new URLSearchParams({...fields,hash:createHmac("sha256",secret).update(check).digest("hex")}).toString();
+}
+try{
+ await owner.unsafe('create table public."Members"(id int)');
+ await assert.rejects(provisionRenderAlpha(config),/unsafe_or_nonempty_render_database/);
+ await owner.unsafe('drop table public."Members"');
+ assert.deepEqual(await provisionRenderAlpha(config),{installed:true,migrations:40,accounts:0,templates:45});
+ await assert.rejects(provisionRenderAlpha(config),/unsafe_or_nonempty_render_database/);
+ runtime=connect("render_alpha_login",password);
+ await assert.rejects(runtime.unsafe("select * from clan_empire.characters"),{code:"42501"});
+ await assert.rejects(runtime.begin(tx=>tx.unsafe("set local role empire_alpha_owner")),{code:"42501"});
+ const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
+ const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
+ server=createRenderAlphaServer({enabled:true,origin,handle,deriveRateKey:()=> "shared-rehearsal"});
+ server.listen(0,"127.0.0.1");await once(server,"listening");
+ const local="http://127.0.0.1:"+server.address().port;
+ const launch=async(id,name,form)=>{
+  const entry=createGameEntry({apiOrigin:origin,getTelegramProof:()=>proof(id),enableV04:true,enableTraining:true,enableAtomicSnapshotV2:true,onState(){},
+   fetchImpl:(url,options)=>fetch(local+new URL(url).pathname,{...options,headers:{...options.headers,origin}})});
+  await entry.enter();
+  if(name){assert.equal(entry.getState().phase,"new",JSON.stringify(entry.getState()));await entry.register(name,form);}
+  assert.equal(entry.getState().phase,"ready",JSON.stringify(entry.getState()));
+  return entry;
+ };
+ const a=await launch(allowedIds[0],"Wolf CI","black"),b=await launch(allowedIds[0]),other=await launch(allowedIds[1],"Silver CI","silver");
+ const initial=await a.readSnapshot(),otherInitial=await other.readSnapshot();
+ assert.equal(initial.version,2);assert.equal(initial.character.gameId,(await b.readSnapshot()).character.gameId);
+ const requestId=randomUUID();
+ const result=await Promise.all([a.training.train(requestId),b.training.train(requestId)]);
+ assert.deepEqual(result[0],result[1]);assert.equal(result[0].xp,5);
+ const after=await a.readSnapshot(),second=await b.readSnapshot(),foreign=await other.readSnapshot();
+ assert.equal(after.character.totalXp,initial.character.totalXp+5);
+ assert.equal(second.character.totalXp,after.character.totalXp);
+ assert.equal(foreign.character.totalXp,otherInitial.character.totalXp);
+ const [receipt]=await owner.unsafe("select count(*)::int as n from clan_empire.training_receipts");
+ assert.equal(receipt.n,1);
+ const denied=await fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof:proof("12345678903")})});
+ assert.equal(denied.status,401);
+ console.log("PASS managed non-superuser provision: 40 migrations, 45 templates, empty start; reject HQ fixture and repeat, deny direct/login owner access; 2 independent sessions, separate player and one training receipt via HTTP.");
+}finally{
+ if(server)await new Promise(r=>server.close(r));
+ if(runtime)await runtime.end({timeout:5});
+ await owner.end({timeout:5});
+}

@@ -4,6 +4,14 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 24.12.2026 · Render HTTPS подтверждён; подготовка постоянной БД
+
+- Владелец передал адрес `https://lone-wolf-clan-empire-test.onrender.com`; живой HTTPS `/healthz` вернул `{"service":"clan-empire-test","gameEnabled":false}`. Игровые маршруты ещё не активированы. Владелец разрешил создание игровых таблиц и ограниченных ролей **только** в новой `empire_alpha_test`.
+- Предыдущий gateway HEAD 8fa6d96: completed rules/accounts/device-alpha-rehearsal [51605803885](https://github.com/Denys877/lone-wolf-hq/actions/runs/51605803885) и clan-sql [51605804015](https://github.com/Denys877/lone-wolf-hq/actions/runs/51605804015) success.
+- Подготовлены закрытый manifest 39 SQL drafts + отдельные роли (40 SHA-256), транзакционный provisioner с проверками имени БД, владельца, PostgreSQL 17, пустой схемы, чужих схем/HQ объектов/ролей и итогового аудита; отдельный persistent driver только `render_alpha_login` / `empire_alpha_test` без наследования/owner fallback. 10/10 локальных targeted unit-тестов. Новая CI job проверяет реальный disposable PostgreSQL 17 под CREATEROLE non-superuser, запреты, первый install, повтор, отдельные аккаунты/два сеанса через настоящий HTTP. Результат CI ещё не получен; запуск на Render запрещён до подтверждения.
+- Не добавлено автоматическое подключение/инициализация в исполняемый Render CLI: он остаётся dark. Следующее: проверить завершившийся managed-owner CI, исправить только доказанные сбои, затем согласовать техническую процедуру безопасного одноразового bootstrap через Render secrets, только internal DB URL, без токенов/паролей в чате или GitHub, audit private ACL/HQ, резервное копирование/восстановление, отдельные runtime credentials, allowlist Telegram и проверка мобильных клиентов.
+- **Stage A OPEN**. Никаких изменений удалённых баз, hosted ACL, рабочего HQ и main; никаких платных ресурсов. Закрытие внешнего доступа PostgreSQL по итоговому состоянию и реальное iPhone/Android WebView ещё не подтверждены.
+
 ## 24.12.2026 · Render: отдельный исполняемый шлюз в закрытом режиме
 
 - Владелец создал отдельную бесплатную PostgreSQL `empire_alpha_test` на Render, Frankfurt; по скриншоту настройки подтверждены пользователем частично, закрытие внешних IP пока не проверено итоговым скриншотом. Нет доступа к её секретам; никаких удалённых SQL/изменений не выполнялось. Не применять CI SQL без отдельного согласия.

@@ -159,3 +159,7 @@ Stage A OPEN. Тестовый драйвер использует админи�
 - Render setup: Node, branch `feature/clan-empire-v0.1`, Frankfurt, Free only, root пустой, Build `node --test server/clan-empire/render-alpha.test.mjs`, Start `node server/clan-empire/render-alpha.mjs`. Health check /healthz, auto-deploy off, никакие секреты пока не вводить. Сервис, если создан владельцем, публично маршрутизируем, но не публикует игру/данные. Сначала подтвердить фактический deploy и disabled state. 
 - Stage A OPEN: ещё требуется отдельно проверенный постоянный PostgreSQL runtime, инициализация пустой согласованной схемы и backup/restore, безопасный Render proxy/rate-key gate, Telegram allowlist/bot token, живые iPhone/Android WebView, сеть/HQ gate и новый CI. Рабочий HQ, main, Supabase, hosted ACL и платежи не изменены.
 
+
+## Render managed PostgreSQL — 24.12.2026
+
+**OPEN.** HTTPS dark gateway подтверждён через /healthz (gameEnabled:false). Owner approved initialization only in new Render `empire_alpha_test`; no SQL executed on that remote DB. Provisioner/manifest and role-bound persistent driver are staged pending a disposable PG17 managed-owner rehearsal; 10/10 local targeted tests. Runtime activation, credentials, actual DB external ACL=0 verification, backup/restore, post-provision privileges, proxy/rate-key gate, bot allowlist, all CI and physical iOS/Android WebViews remain explicit gates. Do not initialize on startup or use owner credentials for serving requests. No production modification or public access.

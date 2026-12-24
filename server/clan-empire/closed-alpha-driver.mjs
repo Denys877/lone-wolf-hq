@@ -37,7 +37,14 @@ const unscopedSql=new Set([HUNT_SQL.time,INVENTORY_SQL.rules,INVENTORY_SQL.catal
 export const ALPHA_ROLE_SQL="select session_user as login,current_user as role,current_database() as db,rolsuper,rolinherit,rolcreaterole,rolcreatedb,rolreplication,rolbypassrls,rolcanlogin from pg_catalog.pg_roles where rolname=session_user";
 export const ALPHA_ACTIVE_ROLE_SQL="select current_user as role";
 export function createClosedAlphaDriver({sql,loginRole,database}={}){
- if(typeof sql?.begin!=="function"||loginRole!=="ci_alpha_login"||database!=="empire_ci")throw Error("isolated_ci_required");
+ if(loginRole!=="ci_alpha_login"||database!=="empire_ci"||typeof sql?.begin!=="function")throw Error("isolated_ci_required");
+ return buildDriver({sql,loginRole,database,render:false});
+}
+export function createRenderAlphaDriver({sql,loginRole,database}={}){
+ if(loginRole!=="render_alpha_login"||database!=="empire_alpha_test"||typeof sql?.begin!=="function")throw Error("isolated_render_required");
+ return buildDriver({sql,loginRole,database,render:true});
+}
+function buildDriver({sql,loginRole,database,render}){
  async function start(tx){
   const [r]=await tx.unsafe(ALPHA_ROLE_SQL,[]);
   if(r?.login!==loginRole||r.role!==loginRole||r.db!==database||r.rolcanlogin!==true||
@@ -70,7 +77,7 @@ export function createClosedAlphaDriver({sql,loginRole,database}={}){
     if(found.length>1||(found.length===1&&!uuid.test(found[0].account_id)))throw Error("invalid_database_response");
     account=found[0]?.account_id??"";
     await tx.unsafe("select pg_catalog.set_config('clan_empire.alpha_account',$1,true),pg_catalog.set_config('clan_empire.alpha_subject',$2,true)",[account,subject]);
-    await role(tx,selected[0]);
+    await role(tx,render&&selected[0].startsWith("ci_alpha_")?"render_alpha_"+selected[0].slice(9):selected[0]);
     return subject;
    };
    const query=async(statement,params)=>{
@@ -89,3 +96,4 @@ export function createClosedAlphaDriver({sql,loginRole,database}={}){
  }
  return Object.freeze({roleQuery,transaction});
 }
+
