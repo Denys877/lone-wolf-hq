@@ -4,6 +4,13 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 24.12.2026 · Managed-owner CI PASS, one-time install command prepared
+
+- [51608846775](https://github.com/Denys877/lone-wolf-hq/actions/runs/51608846775), HEAD 43408d1: completed `render-alpha-rehearsal` job 159515743298 **success**, real isolated PostgreSQL 17.12. Log confirms 40 migrations, 45 templates, empty start; rejected synthetic HQ Members table, repeat install, direct character read and SET ROLE owner; two real independent HTTP sessions, separate player, duplicate training request one receipt. rules and device-alpha-rehearsal success; clan-sql [51608846840](https://github.com/Denys877/lone-wolf-hq/actions/runs/51608846840) success; accounts still running when recorded.
+- Prepared explicit one-time `render-alpha-install.mjs`, not wired into the normal dark gateway. It refuses wrong Render service ID, repo/branch, preview, external URL, non-matching internal DB host/owner/database, URL options, absent owner initialization/private-network confirmations, weak-format or reused password; requires TLS and exact isolated PostgreSQL 17. Only owner temporarily initializes the schema, closes the connection, leaves the gateway dark; no remote SQL yet. 12/12 targeted local unit tests. New CI pending.
+- Await owner confirmation that PostgreSQL version=17 and external inbound IP ranges=0; verify final CI before providing exact manual deployment procedure. Use Render Environment for sensitive owner Internal DB URL and separately generated high-entropy runtime password; never in this document, GitHub, screenshots, chat or build command. Do not select installer as ordinary start command after this one-time action. Refuse on nonempty database or any error; no generic fallback.
+- Remaining gates: verify actual managed instance and post-install ACL/audit, remove owner secret, scoped runtime/Telegram allowlist, backup/restore, controlled rate-key/DoS exposure, physical WebView, all CI. Stage A OPEN. No remote DB, main, production, HQ, hosted ACL, public game or payments changed.
+
 ## 24.12.2026 · Render HTTPS подтверждён; подготовка постоянной БД
 
 - Managed-owner rehearsal [51608614805](https://github.com/Denys877/lone-wolf-hq/actions/runs/51608614805) failed before any migration (SQLSTATE 22023: JSONB array encoded as scalar by postgres.js). Replaced variable JSON array binding with fixed server-owned allowlist predicates. 10/10 targeted local tests pass; real PostgreSQL rerun pending. No remote DB touched.
