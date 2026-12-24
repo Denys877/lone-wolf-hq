@@ -4,6 +4,10 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## Исправление передачи JSONB для охоты
+
+6c963fd, CI 51553923079 accounts failed (22023, plan_data_hunt line 25). Rules, device-alpha-rehearsal и clan-sql 51553923134 success. Передаём объекты через tx.json вместо предварительного JSON.stringify, без изменения баланса. Node reference и syntax прошли, нужен повтор SQL CI. Stage A OPEN.
+
 ## 24.12.2026 · Data API hunt: проверка эквивалентности боевых правил
 
 - HEAD `f7818854c6a02a4961f790857b04dfe473e4f7e5`: [CI 51550479204](https://github.com/Denys877/lone-wolf-hq/actions/runs/51550479204) rules 487/487, accounts, device-alpha-rehearsal success; [clan-sql 51550479274](https://github.com/Denys877/lone-wolf-hq/actions/runs/51550479274) success. Completed accounts logs: SQL role/energy recovery/title/achievement/replay/rollback PASS, реальный PostgREST training 8 concurrent replays / 2 sessions, shared snapshot, other account, revoked/wrong actor/UUID denial PASS. Smoke 224 HTTP/56 receipts, 65488 ms, p50/p95 11/19 ms; burst 128 HTTP/64 receipts, 179 ms, p50/p95 121/169 ms; 30 accepted/10 expected 429. Не hosted.

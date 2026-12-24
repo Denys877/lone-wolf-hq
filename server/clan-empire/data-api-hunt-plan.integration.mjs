@@ -18,7 +18,7 @@ try{
   const expected=expectedHunt(c);
   const run=()=>sql.begin(async tx=>{
    await tx.unsafe("set local role clan_empire_hunt_runtime");
-   const [r]=await tx`select clan_empire.plan_data_hunt(${JSON.stringify(c.state)}::jsonb,${c.enemy}::text,${c.now}::bigint,${JSON.stringify(c.rules)}::jsonb,${JSON.stringify(c.bonuses)}::jsonb) as result`;
+   const [r]=await tx`select clan_empire.plan_data_hunt(${tx.json(c.state)}::jsonb,${c.enemy}::text,${c.now}::bigint,${tx.json(c.rules)}::jsonb,${tx.json(c.bonuses)}::jsonb) as result`;
    return r.result;
   });
   if(expected.error){await assert.rejects(run(),{message:expected.error,code:"22023"},"case "+i);denied++;}
