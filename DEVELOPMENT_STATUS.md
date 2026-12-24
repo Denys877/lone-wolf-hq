@@ -6,6 +6,8 @@
 
 ## Этап A · iPhone 21:14 · LOGIN-409-AUTH
 
+Все проверки afc236e прошли. GitHub Actions 51659978304 (включая HTTP-конфликты на одноразовом PostgreSQL и нагрузку), 51659978215 и 51659978219. Для следующего входа требуется обновить только тестовый Web Service и один раз открыть игру из бота.
+
 Владелец подтвердил запуск 20a0869 на Render и отказ после проверки Telegram до чтения персонажа. Конкретный SQL-лимит для этого запроса неизвестен. Добавлена диагностика только для отказа выдачи на Render. Внутри транзакции под блокировкой аккаунта проверяются повтор доказательства REPLAY, активные сессии ACTIVE и окно выдачи WINDOW. Клиент отображает только известную причину и округлённые минуты ожидания на RU/UK/EN. Нет повторных попыток, изменения сроков, миграций или новых прав. При неопределённости сохраняется прежний 409. Локально 518/518. В CI добавлен HTTP-тест трёх отказов. Проверка на устройствах открыта.
 
 ## Этап A · завершение сеанса
@@ -205,13 +207,13 @@ CI 51559381789 после c5ef190 подтвердил SQL/JS 181 результ
 
 - `ff82f72`: [rules/accounts CI](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396098645) rules success, accounts выполняется; [browser CI](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396098839) success (предыдущие браузерные сценарии), [clan-storage](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396098627) success.
 - Подготовлены расширенный сценарий Chrome для v2, отрицательный edge route regression и отдельный [отчёт аудита](release/clan-empire-stage-a-security-review.md). Python syntax passed; реальный browser v2 CI ожидается. Не меняет производственный код, схему или hosted endpoint. Финальные результаты обоих длительных профилей ещё ожидаются. Сетевой blocker и реальные устройства остаются обязательными незакрытыми воротами.
- 
+
 ### Подтверждённые результаты финального кода
 
 - `ff82f72`: [rules/accounts CI](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396098645) **480/480 Node tests**, 0 падений и пропусков. Шаг расширенного SQL v2 (материалы/зелья/daily/quest/achievements, отрицательный role audit, настоящий service/HTTP adapter и MVCC) **success**. Весь accounts job ещё ожидает 10+ минутную нагрузку.
 - `562032c`: [browser CI](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396652705) **success**, Chrome 159.0.8154.58. Подтверждены legacy/v1/v2 (atomic=2) 429 до мутации и после commit, точный ручной replay и отсутствие split fallback, три языка/шесть ширин/десять форм/стадий, recovery вкладок с/без Web Locks. [Clan storage](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396652635) success. [Rules/accounts](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396652579) rules success, accounts ещё выполняется. Коммит содержит только тесты/документацию, код игры соответствует ff82f72.
 - Оба длительных профиля [bd661c7](https://github.com/Denys877/lone-wolf-hq/actions/runs/51394986467) и [ff82f72](https://github.com/Denys877/lone-wolf-hq/actions/runs/51396098645) уже достигли соответствующего шага и выполняются; логи job недоступны до окончания. Не считать пройденными. После завершения прочитать метрики и при сбое исправить и повторить. Этап A **OPEN** из-за ожидаемой нагрузки и реальных устройств/сетевого gate/HQ.
- 
+
 ## 23.12.2026 · интегральные проверки этапа A
 
 Начало с `d20f84b`. [Последний CI fdb1f20](https://github.com/Denys877/lone-wolf-hq/actions/runs/51325640559): rules/accounts и Clan storage success, 471/471; 224 HTTP/56 квитанций за 65,8 с. Этапы A/B открыты. В этой сессии снова фокус на конкурентности и согласованности этапа A.
