@@ -128,3 +128,9 @@ Account/session gate [51548311848](https://github.com/Denys877/lone-wolf-hq/acti
 ## 24.12.2026 — training and hunt parity
 
 Training CI [51550479204](https://github.com/Denys877/lone-wolf-hq/actions/runs/51550479204) and clan-sql 51550479274 passed. Actual local gateway and SQL logs confirm 8 concurrent replays across two sessions, isolated account, title/achievement, energy, rollback, revocation and wrong actor denial. 487/487 rules tests. Private immutable hunt plan has 407 JS reference inputs; SQL parity queued, no write RPC. Full atomic hunt, hosted ACL/HQ, closed HTTPS, physical WebViews remain open. Stage A **OPEN**.
+
+## Итог изолированной проверки 8cf34aa
+
+CI 51560112004 rules 491/491, accounts, device-alpha-rehearsal success. Clan-sql 51560112049 success. Охота 181 исход и 226 ожидаемых отказов совпали. Smoke 224 HTTP, 56 квитанций, 65477 мс, p50/p95 11/19 мс, без неожиданных ошибок. Mixed под отдельными ролями 5 синтетических клиентов и другой аккаунт, 47 HTTP, 5 действий за 58 мс, p50/p95 4/30 мс, без двойной выдачи. Training RPC 8 повторов двух сеансов PASS. Длительный профиль в этой сборке не запускался.
+
+Stage A OPEN. Тестовый драйвер использует административное подключение CI для SET LOCAL ROLE. Нужен отдельный runtime без административного доступа, аудит прав всех строк и границ доступа, проверка HTTPS и Telegram на реальных телефонах. Нет публикации, hosted Data API мутаций охоты и постоянной базы. Перед размещением согласовать отдельный хост и план БД, резервной копии и отката. Не переносить CI grants на общий Supabase.
