@@ -370,14 +370,6 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < server/clan-empire/fortress-upgrades.sql
           node server/clan-empire/fortress-upgrades.integration.mjs
 
-      - name: Validate signed independent clients with mixed atomic snapshot mutations
-        env:
-          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
-          PG_CONTAINER: ${{ job.services.postgres.id }}
-        run: |
-          docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < server/clan-empire/closed-alpha-roles.ci.sql
-          node server/clan-empire/mixed-snapshot.integration.mjs
-
       - name: Validate private extended atomic snapshot (v2 SQL only)
         env:
           PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
@@ -385,6 +377,14 @@ jobs:
         run: |
           docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < release/sql-draft/clan-empire-v04-snapshot-v2.sql
           node server/clan-empire/atomic-snapshot-v2.integration.mjs
+
+      - name: Validate signed independent clients with mixed atomic snapshot mutations
+        env:
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < server/clan-empire/closed-alpha-roles.ci.sql
+          node server/clan-empire/mixed-snapshot.integration.mjs
 
       - name: Rehearse narrow Data API snapshot role (SQL fixture only)
         env:

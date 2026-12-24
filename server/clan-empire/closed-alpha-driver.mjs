@@ -1,0 +1,91 @@
+// Private adapter for a separate, isolated PostgreSQL alpha.
+// All SQL statements are fixed server-owned strings; never accept SQL from HTTP.
+import {READ_SQL,REGISTER_SQL} from "./character-store.mjs";
+import {SESSION_SQL} from "./telegram-session.mjs";
+import {RATE_SQL} from "./runtime.mjs";
+import {SNAPSHOT_SQL} from "./snapshot-service.mjs";
+import {SNAPSHOT_V2_SQL} from "./snapshot-v2-service.mjs";
+import {PURCHASE_SQL} from "./shop-purchase-adapter.mjs";
+import {HUNT_SQL} from "./hunt-store.mjs";
+import {LOOT_SQL} from "./loot-store.mjs";
+import {INVENTORY_SQL} from "./inventory-store.mjs";
+import {CRAFT_SQL} from "./crafting-store.mjs";
+import {DAILY_SQL} from "./daily-login-store.mjs";
+import {TRAINING_SQL} from "./training-store.mjs";
+import {CHRONICLE_SQL} from "./chronicle-store.mjs";
+import {ACHIEVEMENT_SQL} from "./achievement-store.mjs";
+const statements=(...groups)=>new Set(groups.flatMap(g=>Object.values(g)));
+const reads=new Map([
+ ["clan_empire_runtime",new Set([READ_SQL,REGISTER_SQL,RATE_SQL,...Object.values(SESSION_SQL)])],
+ ["clan_empire_snapshot_runtime",new Set([SNAPSHOT_SQL])],
+ ["clan_empire_snapshot_v2_runtime",new Set([SNAPSHOT_V2_SQL])]
+]);
+const progress={event:ACHIEVEMENT_SQL.event,existing:ACHIEVEMENT_SQL.existing,counts:ACHIEVEMENT_SQL.counts,unlock:ACHIEVEMENT_SQL.unlock};
+const chronicle={insert:CHRONICLE_SQL.insert,existing:CHRONICLE_SQL.existing};
+const actions=new Map([
+ ["hunt",["ci_alpha_hunt",statements(HUNT_SQL,LOOT_SQL,progress,chronicle)]],
+ ["inventory",["ci_alpha_inventory",statements(INVENTORY_SQL,progress,chronicle)]],
+ ["craft",["ci_alpha_craft",statements(CRAFT_SQL,chronicle)]],
+ ["daily",["ci_alpha_daily",statements(DAILY_SQL,chronicle)]],
+ ["training",["ci_alpha_training",statements(TRAINING_SQL,{unlock:ACHIEVEMENT_SQL.unlock},chronicle)]],
+ ["shop",["clan_empire_shop_runtime",new Set([PURCHASE_SQL])]]
+]);
+const subjectPattern=/^[1-9][0-9]{0,15}$/;
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const identitySql=new Set([HUNT_SQL.lock,INVENTORY_SQL.account,CRAFT_SQL.lock,DAILY_SQL.account,PURCHASE_SQL]);
+const unscopedSql=new Set([HUNT_SQL.time,INVENTORY_SQL.rules,INVENTORY_SQL.catalog]);
+export const ALPHA_ROLE_SQL="select session_user as login,current_user as role,current_database() as db,rolsuper,rolinherit,rolcreaterole,rolcreatedb,rolreplication,rolbypassrls,rolcanlogin from pg_catalog.pg_roles where rolname=session_user";
+export const ALPHA_ACTIVE_ROLE_SQL="select current_user as role";
+export function createClosedAlphaDriver({sql,loginRole,database}={}){
+ if(typeof sql?.begin!=="function"||loginRole!=="ci_alpha_login"||database!=="empire_ci")throw Error("isolated_ci_required");
+ async function start(tx){
+  const [r]=await tx.unsafe(ALPHA_ROLE_SQL,[]);
+  if(r?.login!==loginRole||r.role!==loginRole||r.db!==database||r.rolcanlogin!==true||
+     [r.rolsuper,r.rolinherit,r.rolcreaterole,r.rolcreatedb,r.rolreplication,r.rolbypassrls].some(v=>v!==false))throw Error("unsafe_alpha_login");
+  await tx.unsafe("set local statement_timeout='5s'");
+ }
+ async function role(tx,name){
+  // name originates exclusively from reads/actions above.
+  await tx.unsafe("set local role "+name);
+  const [r]=await tx.unsafe(ALPHA_ACTIVE_ROLE_SQL,[]);
+  if(r?.role!==name)throw Error("unexpected_database_role");
+ }
+ async function roleQuery(name,statement,params){
+  if(!reads.get(name)?.has(statement)||!Array.isArray(params))throw Error("unexpected_sql");
+  return sql.begin(async tx=>{await start(tx);await role(tx,name);return {rows:Array.from(await tx.unsafe(statement,params))};});
+ }
+ async function transaction(name,fn){
+  const selected=actions.get(name);
+  if(!selected||typeof fn!=="function")throw Error("unsupported_role");
+  return sql.begin(async tx=>{
+   await start(tx);await role(tx,"clan_empire_runtime");
+   let checked=false,subject,account;
+   const lock=async hash=>{
+    if(checked||typeof hash!=="string"||! /^[0-9a-f]{64}$/.test(hash))throw Error("invalid_credentials");
+    checked=true;
+    const rows=await tx.unsafe("select subject from clan_empire.telegram_sessions where token_hash=$1 and revoked_at is null and expires_at>clock_timestamp() for share",[hash]);
+    if(rows.length!==1||typeof rows[0].subject!=="string"||!subjectPattern.test(rows[0].subject)||Number(rows[0].subject)>4503599627370495)return null;
+    subject=rows[0].subject;
+    const found=await tx.unsafe("select account_id from clan_empire.identities where provider='telegram' and subject=$1",[subject]);
+    if(found.length>1||(found.length===1&&!uuid.test(found[0].account_id)))throw Error("invalid_database_response");
+    account=found[0]?.account_id??"";
+    await tx.unsafe("select pg_catalog.set_config('clan_empire.alpha_account',$1,true),pg_catalog.set_config('clan_empire.alpha_subject',$2,true)",[account,subject]);
+    await role(tx,selected[0]);
+    return subject;
+   };
+   const query=async(statement,params)=>{
+    if(!subject||!selected[1].has(statement)||!Array.isArray(params))throw Error("unexpected_sql");
+    if(identitySql.has(statement)){
+     if(params[0]!=="telegram"||params[1]!==subject)throw Error("identity_scope_denied");
+    }else if(!unscopedSql.has(statement)){
+     // CRAFT_SQL.item starts with a server-generated item UUID; account is second.
+     const supplied=params[statement===CRAFT_SQL.item?1:0];
+     if(!account||supplied!==account)throw Error("account_scope_denied");
+    }
+    return Array.from(await tx.unsafe(statement,params));
+   };
+   return fn({lock,query});
+  });
+ }
+ return Object.freeze({roleQuery,transaction});
+}

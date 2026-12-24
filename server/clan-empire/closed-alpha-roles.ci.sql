@@ -1,4 +1,4 @@
--- Ephemeral CI only. No membership, no login and no hosted grants.
+-- Ephemeral CI only. Local per-action roles and one synthetic login; never hosted grants.
 begin;
 do $$ begin if current_database()<>'empire_ci' then raise exception 'isolated CI only'; end if; end $$;
 create role ci_alpha_hunt nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls;
@@ -89,6 +89,75 @@ grant execute on function clan_empire.claim_daily_login(uuid) to ci_alpha_daily;
 do $$ declare r text; begin
  foreach r in array array['ci_alpha_hunt','ci_alpha_inventory','ci_alpha_craft','ci_alpha_daily'] loop
  if has_any_column_privilege(r,'public."Members"','SELECT,INSERT,UPDATE') or has_any_column_privilege(r,'clan_empire.telegram_sessions','SELECT,INSERT,UPDATE') or pg_has_role('authenticated',r,'MEMBER') then raise exception 'unsafe role %',r; end if;
+ end loop;
+end $$;
+
+-- Independent training role for the united closed-alpha path.
+create role ci_alpha_training nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls;
+grant usage on schema clan_empire to ci_alpha_training;
+grant select on clan_empire.identities to ci_alpha_training;
+create policy ci_alpha_training on clan_empire.identities for all to ci_alpha_training using(true) with check(true);
+grant select on clan_empire.rules to ci_alpha_training;
+create policy ci_alpha_training on clan_empire.rules for all to ci_alpha_training using(true) with check(true);
+grant select,update(total_xp,energy,energy_at) on clan_empire.characters to ci_alpha_training;
+create policy ci_alpha_training on clan_empire.characters for all to ci_alpha_training using(true) with check(true);
+grant select,insert(account_id,request_id,result) on clan_empire.training_receipts to ci_alpha_training;
+create policy ci_alpha_training on clan_empire.training_receipts for all to ci_alpha_training using(true) with check(true);
+grant select,insert(account_id,achievement_id) on clan_empire.character_achievements to ci_alpha_training;
+create policy ci_alpha_training on clan_empire.character_achievements for all to ci_alpha_training using(true) with check(true);
+grant select,insert(account_id,event_key,event_type,details) on clan_empire.character_chronicle to ci_alpha_training;
+create policy ci_alpha_training on clan_empire.character_chronicle for all to ci_alpha_training using(true) with check(true);
+
+-- Restrictive policies are combined with existing per-role grants. Missing scope denies rows.
+-- GUC values are set by the trusted backend in the same transaction, never by HTTP.
+create policy ci_alpha_hunt_scope on clan_empire.characters as restrictive for all to ci_alpha_hunt using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_hunt_scope on clan_empire.identities as restrictive for all to ci_alpha_hunt using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true) and provider='telegram' and subject=pg_catalog.current_setting('clan_empire.alpha_subject',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true) and provider='telegram' and subject=pg_catalog.current_setting('clan_empire.alpha_subject',true));
+create policy ci_alpha_hunt_scope on clan_empire.character_chronicle as restrictive for all to ci_alpha_hunt using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_hunt_scope on clan_empire.character_achievements as restrictive for all to ci_alpha_hunt using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_hunt_scope on clan_empire.character_achievement_events as restrictive for all to ci_alpha_hunt using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_hunt_scope on clan_empire.wallets as restrictive for all to ci_alpha_hunt using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_hunt_scope on clan_empire.wallet_events as restrictive for all to ci_alpha_hunt using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_hunt_scope on clan_empire.hunt_receipts as restrictive for all to ci_alpha_hunt using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_hunt_scope on clan_empire.hunt_loot_receipts as restrictive for all to ci_alpha_hunt using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_hunt_scope on clan_empire.inventory_items as restrictive for all to ci_alpha_hunt using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_hunt_scope on clan_empire.material_stock as restrictive for all to ci_alpha_hunt using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_hunt_scope on clan_empire.material_hunt_receipts as restrictive for all to ci_alpha_hunt using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_inventory_scope on clan_empire.characters as restrictive for all to ci_alpha_inventory using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_inventory_scope on clan_empire.identities as restrictive for all to ci_alpha_inventory using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true) and provider='telegram' and subject=pg_catalog.current_setting('clan_empire.alpha_subject',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true) and provider='telegram' and subject=pg_catalog.current_setting('clan_empire.alpha_subject',true));
+create policy ci_alpha_inventory_scope on clan_empire.character_chronicle as restrictive for all to ci_alpha_inventory using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_inventory_scope on clan_empire.character_achievements as restrictive for all to ci_alpha_inventory using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_inventory_scope on clan_empire.character_achievement_events as restrictive for all to ci_alpha_inventory using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_inventory_scope on clan_empire.inventory_items as restrictive for all to ci_alpha_inventory using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_craft_scope on clan_empire.characters as restrictive for all to ci_alpha_craft using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_craft_scope on clan_empire.identities as restrictive for all to ci_alpha_craft using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true) and provider='telegram' and subject=pg_catalog.current_setting('clan_empire.alpha_subject',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true) and provider='telegram' and subject=pg_catalog.current_setting('clan_empire.alpha_subject',true));
+create policy ci_alpha_craft_scope on clan_empire.character_chronicle as restrictive for all to ci_alpha_craft using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_craft_scope on clan_empire.inventory_items as restrictive for all to ci_alpha_craft using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_craft_scope on clan_empire.material_stock as restrictive for all to ci_alpha_craft using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_craft_scope on clan_empire.craft_receipts as restrictive for all to ci_alpha_craft using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_daily_scope on clan_empire.characters as restrictive for all to ci_alpha_daily using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_daily_scope on clan_empire.identities as restrictive for all to ci_alpha_daily using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true) and provider='telegram' and subject=pg_catalog.current_setting('clan_empire.alpha_subject',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true) and provider='telegram' and subject=pg_catalog.current_setting('clan_empire.alpha_subject',true));
+create policy ci_alpha_daily_scope on clan_empire.character_chronicle as restrictive for all to ci_alpha_daily using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_daily_scope on clan_empire.wallets as restrictive for all to ci_alpha_daily using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_daily_scope on clan_empire.wallet_events as restrictive for all to ci_alpha_daily using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_daily_scope on clan_empire.daily_login_claims as restrictive for all to ci_alpha_daily using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_daily_scope on clan_empire.daily_login_receipts as restrictive for all to ci_alpha_daily using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_training_scope on clan_empire.characters as restrictive for all to ci_alpha_training using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_training_scope on clan_empire.identities as restrictive for all to ci_alpha_training using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true) and provider='telegram' and subject=pg_catalog.current_setting('clan_empire.alpha_subject',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true) and provider='telegram' and subject=pg_catalog.current_setting('clan_empire.alpha_subject',true));
+create policy ci_alpha_training_scope on clan_empire.training_receipts as restrictive for all to ci_alpha_training using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_training_scope on clan_empire.character_achievements as restrictive for all to ci_alpha_training using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_training_scope on clan_empire.character_chronicle as restrictive for all to ci_alpha_training using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+do $$ declare name text; begin
+ foreach name in array array['characters','identities','character_chronicle','character_achievements','character_achievement_events','wallets','wallet_events','hunt_receipts','hunt_loot_receipts','inventory_items','material_stock','material_hunt_receipts','craft_receipts','daily_login_claims','daily_login_receipts','training_receipts'] loop
+ if not exists(select 1 from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relname=name and c.relrowsecurity) then raise exception 'missing RLS %',name; end if;
+ end loop;
+end $$;
+-- Base login is created without a password by the schema fixture; the integration
+-- runner sets a fresh synthetic password locally and disables it in finally.
+create role ci_alpha_login login noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls connection limit 12;
+grant clan_empire_runtime,clan_empire_snapshot_runtime,clan_empire_snapshot_v2_runtime,clan_empire_shop_runtime,ci_alpha_hunt,ci_alpha_inventory,ci_alpha_craft,ci_alpha_daily,ci_alpha_training to ci_alpha_login with inherit false, set true;
+do $$ declare r text; begin
+ foreach r in array array['ci_alpha_login','ci_alpha_training'] loop
+ if has_any_column_privilege(r,'public."Members"','SELECT,INSERT,UPDATE') or pg_has_role(r,'postgres','MEMBER') or pg_has_role(r,'service_role','MEMBER') or pg_has_role('authenticated',r,'MEMBER') then raise exception 'unsafe role %',r; end if;
  end loop;
 end $$;
 commit;
