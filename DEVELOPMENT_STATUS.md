@@ -4,6 +4,11 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 24.12.2026 · Mobile shop layout browser gate PASS
+
+- Executable 5f9cd9a: [51627652728](https://github.com/Denys877/lone-wolf-hq/actions/runs/51627652728) offline-browser completed success, Google Chrome 159.0.8154.58. Actual log confirms closed-alpha shop 2-column, backpack 4-column: 5 widths × 3 languages, square frames, no overflow, action callbacks. Existing browser navigation/missing art, three recovery profiles and six independent-tab tests also passed.
+- [51627652782](https://github.com/Denys877/lone-wolf-hq/actions/runs/51627652782): rules 512/512, device-alpha-rehearsal and render-alpha-rehearsal success; accounts completed success. [51627652781](https://github.com/Denys877/lone-wolf-hq/actions/runs/51627652781) clan-sql success. Local 70/70; no local browser executable. No manual hosted deploy performed; confirm remaining accounts CI and then owner may deploy only the reviewed feature revision on existing test service and recheck actual iPhone. No gameplay or DB changes; Stage A OPEN.
+
 ## 24.12.2026 · Mobile shop layout correction (CI pending)
 
 - Owner's physical iPhone screenshot shows full-width square shop placeholders and unstyled vertically stacked item cards. Confirmed root cause: closed-alpha.html omitted shop.css and Render's static asset allowlist omitted it as well; existing artwork CSS forces square full-width frames.
