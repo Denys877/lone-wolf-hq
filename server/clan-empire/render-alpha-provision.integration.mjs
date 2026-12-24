@@ -8,6 +8,7 @@ import {provisionRenderAlpha} from "./render-alpha-provision.mjs";
 import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
+import {auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -31,9 +32,15 @@ try{
  runtime=connect("render_alpha_login",password);
  await assert.rejects(runtime.unsafe("select * from clan_empire.characters"),{code:"42501"});
  await assert.rejects(runtime.begin(tx=>tx.unsafe("set local role empire_alpha_owner")),{code:"42501"});
+ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+ await assert.rejects(auditRenderRuntime(runtime),/runtime_audit_failed/);
+ await owner.unsafe('create table public."Members"(id int)');
+ await assert.rejects(auditRenderRuntime(runtime,{requireTls:false}),/runtime_audit_failed/);
+ await owner.unsafe('drop table public."Members"');
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
- server=createRenderAlphaServer({enabled:true,origin,handle,deriveRateKey:()=> "shared-rehearsal"});
+ const ingress=createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:s=>allowedIds.includes(s),roleQuery:driver.roleQuery});
+ server=createRenderAlphaServer({enabled:true,origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
  server.listen(0,"127.0.0.1");await once(server,"listening");
  const local="http://127.0.0.1:"+server.address().port;
  const launch=async(id,name,form)=>{
@@ -58,6 +65,7 @@ try{
  assert.equal(receipt.n,1);
  const denied=await fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof:proof("12345678903")})});
  assert.equal(denied.status,401);
+ console.log("PASS read-only runtime audit, reject HQ fixture and non-TLS; verified actor rate keys, two sessions and separate account.");
  console.log("PASS managed non-superuser provision: 40 migrations, 45 templates, empty start; reject HQ fixture and repeat, deny direct/login owner access; 2 independent sessions, separate player and one training receipt via HTTP.");
 }finally{
  if(server)await new Promise(r=>server.close(r));

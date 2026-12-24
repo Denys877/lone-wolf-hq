@@ -1,0 +1,142 @@
+// Explicit, independently configured persistent alpha entry. Never installs SQL.
+// Exact Render service and private runtime login only; fail closed before listening.
+import {pathToFileURL} from "node:url";
+import {resolve} from "node:path";
+import {createHash} from "node:crypto";
+import {validateRenderService,RENDER_ORIGIN,RENDER_DB_HOST} from "./render-alpha-install.mjs";
+import {DATABASE,LOGIN} from "./render-alpha-provision.mjs";
+import {createRenderAlphaDriver,ALPHA_ROLE_SQL} from "./closed-alpha-driver.mjs";
+import {createClosedAlpha} from "./closed-alpha.mjs";
+import {createRenderAlphaServer} from "./render-alpha.mjs";
+import {verifyTelegramInitData} from "./telegram-auth.mjs";
+import {SESSION_SQL} from "./telegram-session.mjs";
+import {prepareTestLaunch} from "./test-launch.mjs";
+
+const botUsername="LoneWolfClanEmpireTestBot";
+const secretPattern=/^[A-Za-z0-9_-]{32,128}$/;
+const botPattern=/^[1-9][0-9]{5,15}:[A-Za-z0-9_-]{30,100}$/;
+const forbidden=["ALPHA_OWNER_INTERNAL_URL","ALPHA_PROVISION_CONFIRM","DATABASE_URL","SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","SUPABASE_DB_URL","BOT_TOKEN","TELEGRAM_BOT_TOKEN"];
+const roles=["clan_empire_runtime","clan_empire_snapshot_runtime","clan_empire_snapshot_v2_runtime","clan_empire_shop_runtime","render_alpha_hunt","render_alpha_inventory","render_alpha_craft","render_alpha_daily","render_alpha_training"];
+export function renderRuntimeConfig(env){
+ const port=validateRenderService(env);
+ if(forbidden.some(name=>Object.hasOwn(env,name)))throw Error("unexpected_privileged_config");
+ if(env.ALPHA_ENABLE_GAME!=="ENABLE_CLOSED_ALPHA"||!secretPattern.test(env.ALPHA_RUNTIME_PASSWORD??"")||
+    !secretPattern.test(env.ALPHA_RATE_SECRET??"")||env.ALPHA_RUNTIME_PASSWORD===env.ALPHA_RATE_SECRET||
+    !botPattern.test(env.ALPHA_BOT_TOKEN??""))throw Error("missing_runtime_config");
+ const ids=(env.ALPHA_ALLOWED_TELEGRAM_IDS??"").split(",").map(s=>s.trim());
+ if(ids.length>10||new Set(ids).size!==ids.length)throw Error("invalid_testers");
+ const launch=prepareTestLaunch({approvedHost:new URL(RENDER_ORIGIN).hostname,appUrl:RENDER_ORIGIN+"/clan-empire-test/",botUsername,telegramIds:ids});
+ return {port,launch,botToken:env.ALPHA_BOT_TOKEN,rateSecret:env.ALPHA_RATE_SECRET,
+  db:{host:RENDER_DB_HOST,port:5432,database:DATABASE,username:LOGIN,password:env.ALPHA_RUNTIME_PASSWORD,ssl:"require",prepare:false,max:4,connect_timeout:10,idle_timeout:15,onnotice(){}}};
+}
+export async function verifyTestBot(token,fetchImpl=fetch){
+ if(!botPattern.test(token??""))throw Error("test_bot_unverified");
+ try{
+  const r=await fetchImpl("https://api.telegram.org/bot"+token+"/getMe",{method:"POST",redirect:"error",signal:AbortSignal.timeout(10000)});
+  if(!r.ok)throw Error("bad_response");
+  const reply=await r.json();
+  if(reply.ok!==true||reply.result?.is_bot!==true||reply.result?.username?.toLowerCase()!==botUsername.toLowerCase()||
+     String(reply.result?.id)!==token.split(":")[0])throw Error("wrong_bot");
+ }catch{throw Error("test_bot_unverified");}
+}
+const names=roles.map(s=>"'"+s+"'").join(",");
+const auditSql=`select current_setting('server_version_num')::int as version,
+ (select ssl from pg_catalog.pg_stat_ssl where pid=pg_backend_pid()) as tls,
+ (select count(*)::int from pg_catalog.pg_auth_members m join pg_catalog.pg_roles a on a.oid=m.roleid join pg_catalog.pg_roles b on b.oid=m.member where b.rolname=session_user and a.rolname in (${names}) and not m.inherit_option and m.set_option and not m.admin_option and not(a.rolcanlogin or a.rolsuper or a.rolcreaterole or a.rolcreatedb or a.rolreplication or a.rolbypassrls)) as expected_memberships,
+ (select count(*)::int from pg_catalog.pg_auth_members m join pg_catalog.pg_roles b on b.oid=m.member where b.rolname=session_user) as memberships,
+ (select count(*)::int from pg_catalog.pg_roles where rolname not in (session_user,${names}) and pg_has_role(session_user,oid,'MEMBER')) as other_memberships,
+ (select count(*)::int from pg_catalog.pg_namespace where nspname not in ('pg_catalog','information_schema','public','clan_empire') and nspname not like 'pg_toast%' and nspname not like 'pg_temp_%') as foreign_schemas,
+ (select count(*)::int from pg_catalog.pg_extension where extname not in ('plpgsql','pg_stat_statements')) as foreign_extensions,
+ (select count(*)::int from pg_catalog.pg_foreign_server) as foreign_servers,
+ (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p','f','v','m','S') and not exists(select 1 from pg_catalog.pg_depend d join pg_catalog.pg_extension e on e.oid=d.refobjid where d.classid='pg_catalog.pg_class'::regclass and d.objid=c.oid and d.deptype='e' and e.extname='pg_stat_statements')) as public_objects,
+ (select count(*)::int from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and not exists(select 1 from pg_catalog.pg_depend d join pg_catalog.pg_extension e on e.oid=d.refobjid where d.classid='pg_catalog.pg_proc'::regclass and d.objid=p.oid and d.deptype='e' and e.extname='pg_stat_statements')) as public_functions,
+ (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind in ('r','p')) as tables,
+ (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind in ('r','p') and not c.relrowsecurity) as missing_rls,
+ (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind in ('r','p') and (has_table_privilege(session_user,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') or has_any_column_privilege(session_user,c.oid,'SELECT,INSERT,UPDATE'))) as direct_grants,
+ (select count(*)::int from pg_catalog.pg_namespace n where n.nspname='clan_empire' and has_schema_privilege(session_user,n.oid,'USAGE,CREATE')) as direct_schema_grants,
+ (select count(*)::int from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='read_atomic_snapshot_v2' and has_function_privilege('clan_empire_snapshot_v2_runtime',p.oid,'EXECUTE') and not has_function_privilege('anon',p.oid,'EXECUTE') and not has_function_privilege('authenticated',p.oid,'EXECUTE')) as private_snapshot`;
+// Read-only, no table data. requireTls=false is available for disposable CI
+// fixture only; the executable always uses true, never reads a bypass env.
+export async function auditRenderRuntime(sql,{requireTls=true}={}){
+ return sql.begin(async tx=>{
+  await tx.unsafe("set transaction read only");
+  await tx.unsafe("set local statement_timeout='5s'");
+  const [r]=await tx.unsafe(ALPHA_ROLE_SQL);
+  if(r?.login!==LOGIN||r.role!==LOGIN||r.db!==DATABASE||r.rolcanlogin!==true||
+     [r.rolsuper,r.rolinherit,r.rolcreaterole,r.rolcreatedb,r.rolreplication,r.rolbypassrls].some(v=>v!==false))throw Error("runtime_audit_failed");
+  const [a]=await tx.unsafe(auditSql);
+  if(!a||a.version<170000||a.version>=180000||(requireTls&&a.tls!==true)||a.expected_memberships!==roles.length||a.memberships!==roles.length||a.tables!==29||a.private_snapshot!==1||
+     [a.other_memberships,a.foreign_schemas,a.foreign_extensions,a.foreign_servers,a.public_objects,a.public_functions,a.missing_rls,a.direct_grants,a.direct_schema_grants].some(n=>n!==0))throw Error("runtime_audit_failed");
+  return true;
+ });
+}
+const hash=s=>createHash("sha256").update(s).digest("hex");
+// Authenticate the rate key instead of trusting proxy/IP headers or user IDs.
+// Every underlying operation still independently verifies the current session.
+// Cache only a bounded hash->subject mapping for rate attribution, never data or auth.
+export function createRenderAlphaIngress({handle,botToken,origin,allowSubject,roleQuery,now=Date.now}){
+ const cache=new Map();let windowStarted=now(),lookups=0,inflight=0;
+ const remember=(key,subject)=>{if(cache.size>=64&&!cache.has(key))cache.delete(cache.keys().next().value);cache.set(key,{subject,until:now()+300000});};
+ const reply=(status,error)=>new Response(JSON.stringify({error}),{status,headers:{"Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Origin":origin,"Content-Type":"application/json",...(status===429?{"Retry-After":"60","Access-Control-Expose-Headers":"Retry-After"}:{})}});
+ return async request=>{
+  if(request.headers.get("origin")!==origin)return reply(403,"origin_denied");
+  if(request.method==="OPTIONS")return handle(request,{rateKey:"preflight"});
+  if(request.method!=="POST")return reply(405,"method_not_allowed");
+  if(request.headers.has("cookie")||request.headers.has("authorization"))return reply(400,"unexpected_credentials");
+  if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get("content-type")??""))return reply(415,"json_required");
+  let body;try{body=await request.clone().json();}catch{return reply(400,"invalid_request");}
+  if(!body||typeof body.proof!=="string"||body.proof.length>16384)return reply(400,"invalid_request");
+  let subject,sessionKey;
+  const login=new URL(request.url).pathname==="/v1/session/login";
+  if(login){
+   try{subject=verifyTelegramInitData(body.proof,botToken).subject;}catch{return reply(401,"invalid_credentials");}
+  }else{
+   if(!/^[A-Za-z0-9_-]{43}$/.test(body.proof))return reply(401,"invalid_credentials");
+   const key=hash(body.proof),time=now(),hit=cache.get(key);sessionKey=key;
+   if(hit&&hit.until>time)subject=hit.subject;
+   else{
+    cache.delete(key);
+    if(time-windowStarted>=60000){windowStarted=time;lookups=0;}
+    if(lookups>=120||inflight>=4)return reply(429,"rate_limited");
+    lookups++;inflight++;
+    try{const r=await roleQuery("clan_empire_runtime",SESSION_SQL.read,[key]);if(r?.rows?.length!==1)return reply(503,"service_unavailable");subject=r.rows[0].subject;}
+    catch{return reply(503,"service_unavailable");}finally{inflight--;}
+    if(typeof subject==="string"&&allowSubject(subject)===true){
+     remember(key,subject);
+    }
+   }
+  }
+  if(typeof subject!=="string"||allowSubject(subject)!==true)return reply(401,"invalid_credentials");
+  const result=await handle(request,{rateKey:"telegram:"+subject});
+  if(login&&result.status===200){
+   // A token issued by our trusted handler can be attributed immediately.
+   // Do not wait for a cold lookup or let unauthenticated traffic block new sessions.
+   try{const t=(await result.clone().json()).session?.token;if(/^[A-Za-z0-9_-]{43}$/.test(t??""))remember(hash(t),subject);}catch{}
+  }else if(sessionKey&&result.status===401)cache.delete(sessionKey);
+  return result;
+ };
+}
+async function run(){
+ const c=renderRuntimeConfig(process.env);
+ await verifyTestBot(c.botToken);
+ const {default:postgres}=await import("postgres");
+ const sql=postgres(c.db);
+ try{
+  await auditRenderRuntime(sql);
+  const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
+  const handle=createClosedAlpha({enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,rateSecret:c.rateSecret,...driver,extended:true});
+  const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,roleQuery:driver.roleQuery});
+  const server=createRenderAlphaServer({enabled:true,origin:c.launch.origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
+  await new Promise((ok,fail)=>{server.once("error",fail);server.listen(c.port,"0.0.0.0",ok);});
+  console.log("RENDER_ALPHA_RUNTIME_OK: private runtime audited; dedicated test bot verified; allowlist enabled.");
+  for(const signal of ["SIGTERM","SIGINT"])process.once(signal,()=>server.close(()=>void sql.end({timeout:5}).finally(()=>process.exit(0))));
+ }catch(e){await sql.end({timeout:5});throw e;}
+}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+ run().catch(error=>{
+  const message=error?.message??"";
+  const safe=/^(wrong_render_service|invalid_port|unexpected_privileged_config|missing_runtime_config|invalid_testers|test_bot_unverified|runtime_audit_failed)$/.test(message)?message:"runtime_refused";
+  console.error("RENDER_ALPHA_RUNTIME_FAILED: "+safe);
+  process.exitCode=1;
+ });
+}

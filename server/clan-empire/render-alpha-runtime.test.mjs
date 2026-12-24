@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createHmac,randomUUID,createHash} from "node:crypto";
+import {renderRuntimeConfig,verifyTestBot,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
+import {RENDER_ORIGIN,RENDER_DB_HOST} from "./render-alpha-install.mjs";
+import {SESSION_SQL} from "./telegram-session.mjs";
+const token="123456789:"+ "a".repeat(35),origin=RENDER_ORIGIN,ids=["12345678901","12345678902"],session="b".repeat(43),second="c".repeat(43);
+const env={RENDER:"true",IS_PULL_REQUEST:"false",RENDER_SERVICE_ID:"srv-dcmirim8bjmc738e5un0",RENDER_SERVICE_TYPE:"web",RENDER_EXTERNAL_URL:origin,RENDER_GIT_BRANCH:"feature/clan-empire-v0.1",RENDER_GIT_REPO_SLUG:"Denys877/lone-wolf-hq",PORT:"10000",ALPHA_ENABLE_GAME:"ENABLE_CLOSED_ALPHA",ALPHA_RUNTIME_PASSWORD:"x".repeat(32),ALPHA_RATE_SECRET:"z".repeat(32),ALPHA_BOT_TOKEN:token,ALPHA_ALLOWED_TELEGRAM_IDS:ids.join(",")};
+const digest=s=>createHash("sha256").update(s).digest("hex");
+function proof(id){
+ const fields={auth_date:String(Math.floor(Date.now()/1000)),query_id:randomUUID(),user:JSON.stringify({id:Number(id),first_name:"CI"})};
+ const check=Object.keys(fields).sort().map(k=>k+"="+fields[k]).join("\n");
+ return new URLSearchParams({...fields,hash:createHmac("sha256",createHmac("sha256","WebAppData").update(token).digest()).update(check).digest("hex")}).toString();
+}
+test("runtime is explicitly enabled, exact service, dedicated non-owner DB, maximum ten IDs and separate secrets",()=>{
+ const c=renderRuntimeConfig(env);
+ assert.equal(c.db.host,RENDER_DB_HOST);assert.equal(c.db.username,"render_alpha_login");assert.equal(c.db.database,"empire_alpha_test");assert.equal(c.db.ssl,"require");
+ assert.equal(c.launch.allowSubject(ids[0]),true);assert.equal(c.launch.allowSubject("12345678903"),false);
+ for(const bad of [{ALPHA_OWNER_INTERNAL_URL:""},{ALPHA_PROVISION_CONFIRM:""},{DATABASE_URL:""},{SUPABASE_URL:""},{BOT_TOKEN:""},{ALPHA_ENABLE_GAME:""},{ALPHA_RATE_SECRET:env.ALPHA_RUNTIME_PASSWORD},{ALPHA_ALLOWED_TELEGRAM_IDS:""},{ALPHA_ALLOWED_TELEGRAM_IDS:ids[0]+","+ids[0]},{ALPHA_ALLOWED_TELEGRAM_IDS:"4503599627370496"},{ALPHA_ALLOWED_TELEGRAM_IDS:Array.from({length:11},(_,i)=>String(i+1)).join(",")},{ALPHA_BOT_TOKEN:"wrong"},{RENDER_GIT_BRANCH:"main"},{RENDER_SERVICE_ID:"wrong"}])assert.throws(()=>renderRuntimeConfig({...env,...bad}));
+});
+test("bot identity confirmed through fixed Telegram endpoint; wrong bot and network errors redacted",async()=>{
+ const good={ok:true,result:{is_bot:true,id:123456789,username:"LoneWolfClanEmpireTestBot"}};
+ await verifyTestBot(token,async(url,o)=>{assert.equal(url,"https://api.telegram.org/bot"+token+"/getMe");assert.equal(o.redirect,"error");return Response.json(good);});
+ for(const r of [{...good,result:{...good.result,username:"HQBot"}},{...good,result:{...good.result,id:123456780}},{...good,ok:false}])await assert.rejects(verifyTestBot(token,async()=>Response.json(r)),{message:"test_bot_unverified"});
+ await assert.rejects(verifyTestBot(token,async()=>{throw Error(token);}),{message:"test_bot_unverified"});
+});
+test("runtime checks read-only role and catalog, refuses TLS/role/grant/HQ changes",async()=>{
+ const role={login:"render_alpha_login",role:"render_alpha_login",db:"empire_alpha_test",rolcanlogin:true,rolsuper:false,rolinherit:false,rolcreaterole:false,rolcreatedb:false,rolreplication:false,rolbypassrls:false};
+ const catalog={version:170012,tls:true,expected_memberships:9,memberships:9,tables:29,private_snapshot:1,other_memberships:0,foreign_schemas:0,foreign_extensions:0,foreign_servers:0,public_objects:0,public_functions:0,missing_rls:0,direct_grants:0,direct_schema_grants:0};
+ const sql=(a,b)=>({begin:fn=>{let i=0;return fn({unsafe:async s=>{i++;if(i===1)assert.equal(s,"set transaction read only");return i===3?[a]:i===4?[b]:[];}});}});
+ assert.equal(await auditRenderRuntime(sql(role,catalog)),true);
+ for(const k of ["other_memberships","foreign_schemas","foreign_extensions","foreign_servers","public_objects","public_functions","missing_rls","direct_grants","direct_schema_grants"])await assert.rejects(auditRenderRuntime(sql(role,{...catalog,[k]:1})),/runtime_audit_failed/);
+ await assert.rejects(auditRenderRuntime(sql({...role,rolsuper:true},catalog)),/runtime_audit_failed/);
+ await assert.rejects(auditRenderRuntime(sql(role,{...catalog,tls:false})),/runtime_audit_failed/);
+});
+const req=(path,proof,headers={})=>new Request(origin+"/v1/"+path,{method:"POST",headers:{origin,"Content-Type":"application/json",...headers},body:JSON.stringify({proof})});
+test("forged/outside proofs never reach DB/handler, login and separate sessions attribute only verified subjects",async()=>{
+ const keys=[],lookups=[];let revoked=false;
+ const ingress=createRenderAlphaIngress({origin,botToken:token,allowSubject:s=>ids.includes(s),roleQuery:async(role,sql,p)=>{assert.equal(role,"clan_empire_runtime");assert.equal(sql,SESSION_SQL.read);lookups.push(p[0]);return {rows:[{subject:p[0]===digest(second)?ids[1]:null}]};},handle:async(r,c)=>{keys.push(c.rateKey);const p=await r.json();return r.url.endsWith("/login")?Response.json({session:{token:session}}):p.proof===session&&revoked?Response.json({}, {status:401}):Response.json({ok:true});}});
+ assert.equal((await ingress(req("session/login",proof("12345678903")))).status,401);
+ assert.equal((await ingress(req("session/login",proof(ids[0])+"x"))).status,401);
+ assert.equal((await ingress(req("snapshot/read-v2","invalid"))).status,401);
+ assert.equal(keys.length,0);assert.equal(lookups.length,0);
+ assert.equal((await ingress(req("session/login",proof(ids[0])))).status,200);
+ assert.equal((await ingress(req("snapshot/read-v2",session,{"X-Forwarded-For":"spoof"}))).status,200);
+ assert.equal((await ingress(req("snapshot/read-v2",second))).status,200);
+ assert.deepEqual(keys,[...Array(2).fill("telegram:"+ids[0]),"telegram:"+ids[1]]);
+ assert.deepEqual(lookups,[digest(second)]);
+ revoked=true;
+ assert.equal((await ingress(req("snapshot/read-v2",session))).status,401);
+ assert.equal((await ingress(req("snapshot/read-v2",session))).status,401);
+ assert.deepEqual(lookups,[digest(second),digest(session)]);
+});
+test("unknown-token floods are bounded; verified logins and newly issued sessions still work",async()=>{
+ let n=0,calls=0,time=0;
+ const ingress=createRenderAlphaIngress({origin,botToken:token,allowSubject:s=>ids.includes(s),now:()=>time,roleQuery:async()=>{n++;return {rows:[{subject:null}]};},handle:async()=>{calls++;return Response.json({session:{token:session}});}});
+ for(let i=0;i<120;i++)assert.equal((await ingress(req("snapshot/read-v2",i.toString(36).padStart(43,"a")))).status,401);
+ assert.equal((await ingress(req("snapshot/read-v2",second))).status,429);assert.equal(n,120);assert.equal(calls,0);
+ assert.equal((await ingress(req("session/login",proof(ids[0])))).status,200);
+ assert.equal((await ingress(req("snapshot/read-v2",session))).status,200);
+ time=60000;assert.equal((await ingress(req("snapshot/read-v2",second))).status,401);assert.equal(n,121);
+});
