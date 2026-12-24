@@ -17,3 +17,5 @@
 .closed-alpha #shop-panel .shop-name{font-size:1rem;line-height:1.25}
 .closed-alpha #shop-panel .shop-buy{width:100%;min-width:0;padding:6px 4px;font-size:.8rem;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .closed-alpha #shop-panel .shop-filter{max-width:100%}
+.closed-alpha #shop-panel .shop-item .item-artwork{max-width:148px;justify-self:center;align-self:center}
+.closed-alpha #shop-panel .shop-filter{min-height:44px;font-size:16px}

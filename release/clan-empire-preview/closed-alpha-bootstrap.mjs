@@ -7,6 +7,15 @@ function entryErrorMessage(doc){
  const lang=doc.getElementById("lang")?.value;
  return ({ru:"Вход не завершён. Откройте игру заново из тестового бота. Код: ",uk:"Вхід не завершено. Відкрийте гру знову з тестового бота. Код: ",en:"Sign-in incomplete. Reopen the game from the test bot. Code: "})[lang]??"Вход не завершён. Откройте игру заново из тестового бота. Код: ";
 }
+function showFailure(doc,status,code){
+ const selector=doc.getElementById("lang");
+ function render(){
+  const unavailable={ru:"Закрытая альфа недоступна. Откройте игру через тестового бота Telegram.",uk:"Закрита альфа недоступна. Відкрийте гру через тестового бота Telegram.",en:"Closed alpha unavailable. Open the game from the Telegram test bot."};
+  status.textContent=code?entryErrorMessage(doc)+code:(unavailable[selector?.value]??unavailable.ru);
+ }
+ render();
+ selector?.addEventListener?.("change",render);
+}
 export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startIsolatedAlpha}){
  const status=doc.getElementById("alpha-status"),loc=doc.location;
  try{
@@ -39,11 +48,11 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
   const entryState=handle.getState();
   if(entryState.phase==="error"){
    const suffix=stateErrors.get(entryState.error)??"UNKNOWN";
-   status.textContent=entryErrorMessage(doc)+lastCode+"-"+suffix;
+   showFailure(doc,status,lastCode+"-"+suffix);
   }
   return handle;
  }catch{
-  status.textContent="Закрытая альфа недоступна. Откройте игру через тестового бота Telegram.";
+  showFailure(doc,status);
   return null;
  }
 }

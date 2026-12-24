@@ -24,3 +24,10 @@
 .closed-alpha #inventory-panel .inventory-bag{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .closed-alpha #inventory-panel .inventory-bag .inventory-cell{padding:4px;line-height:1.25}
 .closed-alpha #inventory-panel .inventory-bag .inventory-action{width:100%;min-height:44px;padding:4px 2px;white-space:normal;overflow-wrap:anywhere}
+.closed-alpha #inventory-panel .inventory-action{min-height:44px;min-width:min(44px,100%);white-space:normal;overflow-wrap:anywhere}
+.closed-alpha #inventory-panel .inventory-gear .item-artwork{max-width:96px}
+@media(max-width:360px){
+ .closed-alpha main{padding-inline:8px}
+ .closed-alpha #inventory-panel{padding-inline:6px}
+ .closed-alpha #inventory-panel .inventory-bag{gap:4px}
+}

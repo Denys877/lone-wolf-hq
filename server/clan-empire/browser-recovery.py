@@ -388,8 +388,8 @@ def check_closed_alpha_layout(browser):
                     sameRow:Math.abs(cards[0].getBoundingClientRect().top-cards[1].getBoundingClientRect().top)<1,
                     wraps:cards[2].getBoundingClientRect().top>cards[0].getBoundingClientRect().top,
                     square:frames.every(f=>{let b=f.getBoundingClientRect();return b.width>0&&Math.abs(b.width-b.height)<1}),
-                    frameFits:frames.every(f=>f.getBoundingClientRect().width<=shop.clientWidth/2),
-                    buttons:cards.every(c=>c.querySelector('button').getBoundingClientRect().height>=44),
+                    frameFits:frames.every(f=>f.getBoundingClientRect().width<=Math.min(148,shop.clientWidth/2)),
+                    buttons:[...bag.querySelectorAll("button")].every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44})&&cards.every(c=>c.querySelector('button').getBoundingClientRect().height>=44),
                     fits:document.documentElement.scrollWidth<=innerWidth+1&&
                          [...cards,...bag.children].every(c=>c.scrollWidth<=c.clientWidth+1),
                     rarity:getComputedStyle(frames[1]).borderTopColor,

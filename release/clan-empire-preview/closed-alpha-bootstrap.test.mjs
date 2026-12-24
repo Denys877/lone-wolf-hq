@@ -139,3 +139,23 @@ test("isolated departure during character read and failed entry release only the
   assert.deepEqual(calls,[["login",false],["read",false],["cached"],["logout",true],[true,"omit","error"]]);
  }
 });
+test("language changes translate terminal entry errors without repeating login",async()=>{
+ for(const configured of [true,false]){
+  const lang=Object.assign(new EventTarget(),{value:"ru"}),status={};
+  const doc={location:new URL(origin+"/clan-empire-test/"),getElementById:id=>id==="lang"?lang:status};
+  let calls=0;
+  await bootClosedAlpha({doc,telegram,fetchImpl:async u=>{
+   calls++;
+   return u===url?config({enabled:configured,apiOrigin:origin}):{status:409};
+  },start:async o=>{
+   await o.fetchImpl(origin+"/v1/session/login",{});
+   return {getState:()=>({phase:"error",error:"authentication_required"})};
+  }});
+  for(const [value,prefix] of [["ru","Вход"],["uk","Вхід"],["en","Sign-in"]]){
+   lang.value=value;lang.dispatchEvent(new Event("change"));
+   assert.ok(status.textContent.startsWith(configured?prefix:({ru:"Закрытая",uk:"Закрита",en:"Closed"})[value]));
+   if(configured)assert.match(status.textContent,/LOGIN-409-AUTH$/);
+  }
+  assert.equal(calls,configured?2:1);
+ }
+});
