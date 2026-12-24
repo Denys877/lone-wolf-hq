@@ -144,7 +144,16 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       if(["bag_full","invalid_equipment","upgrade_unavailable","potion_limit","potion_unavailable","already_full","craft_unavailable"].includes(e?.message))return respond(409,{error:e.message});
       if(e?.message==="unknown_quest")return respond(400,{error:"unknown_quest"});
       if(e?.message==="quest_incomplete"||e?.message==="unknown_character")return respond(409,{error:e.message});
-      if(e?.message==="session_unavailable")return respond(409,{error:"session_unavailable"});
+      if(e?.message==="session_unavailable"){
+        const body={error:"session_unavailable"};
+        if(url.pathname==="/v1/session/login"){
+          if(e.reason==="REPLAY")body.reason="REPLAY";
+          if(["ACTIVE","WINDOW"].includes(e.reason)&&Number.isInteger(e.minutes)&&e.minutes>0&&e.minutes<=480){
+            body.reason=e.reason;body.minutes=e.minutes;
+          }
+        }
+        return respond(409,body);
+      }
       if(authErrors.has(e?.message))return respond(401,{error:"invalid_credentials"});
       if(["invalid_cursor","invalid_chronicle_query"].includes(e?.message))return respond(400,{error:"invalid_request"});
       if(e?.message==="invalid_form"||e?.message==="invalid_nickname"||e?.message==="invalid_request")return respond(400,{error:e.message});

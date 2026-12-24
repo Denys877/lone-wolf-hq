@@ -7,10 +7,22 @@ function entryErrorMessage(doc){
  const lang=doc.getElementById("lang")?.value;
  return ({ru:"Вход не завершён. Откройте игру заново из тестового бота. Код: ",uk:"Вхід не завершено. Відкрийте гру знову з тестового бота. Код: ",en:"Sign-in incomplete. Reopen the game from the test bot. Code: "})[lang]??"Вход не завершён. Откройте игру заново из тестового бота. Код: ";
 }
-function showFailure(doc,status,code){
+function showFailure(doc,status,code,hint){
+ const messages={
+  REPLAY:{ru:"Данные входа уже использованы. Закройте игру и откройте её из бота.",uk:"Дані входу вже використано. Закрийте гру й відкрийте її з бота.",en:"Sign-in data already used. Close the game and reopen it from the bot."},
+  ACTIVE:{ru:"Достигнут лимит активных сеансов.",uk:"Досягнуто ліміту активних сеансів.",en:"Active session limit reached."},
+  WINDOW:{ru:"Слишком много входов за 10 минут.",uk:"Забагато входів за 10 хвилин.",en:"Too many sign-ins in 10 minutes."}
+ };
  const selector=doc.getElementById("lang");
  function render(){
   const unavailable={ru:"Закрытая альфа недоступна. Откройте игру через тестового бота Telegram.",uk:"Закрита альфа недоступна. Відкрийте гру через тестового бота Telegram.",en:"Closed alpha unavailable. Open the game from the Telegram test bot."};
+  if(hint){
+   const lang=["ru","uk","en"].includes(selector?.value)?selector.value:"ru";
+   const wait={ru:"Откройте игру из бота через",uk:"Відкрийте гру з бота через",en:"Reopen from the bot in"};
+   const unit={ru:"мин.",uk:"хв.",en:"min."};
+   status.textContent=messages[hint.reason][lang]+(hint.minutes?" "+wait[lang]+" "+hint.minutes+" "+unit[lang]:"")+" "+code+"-"+hint.reason;
+   return;
+  }
   status.textContent=code?entryErrorMessage(doc)+code:(unavailable[selector?.value]??unavailable.ru);
  }
  render();
@@ -28,7 +40,7 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
   const config=await response.json();
   if(!config||typeof config!=="object"||Object.keys(config).length!==2||config.enabled!==true||config.apiOrigin!==loc.origin)throw Error("alpha_disabled");
   // Forward API calls only to this origin, never to an arbitrary host.
-  let diagnosing=true,lastCode="ENTRY";
+  let diagnosing=true,lastCode="ENTRY",hint;
   const sameOriginFetch=(url,options)=>{
    if(typeof url!=="string"||new URL(url).origin!==loc.origin||!new URL(url).pathname.startsWith("/v1/"))throw Error("alpha_disabled");
    const stage=diagnosing?initialStages.get(new URL(url).pathname):null;
@@ -36,6 +48,13 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
     try{
      const response=await fetchImpl(url,{...options,keepalive:new URL(url).pathname==="/v1/session/logout",credentials:"omit",redirect:"error",cache:"no-store"});
      if(stage&&diagnosing)lastCode=stage+"-"+(Number.isInteger(response.status)&&response.status>=100&&response.status<=599?response.status:"UNKNOWN");
+     if(stage==="LOGIN"&&response.status===409){
+      try{
+       const {reason,minutes}=await response.clone().json();
+       if(reason==="REPLAY")hint={reason};
+       if(["ACTIVE","WINDOW"].includes(reason)&&Number.isInteger(minutes)&&minutes>0&&minutes<=480)hint={reason,minutes};
+      }catch{/* Old gateway or invalid JSON: retain the bounded HTTP code. */}
+     }
      return response;
     }catch(error){if(stage&&diagnosing)lastCode=stage+"-NETWORK";throw error;}
    };
@@ -48,7 +67,7 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
   const entryState=handle.getState();
   if(entryState.phase==="error"){
    const suffix=stateErrors.get(entryState.error)??"UNKNOWN";
-   showFailure(doc,status,lastCode+"-"+suffix);
+   showFailure(doc,status,lastCode+"-"+suffix,hint);
   }
   return handle;
  }catch{

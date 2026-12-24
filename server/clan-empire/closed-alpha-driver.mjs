@@ -44,6 +44,17 @@ export function createRenderAlphaDriver({sql,loginRole,database}={}){
  if(loginRole!=="render_alpha_login"||database!=="empire_alpha_test"||typeof sql?.begin!=="function")throw Error("isolated_render_required");
  return buildDriver({sql,loginRole,database,render:true});
 }
+// Only after a refused Render login, while the issuer still holds the subject lock.
+// Return no hashes, identifiers, session counts or absolute timestamps.
+const refusedLoginSQL=`with limits as (
+ select bool_or(proof_hash=$2) as reused,
+ (array_agg(issued_at order by issued_at desc))[5]+interval '10 minutes' as recent,
+ (array_agg(expires_at order by expires_at desc) filter(where revoked_at is null))[5] as active
+ from clan_empire.telegram_sessions where subject=$1
+)
+select reused,active>statement_timestamp() as full,
+ ceil(extract(epoch from (greatest(active,recent)-statement_timestamp()))/60)::int as minutes
+ from limits`;
 function buildDriver({sql,loginRole,database,render}){
  async function start(tx){
   const [r]=await tx.unsafe(ALPHA_ROLE_SQL,[]);
@@ -59,7 +70,21 @@ function buildDriver({sql,loginRole,database,render}){
  }
  async function roleQuery(name,statement,params){
   if(!reads.get(name)?.has(statement)||!Array.isArray(params))throw Error("unexpected_sql");
-  return sql.begin(async tx=>{await start(tx);await role(tx,name);return {rows:Array.from(await tx.unsafe(statement,params))};});
+  return sql.begin(async tx=>{await start(tx);await role(tx,name);
+   const rows=Array.from(await tx.unsafe(statement,params));
+   if(render&&statement===SESSION_SQL.issue&&rows.length===1&&rows[0].expires_at===null){
+    const failure=Error("session_unavailable");
+    try{
+     const [d]=await tx.unsafe(refusedLoginSQL,[params[2],params[1]]);
+     if(d.reused===true)failure.reason="REPLAY";
+     else if(Number.isInteger(d.minutes)&&d.minutes>0&&d.minutes<=480){
+      failure.reason=d.full?"ACTIVE":"WINDOW";
+      failure.minutes=d.minutes;
+     }
+    }catch{/* Preserve the original refusal if diagnostics fail. */}
+    throw failure;
+   }
+   return {rows};});
  }
  async function transaction(name,fn){
   const selected=actions.get(name);

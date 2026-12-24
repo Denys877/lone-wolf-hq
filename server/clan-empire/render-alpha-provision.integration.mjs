@@ -65,6 +65,21 @@ try{
  assert.equal(receipt.n,1);
  const denied=await fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof:proof("12345678903")})});
  assert.equal(denied.status,401);
+ const login=async proof=>fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof})});
+ const fresh=()=>proof(allowedIds[1]);
+ const used=fresh();
+ assert.equal((await login(used)).status,200);
+ const replay=await login(used);
+ assert.equal(replay.status,409);
+ assert.deepEqual(await replay.json(),{error:"session_unavailable",reason:"REPLAY"});
+ for(let i=0;i<3;i++)assert.equal((await login(fresh())).status,200);
+ const full=await login(fresh());
+ assert.equal(full.status,409);
+ assert.deepEqual(await full.json(),{error:"session_unavailable",reason:"ACTIVE",minutes:480});
+ await other.logout();
+ const limited=await login(fresh());
+ assert.equal(limited.status,409);
+ assert.deepEqual(await limited.json(),{error:"session_unavailable",reason:"WINDOW",minutes:10});
  console.log("PASS read-only runtime audit, reject HQ fixture and non-TLS; verified actor rate keys, two sessions and separate account.");
  console.log("PASS managed non-superuser provision: 40 migrations, 45 templates, empty start; reject HQ fixture and repeat, deny direct/login owner access; 2 independent sessions, separate player and one training receipt via HTTP.");
 }finally{

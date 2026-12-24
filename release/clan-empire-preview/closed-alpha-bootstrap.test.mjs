@@ -159,3 +159,20 @@ test("language changes translate terminal entry errors without repeating login",
   assert.equal(calls,configured?2:1);
  }
 });
+test("only bounded login conflicts display a cause and wait, without retry",async()=>{
+ for(const [reason,minutes,expected] of [["ACTIVE",480,"480 мин. LOGIN-409-AUTH-ACTIVE"],["WINDOW",10,"10 мин. LOGIN-409-AUTH-WINDOW"],["REPLAY",null,"LOGIN-409-AUTH-REPLAY"],["ACTIVE",999,"LOGIN-409-AUTH"],["secret",1,"LOGIN-409-AUTH"]]){
+  const {doc,status}=fixtures();
+  let calls=0;
+  await bootClosedAlpha({doc,telegram,fetchImpl:async u=>{
+   if(u===url)return config({enabled:true,apiOrigin:origin});
+   calls++;return Response.json({reason,minutes,private:"secret"},{status:409});
+  },start:async o=>{
+   const r=await o.fetchImpl(origin+"/v1/session/login",{});
+   assert.equal((await r.json()).reason,reason);
+   return {getState:()=>({phase:"error",error:"authentication_required"})};
+  }});
+  assert.equal(calls,1);
+  assert.ok(status.textContent.endsWith(expected),status.textContent);
+  assert.doesNotMatch(status.textContent,/secret/);
+ }
+});
