@@ -124,3 +124,7 @@
 ## 24.12.2026 — Data API closed-alpha path
 
 Account/session gate [51548311848](https://github.com/Denys877/lone-wolf-hq/actions/runs/51548311848) passed rules (486/486), accounts and device-alpha-rehearsal. Disposable local PostgREST logs confirm JWT validation, actor and tester allowlists, concurrent registration, isolation, replay and session revocation. These do not replace hosted ACL/HQ gates or actual devices. New training opt-in draft: local adapter tests passed, exact transactional SQL/HTTP gate queued. Stage A **OPEN**: hosted security, closed HTTPS, physical WebViews and latest CI still open. No remote changes.
+
+## 24.12.2026 — training and hunt parity
+
+Training CI [51550479204](https://github.com/Denys877/lone-wolf-hq/actions/runs/51550479204) and clan-sql 51550479274 passed. Actual local gateway and SQL logs confirm 8 concurrent replays across two sessions, isolated account, title/achievement, energy, rollback, revocation and wrong actor denial. 487/487 rules tests. Private immutable hunt plan has 407 JS reference inputs; SQL parity queued, no write RPC. Full atomic hunt, hosted ACL/HQ, closed HTTPS, physical WebViews remain open. Stage A **OPEN**.
