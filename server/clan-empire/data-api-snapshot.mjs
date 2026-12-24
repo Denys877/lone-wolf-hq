@@ -17,17 +17,25 @@ const hash=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
 const subject=x=>typeof x==="string"&&SUBJECT.test(x)&&Number(x)<=4503599627370495;
 const objectOrNull=x=>x===null||(typeof x==="object"&&!Array.isArray(x));
 const tokenHash={p_token_hash:hash};
+const requestId=x=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
+const trainingResult=x=>{
+ if(!x||typeof x!=="object"||Array.isArray(x))return false;
+ if(Object.keys(x).length===1)return ["insufficient_energy","character_not_found"].includes(x.error);
+ return Object.keys(x).length===3&&x.xp===5&&Number.isInteger(x.level)&&x.level>=1&&x.level<=100&&
+  Number.isInteger(x.energy)&&x.energy>=0&&x.energy<=1000000;
+};
 const rpcParams=Object.freeze({
  snapshot_v2:{...tokenHash,p_subject:subject},
  issue_session:{...tokenHash,p_proof_hash:hash,p_subject:subject,p_auth_date:x=>Number.isSafeInteger(x)&&x>0},
  session_subject:tokenHash,revoke_session:tokenHash,character_read:tokenHash,
  character_register:{...tokenHash,p_nickname:x=>typeof x==="string"&&[...x].length>=2&&[...x].length<=32,p_form:x=>x==="black"||x==="silver"},
+ training_resolve:{...tokenHash,p_request_id:requestId},
  consume_limit:{p_key:hash}
 });
 const rpcResult=Object.freeze({
  snapshot_v2:objectOrNull,issue_session:x=>x===null||(typeof x==="string"&&Number.isFinite(Date.parse(x))),
  session_subject:x=>x===null||subject(x),revoke_session:x=>x===true,
- character_read:objectOrNull,character_register:objectOrNull,consume_limit:x=>typeof x==="boolean"
+ training_resolve:trainingResult,character_read:objectOrNull,character_register:objectOrNull,consume_limit:x=>typeof x==="boolean"
 });
 export function createDataApiRpc({origin,enabled=false,publishableKey,actorId,getAccessToken,fetchImpl=globalThis.fetch,nowSeconds=()=>Math.floor(Date.now()/1000)}={}){
  if(enabled!==true||origin!==PROJECT_ORIGIN||typeof publishableKey!=="string"||!/^sb_publishable_[A-Za-z0-9_-]{16,200}$/.test(publishableKey)||

@@ -71,3 +71,21 @@ assert.equal((await result("snapshot_v2",{...hash2,p_subject:fresh.p_subject})).
 assert.equal(typeof await result("consume_limit",{p_key:"c".repeat(64)}),"boolean");
 await result("consume_limit",{p_key:"c".repeat(64)},403,jwt({sub:"10000000-0000-4000-8000-000000000002"}));
 console.log("PASS account RPC PostgREST allowlist, replay denial, concurrent registration, independent accounts and sessions, revocation and rate-limit RPC");
+
+const requestId="00000000-0000-4000-8000-000000000041";
+const trainArgs=h=>({p_token_hash:h,p_request_id:requestId});
+const trained=await Promise.all(Array.from({length:8},(_,i)=>result("training_resolve",trainArgs((i%2?"d":"e").repeat(64)))));
+assert.ok(trained.every(r=>r.xp===5&&r.level===1&&r.energy===95));
+for(const h of ["d","e"]){
+ const s=await result("snapshot_v2",{p_token_hash:h.repeat(64),p_subject:"990092000001"});
+ assert.equal(s.character.totalXp,5);assert.equal(s.character.energy,95);
+}
+const otherBefore=await result("character_read",hash3);
+assert.equal(otherBefore.totalXp,0);
+assert.deepEqual(await result("training_resolve",trainArgs(hash3.p_token_hash)),{xp:5,level:1,energy:95});
+assert.equal((await result("character_read",hash3)).totalXp,5);
+await result("training_resolve",trainArgs(hash1.p_token_hash),403);
+await result("training_resolve",trainArgs("d".repeat(64)),403,jwt({sub:"10000000-0000-4000-8000-000000000002"}));
+await result("training_resolve",{...trainArgs("d".repeat(64)),p_request_id:"00000000-0000-0000-0000-000000000041"},400);
+assert.equal((await result("character_read",{p_token_hash:"e".repeat(64)})).totalXp,5);
+console.log("PASS training RPC 8 concurrent replays across two sessions, shared snapshot, other account, revoked/wrong actor and malformed UUID denial");

@@ -7,7 +7,7 @@ import {createCharacterApi} from "./character-api.mjs";
 import {createSnapshotV2Service,SNAPSHOT_V2_SQL} from "./snapshot-v2-service.mjs";
 import {isForm} from "../../release/clan-empire-preview/appearance.mjs";
 const hash=proof=>createHash("sha256").update(proof).digest("hex");
-export function createDataApiRuntime({botToken,allowSubject,rateSecret,allowedOrigins,...config}={}){
+export function createDataApiRuntime({botToken,allowSubject,rateSecret,allowedOrigins,enableTraining=false,...config}={}){
  if(config.enabled!==true||typeof botToken!=="string"||!botToken||typeof allowSubject!=="function"||
     typeof rateSecret!=="string"||rateSecret.length<32)throw Error("data_api_disabled");
  const rpc=createDataApiRpc(config);
@@ -42,6 +42,12 @@ export function createDataApiRuntime({botToken,allowSubject,rateSecret,allowedOr
   if(sql!==SNAPSHOT_V2_SQL||params.length!==2)throw Error("unexpected_data_api_query");
   return {rows:[{snapshot:await rpc("snapshot_v2",{p_token_hash:params[0],p_subject:params[1]})}]};
  }});
- return createCharacterApi({service,sessionService:sessions,allowedOrigins,snapshotV2Service,
+ const trainingService=enableTraining===true?async({proof,requestId})=>{
+  const p_token_hash=await credential({provider:"telegram_session",proof});
+  const result=await rpc("training_resolve",{p_token_hash,p_request_id:requestId});
+  if(Object.hasOwn(result,"error"))throw Error(result.error);
+  return result;
+ }:undefined;
+ return createCharacterApi({service,sessionService:sessions,allowedOrigins,snapshotV2Service,trainingService,
   rateLimit:({key})=>rpc("consume_limit",{p_key:createHmac("sha256",rateSecret).update(key).digest("hex")})});
 }

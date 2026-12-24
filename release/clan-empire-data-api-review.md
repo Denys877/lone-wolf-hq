@@ -86,3 +86,9 @@ The mock transport tests and local subset passed 43/43; new SQL and real
 gateway tests are queued, not verified until completed CI. Hosted actor
 credential lifecycle, effective grants, Storage, ACL, HTTPS and mobile tests
 are outstanding. No remote changes authorized or performed.
+
+## Training — isolated opt-in draft
+
+The account CI [51548311848](https://github.com/Denys877/lone-wolf-hq/actions/runs/51548311848) completed all three jobs. Logs confirm actual local PostgREST account registration, allowlists, independent sessions, replay and revocation tests. 486 rules tests passed. No hosted verification.
+
+The new transaction uses `clan_empire_training_runtime` (NOLOGIN) and a private session-lock helper under the existing account role. The authenticated server actor is checked in SQL; the tester subject is derived from the session, and no account ID, XP, cost, clock or energy can be supplied. The session lock prevents logout from racing the transaction, and the character lock serializes independent sessions. XP, energy, request receipt and level/title achievements/chronicle records are committed together. Existing title thresholds and time-based energy restoration are reproduced in SQL; parity, low energy, rollback, replay, and restricted grants are covered by new CI fixtures, not yet verified by completed CI. The trusted actor is responsible for normal API rate limiting; no client holds its JWT. Training is separately opt-in and not connected to any endpoint/host. Other mutations remain disabled. Local Node subset 44/44, targeted Data API 7/7.

@@ -120,3 +120,7 @@
 - Новая отдельная offline DB rehearsal `2ef7c27`: [CI](https://github.com/Denys877/lone-wolf-hq/actions/runs/51400184697) job device-alpha-rehearsal **success**, rules 480/480, accounts ещё выполняется на момент сверки; [clan-storage](https://github.com/Denys877/lone-wolf-hq/actions/runs/51400184755) success. Лог: чистая disconnected RPG DB без HQ/pg_net/login ролей, отрицательные искусственные net и Members gates сработали, два аккаунта и общий снимок двух сеансов подтверждены. Это одноразовый стенд, не опубликованный тестовый сервис.
 - **Stage A OPEN**: нужны реальный iPhone/Android Telegram WebView, полный network ACL/role/HQ gate на выбранной изолированной среде и допуск тестового хоста. Не активировать hosted endpoints. Удалённые БД, main, HQ, ACL, production, платежи не менялись.
 
+
+## 24.12.2026 — Data API closed-alpha path
+
+Account/session gate [51548311848](https://github.com/Denys877/lone-wolf-hq/actions/runs/51548311848) passed rules (486/486), accounts and device-alpha-rehearsal. Disposable local PostgREST logs confirm JWT validation, actor and tester allowlists, concurrent registration, isolation, replay and session revocation. These do not replace hosted ACL/HQ gates or actual devices. New training opt-in draft: local adapter tests passed, exact transactional SQL/HTTP gate queued. Stage A **OPEN**: hosted security, closed HTTPS, physical WebViews and latest CI still open. No remote changes.

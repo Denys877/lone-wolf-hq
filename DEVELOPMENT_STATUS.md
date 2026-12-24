@@ -4,6 +4,13 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 24.12.2026 · Data API training (изолированный draft)
+
+- HEAD `bb519c144a2641c13be0435e1d8f14c2ddc84e07`: [CI 51548311848](https://github.com/Denys877/lone-wolf-hq/actions/runs/51548311848) rules (486/486), accounts, device-alpha-rehearsal — success; [clan-sql 51548311973](https://github.com/Denys877/lone-wolf-hq/actions/runs/51548311973) success. Completed accounts logs: SQL empty allowlists и narrow grants PASS, реальный PostgREST JWT и регистрация, replay denial, concurrent registration, independent accounts/sessions, revocation, rate limiter PASS. Smoke 224 HTTP/56 receipts, 65546 ms, p50/p95 12/21 ms, 0 unexpected errors/mixed snapshots. Burst 128 HTTP/64 receipts, 338 ms, 163/247 ms, 0 unexpected, shared limiter 30 accepted/10 expected 429. Не hosted.
+- Новый opt-in `training_resolve`: только хэш сеанса и UUID запроса; SQL проверяет actor + tester, держит share lock сеанса до commit, отдельная training NOLOGIN роль без прямого доступа к сеансам/HQ; блокировка персонажа, расход энергии, +5 XP и запись квитанции одним transaction, level/title/achievement/chronicle на тех же правилах. Сервис выключен по умолчанию (`enableTraining`), принципал Auth доверенный backend, не игрок. Ошибка нехватки энергии без расхода/receipt; никаких retries или legacy fallback.
+- Локально 44/44 доступных Node tests, 7/7 targeted Data API. SQL parity/ACL/rollback и реальный gateway с 8 конкурентными replay двух сеансов внесены в CI; новый CI ожидается. Не считать hosted training готовым. Следующий шаг после CI — охота с ограниченной mutation ролью и квитанциями.
+- Этап A OPEN: полный hosted ACL/HQ gate, тестовый HTTPS стенд, реальные iPhone/Android WebView и текущий CI ещё не завершены. Не изменены main, production, удалённые БД/Auth/ACL, HQ/MLBB, платежи. Перед remote test изменением необходимо согласование.
+
 ## 24.12.2026 · закрытый Data API: аккаунты и сеансы
 
 - Проверен HEAD `4dbf393757d182d7aae0ee8d3b191a3be3944668`, [CI 51477036570](https://github.com/Denys877/lone-wolf-hq/actions/runs/51477036570): accounts, rules, device-alpha-rehearsal — success. Completed accounts logs подтверждают реальный локальный PostgREST JWT/signature/audience/expiry, actor, account, revoked session, private schema denial; SQL fixture success.

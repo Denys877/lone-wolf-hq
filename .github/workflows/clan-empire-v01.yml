@@ -401,6 +401,15 @@ jobs:
           done
           echo "PASS empty account and actor allowlists and narrow account RPC grants"
 
+      - name: Rehearse transactional Data API training (SQL fixture only)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for file in server/clan-empire/data-api-training-draft.sql server/clan-empire/data-api-training.test.sql; do
+            docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
+          done
+          echo "PASS training role, energy recovery, title/achievement, replay and rollback"
+
       - name: Validate local PostgREST JWT and RPC isolation
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}

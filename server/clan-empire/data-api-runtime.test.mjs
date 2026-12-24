@@ -61,3 +61,31 @@ test("signed login, registration, two independent sessions, revocation and no mu
  assert.equal((await post("/v1/character/read",cred(b),"https://other.example.com")).status,403);
  allowed=false;assert.equal((await post("/v1/character/read",cred(b))).status,429);
 });
+
+test("opt-in training validates receipt, handles energy denial, never dispatches when disabled or revoked",async()=>{
+ const id="00000000-0000-4000-8000-000000000001",p="a".repeat(43),calls=[];
+ let response={xp:5,level:1,energy:95},subject="123";
+ const fetchImpl=async(url,opts)=>{
+  const name=url.split("/").at(-1),body=JSON.parse(opts.body);
+  calls.push(name);
+  if(name==="consume_limit")return Response.json(true);
+  if(name==="session_subject")return Response.json(subject);
+  assert.equal(name,"training_resolve");
+  assert.deepEqual(body,{p_token_hash:createHash("sha256").update(p).digest("hex"),p_request_id:id});
+  return Response.json(response);
+ };
+ const post=(handler,body)=>handler(new Request(app+"/v1/training/resolve",{method:"POST",headers:{origin:app,"Content-Type":"application/json"},body:JSON.stringify(body)}),{rateKey:"trusted-fixture"});
+ const request={proof:p,requestId:id};
+ assert.equal((await post(createDataApiRuntime({...config,fetchImpl}),request)).status,404);
+ assert.equal(calls.length,0);
+ const handler=createDataApiRuntime({...config,fetchImpl,enableTraining:true});
+ assert.equal((await post(handler,{...request,experience:500})).status,400);
+ assert.ok(!calls.includes("training_resolve"));
+ const ok=await post(handler,request);assert.equal(ok.status,200);assert.deepEqual((await ok.json()).training,response);
+ response={error:"insufficient_energy"};assert.equal((await post(handler,request)).status,409);
+ response={error:"private raw error"};assert.equal((await post(handler,request)).status,503);
+ response={xp:500,level:1,energy:95};assert.equal((await post(handler,request)).status,503);
+ subject=null;const before=calls.filter(x=>x==="training_resolve").length;
+ assert.equal((await post(handler,request)).status,401);
+ assert.equal(calls.filter(x=>x==="training_resolve").length,before);
+});
