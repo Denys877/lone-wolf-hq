@@ -4,6 +4,12 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 24.12.2026 · Hosted closed alpha runtime LIVE — owner device test next
+
+- Owner's Render log screenshot, source `cb1b6cc`, local 17:28:28 start command `node server/clan-empire/render-alpha-runtime.mjs`; 17:28:29 `RENDER_ALPHA_RUNTIME_OK: private runtime audited; dedicated test bot verified; allowlist enabled.`; 17:28:34 service live. This is owner-provided hosted evidence for the actual guarded startup, TLS/catalog checks and test bot getMe; not independent HTTP/ACL verification or proof of working gameplay. Config intended for a single owner tester, ID not logged or committed. No agent remote SQL or owner secret use.
+- Previous docs-only revision [51623723773](https://github.com/Denys877/lone-wolf-hq/actions/runs/51623723773) completed success. Executable d462154 CI results below. No code change in this evidence update.
+- Owner instructed to configure only @LoneWolfClanEmpireTestBot with BotFather /setmenubutton and URL https://lone-wolf-clan-empire-test.onrender.com/clan-empire-test/. Menu is not confirmed configured yet. Next: verify health/config and actual iPhone login/character registration, train/hunt, close and reopen, compare saved progress; then independently test Android and unauthorized access, hosted ACL/HQ separation and backup/recovery. Do not invite more testers before initial checks; no changes to HQ bot/main/production/Supabase/ACL/payment. **Stage A OPEN**.
+
 ## 24.12.2026 · Runtime candidate CI complete; single-player activation allowed for device test
 
 - Executable revision `d462154`: [51622923398](https://github.com/Denys877/lone-wolf-hq/actions/runs/51622923398) completed all four jobs success: rules **512/512, 0 failed**, accounts, device-alpha-rehearsal and render-alpha-rehearsal (159562963228); [51622923323](https://github.com/Denys877/lone-wolf-hq/actions/runs/51622923323) clan-sql success. Read-only catalog audit in real disposable PG17, HQ fixture rejection, plaintext TLS rejection, two independent authenticated sessions, separate account, one training receipt. The test only uses non-TLS on loopback with explicit test-only parameter; real TLS/audit/getMe remain to be verified on hosted start.

@@ -177,3 +177,8 @@ Owner-provided logs for f546380 at 17:07 confirm one authorized isolated install
 ### 24.12.2026 — runtime candidate CI complete
 
 Executable d462154: [51622923398](https://github.com/Denys877/lone-wolf-hq/actions/runs/51622923398) all four jobs success, rules 512/512; [51622923323](https://github.com/Denys877/lone-wolf-hq/actions/runs/51622923323) clan-sql success. Isolated PG17 runtime audit rejects HQ fixture and non-TLS; two sessions, separate actor, one training receipt. Smoke 224 HTTP/56 receipts, 65,933 ms, p50/p95 13/110 ms; burst 128 HTTP/64 receipts, 277 ms, p50/p95 162/263 ms (over 250 ms candidate benchmark), 0 unexpected errors; shared-key 30 accepted/10 expected 429; mixed 5 mutations 87 ms, 55 HTTP, p50/p95 9/76 ms, no duplicate/mixed effects. Historical 10+ min records separate; hosted load and lock waits not established. Owner action required to configure test-only bot and allowlist, start explicitly guarded runtime, audit actual TLS/ACL/HQ and physical devices; no production/paid changes. **OPEN**.
+
+
+### 24.12.2026 — hosted runtime live, owner-provided evidence
+
+Render source cb1b6cc owner screenshot shows guarded runtime start at 17:28:28, RENDER_ALPHA_RUNTIME_OK at 17:28:29 and service live at 17:28:34. The message is emitted after TLS/catalog audit and dedicated bot verification, allowlist enabled. Independent external health/negative API/ACL checks not yet performed; button configuration and physical WebView gameplay not yet confirmed. Initial single-owner test only; do not record credentials or numeric Telegram ID. Actual phone results, network/HQ gate and hosted recovery remain OPEN. No agent remote SQL, production, HQ, main, Supabase, hosted ACL or payments changed.
