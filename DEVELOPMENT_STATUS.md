@@ -4,6 +4,13 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 24.12.2026 · First physical iPhone closed-alpha smoke (owner reported)
+
+- Screenshots at 17:32 and 17:36 local show the dedicated Telegram Mini App on the owner's actual iPhone: registered level-1 character, health/energy initially 100/100, Russian interface, hunt/training/daily controls, level-locked hunts and crafting requirements. Missing wolf image is the intentional placeholder; the provisional layout still needs mobile visual polish (header partly covered by Telegram chrome in the first screenshot). No tester identifier or secret recorded here.
+- Owner responded “Сделал все ок” after being asked to hunt, train, claim the daily reward twice, close/reopen and check progress. Record **initial iOS smoke PASS (owner self-report)**, not an independently measured economy/security test: no before/after XP, balances, duplicate receipt, network trace, exact iPhone/iOS/Telegram version, or runtime revision after the initial cb1b6cc screenshot supplied. Do not equate this with the entire physical-device gate.
+- Previous docs-only HEAD 59db94b: [51625150368](https://github.com/Denys877/lone-wolf-hq/actions/runs/51625150368) clan-sql completed success; no executable changes in this evidence update.
+- Next: capture numeric state before/after reopen, explicit repeat-claim result, equipment/shop/crafting where affordable; record iOS/Telegram versions, then real Android same test account sync and independent account isolation (only after approval/allowlist). Hosted health/negative API, independent ACL/HQ verification, backup/restore, final CI and security audit remain open. No broader invites or paid resources. **Stage A OPEN**. No agent changes to remote DB, main, production, HQ/MLBB, Supabase, hosted ACL or payments.
+
 ## 24.12.2026 · Hosted closed alpha runtime LIVE — owner device test next
 
 - Owner's Render log screenshot, source `cb1b6cc`, local 17:28:28 start command `node server/clan-empire/render-alpha-runtime.mjs`; 17:28:29 `RENDER_ALPHA_RUNTIME_OK: private runtime audited; dedicated test bot verified; allowlist enabled.`; 17:28:34 service live. This is owner-provided hosted evidence for the actual guarded startup, TLS/catalog checks and test bot getMe; not independent HTTP/ACL verification or proof of working gameplay. Config intended for a single owner tester, ID not logged or committed. No agent remote SQL or owner secret use.

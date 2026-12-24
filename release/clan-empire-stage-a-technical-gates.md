@@ -182,3 +182,12 @@ Executable d462154: [51622923398](https://github.com/Denys877/lone-wolf-hq/actio
 ### 24.12.2026 — hosted runtime live, owner-provided evidence
 
 Render source cb1b6cc owner screenshot shows guarded runtime start at 17:28:28, RENDER_ALPHA_RUNTIME_OK at 17:28:29 and service live at 17:28:34. The message is emitted after TLS/catalog audit and dedicated bot verification, allowlist enabled. Independent external health/negative API/ACL checks not yet performed; button configuration and physical WebView gameplay not yet confirmed. Initial single-owner test only; do not record credentials or numeric Telegram ID. Actual phone results, network/HQ gate and hosted recovery remain OPEN. No agent remote SQL, production, HQ, main, Supabase, hosted ACL or payments changed.
+
+
+## 24.12.2026 · First physical iPhone closed-alpha smoke (owner reported)
+
+- Screenshots at 17:32 and 17:36 local show the dedicated Telegram Mini App on the owner's actual iPhone: registered level-1 character, health/energy initially 100/100, Russian interface, hunt/training/daily controls, level-locked hunts and crafting requirements. Missing wolf image is the intentional placeholder; the provisional layout still needs mobile visual polish (header partly covered by Telegram chrome in the first screenshot). No tester identifier or secret recorded here.
+- Owner responded “Сделал все ок” after being asked to hunt, train, claim the daily reward twice, close/reopen and check progress. Record **initial iOS smoke PASS (owner self-report)**, not an independently measured economy/security test: no before/after XP, balances, duplicate receipt, network trace, exact iPhone/iOS/Telegram version, or runtime revision after the initial cb1b6cc screenshot supplied. Do not equate this with the entire physical-device gate.
+- Previous docs-only HEAD 59db94b: [51625150368](https://github.com/Denys877/lone-wolf-hq/actions/runs/51625150368) clan-sql completed success; no executable changes in this evidence update.
+- Next: capture numeric state before/after reopen, explicit repeat-claim result, equipment/shop/crafting where affordable; record iOS/Telegram versions, then real Android same test account sync and independent account isolation (only after approval/allowlist). Hosted health/negative API, independent ACL/HQ verification, backup/restore, final CI and security audit remain open. No broader invites or paid resources. **Stage A OPEN**. No agent changes to remote DB, main, production, HQ/MLBB, Supabase, hosted ACL or payments.
+
