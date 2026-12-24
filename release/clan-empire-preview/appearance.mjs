@@ -1,5 +1,5 @@
 // Server and client share the same visual-only progression. Existing form IDs
-// are retained for account compatibility; v1 uses one shared wolf art set.
+// select distinct versioned art sets without changing server state or stats.
 export const FORMS=Object.freeze(["black","silver"]);
 export const STAGES=Object.freeze([1,11,21,31,41,51,61,71,81,91,100]);
 export const RARITIES=Object.freeze(["Common","Uncommon","Uncommon","Rare","Rare","Epic","Epic","Legendary","Legendary","Mythic","Eternal"]);
@@ -8,14 +8,14 @@ export function stage(level){
  if(!Number.isSafeInteger(level)||level<1)throw Error("invalid_level");
  return STAGES.filter(n=>level>=n).length;
 }
-export function stageImagePath(id,size=1024){
- if(!Number.isSafeInteger(id)||id<1||id>STAGES.length||![1024,512,256].includes(size))throw Error("invalid_appearance");
+export function stageImagePath(id,size=724,form="black"){
+ if(!Number.isSafeInteger(id)||id<1||id>STAGES.length||![724,512,256].includes(size)||!isForm(form))throw Error("invalid_appearance");
  const start=String(STAGES[id-1]).padStart(2,"0");
- return "./assets/characters/wolf/evolution/wolf_level_"+start+(size===1024?"":"_"+size)+".webp";
+ return "./assets/characters/wolf/evolution/v2/"+form+"/wolf_level_"+start+(size===724?"":"_"+size)+".webp";
 }
-export function imagePath(form,level,size=1024){
+export function imagePath(form,level,size=724){
  if(!isForm(form))throw Error("invalid_form");
- return stageImagePath(stage(level),size);
+ return stageImagePath(stage(level),size,form);
 }
 const names={
  ru:{black:"Чёрный волк",silver:"Серебряная волчица",choose:"Выбери форму",missing:"Портрет пока недоступен",fallback:"Резервный портрет",unlocked:"Новый облик открыт",stages:["Одинокий волк","Охотник","Воин","Ветеран","Альфа","Вожак клана","Волчий лорд","Повелитель земель","Живая легенда","Волчий император","Вечный Альфа"]},
@@ -23,18 +23,26 @@ const names={
  en:{black:"Black wolf",silver:"Silver she-wolf",choose:"Choose a form",missing:"Portrait not yet available",fallback:"Fallback portrait",unlocked:"New appearance unlocked",stages:["Lone Wolf","Hunter","Warrior","Veteran","Alpha","Clan Leader","Wolf Lord","Land Sovereign","Living Legend","Wolf Emperor","Eternal Alpha"]}
 };
 export const labels=lang=>names[lang]??names.ru;
+const femaleStages={
+ ru:["Одинокая волчица","Охотница","Воительница","Ветеран","Альфа","Вожак клана","Волчья леди","Повелительница земель","Живая легенда","Волчья императрица","Вечная Альфа"],
+ uk:["Самотня вовчиця","Мисливиця","Воїтелька","Ветеранка","Альфа","Ватажок клану","Вовча леді","Володарка земель","Жива легенда","Вовча імператриця","Вічна Альфа"],
+ en:["Lone She-Wolf","Huntress","Warrior","Veteran","Alpha","Clan Leader","Wolf Lady","Land Sovereign","Living Legend","Wolf Empress","Eternal Alpha"]
+};
+export function stageName(form,id,lang){
+ return (form==="silver"?(femaleStages[lang]??femaleStages.ru):labels(lang).stages)[id-1];
+}
 const rendered=new WeakMap();
-function setSource(img,id){
- img.srcset=[256,512,1024].map(size=>stageImagePath(id,size)+" "+size+"w").join(", ");
- img.sizes="(max-width: 480px) 50vw, 360px";
- img.src=stageImagePath(id,512);
+function setSource(img,id,form){
+ img.srcset=[256,512,724].map(size=>stageImagePath(id,size,form)+" "+size+"w").join(", ");
+ img.sizes="(max-width: 480px) 65vw, 300px";
+ img.src=stageImagePath(id,512,form);
 }
 function maybePreload(doc,record,level){
  // Only prefetch the next mobile portrait immediately before its unlock.
  if(!record.loaded||record.fallback||record.preloaded||STAGES[record.id]!==level+1||!doc.defaultView?.Image)return;
  record.preloaded=new doc.defaultView.Image();
  record.preloaded.decoding="async";
- record.preloaded.src=stageImagePath(record.id+1,512);
+ record.preloaded.src=stageImagePath(record.id+1,512,record.form);
 }
 export function renderAppearance(doc,container,form,level,lang,{server=false,appearanceStage,gameId}={}){
  if(!container)return;
@@ -48,10 +56,11 @@ export function renderAppearance(doc,container,form,level,lang,{server=false,app
  }
  const advance=server&&previous?.server&&previous.gameId===gameId&&!!gameId&&previous.form===form&&id>previous.id&&container.childNodes?.length===2;
  const title=doc.createElement("p"),frame=doc.createElement("div"),placeholder=doc.createElement("span"),img=doc.createElement("img");
- title.textContent=t.stages[id-1]+" · "+RARITIES[id-1];
+ const name=stageName(form,id,lang);
+ title.textContent=name+" · "+RARITIES[id-1];
  title.className="appearance-title";
  if(advance){title.setAttribute("role","status");title.textContent=t.unlocked+": "+title.textContent;}
- frame.className="appearance-frame";placeholder.textContent=t.missing;img.alt=t.stages[id-1];img.hidden=true;
+ frame.className="appearance-frame";placeholder.textContent=t.missing;img.alt=name;img.hidden=true;
  img.decoding="async";
  const old=advance&&previous.loaded&&!previous.fallback?previous.img:null;
  if(old){old.className="appearance-old";placeholder.hidden=true;frame.append(old);}
@@ -74,8 +83,8 @@ export function renderAppearance(doc,container,form,level,lang,{server=false,app
  img.addEventListener("error",()=>{
   if(!current())return;
   record.loaded=false;
-  if(id!==1&&!record.fallback){record.fallback=true;img.alt=t.fallback;setSource(img,1);return;}
+  if(id!==1&&!record.fallback){record.fallback=true;img.alt=t.fallback;setSource(img,1,form);return;}
   old?.remove();img.hidden=true;placeholder.hidden=false;placeholder.textContent=t.missing;
  });
- setSource(img,id);
+ setSource(img,id,form);
 }

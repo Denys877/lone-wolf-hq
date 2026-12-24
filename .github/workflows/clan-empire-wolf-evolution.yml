@@ -1,7 +1,7 @@
 name: Clan Empire wolf evolution validation
 on:
   push:
-    branches: ['feature/clan-empire-wolf-evolution-v1']
+    branches: ['feature/clan-empire-wolf-evolution-v1', 'feature/clan-empire-v0.1']
     paths: ['release/clan-empire-preview/**', 'server/clan-empire/**', '.github/workflows/clan-empire-wolf-evolution.yml']
 permissions:
   contents: read

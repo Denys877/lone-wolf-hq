@@ -49,8 +49,22 @@ test("missing requested image falls back to first stage, then safe placeholder",
  const {doc,container}=mock();
  renderAppearance(doc,container,"silver",100,"en",{server:true,appearanceStage:11,gameId});
  const [placeholder,img]=container.children[1].children;
- assert.equal(img.src,stageImagePath(11,512));img.events.error();
- assert.equal(img.src,stageImagePath(1,512));img.events.load();
+ assert.equal(img.src,stageImagePath(11,512,"silver"));img.events.error();
+ assert.equal(img.src,stageImagePath(1,512,"silver"));img.events.load();
  assert.equal(img.hidden,false);assert.equal(placeholder.hidden,false);assert.equal(placeholder.textContent,"Fallback portrait");
  img.events.error();assert.equal(img.hidden,true);assert.equal(placeholder.textContent,"Portrait not yet available");
+});
+
+test("form changes select independent images, never animate as level advancement",()=>{
+ const {doc,container}=mock();
+ const show=(form,level,id)=>renderAppearance(doc,container,form,level,"en",{server:true,appearanceStage:id,gameId});
+ show("black",100,11);
+ assert.equal(container.children[1].children.at(-1).src,stageImagePath(11,512,"black"));
+ show("silver",100,11);
+ const image=container.children[1].children.at(-1);
+ assert.equal(image.src,stageImagePath(11,512,"silver"));
+ assert.match(container.children[0].textContent,/Eternal Alpha/);
+ assert.doesNotMatch(container.children[0].textContent,/unlocked/);
+ image.events.load();
+ assert.equal(container.children[1].className,"appearance-frame");
 });

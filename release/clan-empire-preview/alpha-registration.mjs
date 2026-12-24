@@ -19,6 +19,6 @@ export function renderAlphaRegistration(root,{session,language="ru",onReady=()=>
   catch{status.textContent=t[5];}
   finally{busy=false;submit.disabled=name.disabled=select.disabled=false;}
  });
- const visualNote=el("p",({ru:"В закрытой альфе обе формы используют общий набор обликов.",uk:"У закритій альфі обидві форми використовують спільний набір виглядів.",en:"Both forms use the shared appearance set in closed alpha."})[language]??"Both forms use the shared appearance set in closed alpha.");
+ const visualNote=el("p",({ru:"У каждой формы 11 собственных обликов. Характеристики и возможности одинаковы.",uk:"Кожна форма має 11 власних виглядів. Характеристики та можливості однакові.",en:"Each form has 11 unique appearances with identical stats and abilities."})[language]??"Each form has 11 unique appearances with identical stats and abilities.");
  form.append(label,select,visualNote,preview,submit,status);root.append(el("h2",t[0]),form);
 }

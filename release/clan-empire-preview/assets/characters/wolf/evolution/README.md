@@ -1,3 +1,7 @@
-# Wolf evolution v1 — Closed Alpha
+# Wolf evolution v2 — Closed Alpha
 
-The visual-only ID is 1–11 and is derived from server-calculated level, never equipment or client input. The first levels are `01, 11, 21, 31, 41, 51, 61, 71, 81, 91, 100`. Each uses `wolf_level_<level>.webp` (1024 square), `_512.webp` and `_256.webp`. All are sRGB with transparency. The first-stage wolf is the labelled fallback for missing later art. Both existing form IDs are retained and intentionally share this 11-image cutout set for the alpha; no form, clan or equipment stats change. Decorative markings are fictional, not the player's actual clan emblem.
+Server-calculated level determines the visual-only ID 1–11, independent of items, clan membership and stats. First levels: 01, 11, 21, 31, 41, 51, 61, 71, 81, 91, 100.
+
+The approved anthropomorphic character art is served from `v2/black/` (dark wolf) and `v2/silver/` (silver she-wolf). Each is a full-body 2:3 portrait with a dark background, in sRGB WebP: 724×1086, 512×768, or 256×384. The 512-wide set is below 150 kB per portrait. Artwork from the paired concepts is separated at the midpoint, not upscaled to fake native resolution. Missing later art falls back to level 1 of the same form. Versioned paths avoid stale caches. The old v1 square art is kept for compatibility; it is not selected by the current UI. Decorative armor is visual only, not equipment.
+
+No DB, authorization, progression, economy or HQ changes.

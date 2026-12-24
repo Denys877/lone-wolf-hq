@@ -31,11 +31,11 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
 });
 test("evolution portraits use exact allowlisted paths, image-only caching and no source export",()=>withServer({enabled:true,origin,deriveRateKey:()=> "fixture",handle:()=>new Response()},async base=>{
  const root=base+"/clan-empire-test/assets/characters/wolf/evolution/";
- for(const file of ["wolf_level_01.webp","wolf_level_01_512.webp","wolf_level_01_256.webp"]){
+ for(const file of ["wolf_level_01.webp",...["black","silver"].flatMap(form=>[1,11,21,31,41,51,61,71,81,91,100].flatMap(level=>["","_512","_256"].map(suffix=>"v2/"+form+"/wolf_level_"+String(level).padStart(2,"0")+suffix+".webp")))]){
   const r=await fetch(root+file);assert.equal(r.status,200);assert.equal(r.headers.get("content-type"),"image/webp");assert.equal(r.headers.get("cache-control"),"public, max-age=3600");
   assert.equal(Buffer.from(await r.arrayBuffer()).subarray(0,4).toString(),"RIFF");
  }
- for(const file of ["wolf_level_02.webp","wolf_level_01_999.webp","wolf_level_01.png","README.md","%2e%2e/.env"]){
+ for(const file of ["wolf_level_02.webp","wolf_level_01_999.webp","wolf_level_01.png","v2/unknown/wolf_level_01.webp","v2/black/wolf_level_02.webp","v2/silver/wolf_level_01_999.webp","v2/silver/wolf_level_01.png","README.md","%2e%2e/.env"]){
   const r=await fetch(root+file);assert.equal(r.status,404);assert.equal(r.headers.get("cache-control"),"no-store");
  }
 }));
