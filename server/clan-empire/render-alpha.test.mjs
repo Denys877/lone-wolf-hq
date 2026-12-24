@@ -18,7 +18,9 @@ test("enabled bridge needs exact Render HTTPS origin plus trusted handler and ra
 test("injected bridge serves only launch assets and forwards exact allowed API with no arbitrary headers",()=>{
  const calls=[];
  return withServer({enabled:true,origin,deriveRateKey:()=>"trusted-fixture",handle:async(r,c)=>{calls.push([r,c,await r.json()]);return new Response(JSON.stringify({fixture:true}),{status:200,headers:{"set-cookie":"unexpected=1"}});}},async base=>{
-  const page=await fetch(base+"/clan-empire-test/");assert.equal(page.status,200);assert.match(await page.text(),/closed-alpha-bootstrap\.mjs/);assert.match(page.headers.get("content-security-policy"),/connect-src 'self'/);
+  const page=await fetch(base+"/clan-empire-test/");assert.equal(page.status,200);const html=await page.text();assert.match(html,/closed-alpha-bootstrap\.mjs/);
+  for(const css of ["character.css","inventory.css","shop.css"]){assert.ok(html.includes(`href="${css}"`));const asset=await fetch(base+"/clan-empire-test/"+css);assert.equal(asset.status,200,css);assert.match(asset.headers.get("content-type"),/^text\/css/);assert.equal(asset.headers.get("cache-control"),"no-store");assert.ok((await asset.text()).length>0);}
+  assert.equal((await fetch(base+"/clan-empire-test/unknown.css")).status,404);assert.match(page.headers.get("content-security-policy"),/connect-src 'self'/);
   assert.deepEqual(await (await fetch(base+"/clan-empire-test/config.json")).json(),{enabled:true,apiOrigin:origin});
   assert.match((await fetch(base+"/clan-empire-test/closed-alpha-bootstrap.mjs")).headers.get("content-type"),/javascript/);
   for(const path of ["/clan-empire-test/alpha.html","/clan-empire-test/closed-alpha-bootstrap.test.mjs","/clan-empire-test/.env","/clan-empire-test/assets/items/weapon/unknown.webp","/server/clan-empire/closed-alpha.mjs","/clan-empire-test/demo-rules/%2e%2e/%2e%2e/DEVELOPMENT_STATUS.md"]){assert.equal((await fetch(base+path)).status,404,path);}

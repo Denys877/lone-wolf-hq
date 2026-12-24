@@ -4,6 +4,13 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 24.12.2026 · Mobile shop layout correction (CI pending)
+
+- Owner's physical iPhone screenshot shows full-width square shop placeholders and unstyled vertically stacked item cards. Confirmed root cause: closed-alpha.html omitted shop.css and Render's static asset allowlist omitted it as well; existing artwork CSS forces square full-width frames.
+- Link and allowlist exactly shop.css (no wildcard, auth/API/DB changes), scope compact layout to closed-alpha: two shop cards per row, four backpack cells per row, reduced text/card padding, wrapped 44px shop and backpack action buttons; preserve rarity colors, item counts, pricing, level gates and missing-image behavior.
+- Local isolated available Node tests 70/70 pass, including all 3 gateway tests and exact stylesheet delivery/no-store/404 for unknown CSS. Python regression syntax checked. Actual Chromium binary missing behind the installed wrapper (launch failure); do not claim local visual pass. Added browser CI regression for actual closed-alpha HTML and renderers, 5 widths (320/375/390/430/560) × 3 languages, square sizes, no overflow, button states and synthetic UI callbacks. Await CI and owner iPhone visual recheck before reporting resolution on hosted app.
+- Previous docs-only 70206e0 [51626772182](https://github.com/Denys877/lone-wolf-hq/actions/runs/51626772182) clan-sql completed success. No changes to main, HQ, production, remote test DB, ACL or payments; Stage A OPEN.
+
 ## 24.12.2026 · First physical iPhone closed-alpha smoke (owner reported)
 
 - Screenshots at 17:32 and 17:36 local show the dedicated Telegram Mini App on the owner's actual iPhone: registered level-1 character, health/energy initially 100/100, Russian interface, hunt/training/daily controls, level-locked hunts and crafting requirements. Missing wolf image is the intentional placeholder; the provisional layout still needs mobile visual polish (header partly covered by Telegram chrome in the first screenshot). No tester identifier or secret recorded here.

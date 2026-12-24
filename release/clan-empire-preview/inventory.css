@@ -19,3 +19,8 @@
 .item-artwork{aspect-ratio:1;border:1px solid var(--item-frame,#777);border-radius:6px;background:#14120f;overflow:hidden;display:grid;place-items:center;max-width:100%;width:100%}.item-artwork img{width:100%;height:100%;object-fit:contain}.item-artwork img[hidden]{display:none!important}[data-rarity=common]{--item-frame:#929292}[data-rarity=uncommon]{--item-frame:#32965d}[data-rarity=rare]{--item-frame:#4285f4}[data-rarity=epic]{--item-frame:#a855f7}[data-rarity=legendary]{--item-frame:#d4af37}
 
 .item-artwork .artwork-pending{visibility:hidden}
+
+/* Four backpack slots per row in the closed alpha, including wide phones. */
+.closed-alpha #inventory-panel .inventory-bag{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.closed-alpha #inventory-panel .inventory-bag .inventory-cell{padding:4px;line-height:1.25}
+.closed-alpha #inventory-panel .inventory-bag .inventory-action{width:100%;min-height:44px;padding:4px 2px;white-space:normal;overflow-wrap:anywhere}

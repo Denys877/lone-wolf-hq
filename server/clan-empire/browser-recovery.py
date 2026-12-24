@@ -16,7 +16,7 @@ def local_only(route):
     url = route.request.url
     if url == ORIGIN + "/":
         route.fulfill(content_type="text/html", body='<meta name="viewport" content="width=device-width">')
-    elif url.startswith(ORIGIN + "/") and url.endswith((".mjs", ".css", "/alpha.html", "/index.html")):
+    elif url.startswith(ORIGIN + "/") and url.endswith((".mjs", ".css", "/alpha.html", "/index.html", "/closed-alpha.html")):
         path = (ROOT / urlsplit(url).path.lstrip("/")).resolve()
         if path.is_relative_to(ROOT) and path.is_file():
             mime = {".mjs": "text/javascript", ".html": "text/html", ".css": "text/css"}
@@ -354,6 +354,59 @@ def check_alpha(browser, atomic=False):
     print("PASS opt-in alpha with intercepted auth, daily reward, training, boss and logout")
 
 
+def check_closed_alpha_layout(browser):
+    """Render the actual hosted entry and shop/inventory renderers, no auth or live requests."""
+    for width in [320, 375, 390, 430, 560]:
+        context = browser.new_context(viewport={"width": width, "height": 844},
+                                      is_mobile=True, has_touch=True, service_workers="block")
+        context.route("**/*", local_only)
+        # Leave the actual HTML/CSS intact but do not boot or authenticate the app.
+        context.route(ORIGIN + "/closed-alpha-bootstrap.mjs",
+                      lambda route: route.fulfill(content_type="text/javascript", body=""))
+        page = context.new_page()
+        page.goto(ORIGIN + "/closed-alpha.html")
+        for lang in ["ru", "uk", "en"]:
+            page.evaluate("""async lang=>{
+                const {renderShop}=await import('/shop-view.mjs');
+                const {renderInventory}=await import('/inventory-view.mjs');
+                const {ITEM_CATALOG}=await import('/demo-rules/item-catalog.mjs');
+                const catalog=ITEM_CATALOG.map(t=>({...t,templateId:t.id,gold:100}));
+                const items=catalog.slice(0,5).map((t,i)=>({...t,id:'fixture-'+i,equipped:false}));
+                const shop=document.querySelector('#shop-panel'), inv=document.querySelector('#inventory-panel');
+                shop.hidden=false;inv.hidden=false;
+                window.purchases=[];window.equips=[];
+                renderShop(shop,{catalog,level:1,gold:100,bagCount:items.length,language:lang,
+                    onPurchase:id=>purchases.push(id)});
+                renderInventory(inv,{inventory:{items,bonuses:{strength:0,defense:0,endurance:0}},
+                    language:lang,onChange:(...args)=>equips.push(args)});
+            }""", lang)
+            result=page.evaluate("""()=>{
+                const shop=document.querySelector('.shop-grid'),bag=document.querySelector('.inventory-bag');
+                const cards=[...shop.children], first=cards[0], frames=cards.map(c=>c.querySelector('.item-artwork'));
+                const count=row=>getComputedStyle(row).gridTemplateColumns.split(' ').length;
+                return {shop:count(shop),bag:count(bag),cards:cards.length,cells:bag.children.length,
+                    sameRow:Math.abs(cards[0].getBoundingClientRect().top-cards[1].getBoundingClientRect().top)<1,
+                    wraps:cards[2].getBoundingClientRect().top>cards[0].getBoundingClientRect().top,
+                    square:frames.every(f=>{let b=f.getBoundingClientRect();return b.width>0&&Math.abs(b.width-b.height)<1}),
+                    frameFits:frames.every(f=>f.getBoundingClientRect().width<=shop.clientWidth/2),
+                    buttons:cards.every(c=>c.querySelector('button').getBoundingClientRect().height>=44),
+                    fits:document.documentElement.scrollWidth<=innerWidth+1&&
+                         [...cards,...bag.children].every(c=>c.scrollWidth<=c.clientWidth+1),
+                    rarity:getComputedStyle(frames[1]).borderTopColor,
+                    firstEnabled:!first.querySelector('button').disabled,
+                    secondDisabled:cards[1].querySelector('button').disabled};
+            }""")
+            assert result == {"shop":2,"bag":4,"cards":45,"cells":20,"sameRow":True,
+                              "wraps":True,"square":True,"frameFits":True,"buttons":True,"fits":True,
+                              "rarity":"rgb(50, 150, 93)","firstEnabled":True,"secondDisabled":True}, (width,lang,result)
+            page.locator(".shop-buy").first.click()
+            assert page.evaluate("purchases") == ["helmet_common"]
+            page.locator(".inventory-bag .inventory-action").first.click()
+            assert page.evaluate("equips") == [["fixture-0", "equip"]]
+        context.close()
+    print("PASS closed-alpha shop 2-column, backpack 4-column: 5 widths × 3 languages, square frames, no overflow, action callbacks")
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         executable = environ.get("CLAN_EMPIRE_BROWSER") or which("google-chrome") or which("chromium")
@@ -361,6 +414,7 @@ if __name__ == "__main__":
             raise RuntimeError("No installed Chromium/Chrome executable")
         browser = pw.chromium.launch(executable_path=executable)
         try:
+            check_closed_alpha_layout(browser)
             check_preview(browser)
             check_view(browser)
             check_alpha(browser)
