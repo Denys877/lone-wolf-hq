@@ -5,6 +5,7 @@ import {createHmac,randomUUID,randomBytes} from "node:crypto";
 import {once} from "node:events";
 import postgres from "postgres";
 import {provisionRenderAlpha} from "./render-alpha-provision.mjs";
+import {SESSION_SQL} from "./telegram-session.mjs";
 import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
@@ -73,13 +74,38 @@ try{
  assert.equal(replay.status,409);
  assert.deepEqual(await replay.json(),{error:"session_unavailable",reason:"REPLAY"});
  for(let i=0;i<3;i++)assert.equal((await login(fresh())).status,200);
- const full=await login(fresh());
- assert.equal(full.status,409);
- assert.deepEqual(await full.json(),{error:"session_unavailable",reason:"ACTIVE",minutes:480});
- await other.logout();
+ const live=()=>owner.unsafe(`select token_hash from clan_empire.telegram_sessions
+  where subject=$1 and revoked_at is null and expires_at>clock_timestamp() order by issued_at,token_hash`,[allowedIds[1]]);
+ const before=await live();
+ assert.equal(before.length,5);
  const limited=await login(fresh());
  assert.equal(limited.status,409);
  assert.deepEqual(await limited.json(),{error:"session_unavailable",reason:"WINDOW",minutes:10});
+ assert.deepEqual(await live(),before);
+ // Age only this disposable account beyond the issuance window.
+ await owner.unsafe(`update clan_empire.telegram_sessions set issued_at=issued_at-interval '11 minutes',
+  expires_at=expires_at-interval '11 minutes' where subject=$1`,[allowedIds[1]]);
+ assert.equal((await login(used)).status,409);
+ assert.deepEqual(await live(),before);
+ // A token collision after selecting the oldest session must roll back its revocation.
+ await assert.rejects(driver.roleQuery("clan_empire_runtime",SESSION_SQL.issue,
+  [before[0].token_hash,randomBytes(32).toString("hex"),allowedIds[1],Math.floor(Date.now()/1000)]),/session_unavailable/);
+ assert.deepEqual(await live(),before);
+ const replacement=await launch(allowedIds[1]);
+ assert.equal((await replacement.readSnapshot()).character.gameId,otherInitial.character.gameId);
+ const rotated=await live();
+ assert.equal(rotated.length,5);
+ assert.deepEqual(rotated.slice(0,4),before.slice(1));
+ await assert.rejects(other.readSnapshot(),/authentication_required/);
+ const same=fresh();
+ const race=await Promise.all([login(same),login(same),login(fresh())]);
+ assert.deepEqual(race.map(r=>r.status).sort(),[200,200,409]);
+ const final=await live();
+ assert.equal(final.length,5);
+ assert.deepEqual(final.slice(0,3),rotated.slice(2));
+ assert.equal((await a.readSnapshot()).character.totalXp,after.character.totalXp);
+ assert.equal((await b.readSnapshot()).character.gameId,initial.character.gameId);
+ console.log("PASS full session rotation, window and replay protection, concurrent logins and account isolation.");
  console.log("PASS read-only runtime audit, reject HQ fixture and non-TLS; verified actor rate keys, two sessions and separate account.");
  console.log("PASS managed non-superuser provision: 40 migrations, 45 templates, empty start; reject HQ fixture and repeat, deny direct/login owner access; 2 independent sessions, separate player and one training receipt via HTTP.");
 }finally{

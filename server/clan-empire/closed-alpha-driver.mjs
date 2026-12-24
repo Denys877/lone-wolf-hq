@@ -53,8 +53,37 @@ const refusedLoginSQL=`with limits as (
  from clan_empire.telegram_sessions where subject=$1
 )
 select reused,active>statement_timestamp() as full,
- ceil(extract(epoch from (greatest(active,recent)-statement_timestamp()))/60)::int as minutes
+ ceil(extract(epoch from (recent-statement_timestamp()))/60)::int as minutes
  from limits`;
+// The issuer holds its per-subject advisory lock until transaction end.
+// Lock live rows too so a concurrent logout can free the slot first.
+const rotateOldestSQL=`with live as materialized (
+ select token_hash,issued_at from clan_empire.telegram_sessions
+ where subject=$1 and revoked_at is null and expires_at>statement_timestamp()
+ order by issued_at,token_hash for update
+)
+update clan_empire.telegram_sessions set revoked_at=clock_timestamp()
+ where subject=$1 and revoked_at is null and (select count(*) from live)=5
+ and token_hash=(select token_hash from live order by issued_at,token_hash limit 1)`;
+
+async function replaceFullSession(tx,params){
+ const failure=Error("session_unavailable");
+ const [subject,proof]=[params[2],params[1]];
+ const [d]=await tx.unsafe(refusedLoginSQL,[subject,proof]);
+ if(d.reused===true){
+  failure.reason="REPLAY";
+ }else if(Number.isInteger(d.minutes)&&d.minutes>0&&d.minutes<=10){
+  failure.reason="WINDOW";
+  failure.minutes=d.minutes;
+ }else if(d.full===true&&d.reused===false){
+  await tx.unsafe(rotateOldestSQL,[subject]);
+  // Use the original issuer for every check, including proof uniqueness and
+  // freshness. Throw inside sql.begin on refusal to roll back revocation.
+  const rows=Array.from(await tx.unsafe(SESSION_SQL.issue,params));
+  if(rows.length===1&&rows[0].expires_at!=null)return {rows};
+ }
+ throw failure;
+}
 function buildDriver({sql,loginRole,database,render}){
  async function start(tx){
   const [r]=await tx.unsafe(ALPHA_ROLE_SQL,[]);
@@ -73,16 +102,7 @@ function buildDriver({sql,loginRole,database,render}){
   return sql.begin(async tx=>{await start(tx);await role(tx,name);
    const rows=Array.from(await tx.unsafe(statement,params));
    if(render&&statement===SESSION_SQL.issue&&rows.length===1&&rows[0].expires_at===null){
-    const failure=Error("session_unavailable");
-    try{
-     const [d]=await tx.unsafe(refusedLoginSQL,[params[2],params[1]]);
-     if(d.reused===true)failure.reason="REPLAY";
-     else if(Number.isInteger(d.minutes)&&d.minutes>0&&d.minutes<=480){
-      failure.reason=d.full?"ACTIVE":"WINDOW";
-      failure.minutes=d.minutes;
-     }
-    }catch{/* Preserve the original refusal if diagnostics fail. */}
-    throw failure;
+    return replaceFullSession(tx,params);
    }
    return {rows};});
  }
