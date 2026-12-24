@@ -16,10 +16,10 @@ def local_only(route):
     url = route.request.url
     if url == ORIGIN + "/":
         route.fulfill(content_type="text/html", body='<meta name="viewport" content="width=device-width">')
-    elif url.startswith(ORIGIN + "/") and url.endswith((".mjs", ".css", "/alpha.html", "/index.html", "/closed-alpha.html")):
+    elif url.startswith(ORIGIN + "/") and url.endswith((".mjs", ".css", ".webp", "/alpha.html", "/index.html", "/closed-alpha.html")):
         path = (ROOT / urlsplit(url).path.lstrip("/")).resolve()
         if path.is_relative_to(ROOT) and path.is_file():
-            mime = {".mjs": "text/javascript", ".html": "text/html", ".css": "text/css"}
+            mime = {".mjs": "text/javascript", ".html": "text/html", ".css": "text/css", ".webp": "image/webp"}
             route.fulfill(content_type=mime[path.suffix], path=path)
         else:
             route.abort()
@@ -130,7 +130,7 @@ def check_preview(browser):
         page.set_viewport_size({"width": width, "height": 844})
         for language in ["ru", "uk", "en"]:
             page.select_option("#lang", language)
-            problems = page.evaluate("""() => {
+            problems = page.evaluate("""async () => {
               const failures=[];
               const nav=()=>Array.from(document.querySelectorAll('#game-nav button'));
               const select=(id,value)=>{
@@ -153,15 +153,21 @@ def check_preview(browser):
               }
               for(const form of ['black','silver']){
                 select('demo-form',form);
-                [1,10,25,50,100].forEach((level,index)=>{
+                for(const level of [1,11,21,31,41,51,61,71,81,91,100]){
                   select('demo-stage',level);
                   const img=document.querySelector('#appearance img');
-                  const label=form+' '+level;
-                  if(!img.src.endsWith('/'+form+'/stage-'+(index+1)+'.webp') ||
-                     !img.hidden || !document.querySelector('#appearance span').offsetWidth)
-                    failures.push('art '+label);
+                  const label=form+' '+level, filename='wolf_level_'+String(level).padStart(2,'0');
+                  if(!img||!img.src.endsWith('/'+filename+'_512.webp')){
+                    failures.push('art path '+label); continue;
+                  }
+                  try{
+                    await img.decode();
+                    await new Promise(resolve=>requestAnimationFrame(resolve));
+                    if(!img.complete||img.naturalWidth===0||img.hidden||!img.currentSrc.includes(filename))
+                      failures.push('art load '+label);
+                  }catch{failures.push('art decode '+label);}
                   layout(label);
-                });
+                }
               }
               select('demo-stage',1);
               return failures;
@@ -170,7 +176,7 @@ def check_preview(browser):
                 errors.append((width, language, problems[:4]))
     context.close()
     assert not errors, errors
-    print("PASS preview navigation and missing art at six widths, three languages, ten forms/stages")
+    print("PASS preview navigation and loaded artwork at six widths, three languages, both forms × eleven stages")
 
 
 def check_view(browser):
@@ -182,7 +188,7 @@ def check_view(browser):
     page.set_default_timeout(5000)
     page.evaluate("""async () => {
       const {mountServerGame}=await import('/server-game-view.mjs');
-      const character={gameId:'player',form:'silver',nickname:'Wolf',level:1,energy:100,maxEnergy:100,
+      const character={gameId:'player',form:'silver',nickname:'Wolf',appearanceStage:1,level:1,energy:100,maxEnergy:100,
        health:100,maxHealth:100,xpIntoLevel:0,xpToNext:100,strength:10,defense:5,endurance:10};
       window.gold=500;window.calls=0;window.reads=0;window.active=true;
       const previous=Object.getOwnPropertyDescriptor(window,'localStorage');

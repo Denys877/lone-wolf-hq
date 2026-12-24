@@ -2,7 +2,7 @@ name: Clan Empire offline browser validation
 on:
   push:
     branches: ['feature/clan-empire-v0.1']
-    paths: ['release/clan-empire-preview/**', 'server/clan-empire/browser-recovery.py', '.github/workflows/clan-empire-browser.yml']
+    paths: ['release/clan-empire-preview/**', 'server/clan-empire/browser-recovery.py', 'server/clan-empire/wolf-evolution-browser.py', '.github/workflows/clan-empire-browser.yml']
 permissions:
   contents: read
 jobs:
@@ -21,3 +21,5 @@ jobs:
           "$RUNNER_TEMP/clan-browser/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: playwright==1.62.0 greenlet==3.5.5 pyee==13.0.1 typing-extensions==4.16.0
       - name: Run offline responsive, storage and reconnect tests
         run: '"$RUNNER_TEMP/clan-browser/bin/python" server/clan-empire/browser-recovery.py'
+      - name: Validate eleven wolf stages and mobile animation
+        run: '"$RUNNER_TEMP/clan-browser/bin/python" server/clan-empire/wolf-evolution-browser.py'
