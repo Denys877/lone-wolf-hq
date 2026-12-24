@@ -7,6 +7,7 @@ export function characterSnapshot(row){
   const p=progression(row.totalXp,row.rules);
   const e=restoreEnergy({energy:row.energy,energyAt:row.energyAt},row.now,row.rules);
   if(!Number.isSafeInteger(row.health)||row.health<0||row.health>p.stats.health)throw new Error("invalid_character_health");
+  // Cosmetic ID is derived only from server-owned XP and rules.
   return {
     gameId:row.gameId,nickname:row.nickname,form:row.form,appearanceStage:stage(p.level),level:p.level,totalXp:p.totalXp,
     xpIntoLevel:p.xpIntoLevel,xpToNext:p.xpToNext,

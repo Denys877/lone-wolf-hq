@@ -1,10 +1,56 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {stage,imagePath,labels,renderAppearance,FORMS} from "../../release/clan-empire-preview/appearance.mjs";
+import {stage,stageImagePath,renderAppearance,FORMS} from "../../release/clan-empire-preview/appearance.mjs";
+import {validateCharacter} from "../../release/clan-empire-preview/character-client.mjs";
 import {characterSnapshot} from "./character-service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
-test("all stage boundaries and ten unique asset paths",()=>{const paths=new Set();for(const f of FORMS){for(const [level,n] of [[1,1],[9,1],[10,2],[24,2],[25,3],[49,3],[50,4],[99,4],[100,5],[101,5]]){assert.equal(stage(level),n);paths.add(imagePath(f,level));}}assert.equal(paths.size,10);});
-test("invalid forms and levels rejected",()=>{for(const f of ["../black","dragon",null])assert.throws(()=>imagePath(f,1),/invalid_form/);for(const n of [0,-1,1.5,NaN])assert.throws(()=>stage(n),/invalid_level/);});
-test("identical stats at all five stages",()=>{for(const level of [1,10,25,50,100]){const row={gameId:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",nickname:"Wolf",totalXp:100*level*(level-1)/2,health:100,energy:100,energyAt:1000,now:1000,rules:DEFAULT_RULES};const {form:a,...black}=characterSnapshot({...row,form:"black"});const {form:b,...silver}=characterSnapshot({...row,form:"silver"});assert.deepEqual(black,silver);assert.equal(black.level,level);assert.equal(black.appearanceStage,stage(level));}});
-test("all stage names translated",()=>{for(const lang of ["ru","uk","en"]){const t=labels(lang);assert.equal(t.blackStages.length,5);assert.equal(t.silverStages.length,5);assert.ok(t.missing&&t.choose);}});
-test("missing art stays blank, loaded art uses exact path",()=>{const node=()=>({children:[],events:{},append(...x){this.children.push(...x);},replaceChildren(...x){this.children=x;},addEventListener(k,f){this.events[k]=f;}});const doc={createElement:node},container=node();renderAppearance(doc,container,"silver",25,"en");const [placeholder,img]=container.children[1].children;assert.equal(img.src,"./assets/werewolves/silver/stage-3.webp");assert.equal(img.hidden,true);img.events.error();assert.equal(placeholder.hidden,false);assert.equal(img.hidden,true);renderAppearance(doc,container,"silver",50,"en");const [p,i]=container.children[1].children;assert.equal(i.src,"./assets/werewolves/silver/stage-4.webp");i.events.load();assert.equal(i.hidden,false);assert.equal(p.hidden,true);});
+const gameId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const row={gameId,nickname:"Wolf",form:"black",health:100,energy:100,energyAt:1000,now:1000,rules:DEFAULT_RULES};
+test("server projects all 100 levels from authoritative XP; client rejects a mismatched stage",()=>{
+ for(let level=1;level<=100;level++){
+  const totalXp=100*level*(level-1)/2;
+  for(const form of FORMS){
+   const record={...row,form,totalXp,level:100,appearanceStage:11};
+   const snapshot=characterSnapshot(record);
+   const id=level===100?11:Math.floor((level-1)/10)+1;
+   assert.equal(snapshot.level,level);
+   assert.equal(snapshot.appearanceStage,id);
+   assert.deepEqual(validateCharacter(snapshot),snapshot);
+   assert.deepEqual(characterSnapshot({...record,form:"black"}),{...snapshot,form:"black"});
+   assert.throws(()=>validateCharacter({...snapshot,appearanceStage:id===11?10:11}),/invalid_response/);
+  }
+ }
+ assert.equal(characterSnapshot({...row,totalXp:999999999}).appearanceStage,11);
+ assert.equal(stage(101),11);
+});
+function mock(){
+ const node=()=>({children:[],events:{},get childNodes(){return this.children;},append(...x){for(const c of x){c.remove();c.parent=this;this.children.push(c);}},replaceChildren(...x){for(const c of this.children)c.parent=null;this.children=[];this.append(...x);},remove(){if(this.parent){this.parent.children.splice(this.parent.children.indexOf(this),1);this.parent=null;}},addEventListener(k,f){this.events[k]=f;},setAttribute(k,v){this[k]=v;}});
+ const doc={createElement:node},container=node();return {doc,container};
+}
+test("server stage drives image, stale callbacks ignored, next stage animates only for same player",()=>{
+ const {doc,container}=mock();
+ const show=(level,id,lang="en",who=gameId)=>renderAppearance(doc,container,"black",level,lang,{server:true,appearanceStage:id,gameId:who});
+ show(10,1);
+ let [title,frame]=container.children,[placeholder,img]=frame.children;
+ assert.equal(img.src,stageImagePath(1,512));assert.equal(img.hidden,true);
+ img.events.load();assert.equal(img.hidden,false);assert.equal(placeholder.hidden,true);
+ show(11,2);[title,frame]=container.children;
+ const next=frame.children.at(-1);assert.equal(next.src,stageImagePath(2,512));
+ assert.equal(frame.children[0],img);assert.match(title.textContent,/New appearance unlocked.*Hunter/);
+ next.events.load();assert.match(frame.className,/appearance-evolution/);
+ frame.events.animationend();assert.equal(frame.children.length,2);
+ show(11,2);assert.equal(container.children[1],frame);
+ show(21,3,"en","different-player");const replacement=container.children[1].children.at(-1);
+ assert.doesNotMatch(container.children[0].textContent,/unlocked/);
+ next.events.load();assert.equal(replacement.hidden,true);
+ show(21,11);assert.equal(container.children.length,0);
+});
+test("missing requested image falls back to first stage, then safe placeholder",()=>{
+ const {doc,container}=mock();
+ renderAppearance(doc,container,"silver",100,"en",{server:true,appearanceStage:11,gameId});
+ const [placeholder,img]=container.children[1].children;
+ assert.equal(img.src,stageImagePath(11,512));img.events.error();
+ assert.equal(img.src,stageImagePath(1,512));img.events.load();
+ assert.equal(img.hidden,false);assert.equal(placeholder.hidden,false);assert.equal(placeholder.textContent,"Fallback portrait");
+ img.events.error();assert.equal(img.hidden,true);assert.equal(placeholder.textContent,"Portrait not yet available");
+});

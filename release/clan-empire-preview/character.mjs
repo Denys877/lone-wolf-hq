@@ -11,7 +11,7 @@ export function renderCharacter(doc,p,lang="ru",{demo=true,inventory=null}={}){
  const node=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
  doc.documentElement.lang=lang in translations?lang:"ru";
  el("demo").textContent=demo?t.demo:"";el("notice").textContent=demo?t.notice:"";
- renderAppearance(doc,el("appearance"),p.form,p.level,lang);
+ renderAppearance(doc,el("appearance"),p.form,p.level,lang,{server:!demo,appearanceStage:p.appearanceStage,gameId:p.gameId});
  el("name").textContent=p.nickname;el("level").textContent=t.level+" "+p.level;
  const meters=[];
  for(const [key,value,max] of [["health",p.health,p.maxHealth],["energy",p.energy,p.maxEnergy],["xp",p.xpIntoLevel,p.xpToNext===null?null:p.xpIntoLevel+p.xpToNext]]){

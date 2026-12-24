@@ -1,2 +1,8 @@
+# Wolf visual evolution v1 — Closed Alpha
+
+Supersedes the original five-stage artwork plan. Existing stored forms black/silver stay unchanged; both share the single dark-grey quadruped wolf set during alpha. Server derives the cosmetic identifier from trusted XP and existing progression. Stages start at 1, 11, 21, 31, 41, 51, 61, 71, 81, 91 and 100. Runtime files and responsive variants are in `release/clan-empire-preview/assets/characters/wolf/evolution/`. Source exports are 2048-square PNG (upscaled from the generator's native 1254-square transparent artwork); no source PNG served from the test gateway. No level, economy, equipment, account, auth, SQL or HQ changes. Local Node suite 518/518; browser CI and real Telegram/iPhone/Android acceptance remain pending. See DEVELOPMENT_STATUS.md.
+
+## Historical plan (superseded)
+
 # Cosmetic werewolf forms
 Two forms, black and silver, selected explicitly at registration. Form stored in private character row; repeated registration never changes it. SQL draft default black is for old synthetic fixture calls only; HTTP requires an explicit choice. No migration applied to hosted databases. Same XP, energy, health, stats, progression for both. Stage derived from server level (1,10,25,50,100), not persisted or client supplied. RU/UK/EN names. Assets: release/clan-empire-preview/assets/werewolves/{black,silver}/stage-{1..5}.webp. Empty framed placeholder until exact asset loads, no fallback. Original preview can select either form; registration still disabled until actual secure deployment. No images generated or copied. Device and real login tests pending.

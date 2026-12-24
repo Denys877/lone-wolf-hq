@@ -1,5 +1,5 @@
 import {renderAppearance} from "./appearance.mjs";
-const words={ru:["Создание персонажа","Имя","Чёрный оборотень","Серебряная волчица","Создать","Не удалось создать персонажа"],uk:["Створення персонажа","Ім’я","Чорний перевертень","Срібна вовчиця","Створити","Не вдалося створити персонажа"],en:["Create character","Name","Black werewolf","Silver she-wolf","Create","Could not create character"]};
+const words={ru:["Создание персонажа","Имя","Чёрный волк","Серебряная волчица","Создать","Не удалось создать персонажа"],uk:["Створення персонажа","Ім’я","Чорний вовк","Срібна вовчиця","Створити","Не вдалося створити персонажа"],en:["Create character","Name","Black wolf","Silver she-wolf","Create","Could not create character"]};
 export function renderAlphaRegistration(root,{session,language="ru",onReady=()=>{}}){
  root.replaceChildren();
  if(session.getState().phase!=="new"){root.hidden=true;return;}
@@ -19,5 +19,6 @@ export function renderAlphaRegistration(root,{session,language="ru",onReady=()=>
   catch{status.textContent=t[5];}
   finally{busy=false;submit.disabled=name.disabled=select.disabled=false;}
  });
- form.append(label,select,preview,submit,status);root.append(el("h2",t[0]),form);
+ const visualNote=el("p",({ru:"В закрытой альфе обе формы используют общий набор обликов.",uk:"У закритій альфі обидві форми використовують спільний набір виглядів.",en:"Both forms use the shared appearance set in closed alpha."})[language]??"Both forms use the shared appearance set in closed alpha.");
+ form.append(label,select,visualNote,preview,submit,status);root.append(el("h2",t[0]),form);
 }

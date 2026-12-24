@@ -1,0 +1,28 @@
+name: Clan Empire wolf evolution validation
+on:
+  push:
+    branches: ['feature/clan-empire-wolf-evolution-v1']
+    paths: ['release/clan-empire-preview/**', 'server/clan-empire/**', '.github/workflows/clan-empire-wolf-evolution.yml']
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node --test server/clan-empire/*.test.mjs release/clan-empire-preview/*.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Prepare offline browser harness
+        run: |
+          browser=$(command -v google-chrome || command -v chromium)
+          test -x "$browser"
+          echo "CLAN_EMPIRE_BROWSER=$browser" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/clan-browser"
+          "$RUNNER_TEMP/clan-browser/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: playwright==1.62.0 greenlet==3.5.5 pyee==13.0.1 typing-extensions==4.16.0
+      - name: Check wolf evolution on mobile viewports
+        run: '"$RUNNER_TEMP/clan-browser/bin/python" server/clan-empire/wolf-evolution-browser.py'

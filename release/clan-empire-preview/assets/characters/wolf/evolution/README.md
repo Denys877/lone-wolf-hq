@@ -1,0 +1,3 @@
+# Wolf evolution v1 — Closed Alpha
+
+The visual-only ID is 1–11 and is derived from server-calculated level, never equipment or client input. The first levels are `01, 11, 21, 31, 41, 51, 61, 71, 81, 91, 100`. Each uses `wolf_level_<level>.webp` (1024 square), `_512.webp` and `_256.webp`. All are sRGB with transparency. The first-stage wolf is the labelled fallback for missing later art. Both existing form IDs are retained and intentionally share this 11-image cutout set for the alpha; no form, clan or equipment stats change. Decorative markings are fictional, not the player's actual clan emblem.

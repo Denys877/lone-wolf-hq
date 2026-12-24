@@ -1,18 +1,81 @@
+// Server and client share the same visual-only progression. Existing form IDs
+// are retained for account compatibility; v1 uses one shared wolf art set.
 export const FORMS=Object.freeze(["black","silver"]);
-export const STAGES=Object.freeze([1,10,25,50,100]);
+export const STAGES=Object.freeze([1,11,21,31,41,51,61,71,81,91,100]);
+export const RARITIES=Object.freeze(["Common","Uncommon","Uncommon","Rare","Rare","Epic","Epic","Legendary","Legendary","Mythic","Eternal"]);
 export const isForm=f=>FORMS.includes(f);
-export function stage(level){if(!Number.isSafeInteger(level)||level<1)throw Error("invalid_level");return STAGES.filter(n=>level>=n).length;}
-export function imagePath(form,level){if(!isForm(form))throw Error("invalid_form");return "./assets/werewolves/"+form+"/stage-"+stage(level)+".webp";}
+export function stage(level){
+ if(!Number.isSafeInteger(level)||level<1)throw Error("invalid_level");
+ return STAGES.filter(n=>level>=n).length;
+}
+export function stageImagePath(id,size=1024){
+ if(!Number.isSafeInteger(id)||id<1||id>STAGES.length||![1024,512,256].includes(size))throw Error("invalid_appearance");
+ const start=String(STAGES[id-1]).padStart(2,"0");
+ return "./assets/characters/wolf/evolution/wolf_level_"+start+(size===1024?"":"_"+size)+".webp";
+}
+export function imagePath(form,level,size=1024){
+ if(!isForm(form))throw Error("invalid_form");
+ return stageImagePath(stage(level),size);
+}
 const names={
-ru:{black:"Чёрный оборотень",silver:"Серебряная волчица",choose:"Выбери форму",missing:"Изображение ещё не добавлено",stage:"Стадия",blackStages:["Пробуждённый","Ночной охотник","Кровавый клык","Владыка ночи","Первородный"],silverStages:["Пробуждённая","Ночная охотница","Серебряный клык","Владычица ночи","Первородная"]},
-uk:{black:"Чорний перевертень",silver:"Срібна вовчиця",choose:"Обери форму",missing:"Зображення ще не додано",stage:"Стадія",blackStages:["Пробуджений","Нічний мисливець","Криваве ікло","Володар ночі","Первородний"],silverStages:["Пробуджена","Нічна мисливиця","Срібне ікло","Володарка ночі","Первородна"]},
-en:{black:"Black werewolf",silver:"Silver she-wolf",choose:"Choose a form",missing:"Artwork not yet added",stage:"Stage",blackStages:["Awakened","Night Hunter","Blood Fang","Lord of Night","Primordial"],silverStages:["Awakened","Night Huntress","Silver Fang","Lady of Night","Primordial"]}};
+ ru:{black:"Чёрный волк",silver:"Серебряная волчица",choose:"Выбери форму",missing:"Портрет пока недоступен",fallback:"Резервный портрет",unlocked:"Новый облик открыт",stages:["Одинокий волк","Охотник","Воин","Ветеран","Альфа","Вожак клана","Волчий лорд","Повелитель земель","Живая легенда","Волчий император","Вечный Альфа"]},
+ uk:{black:"Чорний вовк",silver:"Срібна вовчиця",choose:"Обери форму",missing:"Портрет поки недоступний",fallback:"Резервний портрет",unlocked:"Новий вигляд відкрито",stages:["Самотній вовк","Мисливець","Воїн","Ветеран","Альфа","Ватажок клану","Вовчий лорд","Володар земель","Жива легенда","Вовчий імператор","Вічний Альфа"]},
+ en:{black:"Black wolf",silver:"Silver she-wolf",choose:"Choose a form",missing:"Portrait not yet available",fallback:"Fallback portrait",unlocked:"New appearance unlocked",stages:["Lone Wolf","Hunter","Warrior","Veteran","Alpha","Clan Leader","Wolf Lord","Land Sovereign","Living Legend","Wolf Emperor","Eternal Alpha"]}
+};
 export const labels=lang=>names[lang]??names.ru;
 const rendered=new WeakMap();
-export function renderAppearance(doc,container,form,level,lang){
- if(!container)return;if(!isForm(form)){rendered.delete(container);container.replaceChildren();return;}const key=form+':'+stage(level)+':'+lang;if(rendered.get(container)===key&&container.childNodes.length===2)return;container.replaceChildren();rendered.set(container,key);
- const t=labels(lang),n=stage(level),title=doc.createElement("p"),frame=doc.createElement("div"),placeholder=doc.createElement("span"),img=doc.createElement("img");
- title.textContent=t[form+"Stages"][n-1]+" · "+t.stage+" "+n;frame.className="appearance-frame";placeholder.textContent=t.missing;img.alt=t[form];img.hidden=true;
- img.addEventListener("load",()=>{img.hidden=false;placeholder.hidden=true;},{once:true});img.addEventListener("error",()=>{img.hidden=true;placeholder.hidden=false;},{once:true});
- frame.append(placeholder,img);container.append(title,frame);img.src=imagePath(form,level);
+function setSource(img,id){
+ img.srcset=[256,512,1024].map(size=>stageImagePath(id,size)+" "+size+"w").join(", ");
+ img.sizes="(max-width: 480px) 50vw, 360px";
+ img.src=stageImagePath(id,512);
+}
+function maybePreload(doc,record,level){
+ // Only prefetch the next mobile portrait immediately before its unlock.
+ if(!record.loaded||record.fallback||record.preloaded||STAGES[record.id]!==level+1||!doc.defaultView?.Image)return;
+ record.preloaded=new doc.defaultView.Image();
+ record.preloaded.decoding="async";
+ record.preloaded.src=stageImagePath(record.id+1,512);
+}
+export function renderAppearance(doc,container,form,level,lang,{server=false,appearanceStage,gameId}={}){
+ if(!container)return;
+ if(!isForm(form)||server&&(!Number.isSafeInteger(appearanceStage)||appearanceStage!==stage(level))){
+  rendered.delete(container);container.replaceChildren();return;
+ }
+ const id=server?appearanceStage:stage(level),t=labels(lang);
+ const previous=rendered.get(container),key=[gameId,form,id,lang,server].join(":");
+ if(previous?.key===key&&container.childNodes?.length===2){
+  previous.level=level;maybePreload(doc,previous,level);return;
+ }
+ const advance=server&&previous?.server&&previous.gameId===gameId&&!!gameId&&previous.form===form&&id>previous.id&&container.childNodes?.length===2;
+ const title=doc.createElement("p"),frame=doc.createElement("div"),placeholder=doc.createElement("span"),img=doc.createElement("img");
+ title.textContent=t.stages[id-1]+" · "+RARITIES[id-1];
+ title.className="appearance-title";
+ if(advance){title.setAttribute("role","status");title.textContent=t.unlocked+": "+title.textContent;}
+ frame.className="appearance-frame";placeholder.textContent=t.missing;img.alt=t.stages[id-1];img.hidden=true;
+ img.decoding="async";
+ const old=advance&&previous.loaded&&!previous.fallback?previous.img:null;
+ if(old){old.className="appearance-old";placeholder.hidden=true;frame.append(old);}
+ frame.append(placeholder,img);container.replaceChildren(title,frame);
+ const record={key,id,form,gameId,server,img,level,loaded:false,fallback:false,preloaded:null};
+ rendered.set(container,record);
+ const current=()=>rendered.get(container)===record;
+ img.addEventListener("load",()=>{
+  if(!current())return;
+  record.loaded=true;img.hidden=false;
+  placeholder.hidden=!record.fallback;
+  if(record.fallback)placeholder.textContent=t.fallback;
+  if(advance&&!record.fallback){
+   img.className="appearance-new";
+   frame.className="appearance-frame appearance-evolution"+(id===11?" appearance-eternal":"");
+   frame.addEventListener("animationend",()=>{old?.remove();frame.className="appearance-frame";img.className="";},{once:true});
+  }else old?.remove();
+  maybePreload(doc,record,record.level);
+ });
+ img.addEventListener("error",()=>{
+  if(!current())return;
+  record.loaded=false;
+  if(id!==1&&!record.fallback){record.fallback=true;img.alt=t.fallback;setSource(img,1);return;}
+  old?.remove();img.hidden=true;placeholder.hidden=false;placeholder.textContent=t.missing;
+ });
+ setSource(img,id);
 }
