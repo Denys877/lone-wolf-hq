@@ -7,20 +7,7 @@ import {createHmac,randomInt,randomUUID} from "node:crypto";
 import {performance} from "node:perf_hooks";
 import {setTimeout as delay} from "node:timers/promises";
 import postgres from "postgres";
-import {createCharacterApi} from "./character-api.mjs";
-import {createCharacterService} from "./character-service.mjs";
-import {createCharacterStore} from "./character-store.mjs";
-import {createTelegramSessionService,createTelegramSessionStore} from "./telegram-session.mjs";
-import {createSnapshotService} from "./snapshot-service.mjs";
-import {createRateLimiter} from "./runtime.mjs";
-import {createInventoryService} from "./inventory-service.mjs";
-import {createInventoryStore} from "./inventory-store.mjs";
-import {createHuntService} from "./hunt-service.mjs";
-import {createHuntStore} from "./hunt-store.mjs";
-import {createSessionShop} from "./shop-purchase-adapter.mjs";
-import {createCraftingService} from "./crafting-service.mjs";
-import {createCraftingStore} from "./crafting-store.mjs";
-import {createDailyLoginService,createDailyLoginStore} from "./daily-login-store.mjs";
+import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 import {createV04Session} from "../../release/clan-empire-preview/v04-session.mjs";
 const port=Number(process.env.PG_TEST_PORT);
@@ -37,21 +24,18 @@ const roleQuery=(role,statement,params)=>sql.begin(async tx=>{
  await tx.unsafe("set local role "+role);await tx.unsafe("set local statement_timeout='5s'");
  return {rows:Array.from(await tx.unsafe(statement,params))};
 });
-const runtimeQuery=(s,p)=>roleQuery("clan_empire_runtime",s,p);
-const sessions=createTelegramSessionService({botToken,store:createTelegramSessionStore(runtimeQuery),allowSubject:s=>s===String(subject)||s===String(subject+1)});
-const verifySession=sessions.verify;
-const unavailable=()=>{throw Error("invalid_credentials");};
-const characterService=createCharacterService({store:createCharacterStore(runtimeQuery),verifyTelegram:unavailable,verifyWeb:unavailable,verifyTelegramSession:verifySession});
-const driver={transaction:fn=>sql.begin(async tx=>{await tx.unsafe("set local statement_timeout='5s'");return fn(async(s,p)=>Array.from(await tx.unsafe(s,p)));})};
-const handle=createCharacterApi({
- service:characterService,sessionService:sessions,allowedOrigins:[origin],
- rateLimit:createRateLimiter(runtimeQuery,randomUUID()),
- snapshotService:createSnapshotService({verifySession,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
- inventoryService:createInventoryService({verifySession,store:createInventoryStore(driver,()=>assert.fail("missing stored rules"),{includeStats:true,enableForge:true})}),
- huntService:createHuntService({verifySession,store:createHuntStore(driver,{random:()=>0,enableForge:true}),enableLoot:true,enableRewards:true,enableEquipment:true,enableMaterials:true}),
- shopService:createSessionShop({sessions,query:(s,p)=>roleQuery("clan_empire_shop_runtime",s,p)}),
- craftingService:createCraftingService({verifySession,store:createCraftingStore(driver),newItemId:randomUUID}),
- dailyLoginService:createDailyLoginService({verifySession,store:createDailyLoginStore(driver)})
+const handle=createClosedAlpha({enabled:true,botToken,origin,roleQuery,random:()=>0,rateSecret:randomUUID(),
+ allowSubject:s=>s===String(subject)||s===String(subject+1),
+ transaction:(name,fn)=>sql.begin(async tx=>{
+  await tx.unsafe("set local statement_timeout='5s'");
+  await tx.unsafe("set local role clan_empire_runtime");
+  return fn({lock:async hash=>{
+   const [row]=await tx`select subject from clan_empire.telegram_sessions where token_hash=${hash} and revoked_at is null and expires_at>clock_timestamp() for share`;
+   if(name==="shop")await tx.unsafe("set local role clan_empire_shop_runtime");
+   else await tx.unsafe("reset role"); // Disposable CI owner only, never a deployment driver.
+   return row?.subject;
+  },query:async(s,p)=>Array.from(await tx.unsafe(s,p))});
+ })
 });
 const barrier=Promise.withResolvers(),mutations=new Set(["shop/purchase","hunt/resolve","craft/create","inventory/change","daily/claim"]);
 let arrivals=0,armed=false;
