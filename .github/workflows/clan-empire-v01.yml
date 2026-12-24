@@ -383,6 +383,15 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < release/sql-draft/clan-empire-v04-snapshot-v2.sql
           node server/clan-empire/atomic-snapshot-v2.integration.mjs
 
+      - name: Rehearse narrow Data API snapshot role (SQL fixture only)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for file in server/clan-empire/data-api-auth-fixture.sql server/clan-empire/data-api-snapshot-draft.sql server/clan-empire/data-api-snapshot.test.sql; do
+            docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
+          done
+          echo "PASS synthetic Data API actor isolation and read-only snapshot RPC"
+
       - name: Validate opt-in ten-minute mixed extended snapshot workload
         if: contains(github.event.head_commit.message, '[extended-soak]')
         env:
