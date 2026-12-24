@@ -392,6 +392,15 @@ jobs:
           done
           echo "PASS synthetic Data API actor isolation and read-only snapshot RPC"
 
+      - name: Rehearse closed Data API account endpoints (SQL fixture only)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for file in server/clan-empire/data-api-account-draft.sql server/clan-empire/data-api-account.test.sql; do
+            docker exec -i "$PG_CONTAINER" psql -X -U postgres -d empire_ci -v ON_ERROR_STOP=1 < "$file"
+          done
+          echo "PASS empty account and actor allowlists and narrow account RPC grants"
+
       - name: Validate local PostgREST JWT and RPC isolation
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}

@@ -19,6 +19,7 @@ run -v pass="$password" <<'SQL'
 CREATE ROLE ci_data_authenticator LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD :'pass';
 GRANT anon,authenticated TO ci_data_authenticator;
 INSERT INTO clan_empire.data_api_actor(actor_id) VALUES('10000000-0000-4000-8000-000000000001');
+INSERT INTO clan_empire.data_api_testers(subject) VALUES ('990092000001'),('990092000002'),('990093000001'),('990093000002');
 SET ROLE clan_empire_runtime;
 SELECT clan_empire.register_verified_identity('telegram','990092000001','HTTP Test One','black');
 SELECT clan_empire.register_verified_identity('telegram','990092000002','HTTP Test Two','silver');

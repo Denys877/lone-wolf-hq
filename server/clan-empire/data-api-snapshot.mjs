@@ -13,20 +13,36 @@ function checkToken(token,actorId,now){
      !Number.isInteger(claims.exp)||claims.exp<=now||claims.exp>now+86400)fail();
  }catch{fail();}
 }
-export function createDataApiSnapshotQuery({origin,enabled=false,publishableKey,actorId,getAccessToken,fetchImpl=globalThis.fetch,nowSeconds=()=>Math.floor(Date.now()/1000)}={}){
+const hash=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+const subject=x=>typeof x==="string"&&SUBJECT.test(x)&&Number(x)<=4503599627370495;
+const objectOrNull=x=>x===null||(typeof x==="object"&&!Array.isArray(x));
+const tokenHash={p_token_hash:hash};
+const rpcParams=Object.freeze({
+ snapshot_v2:{...tokenHash,p_subject:subject},
+ issue_session:{...tokenHash,p_proof_hash:hash,p_subject:subject,p_auth_date:x=>Number.isSafeInteger(x)&&x>0},
+ session_subject:tokenHash,revoke_session:tokenHash,character_read:tokenHash,
+ character_register:{...tokenHash,p_nickname:x=>typeof x==="string"&&[...x].length>=2&&[...x].length<=32,p_form:x=>x==="black"||x==="silver"},
+ consume_limit:{p_key:hash}
+});
+const rpcResult=Object.freeze({
+ snapshot_v2:objectOrNull,issue_session:x=>x===null||(typeof x==="string"&&Number.isFinite(Date.parse(x))),
+ session_subject:x=>x===null||subject(x),revoke_session:x=>x===true,
+ character_read:objectOrNull,character_register:objectOrNull,consume_limit:x=>typeof x==="boolean"
+});
+export function createDataApiRpc({origin,enabled=false,publishableKey,actorId,getAccessToken,fetchImpl=globalThis.fetch,nowSeconds=()=>Math.floor(Date.now()/1000)}={}){
  if(enabled!==true||origin!==PROJECT_ORIGIN||typeof publishableKey!=="string"||!/^sb_publishable_[A-Za-z0-9_-]{16,200}$/.test(publishableKey)||
     typeof actorId!=="string"||!UUID.test(actorId)||typeof getAccessToken!=="function"||typeof fetchImpl!=="function")throw Error("data_api_disabled");
- return async (statement,params)=>{
-  if(statement!==SNAPSHOT_V2_SQL||!Array.isArray(params)||params.length!==2||
-    typeof params[0]!=="string"||!/^[a-f0-9]{64}$/.test(params[0])||typeof params[1]!=="string"||!SUBJECT.test(params[1])||
-    Number(params[1])>4503599627370495)throw Error("unexpected_data_api_query");
+ return async (name,body)=>{
+  const valid=Object.hasOwn(rpcParams,name)&&rpcParams[name];
+  if(!valid||!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==Object.keys(valid).length||
+     !Object.entries(valid).every(([key,check])=>Object.hasOwn(body,key)&&check(body[key])))throw Error("unexpected_data_api_query");
   try{
    const token=await getAccessToken();
    checkToken(token,actorId,nowSeconds());
-   const response=await fetchImpl(PROJECT_ORIGIN+"/rest/v1/rpc/snapshot_v2",{
+   const response=await fetchImpl(PROJECT_ORIGIN+"/rest/v1/rpc/"+name,{
     method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000),
     headers:{"apikey":publishableKey,"Authorization":"Bearer "+token,"Content-Type":"application/json","Content-Profile":"clan_empire_data_api","Accept":"application/json"},
-    body:JSON.stringify({p_token_hash:params[0],p_subject:params[1]})
+    body:JSON.stringify(body)
    });
    if(!response.ok||!response.body||!/^application\/json(?:;|$)/i.test(response.headers.get("content-type")??""))fail();
    const reader=response.body.getReader();
@@ -39,8 +55,16 @@ export function createDataApiSnapshotQuery({origin,enabled=false,publishableKey,
     }
    }finally{reader.releaseLock();}
    const raw=JSON.parse(Buffer.concat(chunks).toString("utf8"));
-   if(raw!==null&&(typeof raw!=="object"||Array.isArray(raw)))fail();
-   return {rows:[{snapshot:raw}]};
+   if(!rpcResult[name](raw))fail();
+   return raw;
   }catch{fail();}
+ };
+}
+
+export function createDataApiSnapshotQuery(config){
+ const rpc=createDataApiRpc(config);
+ return async(statement,params)=>{
+  if(statement!==SNAPSHOT_V2_SQL||!Array.isArray(params)||params.length!==2)throw Error("unexpected_data_api_query");
+  return {rows:[{snapshot:await rpc("snapshot_v2",{p_token_hash:params[0],p_subject:params[1]})}]};
  };
 }

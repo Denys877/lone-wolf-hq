@@ -64,3 +64,25 @@ signing key; actual JWT signature, wrong audience/expiration, unauthorized
 actor, session/account isolation, revoked session, and rejection of other
 schemas tested by local HTTP requests. This is not Supabase's hosted gateway
 or compatible with real secrets. All resources are ephemeral. Wait for CI.
+
+## Closed account path (local draft, 24 Dec)
+
+Previous CI [51477036570](https://github.com/Denys877/lone-wolf-hq/actions/runs/51477036570)
+completed all three jobs successfully; account logs confirm both SQL snapshot
+gate and actual local gateway denial checks. No hosted verification.
+
+The new disposable SQL adds a second empty allowlist of Telegram tester IDs.
+The trusted backend still must verify Telegram HMAC, and the dedicated Auth
+actor is trusted to assert only verified allowed subjects. This is not a
+per-player Supabase Auth identity. The runtime adapter is disabled by default,
+has an explicit origin and subject gate, no login credentials for PostgreSQL,
+and a fixed RPC set (login, session lookup, logout, register, read, limiter,
+snapshot v2). Existing NOLOGIN runtime and snapshot owner retain limited
+permissions. Registration locks its session and rechecks the allowed subject;
+a separate session can read the same character. No game mutations are enabled.
+Revoking the server actor or tester must deny subsequent calls; an in-flight
+transaction may complete before revocation. Keep credentials server-only.
+The mock transport tests and local subset passed 43/43; new SQL and real
+gateway tests are queued, not verified until completed CI. Hosted actor
+credential lifecycle, effective grants, Storage, ACL, HTTPS and mobile tests
+are outstanding. No remote changes authorized or performed.

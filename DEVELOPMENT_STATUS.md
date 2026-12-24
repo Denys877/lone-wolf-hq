@@ -4,6 +4,13 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 24.12.2026 · закрытый Data API: аккаунты и сеансы
+
+- Проверен HEAD `4dbf393757d182d7aae0ee8d3b191a3be3944668`, [CI 51477036570](https://github.com/Denys877/lone-wolf-hq/actions/runs/51477036570): accounts, rules, device-alpha-rehearsal — success. Completed accounts logs подтверждают реальный локальный PostgREST JWT/signature/audience/expiry, actor, account, revoked session, private schema denial; SQL fixture success.
+- Новый **неподключённый** серверный адаптер Data API: login/logout, регистрация, чтение персонажа, snapshot v2 и shared rate limiter; SQL закрыт двумя пустыми по умолчанию допусками (Auth actor + Telegram tester). NOLOGIN владельцы, read-only допуск игрока, серверная проверка Telegram HMAC, идентичность для регистрации определяется хэшем текущего сеанса, блокировка сеанса при регистрации, отозванный сеанс не может регистрировать персонажа. Никакого подключения к реальным Telegram/Supabase и никаких новых публичных маршрутов.
+- Локально 43/43 доступных Node tests; в том числе 2 новых mock HTTP теста. Проверен синтаксис gateway shell/JS. SQL grant/gate и фактический HTTP PostgREST registration/replay/concurrency/account isolation внесены в CI; результаты нового CI ещё ожидаются. Следующий шаг — после CI добавлять отдельные игровые мутации (training, hunt и т.д.) с проверкой полномочий, повторов и квитанций.
+- Stage A OPEN: ещё нет рабочего закрытого HTTPS стенда, реальные iPhone/Android WebView, hosted ACL/HQ gate и новый CI не завершены. Перед любым remote test изменением необходимо согласование владельца. Main, production, HQ, удалённые базы и ACL не изменены; платные ресурсы не использованы.
+
 ## 24.12.2026 · Data API proof-of-concept (без Render)
 
 - Проверена актуальная ветка `296870e037faaea89bfe4999ac6789b95c24ea42`; прошлый [CI стенда](https://github.com/Denys877/lone-wolf-hq/actions/runs/51400184697) rules/accounts/device-alpha-rehearsal success. Отдельный тестовый бот создан владельцем: @LoneWolfClanEmpireTestBot, токен не запрашивался.

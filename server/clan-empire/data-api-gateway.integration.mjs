@@ -35,3 +35,39 @@ for(const profile of ["clan_empire","net","public"]){
 const hidden=await fetch(origin+"/data_api_actor",{headers:{Authorization:"Bearer "+token,"Accept-Profile":"clan_empire_data_api"}});
 assert.ok(hidden.status===404||hidden.status===403);
 console.log("PASS actual local PostgREST JWT signature, audience, expiry, actor, account, revoked session and private-schema denial");
+
+const call=(name,args,t=token)=>request("/rpc/"+name,t,args);
+async function result(name,args,status=200,t=token){
+ const r=await call(name,args,t);assert.equal(r.status,status,name+" returned "+r.status);
+ return r.json();
+}
+const fresh={p_token_hash:"7".repeat(64),p_proof_hash:"8".repeat(64),p_subject:"990093000001",p_auth_date:Math.floor(Date.now()/1000)};
+assert.equal(typeof await result("issue_session",fresh),"string");
+assert.equal(await result("issue_session",{...fresh,p_token_hash:"9".repeat(64)}),null);
+await result("issue_session",{...fresh,p_subject:"990093000099"},403);
+await result("character_read",{p_token_hash:fresh.p_token_hash},403,jwt({sub:"10000000-0000-4000-8000-000000000002"}));
+const hash1={p_token_hash:fresh.p_token_hash};
+assert.equal(await result("session_subject",hash1),fresh.p_subject);
+assert.equal(await result("character_read",hash1),null);
+const registrations=await Promise.all([
+ result("character_register",{...hash1,p_nickname:"Gateway Wolf",p_form:"black"}),
+ result("character_register",{...hash1,p_nickname:"Gateway Wolf Two",p_form:"silver"})
+]);
+assert.ok(registrations[0]?.gameId);
+assert.equal(registrations[0].gameId,registrations[1].gameId);
+const hash2={p_token_hash:"0".repeat(64)},hash3={p_token_hash:"1".repeat(64)};
+assert.equal(typeof await result("issue_session",{...fresh,...hash2,p_proof_hash:"2".repeat(64)}),"string");
+assert.equal(typeof await result("issue_session",{...fresh,...hash3,p_proof_hash:"3".repeat(64),p_subject:"990093000002"}),"string");
+assert.equal((await result("character_read",hash2)).gameId,registrations[0].gameId);
+const other=await result("character_register",{...hash3,p_nickname:"Other Gateway Wolf",p_form:"silver"});
+assert.notEqual(other.gameId,registrations[0].gameId);
+assert.equal(await result("revoke_session",hash1),true);
+assert.equal(await result("session_subject",hash1),null);
+await result("character_read",hash1,403);
+await result("character_register",{...hash1,p_nickname:"Revoked",p_form:"black"},403);
+assert.equal(await result("snapshot_v2",{...hash1,p_subject:fresh.p_subject}),null);
+assert.equal((await result("character_read",hash2)).gameId,registrations[0].gameId);
+assert.equal((await result("snapshot_v2",{...hash2,p_subject:fresh.p_subject})).character.gameId,registrations[0].gameId);
+assert.equal(typeof await result("consume_limit",{p_key:"c".repeat(64)}),"boolean");
+await result("consume_limit",{p_key:"c".repeat(64)},403,jwt({sub:"10000000-0000-4000-8000-000000000002"}));
+console.log("PASS account RPC PostgREST allowlist, replay denial, concurrent registration, independent accounts and sessions, revocation and rate-limit RPC");
