@@ -52,3 +52,65 @@ test("basic craft hints match exact server recipe costs; v2 balances alone contr
  }
  assert.deepEqual(craftActions({...snap,version:1}),[]);
 });
+
+test("closed alpha entry reports only bounded stage and status, never raw errors, credentials, or responses",async()=>{
+ const cases=[
+  ["session/login",409,"authentication_required","LOGIN-409-AUTH"],
+  ["session/login",401,"authentication_required","LOGIN-401-AUTH"],
+  ["session/login",429,"rate_limited","LOGIN-429-RATE"],
+  ["session/login",503,"service_unavailable","LOGIN-503-SERVICE"],
+  ["session/login",200,"invalid_response","LOGIN-200-INVALID"],
+  ["character/read",503,"service_unavailable","CHARACTER-503-SERVICE"],
+  ["character/read",200,"invalid_response","CHARACTER-200-INVALID"],
+  ["character/read",null,"service_unavailable","CHARACTER-NETWORK-SERVICE"],
+  ["character/read",666,"secret raw exception","CHARACTER-UNKNOWN-UNKNOWN"]
+ ];
+ for(const [path,http,error,expected] of cases){
+  const {doc,status}=fixtures();
+  const result=await bootClosedAlpha({doc,telegram,fetchImpl:async u=>{
+   if(u===url)return config({enabled:true,apiOrigin:origin});
+   if(http===null)throw Error("secret raw network error");
+   return {status:http,body:"secret server data"};
+  },start:async o=>{
+   try{await o.fetchImpl(origin+"/v1/"+path,{body:"secret proof"});}catch{}
+   return {getState:()=>({phase:"error",error})};
+  }});
+  assert.equal(result.getState().phase,"error");
+  assert.ok(status.textContent.endsWith(expected),status.textContent);
+  assert.doesNotMatch(status.textContent,/secret|hash=/);
+ }
+});
+test("successful closed alpha entry does not display a diagnostic or retry requests",async()=>{
+ const {doc,status}=fixtures();
+ let calls=0;
+ const handle={getState:()=>({phase:"ready"})};
+ assert.equal(await bootClosedAlpha({doc,telegram,fetchImpl:async u=>{
+  calls++;return u===url?config({enabled:true,apiOrigin:origin}):{status:200};
+ },start:async o=>{await o.fetchImpl(origin+"/v1/session/login",{});await o.fetchImpl(origin+"/v1/character/read",{});return handle;}}),handle);
+ assert.equal(calls,3);
+ assert.equal(status.textContent,"");
+});
+test("real bootstrap entry distinguishes rejected Telegram session from failed character read without retry",async()=>{
+ for(const [loginStatus,readStatus,expected,callsExpected] of [
+  [409,200,"LOGIN-409-AUTH",["config","login"]],
+  [401,200,"LOGIN-401-AUTH",["config","login"]],
+  [200,503,"CHARACTER-503-SERVICE",["config","login","read"]]
+ ]){
+  const status={textContent:""},lang={value:"ru",addEventListener(){},removeEventListener(){}};
+  const doc={location:new URL(origin+"/clan-empire-test/"),getElementById:id=>id==="alpha-status"?status:id==="lang"?lang:{}};
+  const calls=[];
+  const h=await bootClosedAlpha({doc,telegram,fetchImpl:async u=>{
+   if(u===url){calls.push("config");return config({enabled:true,apiOrigin:origin});}
+   if(u===origin+"/v1/session/login"){
+    calls.push("login");
+    return new Response(JSON.stringify({session:{token:"b".repeat(43),expiresAt:"2099-01-01T00:00:00Z"}}),{status:loginStatus});
+   }
+   assert.equal(u,origin+"/v1/character/read");calls.push("read");
+   return new Response(JSON.stringify({error:"private"}),{status:readStatus});
+  }});
+  assert.equal(h.getState().phase,"error");
+  assert.ok(status.textContent.endsWith(expected),status.textContent);
+  assert.deepEqual(calls,callsExpected);
+  assert.doesNotMatch(status.textContent,/private|bbbb/);
+ }
+});

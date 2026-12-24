@@ -1,6 +1,12 @@
 import {startIsolatedAlpha} from "./alpha-entry.mjs";
 // Static assets never carry the bot token, allowlist or a fallback endpoint.
 // The actual isolated server must deliberately provide a no-store config.
+const initialStages=new Map([["/v1/session/login","LOGIN"],["/v1/character/read","CHARACTER"],["/v1/snapshot/read-v2","SNAPSHOT"]]);
+const stateErrors=new Map([["authentication_required","AUTH"],["rate_limited","RATE"],["invalid_response","INVALID"],["invalid_request","REQUEST"],["service_unavailable","SERVICE"]]);
+function entryErrorMessage(doc){
+ const lang=doc.getElementById("lang")?.value;
+ return ({ru:"Вход не завершён. Откройте игру заново из тестового бота. Код: ",uk:"Вхід не завершено. Відкрийте гру знову з тестового бота. Код: ",en:"Sign-in incomplete. Reopen the game from the test bot. Code: "})[lang]??"Вход не завершён. Откройте игру заново из тестового бота. Код: ";
+}
 export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startIsolatedAlpha}){
  const status=doc.getElementById("alpha-status"),loc=doc.location;
  try{
@@ -13,13 +19,28 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
   const config=await response.json();
   if(!config||typeof config!=="object"||Object.keys(config).length!==2||config.enabled!==true||config.apiOrigin!==loc.origin)throw Error("alpha_disabled");
   // Forward API calls only to this origin, never to an arbitrary host.
+  let diagnosing=true,lastCode="ENTRY";
   const sameOriginFetch=(url,options)=>{
    if(typeof url!=="string"||new URL(url).origin!==loc.origin||!new URL(url).pathname.startsWith("/v1/"))throw Error("alpha_disabled");
-   return fetchImpl(url,{...options,credentials:"omit",redirect:"error",cache:"no-store"});
+   const stage=diagnosing?initialStages.get(new URL(url).pathname):null;
+   const call=async()=>{
+    try{
+     const response=await fetchImpl(url,{...options,credentials:"omit",redirect:"error",cache:"no-store"});
+     if(stage&&diagnosing)lastCode=stage+"-"+(Number.isInteger(response.status)&&response.status>=100&&response.status<=599?response.status:"UNKNOWN");
+     return response;
+    }catch(error){if(stage&&diagnosing)lastCode=stage+"-NETWORK";throw error;}
+   };
+   return call();
   };
   telegram.ready?.();telegram.expand?.();
-  const handle=await start({doc,enabled:true,apiOrigin:loc.origin,getTelegramProof:()=>proof,fetchImpl:sameOriginFetch});
-  if(handle.getState().phase==="error")status.textContent="Доступ не подтверждён. Откройте игру заново из тестового бота.";
+  let handle;
+  try{handle=await start({doc,enabled:true,apiOrigin:loc.origin,getTelegramProof:()=>proof,fetchImpl:sameOriginFetch});}
+  finally{diagnosing=false;}
+  const entryState=handle.getState();
+  if(entryState.phase==="error"){
+   const suffix=stateErrors.get(entryState.error)??"UNKNOWN";
+   status.textContent=entryErrorMessage(doc)+lastCode+"-"+suffix;
+  }
   return handle;
  }catch{
   status.textContent="Закрытая альфа недоступна. Откройте игру через тестового бота Telegram.";

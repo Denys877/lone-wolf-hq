@@ -4,6 +4,13 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 24.12.2026 · Physical iPhone re-entry failure — diagnostic only (CI pending)
+
+- Owner's 17:54 screenshot after reopening via Telegram shows “Доступ не подтверждён. Откройте игру заново из тестового бота.” The earlier successful iPhone smoke is not sufficient evidence for repeat-login reliability. Actual failed HTTP status and cause are not yet observed.
+- Source review: this exact message only follows an error state from initial session login or character read after the isolated config passed. SQL session issuer rejects already-used Telegram proof hashes, more than five issued sessions in a ten-minute window, or five already active sessions (eight-hour lifetime). Normal WebView closure is not guaranteed to revoke a session. Exhaustion of active sessions is plausible after repeated launches, not confirmed; a 409 alone does not distinguish it from proof replay or issuance-window limits.
+- Add a closed-alpha-only initial entry diagnostic: bounded fixed request stage + HTTP status or NETWORK + allowlisted client error category, localized RU/UK/EN. No raw proof, token, response body, raw exception, account identifier, automatic retry, session policy change, DB or permission change. This distinguishes session issue from character read. Existing same-origin gate and credential omission remain unchanged.
+- Local available isolated Node tests 73/73 pass, including actual bootstrap with simulated 409/401 and character-read 503, safe diagnostic cases, and no retry on failed entry. Full CI pending; no mobile retest yet. Next: owner opens reviewed deployment once from test bot and supplies only diagnostic code; determine remedy, request separate approval before any remote test DB session update or migration. Do not remove allowlist, widen ACL or weaken signature/replay protection. Stage A OPEN.
+
 ## 24.12.2026 · Mobile shop layout browser gate PASS
 
 - Executable 5f9cd9a: [51627652728](https://github.com/Denys877/lone-wolf-hq/actions/runs/51627652728) offline-browser completed success, Google Chrome 159.0.8154.58. Actual log confirms closed-alpha shop 2-column, backpack 4-column: 5 widths × 3 languages, square frames, no overflow, action callbacks. Existing browser navigation/missing art, three recovery profiles and six independent-tab tests also passed.
