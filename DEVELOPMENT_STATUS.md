@@ -4,6 +4,12 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 24.12.2026 · Render settings confirmed and installers CI complete
+
+- Owner screenshots show intended test PostgreSQL **17.12**, Available, Frankfurt, effective **0 external IP ranges**. Workspace-level 0.0.0.0/0 is shown separately; the DB-level screen reports zero allowed external ranges. This is dashboard evidence, not an independent network probe. No ACL changes performed by the agent.
+- Executable revision 9c9e7ff: [51609374144](https://github.com/Denys877/lone-wolf-hq/actions/runs/51609374144) completed rules 507/507 (0 failed), accounts, render-alpha-rehearsal and device-alpha-rehearsal success; [51609374076](https://github.com/Denys877/lone-wolf-hq/actions/runs/51609374076) clan-sql success. Logs: managed PG17 install 40 migrations, 45 templates, empty start; separate player + two HTTP clients, one training receipt, reject owner and repeat. Smoke 224 HTTP/56 receipts, 65719 ms, p50/p95 13/50 ms, no unexpected or mixed snapshots; burst 128 HTTP/64 receipts, 247 ms, p50/p95 181/236 ms, 0 unexpected; mixed 5 concurrent actions in 68 ms, 54 HTTP, p50/p95 7/57 ms, no duplicate/mixed effects.
+- Next: owner manually sets ALPHA_OWNER_INTERNAL_URL (only internal URL in Render Environment), ALPHA_RUNTIME_PASSWORD (private random 32–128 allowed characters), ALPHA_PROVISION_CONFIRM and ALPHA_DB_PRIVATE_ACK. Save only, then use reviewed install command on tested branch; remove owner secrets immediately after confirmed one-time install. Game remains dark. No actual hosted DB initialization yet, no phone test, no production or paid change. Stage A OPEN.
+
 ## 24.12.2026 · Managed-owner CI PASS, one-time install command prepared
 
 - [51608846775](https://github.com/Denys877/lone-wolf-hq/actions/runs/51608846775), HEAD 43408d1: completed `render-alpha-rehearsal` job 159515743298 **success**, real isolated PostgreSQL 17.12. Log confirms 40 migrations, 45 templates, empty start; rejected synthetic HQ Members table, repeat install, direct character read and SET ROLE owner; two real independent HTTP sessions, separate player, duplicate training request one receipt. rules and device-alpha-rehearsal success; clan-sql [51608846840](https://github.com/Denys877/lone-wolf-hq/actions/runs/51608846840) success; accounts still running when recorded.
