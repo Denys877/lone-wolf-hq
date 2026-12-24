@@ -376,6 +376,7 @@ def check_closed_alpha_layout(browser):
                 const {renderShop}=await import('/shop-view.mjs');
                 const {renderInventory}=await import('/inventory-view.mjs');
                 const {ITEM_CATALOG}=await import('/demo-rules/item-catalog.mjs');
+                window.drawSectionFixture=lang=>{
                 const catalog=ITEM_CATALOG.map(t=>({...t,templateId:t.id,gold:100}));
                 const items=catalog.slice(0,5).map((t,i)=>({...t,id:'fixture-'+i,equipped:false}));
                 const shop=document.querySelector('#shop-panel'), inv=document.querySelector('#inventory-panel');
@@ -385,7 +386,26 @@ def check_closed_alpha_layout(browser):
                     onPurchase:id=>purchases.push(id)});
                 renderInventory(inv,{inventory:{items,bonuses:{strength:0,defense:0,endurance:0}},
                     language:lang,onChange:(...args)=>equips.push(args)});
+                };
+                drawSectionFixture(lang);
             }""", lang)
+            # Native details start closed; each header toggles only its own section.
+            states = "()=>[...document.querySelectorAll('.section-disclosure')].map(e=>[e.dataset.section,e.open])"
+            assert page.evaluate(states)==[["inventory",False],["backpack",False],["shop",False]]
+            assert page.evaluate("()=>[...document.querySelectorAll('.section-disclosure-heading')].every(e=>e.getBoundingClientRect().height>=44)")
+            gear=page.locator('[data-section="inventory"] > summary')
+            bag_header=page.locator('[data-section="backpack"] > summary')
+            shop_header=page.locator('[data-section="shop"] > summary')
+            gear.click()
+            assert page.evaluate(states)==[["inventory",True],["backpack",False],["shop",False]]
+            gear.click()
+            bag_header.click()
+            shop_header.click()
+            assert page.evaluate(states)==[["inventory",False],["backpack",True],["shop",True]]
+            # Server snapshots, filtering and language refresh replace the DOM.
+            # The last open state must survive the redraw without expanding other sections.
+            page.evaluate("lang=>drawSectionFixture(lang)",lang)
+            assert page.evaluate(states)==[["inventory",False],["backpack",True],["shop",True]]
             result=page.evaluate("""()=>{
                 const shop=document.querySelector('.shop-grid'),bag=document.querySelector('.inventory-bag');
                 const cards=[...shop.children], first=cards[0], frames=cards.map(c=>c.querySelector('.item-artwork'));
@@ -409,8 +429,11 @@ def check_closed_alpha_layout(browser):
             assert page.evaluate("purchases") == ["helmet_common"]
             page.locator(".inventory-bag .inventory-action").first.click()
             assert page.evaluate("equips") == [["fixture-0", "equip"]]
+            shop_header.click()
+            bag_header.click()
+            assert page.evaluate(states)==[["inventory",False],["backpack",False],["shop",False]]
         context.close()
-    print("PASS closed-alpha shop 2-column, backpack 4-column: 5 widths × 3 languages, square frames, no overflow, action callbacks")
+    print("PASS closed-alpha independent disclosures, snapshot redraw, shop 2-column, backpack 4-column: 5 widths × 3 languages, square frames, no overflow, action callbacks")
 
 
 if __name__ == "__main__":

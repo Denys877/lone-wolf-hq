@@ -1,6 +1,6 @@
 import {itemName} from "./item-names.mjs";
 import {itemArtwork} from "./item-artwork.mjs";
-import {itemDescription,equipmentDelta} from "./inventory-view.mjs";
+import {itemDescription,equipmentDelta,sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
 const rarities=["common","uncommon","rare","epic","legendary"];
 const words={
@@ -16,13 +16,16 @@ export function shopAvailability(item,{level,gold,bagCount}){
  return "available";
 }
 // Isolated preview renderer; server remains authoritative.
-export function renderShop(root,{catalog=[],equippedItems=[],level,gold,bagCount,language="ru",category="all",busy=false,pending=null,onCategory,onPurchase}){
+export function renderShop(root,{catalog=[],equippedItems=[],level,gold,bagCount,language="ru",category="all",busy=false,pending=null,onCategory,onPurchase,collapsible=usesSectionDisclosures(root)}){
  const w=words[language]??words.ru,doc=root.ownerDocument;
  const el=(tag,cls,value)=>{const n=doc.createElement(tag);n.className=cls;if(value!==undefined)n.textContent=value;return n;};
- root.replaceChildren(el("h2","shop-title",w[0]),el("p","shop-balance",w[1]+": "+(Number.isSafeInteger(gold)?gold:"—")));
+ root.replaceChildren();
+ const content=collapsible?sectionDisclosure(root,"shop",w[0]):root;
+ if(!collapsible)content.append(el("h2","shop-title",w[0]));
+ content.append(el("p","shop-balance",w[1]+": "+(Number.isSafeInteger(gold)?gold:"—")));
  const filter=el("select","shop-filter");filter.setAttribute("aria-label",w[4]);
  for(const key of ["all",...slots]){const opt=el("option","",key==="all"?w[4]:w[9+slots.indexOf(key)]);opt.value=key;filter.append(opt);}
- filter.value=category;filter.addEventListener("change",()=>onCategory?.(filter.value));root.append(filter);
+ filter.value=category;filter.addEventListener("change",()=>onCategory?.(filter.value));content.append(filter);
  const grid=el("div","shop-grid");
  for(const item of catalog){
  const [slot,rarity]=item.templateId.split("_");if(category!=="all"&&category!==slot)continue;
@@ -34,5 +37,5 @@ export function renderShop(root,{catalog=[],equippedItems=[],level,gold,bagCount
  const button=el("button","shop-buy",label);button.type="button";button.disabled=busy||(!retry&&(!!pending||state!=="available"));
  button.addEventListener("click",()=>onPurchase?.(item.templateId));card.append(button);grid.append(card);
  }
- root.append(grid);
+ content.append(grid);
 }

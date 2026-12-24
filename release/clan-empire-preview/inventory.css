@@ -31,3 +31,15 @@
  .closed-alpha #inventory-panel{padding-inline:6px}
  .closed-alpha #inventory-panel .inventory-bag{gap:4px}
 }
+
+/* Native disclosures: one independent, keyboard-accessible header per section. */
+.closed-alpha #inventory-panel,.closed-alpha #shop-panel{padding-block:6px;margin-block:8px}
+.section-disclosure{min-width:0}
+.section-disclosure+.section-disclosure{border-top:1px solid #70582e;margin-top:3px}
+.section-disclosure-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;list-style:none;padding:8px 2px;color:#e5c582;font:700 1.15rem Georgia,serif;cursor:pointer;overflow-wrap:anywhere;touch-action:manipulation}
+.section-disclosure-heading::-webkit-details-marker{display:none}
+.section-disclosure-heading::marker{content:""}
+.section-disclosure-heading::after{content:"";flex:0 0 10px;width:10px;height:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:5px;margin-bottom:5px}
+.section-disclosure[open]>.section-disclosure-heading::after{transform:rotate(225deg);margin-top:5px;margin-bottom:0}
+.section-disclosure-heading:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.section-disclosure-content{min-width:0;padding:4px 0 12px}

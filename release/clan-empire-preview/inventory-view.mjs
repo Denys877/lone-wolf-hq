@@ -21,13 +21,28 @@ export function itemDescription(item,language="ru"){
 }
 export function equipmentDelta(item,equipped){if(!item||equipped&&item.slot!==equipped.slot)return null;return Object.fromEntries(["strength","defense","endurance"].map(k=>[k,(item.bonuses?.[k]??0)-(equipped?.bonuses?.[k]??0)]));}
 const filters=new WeakMap();
+// Keep disclosure state on the existing panel, across snapshot/price refreshes.
+const disclosures=new WeakMap();
+export function sectionDisclosure(root,key,title){
+ const state=disclosures.get(root)??new Map();disclosures.set(root,state);
+ const doc=root.ownerDocument,details=doc.createElement("details"),summary=doc.createElement("summary"),body=doc.createElement("div");
+ details.className="section-disclosure";details.dataset.section=key;
+ details.open=state.get(key)?.open===true;
+ summary.className="section-disclosure-heading";summary.textContent=title;
+ body.className="section-disclosure-content";
+ details.append(summary,body);root.append(details);state.set(key,details);
+ return body;
+}
+export function usesSectionDisclosures(root){return root.ownerDocument?.body?.classList?.contains("closed-alpha")===true;}
 export function filterBag(items,slot="all",rarity="all"){return items.filter(i=>!i.equipped&&(slot==="all"||i.slot===slot)&&(rarity==="all"||i.rarity===rarity));}
-export function renderInventory(root,{inventory,language="ru",busy=false,onChange,onSell,salePrice}){
+export function renderInventory(root,{inventory,language="ru",busy=false,onChange,onSell,salePrice,collapsible=usesSectionDisclosures(root)}){
  const w=words[language]??words.ru;
  const doc=root.ownerDocument;
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
- root.replaceChildren(el("h2","inventory-title",w[9]));
- if(!inventory)return;
+ root.replaceChildren();
+ if(!inventory){if(!collapsible)root.append(el("h2","inventory-title",w[9]));return;}
+ const gearRoot=collapsible?sectionDisclosure(root,"inventory",w[9]):root;
+ if(!collapsible)root.append(el("h2","inventory-title",w[9]));
  const cell=(item,slot)=>{
  const n=el("div","inventory-cell");
  n.append(el("span","inventory-slot",slot?w[slots.indexOf(slot)]:w[16]));
@@ -44,9 +59,11 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  };
  const gear=el("div","inventory-gear");
  for(const slot of slots)gear.append(cell(inventory.items.find(i=>i.equipped&&i.slot===slot),slot));
- root.append(gear);
+ gearRoot.append(gear);
  const bag=inventory.items.filter(i=>!i.equipped);
- root.append(el("h3","inventory-title",w[10]+" "+bag.length+"/20"));
+ const bagTitle=w[10]+" "+bag.length+"/20";
+ const bagRoot=collapsible?sectionDisclosure(root,"backpack",bagTitle):root;
+ if(!collapsible)root.append(el("h3","inventory-title",bagTitle));
  const grid=el("div","inventory-bag");
  const filter=filters.get(root)??{slot:"all",rarity:"all"};filters.set(root,filter);
  const t=({ru:["Все","Тип предмета","Редкость","Нет подходящих предметов"],uk:["Усі","Тип предмета","Рідкість","Немає відповідних предметів"],en:["All","Item type","Rarity","No matching items"]})[language]??["All","Item type","Rarity","No matching items"];
@@ -54,10 +71,10 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  const count=el("p","inventory-filter-count");
  function drawBag(){const visible=filterBag(inventory.items,filter.slot,filter.rarity);const all=filter.slot==="all"&&filter.rarity==="all";grid.replaceChildren();for(let i=0;i<(all?20:visible.length);i++)grid.append(cell(visible[i],visible[i]?.slot));if(!all&&!visible.length)grid.append(el("p","",t[3]));count.textContent=visible.length+"/"+bag.length;}
  for(const [key,options,offset,label] of [["slot",slots,0,t[1]],["rarity",rarities,17,t[2]]]){const wrapper=el("label","",label),select=el("select","");for(const [i,value] of ["all",...options].entries()){const option=el("option","",i===0?t[0]:w[offset+i-1]);option.value=value;select.append(option);}select.value=filter[key];select.onchange=()=>{filter[key]=select.value;drawBag();};wrapper.append(select);controls.append(wrapper);}
- root.append(controls,count,grid);drawBag();
+ bagRoot.append(controls,count,grid);drawBag();
  const stats=el("div","inventory-bonuses");
  ["strength","defense","endurance"].forEach((key,i)=>stats.append(el("p","inventory-stat",w[13+i]+": +"+inventory.bonuses[key])));
- root.append(stats);
+ gearRoot.append(stats);
  const effective=combatStatsRows(inventory,language);
  if(effective.length){
  const panel=el("dl","inventory-effective-stats");
@@ -66,6 +83,6 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  line.append(el("dt","inventory-effective-label",row.label),el("dd","inventory-effective-value",row.value));
  panel.append(line);
  }
- root.append(panel);
+ gearRoot.append(panel);
  }
 }
