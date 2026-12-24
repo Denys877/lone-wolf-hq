@@ -1,10 +1,20 @@
+import {craftActions} from "./closed-alpha-craft.mjs";
 import {alphaActions} from "./alpha-actions.mjs";
 import {renderAlphaRegistration} from "./alpha-registration.mjs";
 import {createGameEntry} from "./game-entry.mjs";
 import {mountServerGame} from "./server-game-view.mjs";
 const testOrigin="https://muuljcthjwwcmahyryry.supabase.co/functions/v1/clan-empire-alpha";
-export async function startAlpha({doc,enabled=false,enableTraining=false,enableDaily=false,enableBosses=false,enableAtomicSnapshot=false,enableAtomicSnapshotV2=false,apiOrigin,getTelegramProof,storage,fetchImpl=fetch,getActions=()=>[]}){
- if(enabled!==true||apiOrigin!==testOrigin)throw Error("alpha_disabled");
+export async function startAlpha(options){
+ if(options.enabled!==true||options.apiOrigin!==testOrigin)throw Error("alpha_disabled");
+ return startConfiguredAlpha(options);
+}
+// Deliberately separate gate: no Supabase, HQ, cross-origin API or preview fallback.
+export async function startIsolatedAlpha(options){
+ const location=options.doc?.location;
+ if(options.enabled!==true||location?.protocol!=="https:"||location.pathname!=="/clan-empire-test/"||options.apiOrigin!==location.origin||location.hostname==="supabase.co"||location.hostname?.endsWith(".supabase.co"))throw Error("alpha_disabled");
+ return startConfiguredAlpha({...options,enableTraining:true,enableDaily:true,enableBosses:false,enableAtomicSnapshotV2:true,getActions:craftActions});
+}
+async function startConfiguredAlpha({doc,enableTraining=false,enableDaily=false,enableBosses=false,enableAtomicSnapshot=false,enableAtomicSnapshotV2=false,apiOrigin,getTelegramProof,storage,fetchImpl=fetch,getActions=()=>[]}){
  const status=doc.getElementById("alpha-status"),lang=doc.getElementById("lang");
  let view=null,closed=false;
  const entry=createGameEntry({apiOrigin,getTelegramProof,fetchImpl,enableV04:true,enableTraining,enableAtomicSnapshot,enableAtomicSnapshotV2,onState:s=>{

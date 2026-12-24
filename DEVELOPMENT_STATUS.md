@@ -4,6 +4,14 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 24.12.2026 · CI runtime подтверждён, отдельный вход Telegram подготовлен
+
+- Проверены completed jobs ревизии `26c4442ecfe68ab6a3bb13d0ee0f254f09f8e0e0`: [CI 51570581126](https://github.com/Denys877/lone-wolf-hq/actions/runs/51570581126) rules 494/494, accounts и device-alpha-rehearsal success; [clan-sql 51570581038](https://github.com/Denys877/lone-wolf-hq/actions/runs/51570581038) success.
+- Mixed V2: 5 подписанных клиентов + отдельный аккаунт, 55 HTTP, 5 конкурентных мутаций за 74 мс, p50 7 / p95 50 мс, ровно один слот/одна daily claim, две тренировки с одним UUID — одна квитанция. PostgreSQL отдельный non-owner login и RLS scope подтверждены; отрицательная INSERT material_stock отклонена по RLS. Без mixed snapshots/duplicate effects.
+- Smoke 4 аккаунта/8 сеансов: 224 HTTP/56 квитанций, 65 619 мс, p50/p95 12/51 мс, 0 неожиданных HTTP errors или mixed snapshots. Burst 8 аккаунтов/16 сеансов: 128 HTTP/64 квитанции, 255 мс, p50/p95 180/242 мс, 0 unexpected; 30 accepted/10 ожидаемых 429 на общем ключе. 181 исход/226 отказов hunt parity и SQL/PostgREST account/role/rollback/replay PASS. Длительный профиль 10+ минут в этой ревизии не запускался (исторические extended отдельно).
+- Добавлены отдельные `closed-alpha.html` и `closed-alpha-bootstrap.mjs`, только HTTPS /clan-empire-test/ и server-owned same-origin config, Telegram initData в памяти, никакого fallback, Supabase endpoint или внешних запросов с proof. Старый alpha-entry gate сохранён. V2, training и daily включены только в новом entry; базовые 9 common рецептов показывают реальные остатки и проверены против серверного RECIPES, UI не списывает ресурсы. 56/56 доступных локальных Node tests, 5/5 targeted; полный CI новой ревизии ожидается.
+- **Stage A OPEN**: новый entry не опубликован и не является играбельным Telegram deployment. Нужен изолированный постоянный runtime (CI driver намеренно только disposable empire_ci), узкий HTTP static/API bridge, backup/restore, отдельный хост и выбранная сеть, реальные iPhone/Android WebView, полный ACL/HQ gate. Любые изменения удалённой тестовой БД требуют согласования; ни один внешний сервис не активирован. Main, production, HQ/MLBB, базы/ACL, платежи не изменены.
+
 ## 24.12.2026 · CI runtime с отдельным логином и account scope
 
 - Актуальный HEAD `e4cbf2b976f4118d36f47539ad0a9a90a60b99db`: предыдущая подтверждённая сборка 8cf34aa (51560112004/51560112049) success, документационный коммит e4cbf2b clan-sql [51560915498](https://github.com/Denys877/lone-wolf-hq/actions/runs/51560915498) success.
