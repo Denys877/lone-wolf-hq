@@ -55,3 +55,12 @@ No live token acquisition or endpoint exists.
 If the regular Auth actor's effective privileges or remote deployment model
 cannot be made appropriately narrow without impacting HQ, abandon this
 approach and use a separate PostgreSQL host.
+
+## Real local gateway integration (CI queued)
+
+Added a local PostgREST v14.17 container on the disposable GitHub Actions
+network, bound only to loopback. Synthetic disposable authenticator and JWT
+signing key; actual JWT signature, wrong audience/expiration, unauthorized
+actor, session/account isolation, revoked session, and rejection of other
+schemas tested by local HTTP requests. This is not Supabase's hosted gateway
+or compatible with real secrets. All resources are ephemeral. Wait for CI.

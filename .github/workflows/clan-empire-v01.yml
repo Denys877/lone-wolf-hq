@@ -392,6 +392,11 @@ jobs:
           done
           echo "PASS synthetic Data API actor isolation and read-only snapshot RPC"
 
+      - name: Validate local PostgREST JWT and RPC isolation
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash server/clan-empire/data-api-gateway-ci.sh
+
       - name: Validate opt-in ten-minute mixed extended snapshot workload
         if: contains(github.event.head_commit.message, '[extended-soak]')
         env:
