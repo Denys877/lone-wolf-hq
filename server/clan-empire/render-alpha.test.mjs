@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {once} from "node:events";
+import {createRenderAlphaServer} from "./render-alpha.mjs";
+const origin="https://lone-wolf-test.onrender.com";
+async function withServer(options,run){
+ const s=createRenderAlphaServer(options);s.listen(0,"127.0.0.1");await once(s,"listening");
+ try{return await run("http://127.0.0.1:"+s.address().port);}finally{s.closeAllConnections();await new Promise(r=>s.close(r));}
+}
+test("deployable dark gateway refuses game, config, arbitrary files and mutations",()=>withServer({},async base=>{
+ const health=await fetch(base+"/healthz");assert.equal(health.status,200);assert.deepEqual(await health.json(),{service:"clan-empire-test",gameEnabled:false});
+ for(const path of ["/clan-empire-test/","/clan-empire-test/config.json","/v1/session/login"]){const r=await fetch(base+path);assert.equal(r.status,503);assert.equal(r.headers.get("cache-control"),"no-store");}
+ for(const path of ["/.env","/DEVELOPMENT_STATUS.md","/server/clan-empire/closed-alpha.mjs","/clan-empire-test/demo-rules/hunt.mjs"]){assert.equal((await fetch(base+path)).status,404);}
+}));
+test("enabled bridge needs exact Render HTTPS origin plus trusted handler and rate key",()=>{
+ for(const o of [{enabled:true},{enabled:true,origin:"https://example.com",handle:()=>{},deriveRateKey:()=>{}},{enabled:true,origin,handle:()=>{}}])assert.throws(()=>createRenderAlphaServer(o));
+});
+test("injected bridge serves only launch assets and forwards exact allowed API with no arbitrary headers",()=>{
+ const calls=[];
+ return withServer({enabled:true,origin,deriveRateKey:()=>"trusted-fixture",handle:async(r,c)=>{calls.push([r,c,await r.json()]);return new Response(JSON.stringify({fixture:true}),{status:200,headers:{"set-cookie":"unexpected=1"}});}},async base=>{
+  const page=await fetch(base+"/clan-empire-test/");assert.equal(page.status,200);assert.match(await page.text(),/closed-alpha-bootstrap\.mjs/);assert.match(page.headers.get("content-security-policy"),/connect-src 'self'/);
+  assert.deepEqual(await (await fetch(base+"/clan-empire-test/config.json")).json(),{enabled:true,apiOrigin:origin});
+  assert.match((await fetch(base+"/clan-empire-test/closed-alpha-bootstrap.mjs")).headers.get("content-type"),/javascript/);
+  for(const path of ["/clan-empire-test/alpha.html","/clan-empire-test/closed-alpha-bootstrap.test.mjs","/clan-empire-test/.env","/clan-empire-test/assets/items/weapon/unknown.webp","/server/clan-empire/closed-alpha.mjs","/clan-empire-test/demo-rules/%2e%2e/%2e%2e/DEVELOPMENT_STATUS.md"]){assert.equal((await fetch(base+path)).status,404,path);}
+  const post=(path,body="{}",o=origin)=>fetch(base+path,{method:"POST",headers:{origin:o,"content-type":"application/json","x-forwarded-for":"spoof"},body});
+  assert.equal((await post("/v1/quests/claim")).status,404);assert.equal((await post("/v1/session/login","{}","https://evil.example")).status,403);assert.equal((await post("/v1/session/login","x".repeat(65537))).status,413);assert.equal(calls.length,0);
+  const r=await post("/v1/session/login","{\"proof\":\"synthetic\"}");assert.equal(r.status,200);assert.equal(r.headers.get("set-cookie"),null);assert.equal(calls.length,1);assert.equal(calls[0][0].url,origin+"/v1/session/login");assert.equal(calls[0][0].headers.get("x-forwarded-for"),null);assert.deepEqual(calls[0][1],{rateKey:"trusted-fixture"});assert.deepEqual(calls[0][2],{proof:"synthetic"});
+ });
+});

@@ -1,0 +1,86 @@
+import {createServer} from "node:http";
+import {readFile,realpath,stat} from "node:fs/promises";
+import {resolve,sep} from "node:path";
+import {fileURLToPath,pathToFileURL} from "node:url";
+
+// Standalone Render gateway; never starts the HQ application. CLI remains dark
+// until a separate reviewed persistent driver and initialization gate exist.
+const prefix="/clan-empire-test/",maxBody=65536,maxAsset=8*1024*1024;
+const root=fileURLToPath(new URL("../../release/clan-empire-preview/",import.meta.url));
+const modules=new Set(`alpha-actions.mjs alpha-entry.mjs alpha-registration.mjs api-base.mjs appearance.mjs boss-names.mjs character-client.mjs character.mjs closed-alpha-bootstrap.mjs closed-alpha-craft.mjs combat-stats-view.mjs demo-rules/boss.mjs demo-rules/combat-stats.mjs demo-rules/hunt.mjs demo-rules/inventory.mjs demo-rules/item-catalog.mjs demo-rules/rules.mjs forest-actions.mjs game-entry.mjs hunt-client.mjs inventory-client.mjs inventory-view.mjs item-artwork.mjs item-names.mjs pending-operation.mjs quest-client.mjs registration-controller.mjs remote-state.mjs request-window.mjs server-character-view.mjs server-game-view.mjs server-inventory-view.mjs server-shop-view.mjs shop-client.mjs shop-view.mjs snapshot-client.mjs telegram-session-client.mjs training-client.mjs v04-action-panel.mjs v04-client.mjs v04-controller.mjs v04-session.mjs wallet-client.mjs watch-progress.mjs`.split(" "));
+const routes=new Set(["session/login","session/logout","character/read","character/register","snapshot/read-v2","training/resolve","hunt/resolve","shop/catalog","shop/purchase","inventory/change","craft/create","daily/claim"].map(x=>"/v1/"+x));
+const css=new Set(["character.css","inventory.css"]);
+const image=/^assets\/(?:werewolves\/(?:black|silver)\/stage-[1-5]|items\/(?:helmet|armor|weapon|gloves|shield|boots|amulet|ring|artifact)\/(?:common|uncommon|rare|epic|legendary))\.webp$/;
+const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; script-src 'self' https://telegram.org; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"};
+function send(res,status,body,type="application/json; charset=utf-8",extra={}){
+ res.writeHead(status,{...headers,"Content-Type":type,...extra});res.end(body);
+}
+const json=(res,status,value,extra)=>send(res,status,JSON.stringify(value),undefined,extra);
+const fail=(res,status,error)=>json(res,status,{error});
+function permittedAsset(name){return name==="closed-alpha.html"||modules.has(name)||css.has(name)||image.test(name);}
+async function readAsset(name,assetRoot){
+ if(!permittedAsset(name))return null;
+ const base=await realpath(assetRoot),p=await realpath(resolve(base,name)).catch(()=>null);
+ if(!p||!p.startsWith(base+sep))return null;
+ const info=await stat(p);
+ if(!info.isFile()||info.size>maxAsset)return null;
+ return {data:await readFile(p),type:name.endsWith(".html")?"text/html; charset=utf-8":name.endsWith(".mjs")?"text/javascript; charset=utf-8":name.endsWith(".css")?"text/css; charset=utf-8":"image/webp"};
+}
+async function boundedBody(req){
+ const size=req.headers["content-length"];
+ if(size!==undefined&&(!/^\d+$/.test(size)||Number(size)>maxBody)){req.resume();return null;}
+ let n=0,large=false;const chunks=[];
+ for await(const chunk of req){n+=chunk.length;if(n>maxBody){large=true;chunks.length=0;}else if(!large)chunks.push(chunk);}
+ return large?null:Buffer.concat(chunks);
+}
+export function createRenderAlphaServer({enabled=false,origin,handle,deriveRateKey,assetRoot=root}={}){
+ if(enabled===true){
+  const u=new URL(origin);
+  if(u.protocol!=="https:"||u.origin!==origin||!/^https:\/\/[a-z0-9][a-z0-9-]*\.onrender\.com$/.test(origin)||typeof handle!=="function"||typeof deriveRateKey!=="function")throw Error("invalid_render_alpha_configuration");
+ }
+ const active=enabled===true;
+ return createServer({requestTimeout:15000,headersTimeout:10000,keepAliveTimeout:5000,maxHeaderSize:16384},async(req,res)=>{
+  try{
+   const path=req.url,method=req.method;
+   if(method==="GET"&&(path==="/healthz"||path==="/"))return json(res,200,{service:"clan-empire-test",gameEnabled:active});
+   if(method==="GET"&&path===prefix+"config.json")return json(res,active?200:503,active?{enabled:true,apiOrigin:origin}:{enabled:false});
+   if(!active)return fail(res,path===prefix||routes.has(path)?503:404,path===prefix||routes.has(path)?"alpha_disabled":"not_found");
+   if(method==="GET"&&path.startsWith(prefix)){
+    const name=path===prefix?"closed-alpha.html":path.slice(prefix.length);
+    // Expose the launch HTML only at its canonical directory URL.
+    if(name==="closed-alpha.html"&&path!==prefix)return fail(res,404,"not_found");
+    const asset=await readAsset(name,assetRoot);
+    return asset?send(res,200,asset.data,asset.type):fail(res,404,"not_found");
+   }
+   if(!routes.has(path))return fail(res,404,"not_found");
+   if(method!=="POST"&&method!=="OPTIONS")return fail(res,405,"method_not_allowed");
+   if(req.headers.origin!==origin)return fail(res,403,"origin_denied");
+   const body=method==="POST"?await boundedBody(req):undefined;
+   if(body===null)return fail(res,413,"body_too_large");
+   const incoming=new Headers();
+   for(const name of ["origin","content-type","cookie","authorization","access-control-request-method","access-control-request-headers"]){
+    const v=req.headers[name];if(typeof v==="string")incoming.set(name,v);
+   }
+   // The caller must implement an audited trusted proxy policy. Never derive
+   // a rate key from arbitrary client-supplied forwarding headers here.
+   const rateKey=await deriveRateKey(req);
+   if(typeof rateKey!=="string"||!rateKey||rateKey.length>256)return fail(res,503,"service_unavailable");
+   const result=await handle(new Request(origin+path,{method,headers:incoming,body}),{rateKey});
+   if(!(result instanceof Response))return fail(res,503,"service_unavailable");
+   const safe={};
+   for(const name of ["vary","access-control-allow-origin","access-control-allow-methods","access-control-allow-headers","access-control-max-age","access-control-expose-headers","retry-after","allow"]){const v=result.headers.get(name);if(v!==null)safe[name]=v;}
+   const bytes=result.status===204?null:Buffer.from(await result.arrayBuffer());
+   return send(res,result.status,bytes,"application/json; charset=utf-8",safe);
+  }catch{if(!res.headersSent)fail(res,503,"service_unavailable");else res.destroy();}
+ });
+}
+
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+ const port=Number(process.env.PORT??10000);
+ if(!Number.isSafeInteger(port)||port<1||port>65535)throw Error("invalid_port");
+ // Deliberately no DATABASE_URL, bot token, SQL, auto-init or enabled env
+ // flag in this first runnable deployment. The game is NOT yet published.
+ const server=createRenderAlphaServer();
+ server.listen(port,"0.0.0.0",()=>console.log("Clan Empire test gateway listening; game disabled"));
+ for(const signal of ["SIGTERM","SIGINT"])process.on(signal,()=>server.close(()=>process.exit(0)));
+}

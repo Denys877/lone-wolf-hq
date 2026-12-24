@@ -4,6 +4,14 @@
 
 Сначала прочитать этот файл, получить актуальную ветку `feature/clan-empire-v0.1` из GitHub и сверить HEAD, последние коммиты и результаты обоих заданий Clan Empire 0.1. Если удалённая ветка недоступна, остановиться. Сохранить незакоммиченные правки. Не сливать с main.
 
+## 24.12.2026 · Render: отдельный исполняемый шлюз в закрытом режиме
+
+- Владелец создал отдельную бесплатную PostgreSQL `empire_alpha_test` на Render, Frankfurt; по скриншоту настройки подтверждены пользователем частично, закрытие внешних IP пока не проверено итоговым скриншотом. Нет доступа к её секретам; никаких удалённых SQL/изменений не выполнялось. Не применять CI SQL без отдельного согласия.
+- Completed CI `3d0042a`: [51571801669](https://github.com/Denys877/lone-wolf-hq/actions/runs/51571801669) rules 498/498, accounts и device-alpha-rehearsal success; browser 51571801662 и clan-sql 51571801680 success. Smoke 224 HTTP/56 receipts, 65773 ms, p50/p95 19/32 ms; mixed 55 HTTP, 5 simultaneous mutations in 101 ms, p50/p95 11/59 ms, no duplicate/mixed effects. Burst 128 HTTP/64 receipts, 342 ms, p50/p95 243/323 ms, 0 unexpected HTTP errors (burst p95 выше ориентировочного 250ms; не production capacity). Real WebView не проверялся.
+- Новый `server/clan-empire/render-alpha.mjs`: самостоятельный HTTP entry, не запускает HQ, слушает PORT на 0.0.0.0. CLI **всегда disabled** без DATABASE_URL/токена/SQL/автоинициализации; `/healthz` и `/` сообщают gameEnabled:false, игра и API недоступны. Подготовленный injectable gateway ограничивает ресурсы точным manifest, запросы API — точным allowlist, origin, 64KB, CSP/no-store и проверяемым rateKey; не доверяет клиентским forwarded headers. 3/3 локальных теста реального HTTP, новый CI ожидается.
+- Render setup: Node, branch `feature/clan-empire-v0.1`, Frankfurt, Free only, root пустой, Build `node --test server/clan-empire/render-alpha.test.mjs`, Start `node server/clan-empire/render-alpha.mjs`. Health check /healthz, auto-deploy off, никакие секреты пока не вводить. Сервис, если создан владельцем, публично маршрутизируем, но не публикует игру/данные. Сначала подтвердить фактический deploy и disabled state. 
+- Stage A OPEN: ещё требуется отдельно проверенный постоянный PostgreSQL runtime, инициализация пустой согласованной схемы и backup/restore, безопасный Render proxy/rate-key gate, Telegram allowlist/bot token, живые iPhone/Android WebView, сеть/HQ gate и новый CI. Рабочий HQ, main, Supabase, hosted ACL и платежи не изменены.
+
 ## 24.12.2026 · CI runtime подтверждён, отдельный вход Telegram подготовлен
 
 - Проверены completed jobs ревизии `26c4442ecfe68ab6a3bb13d0ee0f254f09f8e0e0`: [CI 51570581126](https://github.com/Denys877/lone-wolf-hq/actions/runs/51570581126) rules 494/494, accounts и device-alpha-rehearsal success; [clan-sql 51570581038](https://github.com/Denys877/lone-wolf-hq/actions/runs/51570581038) success.
