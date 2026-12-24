@@ -1,7 +1,6 @@
 // Disposable CI only. Five distinct signed Telegram sessions and device journals,
 // plus a different player. Real HTTP handler, shared limiter, snapshot SQL role.
-// Mixed mutation adapters other than shop run as the disposable DB owner,
-// not as a claim of approved hosted mutation grants.
+// Disposable role per action. Owner connection only for fixture setup and assertions.
 import assert from "node:assert/strict";
 import {createHmac,randomInt,randomUUID} from "node:crypto";
 import {performance} from "node:perf_hooks";
@@ -31,8 +30,12 @@ const handle=createClosedAlpha({enabled:true,botToken,origin,roleQuery,random:()
   await tx.unsafe("set local role clan_empire_runtime");
   return fn({lock:async hash=>{
    const [row]=await tx`select subject from clan_empire.telegram_sessions where token_hash=${hash} and revoked_at is null and expires_at>clock_timestamp() for share`;
-   if(name==="shop")await tx.unsafe("set local role clan_empire_shop_runtime");
-   else await tx.unsafe("reset role"); // Disposable CI owner only, never a deployment driver.
+   const roles=new Map([["shop","clan_empire_shop_runtime"],["hunt","ci_alpha_hunt"],["inventory","ci_alpha_inventory"],["craft","ci_alpha_craft"],["daily","ci_alpha_daily"],["training","clan_empire_training_runtime"]]);
+   const role=roles.get(name);
+   if(!role)throw Error("unsupported_role");
+   await tx.unsafe("set local role "+role);
+   const [active]=await tx`select current_user as name`;
+   assert.equal(active.name,role);
    return row?.subject;
   },query:async(s,p)=>Array.from(await tx.unsafe(s,p))});
  })
