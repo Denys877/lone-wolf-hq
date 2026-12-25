@@ -51,6 +51,6 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   trainingService:a=>action("training",a.proof,(verifySession,d)=>createTrainingService({verifySession,store:createTrainingStore(d,{enableAchievements:true,enableChronicle:true})})(a)),
   huntService:a=>action("hunt",a.proof,(verifySession,d)=>createHuntService({encounter,verifySession,store:createHuntStore(d,{random,enableForge:true}),enableLoot:true,enableRewards:true,enableEquipment:true,enableMaterials:true,enableAchievements:true,enableChronicle:true})(a)),
   craftingService:a=>action("craft",a.proof,(verifySession,d)=>createCraftingService({verifySession,store:createCraftingStore(d,{enableChronicle:true}),newItemId:randomUUID})(a)),
-  dailyLoginService:(proof,id)=>action("daily",proof,(verifySession,d)=>createDailyLoginService({verifySession,store:createDailyLoginStore(d,{enableChronicle:true})})(proof,id))
+  dailyLoginService:(proof,id)=>action("daily",proof,(verifySession,d)=>createDailyLoginService({verifySession,store:createDailyLoginStore(d,{enableChronicle:true,enableCrystals:extended===true})})(proof,id))
  });
 }

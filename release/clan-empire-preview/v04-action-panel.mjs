@@ -193,7 +193,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   if(current)result.textContent+=" · "+labels[1]+": "+current.level+" · "+labels[2]+": "+current.energy;
   fragment.append(result);
  }
- if(r&&typeof r.alreadyClaimed==="boolean"&&typeof r.day==="string"){
+ if(!snapshot?.daily&&r&&typeof r.alreadyClaimed==="boolean"&&typeof r.day==="string"){
   const words={
    ru:["Награда получена","Награда уже получена","День","Золото"],
    uk:["Нагороду отримано","Нагороду вже отримано","День","Золото"],

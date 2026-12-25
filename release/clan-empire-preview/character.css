@@ -119,3 +119,16 @@ header select{max-width:100%;min-height:44px;margin:4px 2px;font-size:16px}heade
 @media(max-width:350px){.hunt-story button{grid-column:1/-1!important}}
 .home-actions .hunt-story .trail-event{color:#e3ddbd;padding:10px;border:1px solid #576646;background:#222d20;border-radius:8px}
 .home-actions .hunt-story .event-choice{grid-column:1/-1;color:#ffe4a0;background:#39432a;border-color:#ac9a5f;font-weight:600}
+
+#daily-calendar{padding:14px;margin:12px 0;border:1px solid #6f5939;background:linear-gradient(125deg,#282219,#141616);border-radius:14px}
+#daily-calendar>div{display:flex;align-items:center;justify-content:space-between;color:#f6d69c;gap:6px;flex-wrap:wrap}
+#daily-calendar>div span{font-size:.82rem;color:#d9c39b}
+#daily-calendar ol{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:0;margin:12px 0;list-style:none}
+#daily-calendar li{display:grid;gap:3px;text-align:center;padding:6px 0;color:#afaca4;border:1px solid #51493b;border-radius:8px;font-size:.81rem;background:#181817}
+#daily-calendar li b{color:#ebc77e}
+#daily-calendar li:last-child{border-color:#638aa6;background:#182631}
+#daily-calendar li.checked{background:#1d382b;color:#99ebac;border-color:#629371}
+#daily-calendar li.today{color:#ffeac4;border-color:#e0bb6c;background:#3c311d}
+#daily-calendar p{font-size:.88rem;color:#f6d89e;margin:0 0 5px}
+#daily-calendar p strong{color:#a7dbff}
+#daily-calendar small{font-size:.76rem;color:#c5bcae}

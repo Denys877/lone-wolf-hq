@@ -5,10 +5,52 @@ import {createV04Session} from "./v04-session.mjs";
 import {renderServerCharacter} from "./server-character-view.mjs";
 import {renderServerInventory} from "./server-inventory-view.mjs";
 import {renderV04ActionPanel} from "./v04-action-panel.mjs";
+const dailyGold=[10,15,20,25,30,40,60];
+const dailyText={
+ ru:["Ежедневный вход","День","Сегодня получено","Награда за сегодня","Новый день в 00:00 UTC. Пропуск сбрасывает серию.","день"],
+ uk:["Щоденний вхід","День","Сьогодні отримано","Нагорода за сьогодні","Новий день о 00:00 UTC. Пропуск скидає серію.","день"],
+ en:["Daily check-in","Day","Claimed today","Today's reward","Resets at 00:00 UTC. Missing a day resets the streak.","day"]
+};
+export function dailyProgress({utcDay,lastClaim}){
+ const age=lastClaim?(Date.parse(utcDay)-Date.parse(lastClaim.day))/86400000:Infinity;
+ const claimed=age===0;
+ const completed=claimed?lastClaim.step:age===1?lastClaim.step%7:0;
+ return {claimed,completed,day:claimed?completed:completed+1};
+}
+export function renderDailyCalendar(root,daily,language){
+ if(!root)return;
+ root.hidden=!daily;
+ root.replaceChildren();
+ if(!daily)return;
+ const t=dailyText[language]??dailyText.ru;
+ const {claimed,completed,day}=dailyProgress(daily);
+ function add(parent,tag,text){
+  const node=root.ownerDocument.createElement(tag);
+  node.textContent=text;
+  parent.append(node);
+  return node;
+ }
+ const heading=add(root,"div","");
+ add(heading,"strong",t[0]);
+ add(heading,"span",t[1]+" "+day+" / 7");
+ const list=add(root,"ol","");
+ dailyGold.forEach((amount,i)=>{
+  const cell=add(list,"li","");
+  cell.className=i<completed?"checked":i+1===day?"today":"";
+  if(i+1===day)cell.setAttribute("aria-current","date");
+  add(cell,"span",i<completed?"✓":String(i+1));
+  add(cell,"b",String(amount));
+ });
+ const reward=add(root,"p",(claimed?"✓ "+t[2]:t[3])+" · "+dailyGold[day-1]+" 🪙");
+ add(reward,"strong",day===7?" + 10 💎":" · "+t[1]+" 7 +10 💎");
+ add(root,"small",t[4]);
+}
+
 export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,language="ru",getActions=()=>[],onError=()=>{}}){
  const remaining=()=>entry.retryAfterSeconds?.()??0;
  let wakeup=null;
  let snapshot=null,closed=false,session,state,catalog=null,category="all";
+ const calendar=doc.getElementById("daily-calendar");
  const shopRoot=doc.getElementById("shop-panel");
  const gameId=entry.getState().character.gameId;
  // Access to the Storage object itself may throw in restricted WebViews.
@@ -40,22 +82,33 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   clearTimeout(wakeup);
   if(wait>0)wakeup=setTimeout(draw,wait*1000);
   const display=wait>0?{...state,wait,refreshRequired:true}:state;
+  renderDailyCalendar(calendar,snapshot?.daily,language);
   renderServerCharacter(doc,snapshot,language);
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,
    busy:!snapshot||display.busy||!!display.pending||display.refreshRequired,
    onChange:(id,action)=>session.changeEquipment(id,action).catch(report)
   });
   if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onError:report});
-  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language)]:[]});
+  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed)]:[]});
  }
  let watcher;
  session=createV04Session({entry,storage,onEquipmentSettled:()=>watcher?.notifyEquipment(),onSnapshot:value=>{snapshot=value;draw();},onState:value=>{state=value;draw();watcher?.resume();}});
  state=session.getState();draw();
+ async function checkIn(){
+  if(closed||!calendar||!snapshot?.daily||dailyProgress(snapshot.daily).claimed||
+     remaining()>0||state.busy||state.pending||state.refreshRequired||state.error||
+     state.result?.ongoing||state.result?.scouting||!getActions(snapshot,language).some(a=>a.kind==="daily"))return;
+  // Never replay pending mutations automatically. A fresh claim uses the
+  // same per-account journal and lock as the manual fallback.
+  try{await session.execute("daily");}catch(e){report(e);}
+ }
  async function manualRefresh(){
   if(closed||state.busy||remaining()>0)return;
   const previous=snapshot;
   await session.refresh();
   if(closed||!snapshot||snapshot===previous||state.busy||state.error||remaining()>0)return;
+  await checkIn();
+  if(closed||!snapshot||state.error||remaining()>0)return;
   const updated=snapshot;
   await loadCatalog();
   if(closed||snapshot!==updated||state.busy||state.error||state.pending||remaining()>0)return;
@@ -67,12 +120,13 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  async function refresh(){
   if(closed||remaining()>0)return;
   await session.refresh();
+  await checkIn();
   if(!closed&&snapshot&&!catalog&&!remaining())await loadCatalog();
  }
  watcher=watchProgress({doc,gameId,storage,busy:()=>state.busy,refresh,onError:report});
  return Object.freeze({
   refresh,
   setLanguage(value){if(!["ru","uk","en"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;renderDailyCalendar(calendar,null,language);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }
