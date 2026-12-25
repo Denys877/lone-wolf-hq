@@ -25,6 +25,15 @@ export function renderRuntimeConfig(env){
     !botPattern.test(env.ALPHA_BOT_TOKEN??""))throw Error("missing_runtime_config");
  const ids=(env.ALPHA_ALLOWED_TELEGRAM_IDS??"").split(",").map(s=>s.trim());
  if(ids.length>10||new Set(ids).size!==ids.length)throw Error("invalid_testers");
+ // Additional testers are managed separately so operators can extend a
+ // redacted primary list without reading or replacing its existing values.
+ const additional=env.ALPHA_ADDITIONAL_TELEGRAM_IDS?.trim();
+ if(additional){
+  for(const id of additional.split(",").map(value=>value.trim())){
+   if(!ids.includes(id))ids.push(id);
+  }
+  if(ids.length>10)throw Error("invalid_testers");
+ }
  const launch=prepareTestLaunch({approvedHost:new URL(RENDER_ORIGIN).hostname,appUrl:RENDER_ORIGIN+"/clan-empire-test/",botUsername,telegramIds:ids});
  return {port,launch,botToken:env.ALPHA_BOT_TOKEN,rateSecret:env.ALPHA_RATE_SECRET,
   db:{host:RENDER_DB_HOST,port:5432,database:DATABASE,username:LOGIN,password:env.ALPHA_RUNTIME_PASSWORD,ssl:"require",prepare:false,max:4,connect_timeout:10,idle_timeout:15,onnotice(){}}};
