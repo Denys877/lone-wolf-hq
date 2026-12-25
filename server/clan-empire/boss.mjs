@@ -5,6 +5,15 @@ export const BOSS_ENERGY=20;
 export const BOSSES=Object.freeze(Object.fromEntries([
 ["forest_guardian",5,100,14,7,90,45],["blood_fang",15,240,32,17,200,100],["cursed_werewolf",30,450,62,32,420,210],["ancient_alpha",60,900,122,62,850,425],["dark_lord",100,1600,205,105,1500,750]
 ].map(([id,minLevel,health,strength,defense,xp,gold])=>[id,Object.freeze({id,minLevel,health,strength,defense,xp,gold})])));
+// Turn-based encounters: tuned so level gear and reading intents both matter.
+// Below half health a boss is enraged and charges far more often.
+export const BOSS_BATTLE=Object.freeze({health:2,damage:1.5,enragedRush:0.75});
+export function bossReward(result){
+ const boss=Object.hasOwn(BOSSES,result?.enemyId)?BOSSES[result.enemyId]:null;
+ if(!boss)return null;
+ const rank=Object.keys(BOSSES).indexOf(boss.id)+1;
+ return {gold:result.victory?boss.gold:0,materials:result.victory?{essence:rank,fang:rank}:{}};
+}
 export function resolveBoss(state,id,now,bonuses={strength:0,defense:0,endurance:0},rules=DEFAULT_RULES){
  const boss=Object.hasOwn(BOSSES,id)?BOSSES[id]:null,p=progression(state.totalXp,rules);
  if(!boss||p.level<boss.minLevel)throw Error("boss_unavailable");

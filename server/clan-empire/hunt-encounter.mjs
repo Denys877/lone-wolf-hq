@@ -1,4 +1,5 @@
 import {ENEMIES} from "./hunt.mjs";
+import {BOSSES,BOSS_BATTLE,BOSS_ENERGY} from "./boss.mjs";
 import {combatStats} from "./combat-stats.mjs";
 import {restoreHealth} from "./health.mjs";
 import {progression,spendEnergy,grantExperience} from "./rules.mjs";
@@ -6,6 +7,11 @@ import {progression,spendEnergy,grantExperience} from "./rules.mjs";
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const unavailable=()=>{throw Error("enemy_unavailable");};
 const intents=["strike","rush","open"];
+function findEnemy(id,allowBosses){
+ if(Object.hasOwn(ENEMIES,id))return ENEMIES[id];
+ if(!allowBosses||!Object.hasOwn(BOSSES,id))return null;
+ return {...BOSSES[id],boss:true,health:BOSSES[id].health*BOSS_BATTLE.health};
+}
 // One encounter per tester. Access is serialized by the character row lock.
 // Only terminal receipts affect quests, inventory or the wallet. When the store
 // provides readBattle/saveBattle, the fight commits with its transaction and
@@ -13,8 +19,9 @@ const intents=["strike","rush","open"];
 export function createEncounters(random){
  const active=new Map(),trails=new Map();
  const scenes=["snare","ridge","fog","cache","quiet"];
- const advance=async function advance({subject,tx,character,enemyId,requestId,move="strike",fight,turn=1,bonuses,readBonuses}){
-  if(typeof enemyId!=="string"||!Object.hasOwn(ENEMIES,enemyId)||!uuid.test(requestId)||!["strike","guard","power","escape","scout","snare","ridge","fog","cache"].includes(move)||
+ const advance=async function advance({subject,tx,character,enemyId,requestId,move="strike",fight,turn=1,bonuses,readBonuses,allowBosses=false}){
+  const enemy=typeof enemyId==="string"?findEnemy(enemyId,allowBosses):null;
+  if(!enemy||!uuid.test(requestId)||!["strike","guard","power","escape","scout","snare","ridge","fog","cache"].includes(move)||
      !Number.isInteger(turn)||turn<1||turn>12||(turn===1?fight!==undefined||move==="escape":typeof fight!=="string"||!uuid.test(fight)))unavailable();
   const special=scenes.includes(move);
   if(turn!==1&&(special||move==="scout"))unavailable();
@@ -44,12 +51,12 @@ export function createEncounters(random){
    if(turn<=battle.result.rounds.length)return {pending:battle.result};
    if(turn!==battle.result.rounds.length+1)unavailable();
   }else if(turn!==1)unavailable();
-  const {state,rules}=character,enemy=ENEMIES[enemyId];
+  const {state,rules}=character;
   const base=progression(state.totalXp,rules);
   if(base.level<enemy.minLevel)unavailable();
   const restored=restoreHealth(state,now,rules);
   if(!restored.health)throw Error("character_recovering");
-  const energy=spendEnergy(state,"hunt",now,rules);
+  const energy=spendEnergy(state,"hunt",now,enemy.boss?{...rules,costs:{...rules.costs,hunt:BOSS_ENERGY}}:rules);
   // Scouting is free. Keep the same draw across retries, target changes and
   // returns to the trail until the first move is accepted or the trail expires.
   let trail=durable?saved?.trail??null:trails.get(subject);
@@ -76,17 +83,19 @@ export function createEncounters(random){
    move==="cache"?(dud?0:2.5):guard?(intent==="rush"?1.5:0.35):power?2:1;
   const dealt=escape||evade||dud?0:Math.min(target,Math.max(1,Math.floor(force*multiplier)));
   const enemyHealth=target-dealt;
-  const hit=Math.max(2,enemy.strength+12+enemy.minLevel-stats.defense);
+  const hit=Math.max(2,enemy.strength+12+enemy.minLevel-stats.defense)*(enemy.boss?BOSS_BATTLE.damage:1);
   const danger=move==="ridge"?2:intent==="rush"?2:intent==="open"?0.35:1;
   const received=escape||!enemyHealth||move==="snare"||move==="fog"||move==="cache"&&!dud?0:Math.min(hp,Math.ceil(hit*danger*(guard?0.18:power?1.5:1)*(100-stats.mitigationPercent)/100));
   const health=hp-received;
   const rounds=[...history,{turn,move,intent,dealt,received,health,enemyHealth}];
   const victory=enemyHealth===0,xp=victory?enemy.xp:0;
   const next=grantExperience(state.totalXp,xp,rules);
-  const result={enemyId,victory,rounds,xp,level:next.level,fight:id};
+  const result={enemyId,victory,rounds,xp,level:next.level,fight:id,...(enemy.boss?{enemyMax:enemy.health}:{})};
   if(!victory&&health&&!escape&&turn<12){
    result.ongoing=true;
-   result.intent=move==="fog"||intent==="rush"?"open":intents[Math.floor(random()*2)];
+   const enraged=!!enemy.boss&&enemyHealth*2<=enemy.health;
+   if(enraged)result.enraged=true;
+   result.intent=move==="fog"||intent==="rush"?"open":enraged?(random()<BOSS_BATTLE.enragedRush?"rush":"strike"):intents[Math.floor(random()*2)];
    await keep({id,result,expires:now+1800000},null);
    return {pending:result};
   }

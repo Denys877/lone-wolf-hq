@@ -21,6 +21,7 @@ export function parseSnapshot(data){
 }
 const materials=["hide","bone","fang","ore","essence"],potions=["health","energy"];
 const achievementIds=["first_win","ten_wins","level_10","first_equipment","hundred_wins","level_25","level_50","level_100"];
+const bossIds=["forest_guardian","blood_fang","cursed_werewolf","ancient_alpha","dark_lord"];
 const rewardSteps=[10,15,20,25,30,40,60];
 const questRules={daily_hunts:[3,15,0,30],daily_wins:[2,20,0,40],weekly_hunts:[20,100,1,150],weekly_wins:[15,150,2,200]};
 const dayMs=86400000;
@@ -30,8 +31,8 @@ function stock(v,ids,max){
  return Object.freeze({...v});
 }
 export function parseSnapshotV2(data){
- const s=data?.snapshot;
- if(!keys(data,["snapshot"])||!keys(s,["version","character","wallet","inventory","materials","potions","daily","quests","achievements"])||s.version!==2)throw Error("invalid_response");
+ const s=data?.snapshot,hasBosses=!!s&&Object.hasOwn(s,"bosses");
+ if(!keys(data,["snapshot"])||!keys(s,[...(hasBosses?["bosses"]:[]),"version","character","wallet","inventory","materials","potions","daily","quests","achievements"])||s.version!==2)throw Error("invalid_response");
  const base=parseSnapshot({snapshot:{version:1,character:s.character,wallet:s.wallet,inventory:s.inventory}});
  const daily=s.daily,now=base.character.serverTime;
  if(!keys(daily,["utcDay","lastClaim"])||!validDay(daily.utcDay)||daily.utcDay!==new Date(now).toISOString().slice(0,10))throw Error("invalid_response");
@@ -50,7 +51,8 @@ export function parseSnapshotV2(data){
  }
  return Object.freeze({...base,version:2,materials:stock(s.materials,materials,Number.MAX_SAFE_INTEGER),
   potions:stock(s.potions,potions,10),daily:Object.freeze({utcDay:daily.utcDay,lastClaim:c===null?null:Object.freeze({...c})}),
-  quests:Object.freeze(quests.map(q=>Object.freeze({...q,reward:Object.freeze(q.reward)}))),achievements:Object.freeze([...s.achievements])});
+  quests:Object.freeze(quests.map(q=>Object.freeze({...q,reward:Object.freeze(q.reward)}))),achievements:Object.freeze([...s.achievements]),
+  ...(hasBosses?{bosses:stock(s.bosses,bossIds,Number.MAX_SAFE_INTEGER)}:{})});
 }
 export function createSnapshotClient({apiOrigin,getCredentials,fetchImpl=fetch,version=1}){
  const base=apiBase(apiOrigin);

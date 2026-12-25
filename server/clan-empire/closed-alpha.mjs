@@ -22,7 +22,7 @@ import {randomInt,randomUUID,createHash} from "node:crypto";
 
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,salesAvailable=async()=>false,battlesAvailable=async()=>false}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
  const runtimeQuery=(s,p)=>roleQuery("clan_empire_runtime",s,p);
@@ -47,11 +47,11 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
  const shop=(method,proof,...args)=>action("shop",proof,(verify,driver,query)=>createSessionShop({sessions:{verify},query})[method](proof,...args));
  return createCharacterApi({service,sessionService:sessions,allowedOrigins:[origin],rateLimit:createRateLimiter(runtimeQuery,rateSecret),
   snapshotService:createSnapshotService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
-  snapshotV2Service:extended===true?createSnapshotV2Service({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
+  snapshotV2Service:extended===true?createSnapshotV2Service({bossesAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},
   shopService:{catalog:async(...a)=>{const rows=await shop("catalog",...a);return await salesAvailable()?rows.map(r=>({...r,saleGold:Math.floor(r.gold/4)})):rows;},purchase:(...a)=>shop("purchase",...a)},
   trainingService:a=>action("training",a.proof,(verifySession,d)=>createTrainingService({verifySession,store:createTrainingStore(d,{enableAchievements:true,enableChronicle:true})})(a)),
-  huntService:async a=>{const persistBattles=await battlesAvailable();return action("hunt",a.proof,(verifySession,d)=>createHuntService({encounter,verifySession,store:createHuntStore(d,{random,enableForge:true,persistBattles}),enableLoot:true,enableRewards:true,enableEquipment:true,enableMaterials:true,enableAchievements:true,enableChronicle:true})(a));},
+  huntService:async a=>{const persistBattles=await battlesAvailable(),enableBosses=await bossesAvailable();return action("hunt",a.proof,(verifySession,d)=>createHuntService({encounter,enableBosses,verifySession,store:createHuntStore(d,{random,enableForge:true,persistBattles}),enableLoot:true,enableRewards:true,enableEquipment:true,enableMaterials:true,enableAchievements:true,enableChronicle:true})(a));},
   potionService:extended===true?async a=>{const persistBattles=await battlesAvailable();return action("potion",a.proof,(verifySession,d)=>createPotionService({verifySession,store:createPotionStore(d,{persistBattles}),hasActiveHunt:encounter.hasActive})(a));}:undefined,
   craftingService:a=>action("craft",a.proof,(verifySession,d)=>createCraftingService({verifySession,store:createCraftingStore(d,{enableChronicle:true}),newItemId:randomUUID})(a)),
   dailyLoginService:(proof,id)=>action("daily",proof,(verifySession,d)=>createDailyLoginService({verifySession,store:createDailyLoginStore(d,{enableChronicle:true,enableCrystals:extended===true})})(proof,id))

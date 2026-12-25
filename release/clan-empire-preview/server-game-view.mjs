@@ -1,6 +1,7 @@
 import {watchProgress} from "./watch-progress.mjs";
 import {renderServerShop} from "./server-shop-view.mjs";
 import {forestActions} from "./forest-actions.mjs";
+import {bossActions} from "./boss-actions.mjs";
 import {createV04Session} from "./v04-session.mjs";
 import {renderServerCharacter} from "./server-character-view.mjs";
 import {renderServerInventory} from "./server-inventory-view.mjs";
@@ -90,7 +91,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
    onPotion:(id,action)=>session.execute("potion",id,action),onError:report,potionBusy:!!display.result?.ongoing
   });
   if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onError:report});
-  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed)]:[]});
+  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...bossActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed)]:[]});
  }
  let watcher;
  session=createV04Session({entry,storage,onEquipmentSettled:()=>watcher?.notifyEquipment(),onSnapshot:value=>{snapshot=value;draw();},onState:value=>{state=value;draw();watcher?.resume();}});

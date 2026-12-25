@@ -1,5 +1,7 @@
 import {apiBase} from "./api-base.mjs";
-const enemies=new Set(["forest_beast","wild_wolf","dark_hunter","pack_leader","ancient_predator"]);
+const enemies=new Set(["forest_beast","wild_wolf","dark_hunter","pack_leader","ancient_predator",
+ "forest_guardian","blood_fang","cursed_werewolf","ancient_alpha","dark_lord"]);
+const materialIds=["hide","bone","fang","ore","essence"];
 const moves=["strike","guard","power","escape","scout","snare","ridge","fog","cache"];
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const int=n=>Number.isSafeInteger(n)&&n>=0;
@@ -18,10 +20,19 @@ export function validateHunt(result,enemyId){
   if(typeof result.fight!=="string"||!uuid.test(result.fight)||rounds.length>12||
      (result.ongoing&&(!["rush","strike","open"].includes(result.intent)||result.victory||!rounds.at(-1).health||rounds.length>=12)))throw Error("invalid_response");
   Object.assign(extra,{fight:result.fight,ongoing:result.ongoing===true,escaped:result.escaped===true,intent:result.intent});
+  if(result.enemyMax!==undefined){
+   if(!int(result.enemyMax)||rounds.some(r=>r.enemyHealth>result.enemyMax))throw Error("invalid_response");
+   Object.assign(extra,{enemyMax:result.enemyMax,enraged:result.enraged===true});
+  }
  }
  if(Object.hasOwn(result,"reward")){
  if(!result.reward||!int(result.reward.gold)||!int(result.reward.crystals))throw Error("invalid_response");
  extra.reward=Object.freeze({gold:result.reward.gold,crystals:result.reward.crystals});
+ }
+ if(result.materials!==undefined){
+  const m=result.materials;
+  if(!m||typeof m!=="object"||Array.isArray(m)||Object.entries(m).some(([id,n])=>!materialIds.includes(id)||!int(n)))throw Error("invalid_response");
+  extra.materials=Object.freeze({...m});
  }
  if(Object.hasOwn(result,"lootItemId")){
  if(result.lootItemId!==null&&(typeof result.lootItemId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.lootItemId)))throw Error("invalid_response");

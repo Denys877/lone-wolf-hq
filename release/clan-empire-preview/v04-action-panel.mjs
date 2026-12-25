@@ -1,3 +1,4 @@
+import {materialDescription} from "./materials.mjs";
 import {sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 
 const stories={
@@ -7,6 +8,12 @@ const stories={
   dark_hunter:"В коре дрожит стрела с чёрным оперением. Сквозь туман виден силуэт лучника. Он тянется за второй.",
   pack_leader:"У старой заставы смолкает вой. Стая расступается, и на мост выходит вожак со шрамом на морде.",
   ancient_predator:"В руинах под луной гаснут огни. Каменные плиты вздрагивают. Под аркой открываются два янтарных глаза.",
+  forest_guardian:"Древний дуб стонет и выдирает корни из земли. Страж леса поворачивает к тебе лицо из коры и мха.",
+  blood_fang:"Снег вокруг логова красный. Из темноты выходит огромный волк. С его клыков ещё капает.",
+  cursed_werewolf:"На старом кладбище звенит оборванная цепь. Оборотень поднимается на задние лапы и смотрит на луну.",
+  ancient_alpha:"На вершине утёса стоит первый Альфа. Призраки его стаи смыкают круг. Уйти можно только через него.",
+  dark_lord:"Трон из чёрного камня трескается. Повелитель тьмы встаёт, и факелы гаснут один за другим.",
+  enraged:"🔥 Босс в ярости! Он бросается чаще. Держи защиту наготове.",bossCost:"20 ⚡ за бой, включая отступление. До 12 ходов. Ниже половины здоровья босс впадает в ярость.",
   moves:["Удар","Защита с контрударом","Мощный удар","Отступить"],
   strike:"Враг готовит удар. Бей первым или прикройся. Мощный удар может промахнуться.",
   rush:"Враг бросается вперёд! Защита даст сильную контратаку.",
@@ -20,6 +27,12 @@ const stories={
   dark_hunter:"У корі тремтить чорна стріла. У тумані лучник дістає другу.",
   pack_leader:"Зграя розступається. На міст виходить ватажок зі шрамом.",
   ancient_predator:"Земля здригається. Під аркою руїн спалахують бурштинові очі.",
+  forest_guardian:"Древній дуб стогне й вириває коріння із землі. Вартовий лісу повертає до тебе обличчя з кори та моху.",
+  blood_fang:"Сніг навколо лігва червоний. Із темряви виходить величезний вовк. З його ікол ще крапає.",
+  cursed_werewolf:"На старому цвинтарі дзвенить обірваний ланцюг. Перевертень підводиться й дивиться на місяць.",
+  ancient_alpha:"На вершині скелі стоїть перший Альфа. Привиди його зграї змикають коло. Піти можна лише крізь нього.",
+  dark_lord:"Трон із чорного каменю тріскається. Володар темряви встає, і смолоскипи гаснуть один за одним.",
+  enraged:"🔥 Бос розлючений! Він кидається частіше. Тримай захист напоготові.",bossCost:"20 ⚡ за бій, навіть при відступі. До 12 ходів. Нижче половини здоров’я бос лютішає.",
   moves:["Удар","Захист і контрудар","Потужний удар","Відступити"],
   strike:"Ворог готує удар. Потужний удар може не влучити.",rush:"Ворог кидається вперед! Захист дасть сильну контратаку.",open:"Ворог похитнувся. Потужний удар точно влучить.",
   back:"На стежку",hp:"Ти",foe:"Ворог",turn:"Хід",miss:"Промах!",cost:"10 ⚡ за бій, навіть при відступі. До 12 ходів.",
@@ -31,6 +44,12 @@ const stories={
   dark_hunter:"A black arrow quivers in the bark. The archer reaches for another.",
   pack_leader:"The pack parts. A scarred wolf steps onto the bridge.",
   ancient_predator:"The ruins tremble. Two amber eyes open under the arch.",
+  forest_guardian:"An ancient oak groans and tears its roots from the ground. The guardian turns a face of bark and moss toward you.",
+  blood_fang:"The snow around the den is red. A huge wolf steps out of the dark, its fangs still dripping.",
+  cursed_werewolf:"A broken chain rattles in the old graveyard. The werewolf rises on its hind legs and stares at the moon.",
+  ancient_alpha:"The first Alpha stands on the cliff. The ghosts of his pack close the circle. The only way out is through him.",
+  dark_lord:"The black stone throne cracks. The Dark Lord rises, and the torches die one by one.",
+  enraged:"🔥 The boss is enraged! It charges more often. Keep your guard ready.",bossCost:"20 ⚡ per fight, including retreat. Up to 12 turns. Below half health the boss becomes enraged.",
   moves:["Strike","Guard and counter","Power strike","Retreat"],
   strike:"An attack is coming. Power strikes may miss.",rush:"Incoming charge! Guard for a strong counter.",open:"The enemy staggers. A power strike is guaranteed to hit.",
   back:"Back to trail",hp:"You",foe:"Enemy",turn:"Turn",miss:"Miss!",cost:"10 ⚡ per fight, including retreat. Up to 12 turns.",
@@ -84,11 +103,17 @@ function encounterPanel(doc,parent,action,result,language,session,onError,cancel
   const move=eventText(last.move,language)?.[1]??t.moves[["strike","guard","power","escape"].indexOf(last.move)];
   line("p",describeMove(last,language));
   line("p",move+" · "+(last.dealt?"⚔ −"+last.dealt:t.miss)+" · 🛡 −"+last.received);
-  line("strong",t.hp+" "+last.health+" HP  ·  "+t.foe+" "+last.enemyHealth+" HP");
+  line("strong",t.hp+" "+last.health+" HP  ·  "+t.foe+" "+last.enemyHealth+(result.enemyMax?" / "+result.enemyMax:"")+" HP");
+  if(result.enemyMax){
+   const bar=line("progress","");
+   bar.className="boss-health"+(result.enraged?" enraged":"");
+   bar.max=result.enemyMax;bar.value=last.enemyHealth;bar.setAttribute("aria-label",t.foe);
+   if(result.enraged)line("p",t.enraged).className="boss-enraged";
+  }
  }
  const turn=(last?.turn??0)+1;
  line("p",t.turn+" "+turn+" / 12 · "+t[result?.intent??"strike"]).setAttribute("role","status");
- if(!last)line("p",t.cost);
+ if(!last)line("p",action.group==="boss"?t.bossCost:t.cost);
  let sent=false;
  const event=eventText(result?.scene,language);
  const choices=[...t.moves.entries()];
@@ -113,6 +138,7 @@ function encounterPanel(doc,parent,action,result,language,session,onError,cancel
 
 const sections={
  hunt:{ru:"Охота",uk:"Полювання",en:"Hunt"},
+ boss:{ru:"Боссы",uk:"Боси",en:"Bosses"},
  craft:{ru:"Крафт",uk:"Крафт",en:"Crafting"},
  training:{ru:"Тренировка",uk:"Тренування",en:"Training"}
 };
@@ -177,7 +203,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  }
  if(r&&!r.ongoing&&!r.escaped&&typeof r.victory==="boolean"&&(typeof r.enemyId==="string"||typeof r.bossId==="string")&&Array.isArray(r.rounds)){
   const labels=({ru:["Победа","Поражение","Опыт","Золото","Кристаллы","Получена добыча"],uk:["Перемога","Поразка","Досвід","Золото","Кристали","Отримано здобич"],en:["Victory","Defeat","XP","Gold","Crystals","Loot received"]})[language]??["Victory","Defeat","XP","Gold","Crystals","Loot received"];
-  const result=doc.createElement("p");result.textContent=[r.victory?labels[0]:labels[1],labels[2]+": "+r.xp,...(r.reward?[labels[3]+": "+r.reward.gold,labels[4]+": "+r.reward.crystals]:[]),...(r.lootItemId?[labels[5]]:[])].join(" · ");fragment.append(result);
+  const result=doc.createElement("p");result.textContent=[r.victory?labels[0]:labels[1],labels[2]+": "+r.xp,...(r.reward?[labels[3]+": "+r.reward.gold,labels[4]+": "+r.reward.crystals]:[]),...(r.lootItemId?[labels[5]]:[]),...(r.materials&&materialDescription(r.materials,language)?[materialDescription(r.materials,language)]:[])].join(" · ");fragment.append(result);
   const terms=({ru:["Ход боя","Раунд","Нанесено","Получено","Здоровье","Здоровье врага"],uk:["Хід бою","Раунд","Завдано","Отримано","Здоров’я","Здоров’я ворога"],en:["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"]})[language]??["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"];
   const details=doc.createElement("details"),summary=doc.createElement("summary"),list=doc.createElement("ol");summary.textContent=terms[0];
   for(const round of r.rounds){const li=doc.createElement("li");li.textContent=[terms[1]+" "+round.turn,terms[2]+": "+round.dealt,terms[3]+": "+round.received,terms[4]+": "+round.health,terms[5]+": "+round.enemyHealth].join(" · ");list.append(li);}
@@ -209,7 +235,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  const groups=new Map();
  if(usesSectionDisclosures(root)){
   for(const [kind,titles] of Object.entries(sections)){
-   if(actions.some(action=>action.kind===kind)){
+   if(actions.some(action=>(action.group??action.kind)===kind)){
     groups.set(kind,sectionDisclosure(root,kind,titles[language]??titles.ru,fragment));
    }
   }
@@ -218,7 +244,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   if(!["training","hunt","boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
   if(action.kind==="hunt"){
    button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),
-    ()=>session.execute("hunt",action.args[0]+":4:1"),groups.get("hunt"));
+    ()=>session.execute("hunt",action.args[0]+":4:1"),groups.get(action.group??"hunt"));
    continue;
   }
   button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>session.execute(action.kind,...action.args),groups.get(action.kind));

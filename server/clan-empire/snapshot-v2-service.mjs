@@ -1,9 +1,11 @@
 // Unwired v2 draft adapter; no runtime/edge route or hosted database access.
 import {createHash} from "node:crypto";
 import {buildAtomicSnapshot} from "./snapshot-service.mjs";
+import {BOSSES} from "./boss.mjs";
 import {QUESTS,questStatus} from "./quests.mjs";
 import {ACHIEVEMENT_IDS} from "./achievements.mjs";
 export const SNAPSHOT_V2_SQL="select clan_empire.read_atomic_snapshot_v2($1::text,$2::text) as snapshot";
+export const HUNT_WINS_SQL="select clan_empire.read_hunt_wins_v1($1::text,$2::text) as wins";
 const materialKeys=["hide","bone","fang","ore","essence"],potionKeys=["health","energy"];
 const rewards=[10,15,20,25,30,40,60];
 const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
@@ -49,7 +51,16 @@ export function buildAtomicSnapshotV2(raw){
   daily:{utcDay:daily.utcDay,lastClaim:claim===null?null:{day:claim.day,step:claim.step,gold:claim.gold}},
   quests:questProjection(raw.questProgress,base.character.serverTime),achievements:ids(raw.achievements,ACHIEVEMENT_IDS)};
 }
-export function createSnapshotV2Service({verifySession,query}){
+// Present only when the server can actually settle boss fights.
+export function bossTrophies(raw){
+ if(!plain(raw))throw Error("invalid_snapshot");
+ return Object.fromEntries(Object.keys(BOSSES).map(id=>{
+  const n=Object.hasOwn(raw,id)?raw[id]:0;
+  if(!Number.isSafeInteger(n)||n<0)throw Error("invalid_snapshot");
+  return [id,n];
+ }));
+}
+export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async proof=>{
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -59,7 +70,12 @@ export function createSnapshotV2Service({verifySession,query}){
   const result=await query(SNAPSHOT_V2_SQL,[hash,identity.subject]);
   if(result?.rows?.length!==1||!Object.hasOwn(result.rows[0],"snapshot"))throw Error("invalid_database_response");
   if(result.rows[0].snapshot===null)throw Error("invalid_credentials");
-  return buildAtomicSnapshotV2(result.rows[0].snapshot);
+  const snapshot=buildAtomicSnapshotV2(result.rows[0].snapshot);
+  if(!await bossesAvailable())return snapshot;
+  const wins=await query(HUNT_WINS_SQL,[hash,identity.subject]);
+  if(wins?.rows?.length!==1)throw Error("invalid_database_response");
+  if(wins.rows[0].wins===null)throw Error("invalid_credentials");
+  return {...snapshot,bosses:bossTrophies(wins.rows[0].wins)};
  };
 }
 

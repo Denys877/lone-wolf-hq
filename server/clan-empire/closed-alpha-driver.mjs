@@ -4,7 +4,7 @@ import {READ_SQL,REGISTER_SQL} from "./character-store.mjs";
 import {SESSION_SQL} from "./telegram-session.mjs";
 import {RATE_SQL} from "./runtime.mjs";
 import {SNAPSHOT_SQL} from "./snapshot-service.mjs";
-import {SNAPSHOT_V2_SQL} from "./snapshot-v2-service.mjs";
+import {SNAPSHOT_V2_SQL,HUNT_WINS_SQL} from "./snapshot-v2-service.mjs";
 import {PURCHASE_SQL} from "./shop-purchase-adapter.mjs";
 import {HUNT_SQL} from "./hunt-store.mjs";
 import {LOOT_SQL} from "./loot-store.mjs";
@@ -19,7 +19,7 @@ const statements=(...groups)=>new Set(groups.flatMap(g=>Object.values(g)));
 const reads=new Map([
  ["clan_empire_runtime",new Set([READ_SQL,REGISTER_SQL,RATE_SQL,...Object.values(SESSION_SQL)])],
  ["clan_empire_snapshot_runtime",new Set([SNAPSHOT_SQL])],
- ["clan_empire_snapshot_v2_runtime",new Set([SNAPSHOT_V2_SQL])]
+ ["clan_empire_snapshot_v2_runtime",new Set([SNAPSHOT_V2_SQL,HUNT_WINS_SQL])]
 ]);
 const progress={event:ACHIEVEMENT_SQL.event,existing:ACHIEVEMENT_SQL.existing,counts:ACHIEVEMENT_SQL.counts,unlock:ACHIEVEMENT_SQL.unlock};
 const chronicle={insert:CHRONICLE_SQL.insert,existing:CHRONICLE_SQL.existing};

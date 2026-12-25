@@ -3,6 +3,7 @@ import {recordAchievementEvent} from "./achievement-store.mjs";
 import {changeMaterials} from "./materials.mjs";
 import {forgeBonuses} from "./forge.mjs";
 import {int,rules} from "./db-rules.mjs";
+import {BOSSES} from "./boss.mjs";
 import {equipmentBonuses} from "./inventory.mjs";
 import {progression} from "./rules.mjs";
 import {awardLockedHuntLoot,LOOT_SQL} from "./loot-store.mjs";
@@ -40,8 +41,8 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
    async creditReward(id,reward){await one(HUNT_SQL.reward,[requireAccount(),"hunt:"+id,int(reward.gold),int(reward.crystals)]);},
    async creditMaterials(id,reward){const a=requireAccount();const validated=changeMaterials({},reward);await one(HUNT_SQL.materialReceipt,[a,id,validated]);for(const [material,n] of Object.entries(validated).sort(([a],[b])=>a.localeCompare(b)))if(n)await one(HUNT_SQL.materialCredit,[a,material,n]);},
    async recordHuntChronicle(id,result,characterRules){
-    const accountId=requireAccount(),level=progression(result.state.totalXp,characterRules).level;
-    await recordChronicle({query,accountId,eventKey:"hunt:"+id,eventType:result.victory?"hunt_win":"hunt_loss",details:{enemyId:result.enemyId,level}});
+    const accountId=requireAccount(),level=progression(result.state.totalXp,characterRules).level,boss=Object.hasOwn(BOSSES,result.enemyId);
+    await recordChronicle({query,accountId,eventKey:"hunt:"+id,eventType:(boss?"boss":"hunt")+(result.victory?"_win":"_loss"),details:{[boss?"bossId":"enemyId"]:result.enemyId,level}});
     if(level>lockedLevel)await recordChronicle({query,accountId,eventKey:"level:"+id,eventType:"level_up",details:{from:lockedLevel,to:level}});
     for(const tier of [10,25,50,100])if(lockedLevel<tier&&level>=tier)await recordChronicle({query,accountId,eventKey:"title:"+id+":"+tier,eventType:"title_unlock",details:{level:tier}});
    },

@@ -156,3 +156,6 @@ body.closed-alpha{min-height:100vh;min-height:100dvh;min-height:var(--tg-viewpor
 .closed-alpha #registration-panel .appearance-frame{width:min(100%,150px);margin-bottom:0}
 .closed-alpha #registration-panel:not([hidden])~.game-layout{display:none}
 .closed-alpha header label:not([for]){display:inline-flex;align-items:center;min-height:44px;gap:4px;padding-inline:4px}
+.boss-health{display:block;width:100%;height:14px;margin:8px 0;accent-color:#b3262e}
+.boss-health.enraged{accent-color:#ff6a00}
+.boss-enraged{color:#ffb27a;font-weight:600}

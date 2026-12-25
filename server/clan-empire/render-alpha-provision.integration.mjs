@@ -12,7 +12,8 @@ import {SESSION_SQL} from "./telegram-session.mjs";
 import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
-import {createBattleProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
+import {HUNT_WINS_SQL} from "./snapshot-v2-service.mjs";
+import {createBattleProbe,createBossProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -91,7 +92,7 @@ try{
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  let saleReady=false;
  const gateway=async()=>{
- const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
+ const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
  const ingress=createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:s=>allowedIds.includes(s),roleQuery:driver.roleQuery});
  const next=createRenderAlphaServer({enabled:true,origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
  next.listen(0,"127.0.0.1");await once(next,"listening");
@@ -197,6 +198,46 @@ try{
  assert.equal(ended.active_hunt,null);assert.equal(ended.receipts,1);
  await unthrottle();
  console.log("PASS battle save migration: rows unchanged, a fight survives a server restart, one receipt, no potion mid-fight.");
+ // Bosses: refused before the owner migration, then settled once through the gateway.
+ await owner.unsafe("update clan_empire.characters set total_xp=30000,health=300,energy=100,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
+ assert.equal((await a.readSnapshot()).bosses,undefined);
+ await assert.rejects(a.hunt.resolve("forest_guardian:0:1",randomUUID()),/hunt_unavailable/);
+ const receiptsBefore=await owner.unsafe("select to_jsonb(h) as row from clan_empire.hunt_receipts h order by request_id");
+ const bossSql=(await readFile(new URL("./render-alpha-bosses.sql",import.meta.url),"utf8")).replace(/^begin;$/m,"").replace(/^commit;$/m,"");
+ await owner.begin(tx=>tx.unsafe(bossSql).simple());
+ await assert.rejects(owner.begin(tx=>tx.unsafe(bossSql).simple()));
+ assert.deepEqual(await owner.unsafe("select to_jsonb(h) as row from clan_empire.hunt_receipts h order by request_id"),receiptsBefore);
+ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+ await assert.rejects(runtime.unsafe("select clan_empire.read_hunt_wins_v1('x','1')"),{code:"42501"});
+ const [forged]=(await driver.roleQuery("clan_empire_snapshot_v2_runtime",HUNT_WINS_SQL,["0".repeat(64),allowedIds[0]])).rows;
+ assert.equal(forged.wins,null);
+ await unthrottle();
+ const beforeBoss=await a.readSnapshot();
+ assert.equal(beforeBoss.bosses.forest_guardian,0);
+ const bossFight=randomUUID();
+ let bossRound=await a.hunt.resolve("forest_guardian:0:1",bossFight),bossTurn=1,finalId,finalCommand;
+ assert.equal(bossRound.enemyMax,200);
+ while(bossRound.ongoing){
+  finalId=randomUUID();finalCommand="forest_guardian:"+(bossRound.intent==="rush"?1:bossRound.intent==="open"?2:0)+":"+(++bossTurn)+":"+bossFight;
+  // Both devices press at once: the same round is played only once.
+  const [x,y]=await Promise.all([a.hunt.resolve(finalCommand,finalId),b.hunt.resolve(finalCommand,randomUUID())]);
+  assert.deepEqual(x,y);bossRound=x;
+ }
+ assert.equal(bossRound.victory,true);
+ await a.hunt.resolve(finalCommand,finalId);
+ await unthrottle();
+ const afterBoss=await b.readSnapshot();
+ assert.equal(afterBoss.bosses.forest_guardian,1);
+ assert.equal(afterBoss.wallet.gold,beforeBoss.wallet.gold+45);
+ assert.equal(afterBoss.materials.essence,beforeBoss.materials.essence+1);
+ assert.equal(afterBoss.character.totalXp,beforeBoss.character.totalXp+90);
+ assert.equal(afterBoss.character.energy,beforeBoss.character.energy-20);
+ assert.equal((await other.readSnapshot()).bosses.forest_guardian,0);
+ const [chronicle]=await owner.unsafe("select count(*)::int as n from clan_empire.character_chronicle where event_type='boss_win' and details->>'bossId'='forest_guardian'");
+ assert.equal(chronicle.n,1);
+ await owner.unsafe("update clan_empire.characters set total_xp=$2,health=100 where account_id=$1",[account.account_id,after.character.totalXp]);
+ await unthrottle();
+ console.log("PASS boss migration: receipts unchanged, refused before and settled once after, trophies per account, runtime audit.");
  const denied=await fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof:proof("12345678903")})});
  assert.equal(denied.status,401);
  const login=async proof=>fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof})});
