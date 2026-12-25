@@ -127,6 +127,7 @@ async function run(){
    const [capabilities]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='sell_bag_item_v1' and has_function_privilege('render_alpha_inventory',p.oid,'EXECUTE')) as sales");
    return capabilities.sales===true;
   };
+  console.log(await salesAvailable()?"BAG_SALE_READY":"BAG_SALE_MIGRATION_REQUIRED");
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
   const handle=createClosedAlpha({enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,rateSecret:c.rateSecret,...driver,salesAvailable,extended:true});
   const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,roleQuery:driver.roleQuery});
