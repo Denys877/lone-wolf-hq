@@ -68,3 +68,8 @@
 .wolf-slot[data-rarity] svg {fill:#b5884144}
 .wolf-slot.slot-8 {justify-self:center;width:min(100%,108px)}
 .wolf-slot:focus-visible,.inventory-cell:focus,.inventory-filters:focus {outline:2px solid var(--gold);outline-offset:1px}
+.wolf-slot .item-artwork {
+ width:100%;max-width:48px;border:0;border-radius:4px;
+}
+.wolf-slot:has(.item-artwork img:not(.artwork-pending):not([hidden])) svg,
+.wolf-slot .item-artwork:not(:has(img:not(.artwork-pending):not([hidden]))) {display:none}

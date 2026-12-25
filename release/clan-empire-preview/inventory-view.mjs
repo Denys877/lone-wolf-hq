@@ -135,7 +135,14 @@ function renderWolfSlots(layout,inventory,language,activate){
   path.setAttribute("d",gearPaths[i]);
   icon.append(path);
   label.textContent=w[i];
-  button.append(icon,label);
+  button.append(icon);
+  if(item){
+   const art=itemArtwork(doc,item.templateId,"");
+   const image=art.querySelector("img");
+   if(image)image.loading="eager";
+   button.append(art);
+  }
+  button.append(label);
   button.onclick=()=>activate(slot,i,item);
   layout.append(button);
  });
