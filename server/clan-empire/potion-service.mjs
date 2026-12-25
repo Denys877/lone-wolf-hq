@@ -1,7 +1,7 @@
 import {buyPotion,usePotion} from "./potions.mjs";
 // Private service; transaction adapter must lock character, wallet and stock,
 // persist state and receipt atomically, and resolve verified identity.
-export function createPotionService({verifySession,store}){
+export function createPotionService({verifySession,store,hasActiveHunt=async()=>false}){
  if(typeof verifySession!=="function"||typeof store?.transaction!=="function")throw Error("invalid_configuration");
  return async function potion({proof,requestId,id,action}){
  if(typeof proof!=="string"||!proof||proof.length>16384)throw Error("invalid_credentials");
@@ -12,7 +12,9 @@ export function createPotionService({verifySession,store}){
  const locked=await tx.lockState();if(!locked)throw Error("unknown_character");
  const prior=await tx.readReceipt(requestId);
  if(prior){if(prior.id!==id||prior.action!==action)throw Error("request_conflict");return prior;}
- const next=action==="buy"?buyPotion(locked.state,id):usePotion(locked.state,id,await tx.serverTime(),locked.rules);
+ const now=action==="use"?await tx.serverTime():null;
+ if(action==="use"&&await hasActiveHunt(identity.subject,now,id=>tx.readHuntReceipt(id)))throw Error("potion_in_battle");
+ const next=action==="buy"?buyPotion(locked.state,id):usePotion(locked.state,id,now,locked.rules);
  await tx.saveState(next,requestId);
  const result={id,action,stock:next.potions[id],wallet:next.wallet,health:next.health,energy:next.energy};
  await tx.insertReceipt(requestId,result);

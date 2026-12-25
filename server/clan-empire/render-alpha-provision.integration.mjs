@@ -64,6 +64,20 @@ try{
  assert.equal(foreign.character.totalXp,otherInitial.character.totalXp);
  const [receipt]=await owner.unsafe("select count(*)::int as n from clan_empire.training_receipts");
  assert.equal(receipt.n,1);
+ // Actual gateway, two authenticated sessions for one account, and a foreign account. 
+ const [account]=await owner.unsafe("select account_id from clan_empire.identities where provider='telegram' and subject=$1",[allowedIds[0]]);
+ await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:potion:seed',300,0)",[account.account_id]);
+ await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
+ for(const [id,price,value] of [["health",100,70],["energy",200,70]]){
+  const before=await a.readSnapshot(),buyId=randomUUID();
+  const buys=await Promise.all([a.v04.potion(id,"buy",buyId),b.v04.potion(id,"buy",buyId)]);
+  assert.deepEqual(buys[0],buys[1]);assert.equal(buys[0].stock,1);assert.equal(buys[0].wallet.gold,before.wallet.gold-price);
+  const useId=randomUUID();
+  const uses=await Promise.all([a.v04.potion(id,"use",useId),b.v04.potion(id,"use",useId)]);
+  assert.deepEqual(uses[0],uses[1]);assert.equal(uses[0][id],value);assert.equal(uses[0].stock,0);
+  assert.equal((await a.readSnapshot()).potions[id],0);
+ }
+ assert.deepEqual((await other.readSnapshot()).potions,otherInitial.potions);
  const denied=await fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof:proof("12345678903")})});
  assert.equal(denied.status,401);
  const login=async proof=>fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof})});

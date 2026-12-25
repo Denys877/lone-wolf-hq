@@ -11,7 +11,7 @@ const intents=["strike","rush","open"];
 export function createEncounters(random){
  const active=new Map(),trails=new Map();
  const scenes=["snare","ridge","fog","cache","quiet"];
- return async function advance({subject,tx,character,enemyId,requestId,move="strike",fight,turn=1,bonuses}){
+ const advance=async function advance({subject,tx,character,enemyId,requestId,move="strike",fight,turn=1,bonuses}){
   if(typeof enemyId!=="string"||!Object.hasOwn(ENEMIES,enemyId)||!uuid.test(requestId)||!["strike","guard","power","escape","scout","snare","ridge","fog","cache"].includes(move)||
      !Number.isInteger(turn)||turn<1||turn>12||(turn===1?fight!==undefined||move==="escape":typeof fight!=="string"||!uuid.test(fight)))unavailable();
   const special=scenes.includes(move);
@@ -89,4 +89,7 @@ export function createEncounters(random){
   result.state={...energy,health,totalXp:next.totalXp,healthAt:health<restored.health?now:restored.healthAt};
   return {id,result};
  };
+ // A potion must not be consumed while an unfinished encounter can overwrite its recovery.
+ advance.hasActive=async(subject,now,readReceipt)=>{const battle=active.get(subject);return !!(battle&&now<battle.expires&&!await readReceipt(battle.id));};
+ return advance;
 }

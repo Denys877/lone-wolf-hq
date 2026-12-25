@@ -28,3 +28,5 @@
 .sale-confirm button{display:block;width:100%;margin-top:8px;padding:10px;min-height:44px;background:#30271a;color:#ffe4ad;border:1px solid #8b713c;border-radius:8px;font:inherit}
 .sale-confirm button:last-child{background:#e5c582;color:#211d16}
 .sale-action:not(:disabled){background:#26382d;color:#c4edc1;border-color:#78996b}
+
+.potion-card{border-color:#9c793b}.potion-icon{font-size:2rem;text-align:center;border:1px solid #8b713c;border-radius:6px;padding:8px;background:#1a110e}.potion-energy{background:#101b28}.potion-grid{margin-bottom:12px}

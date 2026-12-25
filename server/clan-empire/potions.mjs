@@ -1,7 +1,7 @@
 import {progression,restoreEnergy,DEFAULT_RULES} from "./rules.mjs";
 import {restoreHealth} from "./health.mjs";
 import {changeBalance} from "./economy.mjs";
-export const POTIONS=Object.freeze({health:Object.freeze({gold:50,amount:30}),energy:Object.freeze({gold:100,amount:20})});
+export const POTIONS=Object.freeze({health:Object.freeze({gold:100,percent:50}),energy:Object.freeze({gold:200,percent:50})});
 function stock(state,id){
  if(!Object.hasOwn(POTIONS,id))throw Error("invalid_potion");
  const n=state.potions?.[id]??0;
@@ -20,5 +20,5 @@ export function usePotion(state,id,now,rules=DEFAULT_RULES){
  const s={...state,...restoreHealth(state,now,rules),...restoreEnergy(state,now,rules)};
  const max=id==="health"?progression(s.totalXp,rules).stats.health:rules.maxEnergy;
  if(s[id]>=max)throw Error("already_full");
- return {...s,[id]:Math.min(max,s[id]+POTIONS[id].amount),[id+"At"]:now,potions:{...s.potions,[id]:n-1}};
+ return {...s,[id]:Math.min(max,s[id]+Math.ceil(max*POTIONS[id].percent/100)),[id+"At"]:now,potions:{...s.potions,[id]:n-1}};
 }

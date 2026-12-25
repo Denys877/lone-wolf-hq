@@ -8,8 +8,8 @@ import {resolve,sep} from "node:path";
 export const DATABASE="empire_alpha_test",OWNER="empire_alpha_owner",LOGIN="render_alpha_login";
 const root=fileURLToPath(new URL("../..",import.meta.url));
 const manifestPath=new URL("./render-alpha-migrations.json",import.meta.url);
-const roles=["anon","authenticated","service_role","clan_empire_runtime","clan_empire_hunt_runtime","clan_empire_training_runtime","clan_empire_shop_runtime","clan_empire_shop_owner","clan_empire_snapshot_owner","clan_empire_snapshot_runtime","clan_empire_snapshot_v2_owner","clan_empire_snapshot_v2_runtime","render_alpha_hunt","render_alpha_inventory","render_alpha_craft","render_alpha_daily","render_alpha_training",LOGIN];
-const allowedMemberships=["clan_empire_runtime","clan_empire_snapshot_runtime","clan_empire_snapshot_v2_runtime","clan_empire_shop_runtime","render_alpha_hunt","render_alpha_inventory","render_alpha_craft","render_alpha_daily","render_alpha_training"];
+const roles=["anon","authenticated","service_role","clan_empire_runtime","clan_empire_hunt_runtime","clan_empire_training_runtime","clan_empire_shop_runtime","clan_empire_shop_owner","clan_empire_snapshot_owner","clan_empire_snapshot_runtime","clan_empire_snapshot_v2_owner","clan_empire_snapshot_v2_runtime","render_alpha_hunt","render_alpha_inventory","render_alpha_craft","render_alpha_daily","render_alpha_training","render_alpha_potion",LOGIN];
+const allowedMemberships=["clan_empire_runtime","clan_empire_snapshot_runtime","clan_empire_snapshot_v2_runtime","clan_empire_shop_runtime","render_alpha_hunt","render_alpha_inventory","render_alpha_craft","render_alpha_daily","render_alpha_training","render_alpha_potion"];
 const transfers={
  "release/sql-draft/clan-empire-v03-shop-owner-rules-access.sql":["purchase_shop_item(text,text,text,uuid)","clan_empire_shop_owner"],
  "release/sql-draft/clan-empire-v04-snapshot.sql":["read_atomic_snapshot(text,text)","clan_empire_snapshot_owner"],

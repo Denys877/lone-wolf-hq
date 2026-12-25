@@ -1,3 +1,4 @@
+import {renderPotionView} from "./potion-view.mjs";
 import {renderShop} from "./shop-view.mjs";
 export function renderServerShop(root,{snapshot,catalog,session,state,language="ru",category="all",onCategory,onError=()=>{}}){
  if(!snapshot||!Array.isArray(catalog)){root.hidden=true;root.replaceChildren();return;}
@@ -7,4 +8,5 @@ export function renderServerShop(root,{snapshot,catalog,session,state,language="
  busy:state.busy||!!state.pending||state.refreshRequired,onCategory,
  onSell:async id=>{try{await session.changeEquipment(id,"sell");}catch(e){onError(e);}},
  onPurchase:async id=>{try{await session.execute("purchase",id);}catch(e){onError(e);}}});
+ if(category!=="sell")renderPotionView(root,{snapshot,mode:"buy",language,busy:state.busy||!!state.pending||state.refreshRequired||!!state.result?.ongoing,onAction:(id,action)=>session.execute("potion",id,action),onError});
 }

@@ -11,20 +11,20 @@ const store=createPotionStore({transaction:fn=>sql.begin(tx=>fn(async(statement,
 const potion=createPotionService({verifySession:async()=>({provider:"telegram",subject}),store});
 try{
  const [{id}]=await sql`select clan_empire.register_verified_identity('telegram',${subject},'CI potion user','black') as id`;
- await sql`select clan_empire.apply_wallet_event(${id}::uuid,'ci:potion:seed',100,0)`;
+ await sql`select clan_empire.apply_wallet_event(${id}::uuid,'ci:potion:seed',200,0)`;
  await sql`update clan_empire.characters set health=40,health_at=clock_timestamp() where account_id=${id}`;
  const req={proof:"synthetic",requestId:"00000000-0000-4000-8000-000000000772",id:"health",action:"buy"};
  const buys=await Promise.all(Array.from({length:8},()=>potion(req)));
- assert.ok(buys.every(r=>r.stock===1&&r.wallet.gold===50));
+ assert.ok(buys.every(r=>r.stock===1&&r.wallet.gold===100));
  await assert.rejects(potion({...req,id:"energy",requestId:"00000000-0000-4000-8000-000000000779"}),/insufficient_gold/);
  assert.deepEqual(await potion(req),buys[0]);
  const use={...req,requestId:"00000000-0000-4000-8000-000000000773",action:"use"};
  const uses=await Promise.all(Array.from({length:8},()=>potion(use)));
- assert.ok(uses.every(r=>r.stock===0&&r.health===70));
+ assert.ok(uses.every(r=>r.stock===0&&r.health===90));
  const [w]=await sql`select gold from clan_empire.wallets where account_id=${id}`;
- assert.equal(Number(w.gold),50);
+ assert.equal(Number(w.gold),100);
  const [c]=await sql`select health from clan_empire.characters where account_id=${id}`;
- assert.equal(Number(c.health),70);
+ assert.equal(Number(c.health),90);
  const [r]=await sql`select count(*)::int as n from clan_empire.potion_receipts where account_id=${id}`;
  assert.equal(r.n,2);
  console.log("Potion purchase and consumption persisted exactly once");

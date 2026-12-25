@@ -79,3 +79,16 @@ test("Render driver accepts only named persistent test login/database, keeps iso
  assert.ok(f.calls.some(([s])=>s==="set local role render_alpha_training"));
  assert.ok(!f.calls.some(([s])=>s==="set local role ci_alpha_training"));
 });
+test("potion role confines actions to the authenticated account",async()=>{
+ const {POTION_SQL}=await import("./potion-store.mjs");
+ const f=fixture({render:true});
+ await f.driver.transaction("potion",async({lock,query})=>{
+  assert.equal(await lock(hash),"123");
+  await assert.rejects(query(POTION_SQL.lock,["telegram","456"]),/identity_scope_denied/);
+  await assert.rejects(query(POTION_SQL.upsert,[other,"health",1]),/account_scope_denied/);
+  await assert.rejects(query(TRAINING_SQL.save,[account,5,95,0]),/unexpected_sql/);
+  await query(POTION_SQL.lock,["telegram","123"]);
+  await query(POTION_SQL.receipt,[account,other]);
+ });
+ assert.ok(f.calls.some(([s])=>s==="set local role render_alpha_potion"));
+});

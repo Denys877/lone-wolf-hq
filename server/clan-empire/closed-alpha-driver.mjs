@@ -11,6 +11,7 @@ import {LOOT_SQL} from "./loot-store.mjs";
 import {INVENTORY_SQL} from "./inventory-store.mjs";
 import {CRAFT_SQL} from "./crafting-store.mjs";
 import {DAILY_SQL} from "./daily-login-store.mjs";
+import {POTION_SQL} from "./potion-store.mjs";
 import {TRAINING_SQL} from "./training-store.mjs";
 import {CHRONICLE_SQL} from "./chronicle-store.mjs";
 import {ACHIEVEMENT_SQL} from "./achievement-store.mjs";
@@ -27,13 +28,14 @@ const actions=new Map([
  ["inventory",["ci_alpha_inventory",statements(INVENTORY_SQL,progress,chronicle)]],
  ["craft",["ci_alpha_craft",statements(CRAFT_SQL,chronicle)]],
  ["daily",["ci_alpha_daily",statements(DAILY_SQL,chronicle)]],
+ ["potion",["ci_alpha_potion",statements(POTION_SQL)]],
  ["training",["ci_alpha_training",statements(TRAINING_SQL,{unlock:ACHIEVEMENT_SQL.unlock},chronicle)]],
  ["shop",["clan_empire_shop_runtime",new Set([PURCHASE_SQL])]]
 ]);
 const subjectPattern=/^[1-9][0-9]{0,15}$/;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const identitySql=new Set([HUNT_SQL.lock,INVENTORY_SQL.account,CRAFT_SQL.lock,DAILY_SQL.account,PURCHASE_SQL]);
-const unscopedSql=new Set([HUNT_SQL.time,INVENTORY_SQL.rules,INVENTORY_SQL.catalog]);
+const identitySql=new Set([HUNT_SQL.lock,INVENTORY_SQL.account,CRAFT_SQL.lock,DAILY_SQL.account,POTION_SQL.lock,PURCHASE_SQL]);
+const unscopedSql=new Set([HUNT_SQL.time,POTION_SQL.time,INVENTORY_SQL.rules,INVENTORY_SQL.catalog]);
 export const ALPHA_ROLE_SQL="select session_user as login,current_user as role,current_database() as db,rolsuper,rolinherit,rolcreaterole,rolcreatedb,rolreplication,rolbypassrls,rolcanlogin from pg_catalog.pg_roles where rolname=session_user";
 export const ALPHA_ACTIVE_ROLE_SQL="select current_user as role";
 export function createClosedAlphaDriver({sql,loginRole,database}={}){

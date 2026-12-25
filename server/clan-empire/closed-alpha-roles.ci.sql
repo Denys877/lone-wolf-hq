@@ -153,8 +153,26 @@ do $$ declare name text; begin
 end $$;
 -- Base login is created without a password by the schema fixture; the integration
 -- runner sets a fresh synthetic password locally and disables it in finally.
+-- Potion purchases/use: isolate the caller to its locked account.
+create role ci_alpha_potion nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls;
+grant usage on schema clan_empire to ci_alpha_potion;
+grant select,update(health,energy,health_at,energy_at) on clan_empire.characters to ci_alpha_potion;
+grant select on clan_empire.identities,clan_empire.rules to ci_alpha_potion;
+grant select,insert,update(gold,crystals) on clan_empire.wallets to ci_alpha_potion;
+grant select,insert on clan_empire.wallet_events,clan_empire.potion_receipts to ci_alpha_potion;
+grant select(account_id,request_id,result) on clan_empire.hunt_receipts to ci_alpha_potion;
+create policy ci_alpha_potion on clan_empire.hunt_receipts for select to ci_alpha_potion using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+grant select,insert,update(quantity) on clan_empire.potion_stock to ci_alpha_potion;
+grant execute on function clan_empire.apply_wallet_event(uuid,text,bigint,bigint) to ci_alpha_potion;
+create policy ci_alpha_potion on clan_empire.rules for select to ci_alpha_potion using(true);
+create policy ci_alpha_potion on clan_empire.characters for all to ci_alpha_potion using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_potion on clan_empire.identities for all to ci_alpha_potion using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true) and provider='telegram' and subject=pg_catalog.current_setting('clan_empire.alpha_subject',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true) and provider='telegram' and subject=pg_catalog.current_setting('clan_empire.alpha_subject',true));
+create policy ci_alpha_potion on clan_empire.wallets for all to ci_alpha_potion using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_potion on clan_empire.wallet_events for all to ci_alpha_potion using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_potion on clan_empire.potion_stock for all to ci_alpha_potion using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
+create policy ci_alpha_potion on clan_empire.potion_receipts for all to ci_alpha_potion using(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true)) with check(account_id::text=pg_catalog.current_setting('clan_empire.alpha_account',true));
 create role ci_alpha_login login noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls connection limit 12;
-grant clan_empire_runtime,clan_empire_snapshot_runtime,clan_empire_snapshot_v2_runtime,clan_empire_shop_runtime,ci_alpha_hunt,ci_alpha_inventory,ci_alpha_craft,ci_alpha_daily,ci_alpha_training to ci_alpha_login with inherit false, set true;
+grant clan_empire_runtime,clan_empire_snapshot_runtime,clan_empire_snapshot_v2_runtime,clan_empire_shop_runtime,ci_alpha_hunt,ci_alpha_inventory,ci_alpha_craft,ci_alpha_daily,ci_alpha_training,ci_alpha_potion to ci_alpha_login with inherit false, set true;
 do $$ declare r text; begin
  foreach r in array array['ci_alpha_login','ci_alpha_training'] loop
  if has_any_column_privilege(r,'public."Members"','SELECT,INSERT,UPDATE') or pg_has_role(r,'postgres','MEMBER') or pg_has_role(r,'service_role','MEMBER') or pg_has_role('authenticated',r,'MEMBER') then raise exception 'unsafe role %',r; end if;

@@ -15,6 +15,8 @@ import {createCraftingStore} from "./crafting-store.mjs";
 import {createDailyLoginService,createDailyLoginStore} from "./daily-login-store.mjs";
 import {createTrainingService} from "./training-service.mjs";
 import {createTrainingStore} from "./training-store.mjs";
+import {createPotionService} from "./potion-service.mjs";
+import {createPotionStore} from "./potion-store.mjs";
 import {createSnapshotV2Service} from "./snapshot-v2-service.mjs";
 import {randomInt,randomUUID,createHash} from "node:crypto";
 
@@ -50,6 +52,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   shopService:{catalog:async(...a)=>{const rows=await shop("catalog",...a);return await salesAvailable()?rows.map(r=>({...r,saleGold:Math.floor(r.gold/4)})):rows;},purchase:(...a)=>shop("purchase",...a)},
   trainingService:a=>action("training",a.proof,(verifySession,d)=>createTrainingService({verifySession,store:createTrainingStore(d,{enableAchievements:true,enableChronicle:true})})(a)),
   huntService:a=>action("hunt",a.proof,(verifySession,d)=>createHuntService({encounter,verifySession,store:createHuntStore(d,{random,enableForge:true}),enableLoot:true,enableRewards:true,enableEquipment:true,enableMaterials:true,enableAchievements:true,enableChronicle:true})(a)),
+  potionService:extended===true?a=>action("potion",a.proof,(verifySession,d)=>createPotionService({verifySession,store:createPotionStore(d),hasActiveHunt:encounter.hasActive})(a)):undefined,
   craftingService:a=>action("craft",a.proof,(verifySession,d)=>createCraftingService({verifySession,store:createCraftingStore(d,{enableChronicle:true}),newItemId:randomUUID})(a)),
   dailyLoginService:(proof,id)=>action("daily",proof,(verifySession,d)=>createDailyLoginService({verifySession,store:createDailyLoginStore(d,{enableChronicle:true,enableCrystals:extended===true})})(proof,id))
  });

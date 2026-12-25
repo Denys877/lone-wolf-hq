@@ -30,7 +30,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
 
 // Only server business conflicts may release a pending operation. Never forward
 // arbitrary response strings as local controller signals.
-const conflicts=new Set(["request_conflict","upgrade_unavailable","potion_limit","potion_unavailable",
+const conflicts=new Set(["request_conflict","upgrade_unavailable","potion_limit","potion_unavailable","potion_in_battle",
  "already_full","craft_unavailable","bag_full","insufficient_gold","boss_unavailable",
  "character_recovering","insufficient_energy"]);
 const count=n=>Number.isSafeInteger(n)&&n>=0;

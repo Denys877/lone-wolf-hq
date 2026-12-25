@@ -26,7 +26,7 @@ test("bot identity confirmed through fixed Telegram endpoint; wrong bot and netw
 });
 test("runtime checks read-only role and catalog, refuses TLS/role/grant/HQ changes",async()=>{
  const role={login:"render_alpha_login",role:"render_alpha_login",db:"empire_alpha_test",rolcanlogin:true,rolsuper:false,rolinherit:false,rolcreaterole:false,rolcreatedb:false,rolreplication:false,rolbypassrls:false};
- const catalog={version:170012,tls:true,expected_memberships:9,memberships:9,tables:29,private_snapshot:1,other_memberships:0,foreign_schemas:0,foreign_extensions:0,foreign_servers:0,public_objects:0,public_functions:0,missing_rls:0,direct_grants:0,direct_schema_grants:0};
+ const catalog={version:170012,tls:true,expected_memberships:10,memberships:10,tables:29,private_snapshot:1,other_memberships:0,foreign_schemas:0,foreign_extensions:0,foreign_servers:0,public_objects:0,public_functions:0,missing_rls:0,direct_grants:0,direct_schema_grants:0};
  const sql=(a,b)=>({begin:fn=>{let i=0;return fn({unsafe:async s=>{i++;if(i===1)assert.equal(s,"set transaction read only");return i===3?[a]:i===4?[b]:[];}});}});
  assert.equal(await auditRenderRuntime(sql(role,catalog)),true);
  for(const k of ["other_memberships","foreign_schemas","foreign_extensions","foreign_servers","public_objects","public_functions","missing_rls","direct_grants","direct_schema_grants"])await assert.rejects(auditRenderRuntime(sql(role,{...catalog,[k]:1})),/runtime_audit_failed/);

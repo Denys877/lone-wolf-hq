@@ -86,7 +86,8 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   renderServerCharacter(doc,snapshot,language);
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,
    busy:!snapshot||display.busy||!!display.pending||display.refreshRequired,
-   onChange:(id,action)=>session.changeEquipment(id,action).catch(report)
+   onChange:(id,action)=>session.changeEquipment(id,action).catch(report),
+   onPotion:(id,action)=>session.execute("potion",id,action),onError:report,potionBusy:!!display.result?.ongoing
   });
   if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onError:report});
   renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed)]:[]});

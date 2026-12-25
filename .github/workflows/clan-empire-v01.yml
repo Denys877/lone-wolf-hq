@@ -1,7 +1,7 @@
 name: Clan Empire 0.1 rules validation
 on:
   push:
-    branches: ['feature/clan-empire-v0.1']
+    branches: ['feature/clan-empire-v0.1', 'feature/clan-empire-potions-test']
     paths: ['server/clan-empire/**', 'release/clan-empire-preview/**', 'release/sql-draft/clan-empire-v01-*.sql', 'release/sql-draft/clan-empire-v02-*.sql', 'release/sql-draft/clan-empire-v03-*.sql', 'release/sql-draft/clan-empire-v04-*.sql', '.github/workflows/clan-empire-v01.yml']
 permissions:
   contents: read
