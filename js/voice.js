@@ -6,7 +6,7 @@ function voiceLoadSdk(){
  if(voiceSdkPromise)return voiceSdkPromise;
  voiceSdkPromise=new Promise((resolve,reject)=>{
   const script=document.createElement("script");
-  script.src="https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.umd.min.js";
+  script.src="js/vendor/livekit-client-2.15.6.js";
   let timer;
   const fail=()=>{clearTimeout(timer);script.remove();reject(Error(tr("Не удалось загрузить голосовой модуль. Повторите попытку.","Не вдалося завантажити голосовий модуль. Спробуйте ще раз.")));};
   script.onload=()=>{clearTimeout(timer);if(window.LivekitClient?.Room)resolve(window.LivekitClient);else fail();};

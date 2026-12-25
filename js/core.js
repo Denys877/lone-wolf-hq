@@ -4,6 +4,7 @@ document.querySelectorAll('section').forEach(
 s=>s.classList.remove('active')
 );
 document.getElementById(id).classList.add('active');
+document.body.classList.toggle("lw-in-game",["tetris","tanks","dragon"].includes(id));
 window.scrollTo(0,0);
 document.querySelectorAll("nav button[data-tab]").forEach(b=>{if(b.dataset.tab===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
 try{if(id==="home")tg?.BackButton.hide();else tg?.BackButton.show();tg?.HapticFeedback.selectionChanged();}catch{}
@@ -14,6 +15,8 @@ const tg=window.Telegram?.WebApp;
 if(tg){
 try{tg.ready();}catch{}
 try{tg.expand();}catch{}
+// Telegram still closes from its header; page scrolling and games must not.
+try{if(tg.isVersionAtLeast("7.7"))tg.disableVerticalSwipes();}catch{}
 try{tg.setHeaderColor("#101216");}catch{}
 try{tg.setBackgroundColor("#101216");}catch{}
 try{if(tg.isVersionAtLeast("7.10"))tg.setBottomBarColor("#101216");}catch{}

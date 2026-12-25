@@ -16,7 +16,7 @@ function art(slot,name,eager=false){
  const img=el("img");img.alt="";img.loading=eager?"eager":"lazy";img.decoding="async";
  img.onload=()=>{frame.dataset.art="ready";};
  img.onerror=()=>{frame.dataset.art="missing";img.hidden=true;};
- frame.append(img);img.src=slot.artwork;
+ frame.append(img);img.src=eager?slot.artwork:slot.thumbnail;
  return frame;
 }
 function state(id,n){

@@ -1,0 +1,23 @@
+/* Touch sizes, keyboard space and one-screen arcade games. */
+summary{min-height:44px;padding-block:12px;box-sizing:border-box}
+#lw-streak button{min-width:44px;min-height:44px}
+header .lw-lang-compact select{height:44px;font-size:16px}
+body.lw-keyboard nav{display:none}
+
+/* Keep the playing field and its buttons above the fixed navigation. */
+body.lw-in-game{--lw-chrome:calc(var(--lw-top,0px) + max(env(safe-area-inset-bottom),var(--lw-bottom,0px)) + 63px)}
+body.lw-in-game header,body.lw-in-game :is(#tetris,#tanks,#dragon)>h2{display:none}
+body.lw-in-game{padding-top:calc(8px + var(--lw-top,0px))}
+body.lw-in-game :is(#tetris,#tanks,#dragon)>.card{padding:8px 12px;margin-top:0}
+#tetris-root>div{position:relative}
+#tetris-root [data-act="sound"]{position:absolute;top:44px;right:0;width:auto;margin:0;padding:4px 8px}
+#tetris-root canvas:not([data-next]){width:clamp(130px,calc((100vh - var(--lw-chrome) - 270px)/2),220px)!important}
+#dragon-root canvas{display:block;margin-inline:auto;width:min(100%,max(200px,calc(100vh - var(--lw-chrome) - 362px)))!important}
+#tanks-root canvas{max-width:min(420px,40vh)!important}
+@media(max-height:620px){
+ .lw-dragon-top>div:first-child{display:none}
+ #dragon-root canvas{width:min(100%,clamp(170px,calc(100vh - var(--lw-chrome) - 300px),420px))!important}
+ #dragon-root .lw-dragon-controls button{margin-block:0}
+ #tanks-root canvas{max-width:35vh!important}
+ #tanks-root :is([data-start],[data-pause],[data-sound]){padding:8px 2px;font-size:14px}
+}

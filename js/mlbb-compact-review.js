@@ -12,7 +12,7 @@ const words={
  points:["Количество PTS","Кількість PTS","PTS amount"],
  approve:["Подтвердить","Підтвердити","Approve"],
  reject:["Отклонить","Відхилити","Reject"],
- invalid:["Проверьте скриншот и укажите целое количество PTS","Перевірте скриншот і вкажіть цілу кількість PTS","Check the screenshot and enter a whole PTS amount"],
+ invalid:["Проверьте скриншот и укажите целое количество PTS: от 0 до 500","Перевірте скриншот і вкажіть цілу кількість PTS: від 0 до 500","Check the screenshot and enter a whole PTS amount from 0 to 500"],
  grant:["Начислить","Нарахувати","Award"],
  confirm:["подтвердить","підтвердити","confirm"],
  rejectConfirm:["Да, отклонить","Так, відхилити","Yes, reject"],
@@ -44,7 +44,7 @@ async function load(){
    let imageReady=false;
    if(item.image){let url;try{url=new URL(item.image);}catch{}if(url?.origin==="https://ncbsueoengjrqeovushl.supabase.co"){const img=document.createElement("img");let failed=false;bind(img,()=>{img.alt=t(failed?"imageMissing":"image");});img.addEventListener("load",()=>{imageReady=img.naturalWidth>0;});img.addEventListener("error",()=>{imageReady=false;failed=true;img.alt=t("imageMissing");});img.style.cssText="width:100%;height:auto";img.referrerPolicy="no-referrer";img.src=url.href;card.append(img);}}
    const label=line(card,"label","");const labelText=document.createTextNode("");label.append(labelText);bind(labelText,()=>{labelText.nodeValue=t("points");});
-   const points=document.createElement("input");points.type="number";points.min="0";points.max="2147483647";points.step="1";points.required=true;label.append(points);
+   const points=document.createElement("input");points.type="number";points.min="0";points.max="500";points.step="1";points.required=true;label.append(points);
    const feedback=line(card,"p","");feedback.setAttribute("role","status");const controls=[];let selected=null,confirmedPoints=null;
    for(const approve of [true,false]){
     const button=line(card,"button","");button.type="button";controls.push(button);
@@ -52,7 +52,7 @@ async function load(){
     localized(button,renderButton);
     button.addEventListener("click",async()=>{
      if(busy)return;const n=Number(points.value);
-     if(approve&&(!imageReady||!points.value.trim()||!Number.isSafeInteger(n)||n<0||n>2147483647)){localized(feedback,()=>t("invalid"));return;}
+     if(approve&&(!imageReady||!points.value.trim()||!Number.isSafeInteger(n)||n<0||n>500)){localized(feedback,()=>t("invalid"));return;}
      if(selected!==approve||(approve&&confirmedPoints!==n)){selected=approve;confirmedPoints=approve?n:null;for(const b of controls)bindings.get(b)?.();localized(feedback,()=>t("again"));return;}
      localized(feedback,()=>t("processing"));busy=true;
      const reviewButtons=[...root.querySelectorAll("button")].filter(b=>!b.closest(".lw-fang-review"));const previousDisabled=reviewButtons.map(b=>b.disabled);for(const b of reviewButtons)b.disabled=true;

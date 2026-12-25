@@ -196,7 +196,7 @@ test("cosmetic purchase survives restart after committed debit and lost response
  assert.equal(b.window.lwCosmeticsRetry().cost,25);
  const panel=b.cosmetics.children.at(-1);assert.match(panel.children[1].textContent,/25/);
  assert.equal(panel.children[2].disabled,false);
- assert.equal(b.cosmetics.children[2].children[0].children[3].disabled,true);
+ assert.equal(b.cosmetics.children.find(n=>n.className==="lw-cosmetic-grid").children[0].children[3].disabled,true);
  let sent=0;
  b.context.fetch=async(url,init)=>{if(url.endsWith("profile-cosmetics")){sent++;const body=JSON.parse(init.body);assert.equal(body.event,event);assert.equal(body.cost,25);return {ok:true,json:async()=>({ok:true,applied:false})};}return {ok:true,json:async()=>({ok:true,snapshot:b.snapshot})};};
  assert.equal(await b.window.lwCosmeticsSubmit({action:"equip",category:"frame",item:"frame-bronze"}),false);

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const ctx=vm.createContext({window:{Telegram:{WebApp:{initData:'fresh'}}},AbortController,setTimeout,clearTimeout});
-vm.runInContext(readFileSync('js/mlbb-compact-form.js','utf8'),ctx);
-const bytes=new Uint8Array(20).fill(42).buffer;
+for(const f of ['js/mlbb-evidence.js','js/mlbb-compact-form.js'])vm.runInContext(readFileSync(f,'utf8'),ctx);
+// Real JPEG signature, created in the page realm like a browser File would be.
+const bytes=vm.runInContext('Uint8Array.from({length:20},(_,i)=>[255,216,255][i]??42).buffer',ctx);
 const file={size:20,type:'image/jpeg',arrayBuffer:async()=>bytes};
 const cfg={endpoint:'https://example.test',publicJwt:'test',initData:'old'};
 test('five-match upload preserves bytes, fresh identity and receipt',async()=>{
