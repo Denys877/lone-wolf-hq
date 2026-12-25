@@ -48,6 +48,38 @@ function showFailure(doc,status,code,hint,telegram){
  render();
  selector?.addEventListener?.("change",render);
 }
+// Use Telegram's native window controls. An unavailable bridge must not block login.
+export function configureGameWindow(doc,app){
+ if(!app)return;
+ const call=(name,...args)=>{try{app[name]?.(...args);}catch{}};
+ const dark="#0e0e0e";
+ const colors=()=>{
+  call("setBackgroundColor",dark);
+  if(app.isVersionAtLeast?.("6.9"))call("setHeaderColor",dark);
+  if(app.isVersionAtLeast?.("7.10"))call("setBottomBarColor",dark);
+ };
+ colors();
+ call("onEvent","themeChanged",colors);
+ call("ready");
+ if(!app.isFullscreen)call("expand");
+ if(!app.isVersionAtLeast?.("8.0")||typeof app.requestFullscreen!=="function")return;
+ const control=doc.getElementById("game-fullscreen");
+ const language=doc.getElementById("lang");
+ const sync=()=>{
+  doc.documentElement?.classList.toggle("game-fullscreen",!!app.isFullscreen);
+  if(control){
+   control.hidden=!!app.isFullscreen;
+   control.textContent=({ru:"На весь экран",uk:"На весь екран",en:"Full screen"})[language?.value]??"Full screen";
+  }
+ };
+ const request=()=>call("requestFullscreen");
+ if(control)control.onclick=request;
+ language?.addEventListener?.("change",sync);
+ call("onEvent","fullscreenChanged",sync);
+ call("onEvent","fullscreenFailed",()=>{sync();if(!app.isFullscreen)call("expand");});
+ sync();
+ if(!app.isFullscreen)request();
+}
 export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startIsolatedAlpha}){
  const status=doc.getElementById("alpha-status"),loc=doc.location;
  try{
@@ -55,6 +87,7 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
   const proof=telegram?.initData;
   if(typeof proof!=="string"||!proof||proof.length>16384||!/^[a-f0-9]{64}$/.test(new URLSearchParams(proof).get("hash")??""))throw Error("telegram_required");
   if(typeof fetchImpl!=="function")throw Error("alpha_disabled");
+  configureGameWindow(doc,telegram);
   const response=await fetchImpl(loc.origin+"/clan-empire-test/config.json",{cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(10000)});
   if(!response.ok||!response.headers.get("content-type")?.startsWith("application/json")||response.url!==loc.origin+"/clan-empire-test/config.json")throw Error("alpha_disabled");
   const config=await response.json();
@@ -80,7 +113,7 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
    };
    return call();
   };
-  telegram.ready?.();telegram.expand?.();
+
   // Keep native scrolling inside the game. Telegram still handles header swipes.
   try{
    if(telegram.isVersionAtLeast?.("7.7"))telegram.disableVerticalSwipes?.();
