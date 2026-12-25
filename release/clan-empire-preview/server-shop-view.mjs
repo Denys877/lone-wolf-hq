@@ -5,5 +5,6 @@ export function renderServerShop(root,{snapshot,catalog,session,state,language="
  const items=snapshot.inventory.items;
  renderShop(root,{catalog,equippedItems:items,level:snapshot.character.level,gold:snapshot.wallet.gold,bagCount:items.filter(i=>!i.equipped).length,language,category,
  busy:state.busy||!!state.pending||state.refreshRequired,onCategory,
+ onSell:async id=>{try{await session.changeEquipment(id,"sell");}catch(e){onError(e);}},
  onPurchase:async id=>{try{await session.execute("purchase",id);}catch(e){onError(e);}}});
 }

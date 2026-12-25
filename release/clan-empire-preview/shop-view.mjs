@@ -1,6 +1,6 @@
 import {itemName} from "./item-names.mjs";
 import {itemArtwork} from "./item-artwork.mjs";
-import {itemDescription,equipmentDelta,sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
+import {saleLabels,saleButton,itemDescription,equipmentDelta,sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
 const rarities=["common","uncommon","rare","epic","legendary"];
 const words={
@@ -16,13 +16,38 @@ export function shopAvailability(item,{level,gold,bagCount}){
  return "available";
 }
 // Isolated preview renderer; server remains authoritative.
-export function renderShop(root,{catalog=[],equippedItems=[],level,gold,bagCount,language="ru",category="all",busy=false,pending=null,onCategory,onPurchase,collapsible=usesSectionDisclosures(root)}){
+export function renderShop(root,{catalog=[],equippedItems=[],level,gold,bagCount,language="ru",category="all",busy=false,pending=null,onCategory,onPurchase,onSell,collapsible=usesSectionDisclosures(root)}){
  const w=words[language]??words.ru,doc=root.ownerDocument;
  const el=(tag,cls,value)=>{const n=doc.createElement(tag);n.className=cls;if(value!==undefined)n.textContent=value;return n;};
  root.replaceChildren();
  const content=collapsible?sectionDisclosure(root,"shop",w[0]):root;
  if(!collapsible)content.append(el("h2","shop-title",w[0]));
  content.append(el("p","shop-balance",w[1]+": "+(Number.isSafeInteger(gold)?gold:"—")));
+ if(typeof onSell==="function"){
+  const selling=category==="sell",labels=saleLabels(language);
+  const tabs=el("div","shop-modes");
+  for(const [key,title] of [["all",w[3]],["sell",labels[0]]]){
+   const tab=el("button","shop-buy",title);tab.type="button";
+   tab.setAttribute("aria-pressed",String((key==="sell")===selling));
+   tab.onclick=()=>onCategory?.(key);tabs.append(tab);
+  }
+  content.append(tabs);
+  if(selling){
+   const bag=equippedItems.filter(i=>!i.equipped);
+   if(!bag.length){content.append(el("p","sale-notice",labels[4]));return;}
+   const price=item=>catalog.find(row=>row.templateId===item.templateId)?.saleGold;
+   if(bag.some(i=>!price(i)))content.append(el("p","sale-notice",labels[3]));
+   const grid=el("div","shop-grid");
+   for(const item of bag){
+    const card=el("article","shop-item");card.dataset.rarity=item.rarity;
+    const name=itemDescription(item,language)??item.templateId;
+    card.append(itemArtwork(doc,item.templateId,name),el("h3","shop-name",name),
+      saleButton(doc,item,language,price(item),busy,onSell,"shop-buy"));
+    grid.append(card);
+   }
+   content.append(grid);return;
+  }
+ }
  const filter=el("select","shop-filter");filter.setAttribute("aria-label",w[4]);
  for(const key of ["all",...slots]){const opt=el("option","",key==="all"?w[4]:w[9+slots.indexOf(key)]);opt.value=key;filter.append(opt);}
  filter.value=category;filter.addEventListener("change",()=>onCategory?.(filter.value));content.append(filter);

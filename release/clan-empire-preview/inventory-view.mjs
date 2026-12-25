@@ -53,7 +53,9 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  if(!item.equipped&&item.bonuses&&inventory.items.filter(i=>i.equipped&&i.slot===item.slot).every(i=>i.bonuses)){const delta=equipmentDelta(item,inventory.items.find(i=>i.equipped&&i.slot===item.slot));if(delta){const comparison=el("div","inventory-comparison");comparison.append(el("span","",({ru:"При замене",uk:"При заміні",en:"On equip"})[language]??"On equip"));Object.entries(delta).forEach(([k,v],i)=>{if(v!==0)comparison.append(el("span",v>0?"delta-positive":"delta-negative",w[13+i]+": "+(v>0?"+":"")+v));});if(Object.values(delta).every(v=>v===0))comparison.append(el("span","",({ru:"Без изменений",uk:"Без змін",en:"No change"})[language]??"No change"));n.append(comparison);}}
  const button=el("button","inventory-action",item.equipped?w[12]:w[11]);button.type="button";button.disabled=busy||typeof onChange!=="function";
  button.addEventListener("click",()=>onChange?.(item.id,item.equipped?"unequip":"equip"));n.append(button);
- if(!item.equipped&&typeof onSell==="function"&&typeof salePrice==="function"){const price=salePrice(item.templateId);if(price!==null){const t=({ru:["Продать","Подтвердить продажу"],uk:["Продати","Підтвердити продаж"],en:["Sell","Confirm sale"]})[language]??["Sell","Confirm sale"];const sell=el("button","inventory-action",t[0]+" · "+price+" 🪙");sell.type="button";sell.disabled=busy;sell.onclick=()=>{if(doc.defaultView.confirm(t[1]+" · "+description+" · "+price+" 🪙"))onSell(item.id);};n.append(sell);}}
+ if(!item.equipped&&typeof onSell==="function"&&typeof salePrice==="function"){
+  n.append(saleButton(doc,item,language,salePrice(item.templateId),busy,onSell,"inventory-action"));
+ }
  }
  return n;
  };
@@ -71,6 +73,9 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  const count=el("p","inventory-filter-count");
  function drawBag(){const visible=filterBag(inventory.items,filter.slot,filter.rarity);const all=filter.slot==="all"&&filter.rarity==="all";grid.replaceChildren();for(let i=0;i<(all?20:visible.length);i++)grid.append(cell(visible[i],visible[i]?.slot));if(!all&&!visible.length)grid.append(el("p","",t[3]));count.textContent=visible.length+"/"+bag.length;}
  for(const [key,options,offset,label] of [["slot",slots,0,t[1]],["rarity",rarities,17,t[2]]]){const wrapper=el("label","",label),select=el("select","");for(const [i,value] of ["all",...options].entries()){const option=el("option","",i===0?t[0]:w[offset+i-1]);option.value=value;select.append(option);}select.value=filter[key];select.onchange=()=>{filter[key]=select.value;drawBag();};wrapper.append(select);controls.append(wrapper);}
+ if(typeof salePrice==="function"&&bag.some(item=>salePrice(item.templateId)===null)){
+  bagRoot.append(el("p","sale-notice",saleLabels(language)[3]));
+ }
  bagRoot.append(controls,count,grid);drawBag();
  const layout=collapsible&&doc.getElementById?.("equipment-layout");
  if(layout)renderWolfSlots(layout,inventory,language,(slot,index,item)=>{
@@ -146,4 +151,44 @@ function renderWolfSlots(layout,inventory,language,activate){
   button.onclick=()=>activate(slot,i,item);
   layout.append(button);
  });
+}
+
+const saleText={
+ ru:["Продать","Подтвердить продажу","Отмена","Продажа пока отключена на сервере.","В рюкзаке нет вещей для продажи. Сними предмет в инвентаре."],
+ uk:["Продати","Підтвердити продаж","Скасувати","Продаж поки вимкнено на сервері.","Немає речей для продажу. Зніми предмет в інвентарі."],
+ en:["Sell","Confirm sale","Cancel","Sales are currently disabled on the server.","No items to sell. Unequip an item first."]
+};
+export function saleLabels(language){return saleText[language]??saleText.ru;}
+export function saleButton(doc,item,language,price,busy,onSell,cls){
+ const [sell,confirm,cancel,unavailable]=saleLabels(language);
+ const button=doc.createElement("button");
+ button.type="button";button.className=cls+" sale-action";
+ const available=Number.isSafeInteger(price)&&price>0&&!item.equipped&&typeof onSell==="function";
+ button.textContent=sell+(available?" · "+price+" 🪙":"");
+ button.disabled=busy||!available;
+ if(!available){button.title=unavailable;return button;}
+ button.onclick=()=>{
+  if(button.disabled||!button.isConnected)return;
+  const dialog=doc.createElement("dialog");
+  dialog.className="sale-confirm";
+  const name=doc.createElement("p");
+  name.textContent=itemDescription(item,language)??item.templateId;
+  const yes=doc.createElement("button"),no=doc.createElement("button");
+  no.type=yes.type="button";
+  no.textContent=cancel;
+  yes.textContent=confirm+" · "+price+" 🪙";
+  dialog.append(name,no,yes);
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  no.onclick=()=>dialog.close();
+  yes.onclick=async()=>{
+   if(yes.disabled)return;
+   yes.disabled=true;dialog.close();
+   if(!button.isConnected||button.disabled)return;
+   button.disabled=true;
+   try{await onSell(item.id);}finally{if(button.isConnected)button.disabled=false;}
+  };
+  doc.body.append(dialog);
+  dialog.showModal();
+ };
+ return button;
 }

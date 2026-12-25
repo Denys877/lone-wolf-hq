@@ -19,3 +19,12 @@
 .closed-alpha #shop-panel .shop-filter{max-width:100%}
 .closed-alpha #shop-panel .shop-item .item-artwork{max-width:148px;justify-self:center;align-self:center}
 .closed-alpha #shop-panel .shop-filter{min-height:44px;font-size:16px}
+
+.shop-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.shop-modes [aria-pressed=true]{background:#e5c582;color:#241e14;font-weight:bold}
+.sale-notice{color:#ebcfa1;font-size:.95rem;line-height:1.45}
+.sale-confirm{background:#211d16;color:#ffdf9a;border:1px solid #977b48;border-radius:14px;padding:20px;max-width:min(360px,90vw);text-align:center}
+.sale-confirm::backdrop{background:#000b}
+.sale-confirm button{display:block;width:100%;margin-top:8px;padding:10px;min-height:44px;background:#30271a;color:#ffe4ad;border:1px solid #8b713c;border-radius:8px;font:inherit}
+.sale-confirm button:last-child{background:#e5c582;color:#211d16}
+.sale-action:not(:disabled){background:#26382d;color:#c4edc1;border-color:#78996b}
