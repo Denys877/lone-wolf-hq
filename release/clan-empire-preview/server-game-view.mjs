@@ -46,11 +46,24 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
    onChange:(id,action)=>session.changeEquipment(id,action).catch(report)
   });
   if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onError:report});
-  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:refresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language)]:[]});
+  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language)]:[]});
  }
  let watcher;
  session=createV04Session({entry,storage,onEquipmentSettled:()=>watcher?.notifyEquipment(),onSnapshot:value=>{snapshot=value;draw();},onState:value=>{state=value;draw();watcher?.resume();}});
  state=session.getState();draw();
+ async function manualRefresh(){
+  if(closed||state.busy||remaining()>0)return;
+  const previous=snapshot;
+  await session.refresh();
+  if(closed||!snapshot||snapshot===previous||state.busy||state.error||remaining()>0)return;
+  const updated=snapshot;
+  await loadCatalog();
+  if(closed||snapshot!==updated||state.busy||state.error||state.pending||remaining()>0)return;
+  const message=doc.createElement("p");
+  message.setAttribute("role","status");
+  message.textContent=({ru:"Данные персонажа обновлены",uk:"Дані персонажа оновлено",en:"Character data updated"})[language]+" · "+new Date().toLocaleTimeString(language);
+  actionRoot.append(message);
+ }
  async function refresh(){
   if(closed||remaining()>0)return;
   await session.refresh();
