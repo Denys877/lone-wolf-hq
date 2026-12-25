@@ -51,10 +51,10 @@ for(const [engine,browserType] of [["chromium",chromium],["webkit",webkit]]){
   }
   for(const b of catalog)for(const slot of b.levels){
    const cell=page.locator('[data-building="'+b.id+'"] [data-level="'+slot.level+'"]');
-   assert.equal(await cell.locator("img").getAttribute("src"),slot.artwork);
+   assert.equal(await cell.locator("img").getAttribute("src"),slot.thumbnail);
    await cell.scrollIntoViewIfNeeded();await cell.locator("img").evaluate(e=>e.loading="eager");
    await page.waitForFunction(({id,n})=>document.querySelector('[data-building="'+id+'"] [data-level="'+n+'"] .lw-tree-art').dataset.art!=="loading",{id:b.id,n:slot.level});
-   const expected=existsSync(resolve(repo,slot.artwork.split("?")[0]))?"ready":"missing";
+   const expected=existsSync(resolve(repo,slot.thumbnail))?"ready":"missing";
    assert.equal(await cell.locator(".lw-tree-art").getAttribute("data-art"),expected);
    if(expected==="missing")assert.equal(await cell.locator("img").isVisible(),false);
   }
