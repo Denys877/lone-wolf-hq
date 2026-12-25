@@ -112,3 +112,44 @@ function setupMusic(toggle){
  },{once:true});
 }
 if(typeof document!=="undefined"&&document.getElementById("music"))setupMusic(document.getElementById("music"));
+
+function setupFeedback(toggle){
+ const lang=document.getElementById("lang");
+ const label=document.getElementById("effects-label");
+ const translate=()=>{label.textContent=({ru:"Звуки",uk:"Звуки",en:"Sounds"})[lang.value]||"Sounds";};
+ translate();
+ lang.addEventListener("change",translate);
+ const key="clan-empire.effects";
+ try{toggle.checked=localStorage.getItem(key)!=="off";}catch{}
+ toggle.addEventListener("change",()=>{
+  try{localStorage.setItem(key,toggle.checked?"on":"off");}catch{}
+ });
+
+ let context;
+ function playClick(){
+  context??=new AudioContext();
+  if(context.state!=="running")context.resume().catch(()=>{});
+  const t=context.currentTime;
+  const tone=context.createOscillator(),gain=context.createGain();
+  tone.type="triangle";
+  tone.frequency.setValueAtTime(1150,t);
+  tone.frequency.exponentialRampToValueAtTime(260,t+0.035);
+  gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(0.09,t+0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001,t+0.055);
+  tone.connect(gain).connect(context.destination);
+  tone.start(t);
+  tone.stop(t+0.06);
+ }
+
+ // Capture before the action can replace the panel or disable the button.
+ document.addEventListener("click",event=>{
+  const control=event.target.closest?.('button,summary,[role="button"],input[type="submit"],input[type="button"],input[type="checkbox"],select');
+  if(!control||control.matches(':disabled,[aria-disabled="true"]'))return;
+  control.animate?.([{boxShadow:"0 0 12px #d6b66e99, inset 0 0 0 2px #efcc86"},{}],180);
+  if(toggle.checked&&globalThis.AudioContext){
+   try{playClick();}catch{} // Audio may be unavailable in the embedded browser.
+  }
+ },true);
+}
+if(typeof document!=="undefined"&&document.getElementById("effects"))setupFeedback(document.getElementById("effects"));

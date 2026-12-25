@@ -45,3 +45,12 @@ header select{max-width:100%;min-height:44px;margin:4px 2px;font-size:16px}heade
 #action-panel summary{padding-block:12px;color:var(--gold);cursor:pointer}
 
 .appearance-title{text-align:center;color:#e5c27b}.appearance-frame span{z-index:2;align-self:end;background:#171613d9;border-radius:4px;padding:4px 8px;font-size:.8rem}.appearance-frame .appearance-old{z-index:1}.appearance-evolution{animation:wolf-glow 2.5s ease both}.appearance-evolution .appearance-old{animation:wolf-fade-out 2.5s ease both}.appearance-evolution .appearance-new{animation:wolf-fade-in 2.5s ease both}.appearance-eternal{box-shadow:0 0 18px #dca943}@keyframes wolf-glow{0%{filter:brightness(.7)}45%{filter:brightness(1.25);border-color:#ffe8a3;box-shadow:0 0 22px #dca943}100%{filter:brightness(1);box-shadow:none}}@keyframes wolf-fade-out{0%,25%{opacity:1}65%,100%{opacity:0}}@keyframes wolf-fade-in{0%,25%{opacity:0}70%,100%{opacity:1}}@media(prefers-reduced-motion:reduce){.appearance-evolution,.appearance-evolution .appearance-old,.appearance-evolution .appearance-new{animation-duration:1ms}}
+
+.closed-alpha :is(button,summary,[role="button"],select,input):not(:disabled):not([aria-disabled="true"]):active {
+ filter: brightness(1.25);
+}
+@media (prefers-reduced-motion: no-preference) {
+ .closed-alpha :is(button,summary,[role="button"]):not(:disabled):not([aria-disabled="true"]):active {
+  scale: .97;
+ }
+}
