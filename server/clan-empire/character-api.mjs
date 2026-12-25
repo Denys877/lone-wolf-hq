@@ -95,8 +95,13 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       }
       if(url.pathname==="/v1/hunt/resolve"){
         const keys=["proof","enemyId","requestId"];
-        if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==3||keys.some(k=>!Object.hasOwn(body,k))||typeof body.proof!=="string"||!body.proof||body.proof.length>16384||typeof body.enemyId!=="string"||body.enemyId.length>64||typeof body.requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(body.requestId))return respond(400,{error:"invalid_request"});
-        return respond(200,{hunt:await huntService({proof:body.proof,enemyId:body.enemyId,requestId:body.requestId})});
+        if(body&&Object.hasOwn(body,"move")){
+          keys.push("move","turn");
+          if(body.turn!==1)keys.push("fight");
+          if(!["strike","guard","power","escape"].includes(body.move)||!Number.isInteger(body.turn)||body.turn<1||body.turn>12)return respond(400,{error:"invalid_request"});
+        }
+        if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==keys.length||keys.some(k=>!Object.hasOwn(body,k))||typeof body.proof!=="string"||!body.proof||body.proof.length>16384||typeof body.enemyId!=="string"||body.enemyId.length>64||typeof body.requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(body.requestId))return respond(400,{error:"invalid_request"});
+        return respond(200,{hunt:await huntService({proof:body.proof,enemyId:body.enemyId,requestId:body.requestId,move:body.move,turn:body.turn,fight:body.fight})});
       }
       if(url.pathname.startsWith("/v1/shop/")){
         const purchase=url.pathname.endsWith("/purchase");

@@ -1,0 +1,98 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {DEFAULT_RULES} from "./rules.mjs";
+import {createEncounters} from "./hunt-encounter.mjs";
+import {createHuntService} from "./hunt-service.mjs";
+import {createCharacterApi} from "./character-api.mjs";
+
+export function fixture(random=()=>0.8){
+ const character={rules:DEFAULT_RULES,state:{energy:100,energyAt:0,health:100,healthAt:0,totalXp:0}};
+ const ledger=new Map(), rewards=[];
+ const tx={lockCharacter:async()=>character,readReceipt:key=>ledger.get(key),serverTime:()=>1000,
+  insertReceipt:(id,result)=>{assert(!ledger.has(id));ledger.set(id,result);},
+  saveState:value=>character.state=value,creditReward:(_,v)=>rewards.push(v)};
+ const hunt=createHuntService({verifySession:async()=>({provider:"telegram",subject:"1"}),store:{transaction:(_,fn)=>fn(tx)},enableRewards:true,encounter:createEncounters(random)});
+ const id=randomUUID();
+ const play=(turn,move="strike",fight=id)=>hunt({requestId:turn===1?id:randomUUID(),enemyId:"forest_beast",turn,move,...(turn>1?{fight}:{})});
+ return {character,ledger,rewards,play,hunt,id};
+}
+test("guard a rush, punish the opening, settle only once",async()=>{
+ const {character,ledger,rewards,play}=fixture();
+ const a=await play(1);
+ assert.equal(a.intent,"rush");
+ assert.equal(ledger.size,0);
+ assert.deepEqual(await play(1),a);
+ await assert.rejects(play(3),/enemy_unavailable/);
+ await assert.rejects(play(2,"power",randomUUID()),/enemy_unavailable/);
+ const b=await play(2,"guard");
+ assert.equal(b.intent,"open");
+ assert.deepEqual(await play(2,"escape"),b);
+ const c=await play(3,"power");
+ assert.equal(c.victory,true);
+ assert.deepEqual(await play(3,"power"),c);
+ assert.equal(ledger.size,1);
+ assert.equal(rewards.length,1);
+ assert.equal(character.state.energy,90);
+ assert.equal(character.state.totalXp,20);
+});
+test("a missed power attack can cause defeat with no reward",async()=>{
+ const {character,rewards,play}=fixture(()=>0);
+ let r;
+ for(let i=1;i<=12;i++){r=await play(i,"power");if(!r.ongoing)break;}
+ assert.equal(r.victory,false);
+ assert.equal(character.state.health,0);
+ assert.equal(character.state.energy,90);
+ assert.equal(rewards.length,0);
+ assert.equal(r.xp,0);
+});
+test("retreat charges once and keeps damage",async()=>{
+ const {play,character,rewards}=fixture();
+ const start=await play(1);
+ assert.equal((await play(2,"escape")).escaped,true);
+ await play(2,"escape");
+ assert.equal(character.state.health,start.rounds[0].health);
+ assert.equal(character.state.energy,90);
+ assert.equal(rewards.length,0);
+});
+test("no energy or locked enemy",async()=>{
+ const {play,hunt,character}=fixture();
+ await assert.rejects(hunt({requestId:randomUUID(),enemyId:"wild_wolf"}),/enemy_unavailable/);
+ character.state.energy=9;
+ await assert.rejects(play(1),/insufficient_energy/);
+});
+test("HTTP accepts turn commands and rejects client damage",async()=>{
+ const {hunt,id}=fixture();
+ const origin="https://game.example";
+ const api=createCharacterApi({allowedOrigins:[origin],rateLimit:async()=>true,service:{get(){},register(){}},huntService:hunt});
+ const post=(extra)=>api(new Request(origin+"/v1/hunt/resolve",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof:"test",enemyId:"forest_beast",requestId:id,move:"strike",turn:1,...extra})}),{rateKey:"test"});
+ assert.equal((await post({dealt:9000})).status,400);
+ const a=await post({});
+ assert.equal(a.status,200);
+ assert.equal((await a.json()).hunt.intent,"rush");
+ const b=await post({fight:id,requestId:randomUUID(),turn:2,move:"guard"});
+ assert.equal((await b.json()).hunt.intent,"open");
+});
+test("a new hunt after settlement gets its own ledger key",async()=>{
+ const {hunt,play,ledger}=fixture();
+ await play(1); await play(2,"escape");
+ const requestId=randomUUID();
+ const second=await hunt({requestId,enemyId:"forest_beast",move:"guard"});
+ assert.equal(second.fight,requestId);
+ assert.equal(ledger.size,1);
+});
+test("every enemy supports a full encounter at its unlock level",async()=>{
+ for(const [enemyId,level] of Object.entries({forest_beast:1,wild_wolf:5,dark_hunter:10,pack_leader:25,ancient_predator:50})){
+  const {hunt,character,ledger}=fixture();
+  character.state.totalXp=50*level*(level-1);
+  character.state.health=100+10*(level-1);
+  let result;
+  for(let turn=1;turn<=12;turn++){
+   const move=result?.intent==="rush"?"guard":result?.intent==="open"?"power":"strike";
+   result=await hunt({requestId:randomUUID(),enemyId,move,turn,fight:result?.fight});
+   if(!result.ongoing)break;
+  }
+  assert.equal(result.victory,true,enemyId);
+  assert.equal(ledger.size,1);
+ }
+});

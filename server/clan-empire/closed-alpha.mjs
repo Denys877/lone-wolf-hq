@@ -6,6 +6,7 @@ import {createSnapshotService} from "./snapshot-service.mjs";
 import {createRateLimiter} from "./runtime.mjs";
 import {createInventoryService} from "./inventory-service.mjs";
 import {createInventoryStore} from "./inventory-store.mjs";
+import {createEncounters} from "./hunt-encounter.mjs";
 import {createHuntService} from "./hunt-service.mjs";
 import {createHuntStore} from "./hunt-store.mjs";
 import {createSessionShop} from "./shop-purchase-adapter.mjs";
@@ -21,6 +22,7 @@ import {randomInt,randomUUID,createHash} from "node:crypto";
 // No listener, default database, credentials, or fallback to an owner connection.
 export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,salesAvailable=async()=>false}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
+ const encounter=createEncounters(random);
  const runtimeQuery=(s,p)=>roleQuery("clan_empire_runtime",s,p);
  const sessions=createTelegramSessionService({botToken,store:createTelegramSessionStore(runtimeQuery),allowSubject});
  const unavailable=()=>{throw Error("invalid_credentials");};
@@ -47,7 +49,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},
   shopService:{catalog:async(...a)=>{const rows=await shop("catalog",...a);return await salesAvailable()?rows.map(r=>({...r,saleGold:Math.floor(r.gold/4)})):rows;},purchase:(...a)=>shop("purchase",...a)},
   trainingService:a=>action("training",a.proof,(verifySession,d)=>createTrainingService({verifySession,store:createTrainingStore(d,{enableAchievements:true,enableChronicle:true})})(a)),
-  huntService:a=>action("hunt",a.proof,(verifySession,d)=>createHuntService({verifySession,store:createHuntStore(d,{random,enableForge:true}),enableLoot:true,enableRewards:true,enableEquipment:true,enableMaterials:true,enableAchievements:true,enableChronicle:true})(a)),
+  huntService:a=>action("hunt",a.proof,(verifySession,d)=>createHuntService({encounter,verifySession,store:createHuntStore(d,{random,enableForge:true}),enableLoot:true,enableRewards:true,enableEquipment:true,enableMaterials:true,enableAchievements:true,enableChronicle:true})(a)),
   craftingService:a=>action("craft",a.proof,(verifySession,d)=>createCraftingService({verifySession,store:createCraftingStore(d,{enableChronicle:true}),newItemId:randomUUID})(a)),
   dailyLoginService:(proof,id)=>action("daily",proof,(verifySession,d)=>createDailyLoginService({verifySession,store:createDailyLoginStore(d,{enableChronicle:true})})(proof,id))
  });

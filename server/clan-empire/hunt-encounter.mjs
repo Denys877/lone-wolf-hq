@@ -1,0 +1,71 @@
+import {ENEMIES} from "./hunt.mjs";
+import {combatStats} from "./combat-stats.mjs";
+import {restoreHealth} from "./health.mjs";
+import {progression,spendEnergy,grantExperience} from "./rules.mjs";
+
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const unavailable=()=>{throw Error("enemy_unavailable");};
+const intents=["strike","rush","open"];
+// One volatile encounter per tester. Access is serialized by the character row
+// lock. Only terminal receipts affect quests, inventory or the wallet.
+export function createEncounters(random){
+ const active=new Map();
+ return async function advance({subject,tx,character,enemyId,requestId,move="strike",fight,turn=1,bonuses}){
+  if(typeof enemyId!=="string"||!Object.hasOwn(ENEMIES,enemyId)||!uuid.test(requestId)||!["strike","guard","power","escape"].includes(move)||
+     !Number.isInteger(turn)||turn<1||turn>12||(turn===1?fight!==undefined||move==="escape":typeof fight!=="string"||!uuid.test(fight)))unavailable();
+  const id=fight??requestId;
+  const receipt=await tx.readReceipt(id);
+  if(receipt){
+   if(receipt.enemyId!==enemyId)unavailable();
+   return {id,receipt};
+  }
+  const now=await tx.serverTime();
+  let battle=active.get(subject);
+  if(battle&&(now>=battle.expires||battle.id!==id&&await tx.readReceipt(battle.id))){
+   active.delete(subject);battle=null;
+  }
+  if(battle){
+   if(turn===1)return {pending:battle.result};
+   if(battle.id!==id||battle.result.enemyId!==enemyId)unavailable();
+   // A stale tab may read the current round but cannot play it twice.
+   if(turn<=battle.result.rounds.length)return {pending:battle.result};
+   if(turn!==battle.result.rounds.length+1)unavailable();
+  }else if(turn!==1)unavailable();
+  const {state,rules}=character,enemy=ENEMIES[enemyId];
+  const base=progression(state.totalXp,rules);
+  if(base.level<enemy.minLevel)unavailable();
+  const restored=restoreHealth(state,now,rules);
+  if(!restored.health)throw Error("character_recovering");
+  const energy=spendEnergy(state,"hunt",now,rules);
+  const stats=combatStats(state.totalXp,bonuses,rules);
+  const history=battle?.result.rounds??[];
+  const intent=battle?.result.intent??"strike";
+  const hp=Math.min(restored.health,history.at(-1)?.health??restored.health);
+  const target=history.at(-1)?.enemyHealth??enemy.health;
+  const escape=move==="escape",guard=move==="guard",power=move==="power";
+  const evade=power&&intent!=="open"&&random()<0.38;
+  const force=Math.max(1,stats.strength-enemy.defense);
+  const multiplier=guard?(intent==="rush"?1.5:0.35):power?2:1;
+  const dealt=escape||evade?0:Math.min(target,Math.max(1,Math.floor(force*multiplier)));
+  const enemyHealth=target-dealt;
+  const hit=Math.max(2,enemy.strength+12+enemy.minLevel-stats.defense);
+  const danger=intent==="rush"?2:intent==="open"?0.35:1;
+  const received=escape||!enemyHealth?0:Math.min(hp,Math.ceil(hit*danger*(guard?0.18:power?1.5:1)*(100-stats.mitigationPercent)/100));
+  const health=hp-received;
+  const rounds=[...history,{turn,move,intent,dealt,received,health,enemyHealth}];
+  const victory=enemyHealth===0,xp=victory?enemy.xp:0;
+  const next=grantExperience(state.totalXp,xp,rules);
+  const result={enemyId,victory,rounds,xp,level:next.level,fight:id};
+  if(!victory&&health&&!escape&&turn<12){
+   result.ongoing=true;
+   result.intent=intent==="rush"?"open":intents[Math.floor(random()*2)];
+   active.set(subject,{id,result,expires:now+1800000});
+   return {pending:result};
+  }
+  // Keep the last nonterminal round until the DB commit can be observed.
+  // Never publish an uncommitted win to a retry.
+  result.escaped=escape;
+  result.state={...energy,health,totalXp:next.totalXp,healthAt:health<restored.health?now:restored.healthAt};
+  return {id,result};
+ };
+}

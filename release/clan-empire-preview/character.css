@@ -107,3 +107,13 @@ header select{max-width:100%;min-height:44px;margin:4px 2px;font-size:16px}heade
  gap:8px;
 }
 #action-panel .section-disclosure-heading {padding-block:8px}
+
+
+.closed-alpha .hunt-story{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:15px;margin:0;min-width:0;background:linear-gradient(145deg,#22271f,#161613 70%);border:1px solid #85704b;border-radius:12px}
+.hunt-story>*{grid-column:1/-1}
+.hunt-story strong:first-child{color:#f3d599;font:600 1.24rem Georgia,serif;letter-spacing:.03em}
+.home-actions .hunt-story p{line-height:1.55;font-size:.95rem;color:#ddd5c5}
+.home-actions .hunt-story [role=status]{padding:9px 12px;border-left:3px solid #c9a562;background:#12130e;color:#ffe1a3}
+.home-actions .hunt-story button{grid-column:auto;font-size:.92rem;line-height:1.3}
+.home-actions .hunt-story button:last-child{background:transparent;color:#ceb99d;border-color:#645748}
+@media(max-width:350px){.hunt-story button{grid-column:1/-1!important}}

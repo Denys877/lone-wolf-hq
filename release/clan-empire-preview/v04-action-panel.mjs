@@ -1,5 +1,83 @@
 import {sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 
+const stories={
+ ru:{
+  forest_beast:"У ручья лежит разорванный мешок гонца. Из камышей доносится хруст. Зверь уже рядом.",
+  wild_wolf:"На снегу две цепочки следов. Одна обрывается у сосны. Над плечом раздаётся глухое рычание.",
+  dark_hunter:"В коре дрожит стрела с чёрным оперением. Сквозь туман виден силуэт лучника. Он тянется за второй.",
+  pack_leader:"У старой заставы смолкает вой. Стая расступается, и на мост выходит вожак со шрамом на морде.",
+  ancient_predator:"В руинах под луной гаснут огни. Каменные плиты вздрагивают. Под аркой открываются два янтарных глаза.",
+  moves:["Удар","Защита с контрударом","Мощный удар","Отступить"],
+  strike:"Враг готовит удар. Бей первым или прикройся. Мощный удар может промахнуться.",
+  rush:"Враг бросается вперёд! Защита даст сильную контратаку.",
+  open:"Враг потерял равновесие. Сейчас мощный удар точно попадёт.",
+  back:"Вернуться на тропу",hp:"Ты",foe:"Враг",turn:"Ход",miss:"Промах!",cost:"10 ⚡ за бой, включая отступление. До 12 ходов.",
+  win:"Последний удар. Тропа свободна.",loss:"Ты падаешь. Дозорные уносят тебя в лагерь. Здоровье восстановится со временем.",timeout:"Стемнело. Ты теряешь след.",escape:"Ты уходишь за каменную гряду. Добыча остаётся в лесу."
+ },
+ uk:{
+  forest_beast:"Біля струмка розірвана торба гінця. В очереті чути хрускіт. Звір уже поруч.",
+  wild_wolf:"Сліди на снігу обриваються біля сосни. За спиною лунає гарчання.",
+  dark_hunter:"У корі тремтить чорна стріла. У тумані лучник дістає другу.",
+  pack_leader:"Зграя розступається. На міст виходить ватажок зі шрамом.",
+  ancient_predator:"Земля здригається. Під аркою руїн спалахують бурштинові очі.",
+  moves:["Удар","Захист і контрудар","Потужний удар","Відступити"],
+  strike:"Ворог готує удар. Потужний удар може не влучити.",rush:"Ворог кидається вперед! Захист дасть сильну контратаку.",open:"Ворог похитнувся. Потужний удар точно влучить.",
+  back:"На стежку",hp:"Ти",foe:"Ворог",turn:"Хід",miss:"Промах!",cost:"10 ⚡ за бій, навіть при відступі. До 12 ходів.",
+  win:"Останній удар. Шлях вільний.",loss:"Дозорні несуть тебе в табір. Здоров’я відновиться з часом.",timeout:"Стемніло. Слід загублено.",escape:"Ти відступаєш без здобичі."
+ },
+ en:{
+  forest_beast:"A torn courier bag lies by the stream. Reeds crack behind you. The beast is close.",
+  wild_wolf:"Tracks end at a pine. A wolf growls just behind your shoulder.",
+  dark_hunter:"A black arrow quivers in the bark. The archer reaches for another.",
+  pack_leader:"The pack parts. A scarred wolf steps onto the bridge.",
+  ancient_predator:"The ruins tremble. Two amber eyes open under the arch.",
+  moves:["Strike","Guard and counter","Power strike","Retreat"],
+  strike:"An attack is coming. Power strikes may miss.",rush:"Incoming charge! Guard for a strong counter.",open:"The enemy staggers. A power strike is guaranteed to hit.",
+  back:"Back to trail",hp:"You",foe:"Enemy",turn:"Turn",miss:"Miss!",cost:"10 ⚡ per fight, including retreat. Up to 12 turns.",
+  win:"One last blow. The trail is clear.",loss:"Scouts carry you back to camp. Health will recover over time.",timeout:"Darkness falls. The trail goes cold.",escape:"You slip away without loot."
+ }
+};
+function describeMove(last,language){
+ const texts={
+  ru:["Ты бьёшь на шаге и уходишь в сторону.","Ты встречаешь рывок на блоке и бьёшь в открытый бок.","Ты прикрываешься и отвечаешь коротким выпадом.","Враг уклоняется. Ты на миг теряешь опору.","Ты вкладываешь всю силу в удар. Враг отшатывается."],
+  uk:["Ти б’єш на ходу й відступаєш убік.","Ти блокуєш ривок і б’єш у бік.","Ти прикриваєшся й відповідаєш випадом.","Ворог ухиляється. Ти втрачаєш рівновагу.","Потужний удар відкидає ворога."],
+  en:["You strike and sidestep.","You brace against the charge and counter into the exposed flank.","You block and jab back.","The enemy dodges. You stumble.","Your heavy blow knocks the enemy back."]
+ };
+ const index=last.move==="guard"?(last.intent==="rush"?1:2):last.move==="power"?(last.dealt?4:3):0;
+ return (texts[language]??texts.ru)[index];
+}
+function encounterPanel(doc,parent,action,result,language,session,onError,cancel){
+ const t=stories[language]??stories.ru,id=result?.enemyId??action.args[0];
+ const card=doc.createElement("section");
+ card.className="panel hunt-story";
+ function line(tag,content){const el=doc.createElement(tag);el.textContent=content;card.append(el);return el;}
+ line("strong",action.label.split(" · ")[0]);
+ const last=result?.rounds.at(-1);
+ if(!last)line("p",t[id]);
+ else{
+  const move=t.moves[["strike","guard","power","escape"].indexOf(last.move)];
+  line("p",describeMove(last,language));
+  line("p",move+" · "+(last.dealt?"⚔ −"+last.dealt:t.miss)+" · 🛡 −"+last.received);
+  line("strong",t.hp+" "+last.health+" HP  ·  "+t.foe+" "+last.enemyHealth+" HP");
+ }
+ const turn=(last?.turn??0)+1;
+ line("p",t.turn+" "+turn+" / 12 · "+t[result?.intent??"strike"]).setAttribute("role","status");
+ if(!last)line("p",t.cost);
+ let sent=false;
+ for(const [index,label] of t.moves.entries()){
+  const b=line("button",!last&&index===3?t.back:label);
+  b.type="button";
+  b.onclick=async()=>{
+   if(sent||!card.isConnected)return;
+   if(!last&&index===3){cancel();return;}
+   sent=true;
+   const command=[id,index,turn,...(last?[result.fight]:[])].join(":");
+   try{await session.execute("hunt",command);}catch(e){onError(e);}finally{sent=false;}
+  };
+ }
+ parent.append(card);
+}
+
 const sections={
  hunt:{ru:"Охота",uk:"Полювання",en:"Hunt"},
  craft:{ru:"Крафт",uk:"Крафт",en:"Crafting"},
@@ -16,7 +94,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  const fragment=doc.createDocumentFragment();
  function button(label,disabled,fn,parent=fragment){
   const b=doc.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;
-  b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){onError(e);}finally{if(b.isConnected)b.disabled=disabled;}};
+  b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){onError(e);}finally{b.disabled=disabled;}};
   parent.append(b);
  }
  const status=doc.createElement("p");status.setAttribute("role","status");
@@ -46,7 +124,22 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  fragment.append(status);
  if(expired){root.replaceChildren(fragment);return;}
  const r=state.result;
- if(r&&typeof r.victory==="boolean"&&(typeof r.enemyId==="string"||typeof r.bossId==="string")&&Array.isArray(r.rounds)){
+ const story=stories[language]??stories.ru;
+ const active=r?.ongoing&&actions.find(a=>a.kind==="hunt"&&a.args[0]===r.enemyId);
+ if(state.error==="hunt_unavailable"){
+  status.textContent=({ru:"Охота недоступна или истекло время боя. Обнови данные и выбери цель заново.",uk:"Онови дані й обери ціль знову.",en:"Hunt unavailable or expired. Refresh and pick a target again."})[language];
+ }
+ if(active&&!state.busy&&!state.pending&&!state.refreshRequired){
+  encounterPanel(doc,fragment,active,r,language,session,onError);
+  root.replaceChildren(fragment);
+  return;
+ }
+ if(r?.fight&&!r.ongoing){
+  const end=doc.createElement("p");
+  end.textContent=(r.escaped?"":describeMove(r.rounds.at(-1),language)+" ")+story[r.escaped?"escape":r.victory?"win":r.rounds.at(-1).health?"timeout":"loss"];
+  fragment.append(end);
+ }
+ if(r&&!r.ongoing&&!r.escaped&&typeof r.victory==="boolean"&&(typeof r.enemyId==="string"||typeof r.bossId==="string")&&Array.isArray(r.rounds)){
   const labels=({ru:["Победа","Поражение","Опыт","Золото","Кристаллы","Получена добыча"],uk:["Перемога","Поразка","Досвід","Золото","Кристали","Отримано здобич"],en:["Victory","Defeat","XP","Gold","Crystals","Loot received"]})[language]??["Victory","Defeat","XP","Gold","Crystals","Loot received"];
   const result=doc.createElement("p");result.textContent=[r.victory?labels[0]:labels[1],labels[2]+": "+r.xp,...(r.reward?[labels[3]+": "+r.reward.gold,labels[4]+": "+r.reward.crystals]:[]),...(r.lootItemId?[labels[5]]:[])].join(" · ");fragment.append(result);
   const terms=({ru:["Ход боя","Раунд","Нанесено","Получено","Здоровье","Здоровье врага"],uk:["Хід бою","Раунд","Завдано","Отримано","Здоров’я","Здоров’я ворога"],en:["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"]})[language]??["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"];
@@ -87,6 +180,16 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  }
  for(const action of actions){
   if(!["training","hunt","boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
+  if(action.kind==="hunt"){
+   const parent=groups.get("hunt");
+   button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>{
+    const host=parent??root;
+    const saved=Array.from(host.childNodes);
+    host.replaceChildren();
+    encounterPanel(doc,host,action,null,language,session,onError,()=>host.replaceChildren(...saved));
+   },parent);
+   continue;
+  }
   button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>session.execute(action.kind,...action.args),groups.get(action.kind));
  }
  if(snapshot&&!state.refreshRequired&&!state.pending&&typeof session?.refresh==="function"){
