@@ -1,0 +1,7 @@
+# HQ reviewed evidence retention — 2026-12-25
+
+Historical archive only. No deployment, no production changes. Based on recorded migration statements and live catalog/function source. The schema SQL is reconstructed, not the original separately executed SQL; no historical rows or backfill are included. Migration order for review: reserve-upload migration, schema, dispatch migration, Edge Function, cron. Do not replay on existing production. The project URL is a public endpoint, not a credential; service-role key is read from environment only. JWT verification is disabled for this worker; it validates a short-lived single-use dispatch token through a service-role RPC.
+
+Only eligible evidence objects in `mlbb-evidence` are removed: approved after at least 1 hour, rejected after at least 24 hours, measured from the latest decision/object creation/object update. Pending reports, shared paths and held fang-reward cases are excluded by the view. Report rows and award ledgers are not deleted by this worker; it records deletion markers. Hourly dispatch, default batch 400; actual deletion can be later. To stop future dispatches, an authorized owner may run the commented `cron.unschedule` in cron.sql; already queued/in-flight requests may still complete. Do not execute it as part of this archive.
+
+No keys, tokens, member records or storage objects are included. Source archive is not a tested restoration procedure. No changes to Claude's existing files or PR #22.
