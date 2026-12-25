@@ -61,6 +61,7 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
    return call();
   };
   telegram.ready?.();telegram.expand?.();
+  try{if(telegram.isVersionAtLeast?.("8.0")&&telegram.isOrientationLocked)telegram.unlockOrientation?.();}catch{/* Older clients can still resize the viewport. */}
   let handle;
   try{handle=await start({doc,enabled:true,apiOrigin:loc.origin,getTelegramProof:()=>proof,fetchImpl:sameOriginFetch});}
   finally{diagnosing=false;}
