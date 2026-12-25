@@ -3,6 +3,7 @@ import {notifyPending} from "./pending-notification.mjs";
 import {createClient} from "npm:@supabase/supabase-js@2.49.4";
 import {verifyTelegramIdentity} from "./telegram-auth.ts";
 import {validateWithMagick} from "./magick-decoder.ts";
+import {storeCompactReport} from "./store-report.mjs";
 import {readCompactEvidence} from "./read-evidence.mjs";
 Deno.serve(async req=>{
 const origin=req.headers.get("origin");const h={"Access-Control-Allow-Origin":"https://denys877.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-telegram-init-data, x-match-data, x-lw-session","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store"};
@@ -38,10 +39,11 @@ const path="compact/"+m.data.id+"/"+hash;
 const old=await db.from("mlbb_history_batch").select("id").eq("member_id",m.data.id).eq("evidence_sha256",hash).maybeSingle();if(old.error)return reply(503,{ok:false});if(old.data)return reply(409,{ok:false,error:"already_submitted"});
 const existing=await db.from("mlbb_compact_report").select("id,status").eq("member_id",m.data.id).eq("evidence_sha256",hash).maybeSingle();if(existing.error)return reply(503,{ok:false});if(existing.data)return reply(200,{ok:true,...existing.data});
 stage="storage";
-const up=await db.storage.from("mlbb-evidence").upload(path,bytes,{contentType:mime,upsert:false});if(up.error)return reply(409,{ok:false,error:"storage_failed"});
-stage="register";
-const result=await db.from("mlbb_compact_report").insert({member_id:m.data.id,evidence_sha256:hash,evidence_path:path,wins:report.wins,mvp:report.mvp}).select("id,status").single();if(result.error){await db.storage.from("mlbb-evidence").remove([path]);return reply(422,{ok:false,error:"registration_failed"});}
+const saved=await storeCompactReport(db,{memberId:m.data.id,hash,path,bytes,mime,wins:report.wins,mvp:report.mvp});
+if(!saved.created)return reply(saved.status,saved.body);
+const result={data:saved.body};
+stage="notify";
 try{EdgeRuntime.waitUntil(notifyPending(db,Deno.env.get("TELEGRAM_BOT_TOKEN")!,"compact",m.data.id,result.data.id).catch(()=>console.warn("MLBB review notice failed")));}catch{console.warn("MLBB review notice scheduling failed");}
-return reply(201,{ok:true,...result.data});
+return reply(saved.status,saved.body);
 }catch{console.warn("compact upload failed at",stage);return reply(422,{ok:false,error:"invalid_request"});}
 });

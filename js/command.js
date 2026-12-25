@@ -1,7 +1,25 @@
 let commandBusy=false,pendingCommand=null;
+// Keep the request ID of an unconfirmed command across restarts. A repeat with
+// the same ID cannot be applied twice; a new ID could grant points again.
+const lwCommandJournal={
+ key:()=>state?.me?.id==null?null:"lw:command:pending:v1:"+state.me.id,
+ read(){
+  try{
+   const p=JSON.parse(localStorage.getItem(this.key())||"null");
+   if(!p||typeof p.key!=="string"||typeof p.title!=="string"||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p.id))return null;
+   const c=JSON.parse(p.key);
+   return c&&typeof c.action==="string"?{key:p.key,id:p.id,title:p.title}:null;
+  }catch{return null;}
+ },
+ save(p){
+  try{const k=this.key(),raw=JSON.stringify(p);if(!k)return false;localStorage.setItem(k,raw);return localStorage.getItem(k)===raw;}catch{return false;}
+ },
+ clear(){try{const k=this.key();if(k)localStorage.removeItem(k);}catch{}}
+};
 function renderCommand(){
  const el=document.getElementById("command-panel");el.replaceChildren();
  if(!state||!["ALPHA","OFFICER"].includes(state.me.rank))return;
+ pendingCommand=lwCommandJournal.read()??pendingCommand;
  const alpha=state.me.rank==="ALPHA";
  const label=(ru,uk)=>tr(ru,uk);
  const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
@@ -11,6 +29,14 @@ function renderCommand(){
  const fields=make("div");const submit=make("button",label("Подтвердить операцию","Підтвердити операцію"));
  el.append(action,fields,submit);if(alpha){const b=make('button',label('📢 Автоматические сообщения','📢 Автоматичні повідомлення'));b.onclick=()=>broadcastPanel(el);el.append(b);}
  const review=make("button",label("⚔ Проверка матчей MLBB","⚔ Перевірка матчів MLBB"));review.onclick=()=>lwReviewPanel(el);el.append(review);
+ if(pendingCommand&&!commandBusy){
+  const box=make("div");box.className="card";
+  const repeat=make("button",label("Повторить безопасно","Повторити безпечно")),forget=make("button",label("Забыть операцию","Забути операцію"));
+  box.append(make("strong",label("Неподтверждённая операция","Непідтверджена операція")),make("p",pendingCommand.title),make("small",label("Повтор не начислит очки второй раз.","Повтор не нарахує бали вдруге.")),repeat,forget);
+  repeat.onclick=()=>{if(!commandBusy&&!busy&&pendingCommand)void send(JSON.parse(pendingCommand.key));};
+  forget.onclick=()=>{if(commandBusy||!confirm(label("Сначала проверьте историю: операция могла выполниться. Забыть её?","Спочатку перевірте історію: операція могла виконатися. Забути її?")))return;pendingCommand=null;lwCommandJournal.clear();renderCommand();};
+  el.prepend(box);
+ }
  let member,delta,reason,name,telegram,kind,award;
  function input(placeholder,type="text"){const i=make("input");i.type=type;i.placeholder=placeholder;i.style.cssText="width:100%;padding:12px;margin:6px 0;background:#19191c;color:#eee;border:1px solid #594923;border-radius:8px";fields.append(i);return i;}
  function draw(){
@@ -37,13 +63,19 @@ function renderCommand(){
  if(a==="bind"){c.telegram_id=Number(telegram.value);if(!Number.isSafeInteger(c.telegram_id)||c.telegram_id<=0)return alert("Invalid Telegram ID");}
  const key=JSON.stringify(c);
  if(pendingCommand&&pendingCommand.key!==key)return alert(label("Сначала повторите предыдущую операцию с теми же данными.","Спочатку повторіть попередню операцію з тими самими даними."));
- if(!confirm(action.selectedOptions[0].textContent+" — "+(a==="addmember"?c.name:a==="revokeaward"?award.selectedOptions[0].textContent:member.selectedOptions[0].textContent)+(a==="award"?" / "+awardTitle(c.kind)+" / "+c.reason:a==="points"?" / "+c.delta+" pts / "+c.reason:a==="bind"?" / "+c.telegram_id:"")+"?"))return;
- pendingCommand??={key,id:crypto.randomUUID()};
+ const title=action.selectedOptions[0].textContent+" — "+(a==="addmember"?c.name:a==="revokeaward"?award.selectedOptions[0].textContent:member.selectedOptions[0].textContent)+(a==="award"?" / "+awardTitle(c.kind)+" / "+c.reason:a==="points"?" / "+c.delta+" pts / "+c.reason:a==="bind"?" / "+c.telegram_id:"");
+ if(!confirm(title+"?"))return;
+ const next=pendingCommand??{key,id:crypto.randomUUID(),title};
+ if(!lwCommandJournal.save(next))return alert(label("Телефон не сохранил операцию, поэтому она не отправлена. Перезапустите штаб.","Телефон не зберіг операцію, тому її не надіслано. Перезапустіть штаб."));
+ pendingCommand=next;
+ await send(c);
+ };
+ async function send(c){
  commandBusy=true;submit.disabled=true;const status=document.getElementById("command-status");
- try{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,command:{...c,request_id:pendingCommand.id}})});const d=await r.json();if(!r.ok){if(r.status===400||r.status===403)pendingCommand=null;throw Error(d.error??"server");}pendingCommand=null;window.LWAudio?.play(a==="award"?"medal":a==="points"?(c.delta>0?"points":"remove"):a==="promote"?"rank":"success");status.textContent="";show("home");const toast=document.createElement("div");toast.setAttribute("role","status");toast.style.cssText="position:fixed;bottom:calc(85px + env(safe-area-inset-bottom));left:16px;right:16px;z-index:1000;background:#171719;color:#81c995;border:1px solid #594923;border-radius:12px;padding:16px;text-align:center;pointer-events:none";toast.textContent=label("✅ Операция выполнена","✅ Операцію виконано");document.body.append(toast);setTimeout(()=>toast.remove(),3000);await load();}
+ try{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,command:{...c,request_id:pendingCommand.id}})});const d=await r.json();if(!r.ok){if(r.status===400||r.status===403){pendingCommand=null;lwCommandJournal.clear();}throw Error(d.error??"server");}pendingCommand=null;lwCommandJournal.clear();const a=c.action;window.LWAudio?.play(a==="award"?"medal":a==="points"?(c.delta>0?"points":"remove"):a==="promote"?"rank":"success");status.textContent="";show("home");const toast=document.createElement("div");toast.setAttribute("role","status");toast.style.cssText="position:fixed;bottom:calc(85px + env(safe-area-inset-bottom));left:16px;right:16px;z-index:1000;background:#171719;color:#81c995;border:1px solid #594923;border-radius:12px;padding:16px;text-align:center;pointer-events:none";toast.textContent=label("✅ Операция выполнена","✅ Операцію виконано");document.body.append(toast);setTimeout(()=>toast.remove(),3000);await load();}
  catch(e){window.LWAudio?.play("error");status.textContent=pendingCommand?label("Результат неизвестен. Повторите те же данные.","Результат невідомий. Повторіть ті самі дані."):label("Операция отклонена. Проверьте права и данные.","Операцію відхилено. Перевірте права та дані.");}
  finally{commandBusy=false;submit.disabled=false;}
- };
+ }
 }
 async function broadcastPanel(el){if(state?.me?.rank!=="ALPHA")return;el.replaceChildren();const make=(tag,t)=>{const x=document.createElement(tag);if(t)x.textContent=t;el.append(x);return x;};make("h3",tr("Автоматические сообщения","Автоматичні повідомлення"));const back=make("button","⬅️");back.onclick=renderCommand;const status=make("p","…");const request=async a=>{const r=await fetch("https://ncbsueoengjrqeovushl.supabase.co/functions/v1/mini-app-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData,broadcast:a})});const d=await r.json();if(!r.ok)throw Error(d.error||"server");return d.broadcast;};try{const d=await request({type:"get"});status.textContent=tr("Время Франции","Час Франції");const enabled=make("input");enabled.type="checkbox";enabled.checked=d.enabled;make("span",tr(" Рассылка включена"," Розсилку увімкнено"));const time=make("input");time.type="time";time.value=d.send_at.slice(0,5);const msg=make("textarea");msg.value=d.greeting;msg.maxLength=2000;msg.style.cssText="width:100%;min-height:120px;background:#19191c;color:#eee";const save=make("button",tr("Сохранить","Зберегти"));save.onclick=async()=>{if(!confirm(tr("Сохранить настройки рассылки?","Зберегти налаштування розсилки?")))return;save.disabled=true;try{await request({type:"save",enabled:enabled.checked,send_at:time.value,greeting:msg.value});status.textContent="✓ "+tr("Сохранено","Збережено");}catch(e){status.textContent=e.message;}finally{save.disabled=false;}};}catch(e){status.textContent=e.message;}}
 
