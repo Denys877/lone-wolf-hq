@@ -7,9 +7,9 @@ function entryErrorMessage(doc){
  const lang=doc.getElementById("lang")?.value;
  return ({ru:"Вход не завершён. Откройте игру заново из тестового бота. Код: ",uk:"Вхід не завершено. Відкрийте гру знову з тестового бота. Код: ",en:"Sign-in incomplete. Reopen the game from the test bot. Code: "})[lang]??"Вход не завершён. Откройте игру заново из тестового бота. Код: ";
 }
-function showFailure(doc,status,code,hint){
+function showFailure(doc,status,code,hint,telegram){
  const messages={
-  REPLAY:{ru:"Данные входа уже использованы. Закройте игру и откройте её из бота.",uk:"Дані входу вже використано. Закрийте гру й відкрийте її з бота.",en:"Sign-in data already used. Close the game and reopen it from the bot."},
+  REPLAY:{ru:"Для входа нужен новый запуск через Telegram. Если игра не откроется, закройте её и нажмите Play в боте.",uk:"Дані входу вже використано. Закрийте гру й відкрийте її з бота.",en:"Sign-in data already used. Close the game and reopen it from the bot."},
   ACTIVE:{ru:"Достигнут лимит активных сеансов.",uk:"Досягнуто ліміту активних сеансів.",en:"Active session limit reached."},
   WINDOW:{ru:"Слишком много входов за 10 минут.",uk:"Забагато входів за 10 хвилин.",en:"Too many sign-ins in 10 minutes."}
  };
@@ -21,6 +21,26 @@ function showFailure(doc,status,code,hint){
    const wait={ru:"Откройте игру из бота через",uk:"Відкрийте гру з бота через",en:"Reopen from the bot in"};
    const unit={ru:"мин.",uk:"хв.",en:"min."};
    status.textContent=messages[hint.reason][lang]+(hint.minutes?" "+wait[lang]+" "+hint.minutes+" "+unit[lang]:"")+" "+code+"-"+hint.reason;
+   if(hint.reason==="REPLAY"&&doc.createElement&&status.append){
+    const launch="https://t.me/LoneWolfClanEmpireTestBot?startapp";
+    const reopen=doc.createElement("button");
+    reopen.type="button";
+    reopen.textContent={ru:"Открыть игру заново",uk:"Відкрити гру знову",en:"Reopen game"}[lang];
+    reopen.onclick=()=>{
+     if(typeof telegram?.openTelegramLink==="function"){
+      try{telegram.openTelegramLink(launch);return;}catch{/* Use the HTTPS link on older clients. */}
+     }
+     doc.location.assign(launch);
+    };
+    status.append(reopen);
+    if(typeof telegram?.close==="function"){
+     const close=doc.createElement("button");
+     close.type="button";
+     close.textContent={ru:"Закрыть игру",uk:"Закрити гру",en:"Close game"}[lang];
+     close.onclick=()=>telegram.close();
+     status.append(close);
+    }
+   }
    return;
   }
   status.textContent=code?entryErrorMessage(doc)+code:(unavailable[selector?.value]??unavailable.ru);
@@ -72,7 +92,7 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
   const entryState=handle.getState();
   if(entryState.phase==="error"){
    const suffix=stateErrors.get(entryState.error)??"UNKNOWN";
-   showFailure(doc,status,lastCode+"-"+suffix,hint);
+   showFailure(doc,status,lastCode+"-"+suffix,hint,telegram);
   }
   return handle;
  }catch{
