@@ -37,7 +37,33 @@ const stories={
   win:"One last blow. The trail is clear.",loss:"Scouts carry you back to camp. Health will recover over time.",timeout:"Darkness falls. The trail goes cold.",escape:"You slip away without loot."
  }
 };
+const dismissed=new WeakSet();
+const trailIds=["snare","ridge","fog","cache"];
+const trailStories={
+ ru:[
+  ["🪤 Петля под снегом. Рядом с тропой натянута жила. Замани врага в петлю, чтобы нанести 75% урона и избежать ответа.","Дёрнуть за жилу","Петля затягивается. Пока враг вырывается, ты успеваешь ударить."],
+  ["⛰ Над тропой навис уступ. Прыжок удвоит урон, но если враг устоит, ответит с двойной силой.","Прыгнуть с уступа","Ты срываешься с уступа и всем весом обрушиваешься на врага."],
+  ["🌫 В низине стелется туман. Удар из тумана слабее вдвое, зато враг промахнётся и откроется на следующем ходу.","Скрыться в тумане","Враг бьёт по твоей тени. Ты заходишь со спины."],
+  ["🧰 Под корнями спрятана дымовая шашка. Шанс 50% нанести урон ×2,5 без ответа. Если фитиль отсырел, ударит только враг.","Поджечь фитиль","Белая вспышка ослепляет врага. Твой удар попадает точно в цель.","Фитиль шипит и гаснет. Враг успевает ударить первым."]
+ ],
+ uk:[
+  ["🪤 Під снігом петля. Заведи ворога в пастку, щоб завдати 75% шкоди без удару у відповідь.","Смикнути за мотузку","Петля затягується. Ти встигаєш ударити."],
+  ["⛰ Стрибок з уступу подвоїть шкоду. Якщо ворог вистоїть, удар у відповідь теж буде вдвічі сильнішим.","Стрибнути з уступу","Ти падаєш на ворога з висоти."],
+  ["🌫 У тумані удар слабший удвічі, але ворог схибить і відкриється на наступному ході.","Сховатися в тумані","Ворог б’є по тіні. Ти заходиш зі спини."],
+  ["🧰 У схованці димова шашка. 50% на шкоду ×2,5 без відповіді. Якщо ґніт вогкий, ударить лише ворог.","Запалити ґніт","Спалах засліплює ворога. Удар влучає в ціль.","Ґніт гасне. Ворог б’є першим."]
+ ],
+ en:[
+  ["🪤 A snare lies beneath the snow. Deal 75% damage and avoid the counterattack.","Pull the cord","The snare tightens. You strike while the enemy struggles."],
+  ["⛰ Leap from the ledge to deal double damage. If the enemy survives, take double damage too.","Leap down","You land a diving strike."],
+  ["🌫 Strike from the mist for half damage. The enemy misses and is exposed next turn.","Hide in the mist","The enemy strikes your shadow. You slip behind."],
+  ["🧰 A hidden smoke bomb! 50% chance of 2.5× damage without retaliation. If the fuse fails, only the enemy hits.","Light the fuse","The flash blinds your foe. Your strike lands.","The fuse dies. The enemy strikes first."]
+ ]
+};
+function eventText(id,language){return (trailStories[language]??trailStories.ru)[trailIds.indexOf(id)];}
+
 function describeMove(last,language){
+ const event=eventText(last.move,language);
+ if(event)return last.dealt?event[2]:event[3];
  const texts={
   ru:["Ты бьёшь на шаге и уходишь в сторону.","Ты встречаешь рывок на блоке и бьёшь в открытый бок.","Ты прикрываешься и отвечаешь коротким выпадом.","Враг уклоняется. Ты на миг теряешь опору.","Ты вкладываешь всю силу в удар. Враг отшатывается."],
   uk:["Ти б’єш на ходу й відступаєш убік.","Ти блокуєш ривок і б’єш у бік.","Ти прикриваєшся й відповідаєш випадом.","Ворог ухиляється. Ти втрачаєш рівновагу.","Потужний удар відкидає ворога."],
@@ -55,7 +81,7 @@ function encounterPanel(doc,parent,action,result,language,session,onError,cancel
  const last=result?.rounds.at(-1);
  if(!last)line("p",t[id]);
  else{
-  const move=t.moves[["strike","guard","power","escape"].indexOf(last.move)];
+  const move=eventText(last.move,language)?.[1]??t.moves[["strike","guard","power","escape"].indexOf(last.move)];
   line("p",describeMove(last,language));
   line("p",move+" · "+(last.dealt?"⚔ −"+last.dealt:t.miss)+" · 🛡 −"+last.received);
   line("strong",t.hp+" "+last.health+" HP  ·  "+t.foe+" "+last.enemyHealth+" HP");
@@ -64,9 +90,16 @@ function encounterPanel(doc,parent,action,result,language,session,onError,cancel
  line("p",t.turn+" "+turn+" / 12 · "+t[result?.intent??"strike"]).setAttribute("role","status");
  if(!last)line("p",t.cost);
  let sent=false;
- for(const [index,label] of t.moves.entries()){
+ const event=eventText(result?.scene,language);
+ const choices=[...t.moves.entries()];
+ if(event){
+  line("p",event[0]).className="trail-event";
+  choices.unshift([5+trailIds.indexOf(result.scene),event[1]]);
+ }
+ for(const [index,label] of choices){
   const b=line("button",!last&&index===3?t.back:label);
   b.type="button";
+  if(index>=5)b.className="event-choice";
   b.onclick=async()=>{
    if(sent||!card.isConnected)return;
    if(!last&&index===3){cancel();return;}
@@ -125,12 +158,15 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  if(expired){root.replaceChildren(fragment);return;}
  const r=state.result;
  const story=stories[language]??stories.ru;
- const active=r?.ongoing&&actions.find(a=>a.kind==="hunt"&&a.args[0]===r.enemyId);
+ const active=(r?.ongoing||r?.scouting&&!dismissed.has(r))&&actions.find(a=>a.kind==="hunt"&&a.args[0]===r.enemyId);
  if(state.error==="hunt_unavailable"){
   status.textContent=({ru:"Охота недоступна или истекло время боя. Обнови данные и выбери цель заново.",uk:"Онови дані й обери ціль знову.",en:"Hunt unavailable or expired. Refresh and pick a target again."})[language];
  }
  if(active&&!state.busy&&!state.pending&&!state.refreshRequired){
-  encounterPanel(doc,fragment,active,r,language,session,onError);
+  encounterPanel(doc,fragment,active,r,language,session,onError,()=>{
+   dismissed.add(r);
+   renderV04ActionPanel(root,{session,state,actions,snapshot,onRefresh,language,onError});
+  });
   root.replaceChildren(fragment);
   return;
  }
@@ -181,13 +217,8 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  for(const action of actions){
   if(!["training","hunt","boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
   if(action.kind==="hunt"){
-   const parent=groups.get("hunt");
-   button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>{
-    const host=parent??root;
-    const saved=Array.from(host.childNodes);
-    host.replaceChildren();
-    encounterPanel(doc,host,action,null,language,session,onError,()=>host.replaceChildren(...saved));
-   },parent);
+   button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),
+    ()=>session.execute("hunt",action.args[0]+":4:1"),groups.get("hunt"));
    continue;
   }
   button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>session.execute(action.kind,...action.args),groups.get(action.kind));

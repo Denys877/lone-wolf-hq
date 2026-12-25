@@ -117,3 +117,5 @@ header select{max-width:100%;min-height:44px;margin:4px 2px;font-size:16px}heade
 .home-actions .hunt-story button{grid-column:auto;font-size:.92rem;line-height:1.3}
 .home-actions .hunt-story button:last-child{background:transparent;color:#ceb99d;border-color:#645748}
 @media(max-width:350px){.hunt-story button{grid-column:1/-1!important}}
+.home-actions .hunt-story .trail-event{color:#e3ddbd;padding:10px;border:1px solid #576646;background:#222d20;border-radius:8px}
+.home-actions .hunt-story .event-choice{grid-column:1/-1;color:#ffe4a0;background:#39432a;border-color:#ac9a5f;font-weight:600}

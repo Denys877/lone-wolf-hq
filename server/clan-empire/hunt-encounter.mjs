@@ -9,10 +9,13 @@ const intents=["strike","rush","open"];
 // One volatile encounter per tester. Access is serialized by the character row
 // lock. Only terminal receipts affect quests, inventory or the wallet.
 export function createEncounters(random){
- const active=new Map();
+ const active=new Map(),trails=new Map();
+ const scenes=["snare","ridge","fog","cache","quiet"];
  return async function advance({subject,tx,character,enemyId,requestId,move="strike",fight,turn=1,bonuses}){
-  if(typeof enemyId!=="string"||!Object.hasOwn(ENEMIES,enemyId)||!uuid.test(requestId)||!["strike","guard","power","escape"].includes(move)||
+  if(typeof enemyId!=="string"||!Object.hasOwn(ENEMIES,enemyId)||!uuid.test(requestId)||!["strike","guard","power","escape","scout","snare","ridge","fog","cache"].includes(move)||
      !Number.isInteger(turn)||turn<1||turn>12||(turn===1?fight!==undefined||move==="escape":typeof fight!=="string"||!uuid.test(fight)))unavailable();
+  const special=scenes.includes(move);
+  if(turn!==1&&(special||move==="scout"))unavailable();
   const id=fight??requestId;
   const receipt=await tx.readReceipt(id);
   if(receipt){
@@ -37,6 +40,18 @@ export function createEncounters(random){
   const restored=restoreHealth(state,now,rules);
   if(!restored.health)throw Error("character_recovering");
   const energy=spendEnergy(state,"hunt",now,rules);
+  // Scouting is free. Keep the same draw across retries, target changes and
+  // returns to the trail until the first move is accepted or the trail expires.
+  let trail=trails.get(subject);
+  if(trail&&(now>=trail.expires||trail.terminal&&await tx.readReceipt(trail.terminal))){trails.delete(subject);trail=null;}
+  if(move==="scout"){
+   if(!trail){
+    trail={scene:scenes[Math.floor(random()*scenes.length)],expires:now+1800000};
+    trails.set(subject,trail);
+   }
+   return {pending:{scouting:true,scene:trail.scene,enemyId}};
+  }
+  if(special&&trail?.scene!==move)unavailable();
   const stats=combatStats(state.totalXp,bonuses,rules);
   const history=battle?.result.rounds??[];
   const intent=battle?.result.intent??"strike";
@@ -45,12 +60,15 @@ export function createEncounters(random){
   const escape=move==="escape",guard=move==="guard",power=move==="power";
   const evade=power&&intent!=="open"&&random()<0.38;
   const force=Math.max(1,stats.strength-enemy.defense);
-  const multiplier=guard?(intent==="rush"?1.5:0.35):power?2:1;
-  const dealt=escape||evade?0:Math.min(target,Math.max(1,Math.floor(force*multiplier)));
+  // The cache holds a flash charge. A wet fuse costs the opening.
+  const dud=move==="cache"&&random()<0.5;
+  const multiplier=move==="ridge"?2:move==="snare"?0.75:move==="fog"?0.5:
+   move==="cache"?(dud?0:2.5):guard?(intent==="rush"?1.5:0.35):power?2:1;
+  const dealt=escape||evade||dud?0:Math.min(target,Math.max(1,Math.floor(force*multiplier)));
   const enemyHealth=target-dealt;
   const hit=Math.max(2,enemy.strength+12+enemy.minLevel-stats.defense);
-  const danger=intent==="rush"?2:intent==="open"?0.35:1;
-  const received=escape||!enemyHealth?0:Math.min(hp,Math.ceil(hit*danger*(guard?0.18:power?1.5:1)*(100-stats.mitigationPercent)/100));
+  const danger=move==="ridge"?2:intent==="rush"?2:intent==="open"?0.35:1;
+  const received=escape||!enemyHealth||move==="snare"||move==="fog"||move==="cache"&&!dud?0:Math.min(hp,Math.ceil(hit*danger*(guard?0.18:power?1.5:1)*(100-stats.mitigationPercent)/100));
   const health=hp-received;
   const rounds=[...history,{turn,move,intent,dealt,received,health,enemyHealth}];
   const victory=enemyHealth===0,xp=victory?enemy.xp:0;
@@ -58,12 +76,15 @@ export function createEncounters(random){
   const result={enemyId,victory,rounds,xp,level:next.level,fight:id};
   if(!victory&&health&&!escape&&turn<12){
    result.ongoing=true;
-   result.intent=intent==="rush"?"open":intents[Math.floor(random()*2)];
+   result.intent=move==="fog"||intent==="rush"?"open":intents[Math.floor(random()*2)];
+   trails.delete(subject);
    active.set(subject,{id,result,expires:now+1800000});
    return {pending:result};
   }
   // Keep the last nonterminal round until the DB commit can be observed.
   // Never publish an uncommitted win to a retry.
+  // The next scout observes a committed one-hit battle via its receipt.
+  if(turn===1&&trail)trail.terminal=id;
   result.escaped=escape;
   result.state={...energy,health,totalXp:next.totalXp,healthAt:health<restored.health?now:restored.healthAt};
   return {id,result};

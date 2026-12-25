@@ -1,9 +1,12 @@
 import {apiBase} from "./api-base.mjs";
 const enemies=new Set(["forest_beast","wild_wolf","dark_hunter","pack_leader","ancient_predator"]);
-const moves=["strike","guard","power","escape"];
+const moves=["strike","guard","power","escape","scout","snare","ridge","fog","cache"];
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const int=n=>Number.isSafeInteger(n)&&n>=0;
 export function validateHunt(result,enemyId){
+ if(result?.scouting===true&&result.enemyId===enemyId&&enemies.has(enemyId)&&["snare","ridge","fog","cache","quiet"].includes(result.scene)){
+  return Object.freeze({scouting:true,scene:result.scene,enemyId,rounds:Object.freeze([])});
+ }
  if(!result||result.enemyId!==enemyId||!enemies.has(enemyId)||typeof result.victory!=="boolean"||!int(result.xp)||!int(result.level)||result.level<1||result.level>100||!Array.isArray(result.rounds)||result.rounds.length<1||result.rounds.length>100)throw Error("invalid_response");
  const rounds=result.rounds.map((r,i)=>{
  if(!r||r.turn!==i+1||!["dealt","received","health","enemyHealth"].every(k=>int(r[k])))throw Error("invalid_response");

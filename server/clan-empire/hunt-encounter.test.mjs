@@ -96,3 +96,30 @@ test("every enemy supports a full encounter at its unlock level",async()=>{
   assert.equal(ledger.size,1);
  }
 });
+test("scout is free and cannot reroll or forge an opening",async()=>{
+ const {character,ledger,play,hunt}=fixture(()=>0);
+ const first=await play(1,"scout");
+ assert.equal(first.scene,"snare");
+ assert.deepEqual(await hunt({requestId:randomUUID(),enemyId:"forest_beast",move:"scout"}),first);
+ assert.equal(ledger.size,0);
+ assert.equal(character.state.energy,100);
+ await assert.rejects(play(1,"ridge"),/enemy_unavailable/);
+ const result=await play(1,"snare");
+ assert.equal(result.rounds[0].received,0);
+ assert.equal(result.rounds[0].dealt,6);
+ assert.deepEqual(await play(1,"snare"),result);
+ await assert.rejects(play(2,"snare"),/enemy_unavailable/);
+ await play(2,"escape");
+ assert.equal(character.state.energy,90);
+});
+test("ridge, fog, cache and quiet trail resolve on the server",async()=>{
+ for(const [roll,move,damage,taken] of [[.25,"ridge",16,26],[.45,"fog",4,0],[.65,"cache",20,0],[.65,"cache",0,13],[.95,"quiet",8,13]]){
+  const values=[roll,damage ? 0.8 : 0.1];
+  const {play}=fixture(()=>values.shift()??0);
+  assert.equal((await play(1,"scout")).scene,move);
+  const r=await play(1,move==="quiet"?"strike":move);
+  assert.equal(r.rounds[0].dealt,damage);
+  assert.equal(r.rounds[0].received,taken);
+  if(move==="fog")assert.equal(r.intent,"open");
+ }
+});
