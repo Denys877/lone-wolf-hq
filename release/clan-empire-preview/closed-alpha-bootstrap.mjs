@@ -61,6 +61,10 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
    return call();
   };
   telegram.ready?.();telegram.expand?.();
+  // Keep native scrolling inside the game. Telegram still handles header swipes.
+  try{
+   if(telegram.isVersionAtLeast?.("7.7"))telegram.disableVerticalSwipes?.();
+  }catch{/* A missing native swipe bridge must not block login. */}
   try{if(telegram.isVersionAtLeast?.("8.0")&&telegram.isOrientationLocked)telegram.unlockOrientation?.();}catch{/* Older clients can still resize the viewport. */}
   let handle;
   try{handle=await start({doc,enabled:true,apiOrigin:loc.origin,getTelegramProof:()=>proof,fetchImpl:sameOriginFetch});}

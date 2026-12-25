@@ -176,3 +176,18 @@ test("only bounded login conflicts display a cause and wait, without retry",asyn
   assert.doesNotMatch(status.textContent,/secret/);
  }
 });
+
+test("Telegram 7.7+ reserves vertical swipes for game scrolling without blocking older clients",async()=>{
+ for(const version of [7.6,7.7,8]){
+  let calls=0;
+  const client={...telegram,isVersionAtLeast:v=>version>=Number(v),disableVerticalSwipes(){
+   calls++;
+   if(version===8)throw Error("bridge unavailable");
+  }};
+  const handle={getState:()=>({phase:"ready"})};
+  const result=await bootClosedAlpha({doc:fixtures().doc,telegram:client,
+   fetchImpl:async()=>config({enabled:true,apiOrigin:origin}),start:async()=>handle});
+  assert.equal(result,handle);
+  assert.equal(calls,version>=7.7?1:0);
+ }
+});
