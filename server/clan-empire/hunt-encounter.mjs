@@ -6,8 +6,10 @@ import {progression,spendEnergy,grantExperience} from "./rules.mjs";
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const unavailable=()=>{throw Error("enemy_unavailable");};
 const intents=["strike","rush","open"];
-// One volatile encounter per tester. Access is serialized by the character row
-// lock. Only terminal receipts affect quests, inventory or the wallet.
+// One encounter per tester. Access is serialized by the character row lock.
+// Only terminal receipts affect quests, inventory or the wallet. When the store
+// provides readBattle/saveBattle, the fight commits with its transaction and
+// survives a server restart; otherwise it lives in this process only.
 export function createEncounters(random){
  const active=new Map(),trails=new Map();
  const scenes=["snare","ridge","fog","cache","quiet"];
@@ -23,9 +25,17 @@ export function createEncounters(random){
    return {id,receipt};
   }
   const now=await tx.serverTime();
-  let battle=active.get(subject);
+  const durable=typeof tx.readBattle==="function";
+  const saved=durable?await tx.readBattle():null;
+  // Always stores both parts, so a rolled back move leaves neither behind.
+  const keep=async(nextBattle,nextTrail)=>{
+   if(durable)return tx.saveBattle(nextBattle||nextTrail?{battle:nextBattle??null,trail:nextTrail??null}:null);
+   if(nextBattle)active.set(subject,nextBattle);else active.delete(subject);
+   if(nextTrail)trails.set(subject,nextTrail);else trails.delete(subject);
+  };
+  let battle=durable?saved?.battle??null:active.get(subject);
   if(battle&&(now>=battle.expires||battle.id!==id&&await tx.readReceipt(battle.id))){
-   active.delete(subject);battle=null;
+   if(!durable)active.delete(subject);battle=null;
   }
   if(battle){
    if(turn===1)return {pending:battle.result};
@@ -42,12 +52,12 @@ export function createEncounters(random){
   const energy=spendEnergy(state,"hunt",now,rules);
   // Scouting is free. Keep the same draw across retries, target changes and
   // returns to the trail until the first move is accepted or the trail expires.
-  let trail=trails.get(subject);
-  if(trail&&(now>=trail.expires||trail.terminal&&await tx.readReceipt(trail.terminal))){trails.delete(subject);trail=null;}
+  let trail=durable?saved?.trail??null:trails.get(subject);
+  if(trail&&(now>=trail.expires||trail.terminal&&await tx.readReceipt(trail.terminal))){if(!durable)trails.delete(subject);trail=null;}
   if(move==="scout"){
    if(!trail){
     trail={scene:scenes[Math.floor(random()*scenes.length)],expires:now+1800000};
-    trails.set(subject,trail);
+    await keep(battle,trail);
    }
    return {pending:{scouting:true,scene:trail.scene,enemyId}};
   }
@@ -77,19 +87,20 @@ export function createEncounters(random){
   if(!victory&&health&&!escape&&turn<12){
    result.ongoing=true;
    result.intent=move==="fog"||intent==="rush"?"open":intents[Math.floor(random()*2)];
-   trails.delete(subject);
-   active.set(subject,{id,result,expires:now+1800000});
+   await keep({id,result,expires:now+1800000},null);
    return {pending:result};
   }
   // Keep the last nonterminal round until the DB commit can be observed.
   // Never publish an uncommitted win to a retry.
   // The next scout observes a committed one-hit battle via its receipt.
-  if(turn===1&&trail)trail.terminal=id;
+  // A durable fight is cleared by the same commit that writes its receipt.
+  if(durable)await keep(null,null);
+  else if(turn===1&&trail)trail.terminal=id;
   result.escaped=escape;
   result.state={...energy,health,totalXp:next.totalXp,healthAt:health<restored.health?now:restored.healthAt};
   return {id,result};
  };
  // A potion must not be consumed while an unfinished encounter can overwrite its recovery.
- advance.hasActive=async(subject,now,readReceipt)=>{const battle=active.get(subject);return !!(battle&&now<battle.expires&&!await readReceipt(battle.id));};
+ advance.hasActive=async(subject,now,readReceipt,readBattle)=>{const battle=readBattle?(await readBattle())?.battle:active.get(subject);return !!(battle&&now<battle.expires&&!await readReceipt(battle.id));};
  return advance;
 }

@@ -13,7 +13,7 @@ export function createPotionService({verifySession,store,hasActiveHunt=async()=>
  const prior=await tx.readReceipt(requestId);
  if(prior){if(prior.id!==id||prior.action!==action)throw Error("request_conflict");return prior;}
  const now=action==="use"?await tx.serverTime():null;
- if(action==="use"&&await hasActiveHunt(identity.subject,now,id=>tx.readHuntReceipt(id)))throw Error("potion_in_battle");
+ if(action==="use"&&await hasActiveHunt(identity.subject,now,id=>tx.readHuntReceipt(id),tx.readBattle))throw Error("potion_in_battle");
  const next=action==="buy"?buyPotion(locked.state,id):usePotion(locked.state,id,now,locked.rules);
  await tx.saveState(next,requestId);
  const result={id,action,stock:next.potions[id],wallet:next.wallet,health:next.health,energy:next.energy};

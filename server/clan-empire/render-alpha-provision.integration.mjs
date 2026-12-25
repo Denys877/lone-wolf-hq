@@ -12,7 +12,7 @@ import {SESSION_SQL} from "./telegram-session.mjs";
 import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
-import {auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
+import {createBattleProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -64,6 +64,7 @@ async function migrateExistingAlpha(owner,runtime){
 const owner=connect("empire_alpha_owner","local-owner-only"),password=randomBytes(32).toString("hex");
 const config={sql:owner,runtimePassword:password,confirmed:true};
 let runtime,server;
+const extraServers=[];
 const origin="https://fixture.onrender.com",token=randomUUID(),allowedIds=["12345678901","12345678902"];
 function proof(id){
  const fields={auth_date:String(Math.floor(Date.now()/1000)),query_id:randomUUID(),user:JSON.stringify({id:Number(id),first_name:"CI"})};
@@ -89,11 +90,15 @@ try{
  await owner.unsafe('drop table public."Members"');
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  let saleReady=false;
- const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
+ const gateway=async()=>{
+ const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
  const ingress=createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:s=>allowedIds.includes(s),roleQuery:driver.roleQuery});
- server=createRenderAlphaServer({enabled:true,origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
- server.listen(0,"127.0.0.1");await once(server,"listening");
- const local="http://127.0.0.1:"+server.address().port;
+ const next=createRenderAlphaServer({enabled:true,origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
+ next.listen(0,"127.0.0.1");await once(next,"listening");
+ return next;
+ };
+ server=await gateway();
+ let local="http://127.0.0.1:"+server.address().port;
  const launch=async(id,name,form)=>{
   const entry=createGameEntry({apiOrigin:origin,getTelegramProof:()=>proof(id),enableV04:true,enableTraining:true,enableAtomicSnapshotV2:true,onState(){},
    fetchImpl:(url,options)=>fetch(local+new URL(url).pathname,{...options,headers:{...options.headers,origin}})});
@@ -171,6 +176,27 @@ try{
  assert.deepEqual((await other.readSnapshot()).wallet,foreignBefore.wallet);
  console.log("PASS bag sale migration: one credit for concurrent sales, no foreign or equipped sale, replay-safe purchase, runtime audit.");
  await unthrottle();
+ // Battle save: same rows before and after, then a fight across a server restart.
+ const rowsBefore=await owner.unsafe("select to_jsonb(c) as row from clan_empire.characters c order by account_id");
+ const battleSql=(await readFile(new URL("./render-alpha-battle.sql",import.meta.url),"utf8")).replace(/^begin;$/m,"").replace(/^commit;$/m,"");
+ await owner.begin(tx=>tx.unsafe(battleSql).simple());
+ assert.deepEqual((await owner.unsafe("select to_jsonb(c)-'active_hunt' as row from clan_empire.characters c order by account_id")).map(r=>r.row),rowsBefore.map(r=>r.row));
+ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+ await owner.unsafe("update clan_empire.characters set health=100,energy=100,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
+ await a.v04.potion("health","buy",randomUUID());
+ const fightId=randomUUID(),opening=await a.hunt.resolve("forest_beast:0:1",fightId);
+ assert.equal(opening.ongoing,true);
+ extraServers.push(server);server=await gateway();local="http://127.0.0.1:"+server.address().port;
+ await unthrottle();
+ assert.deepEqual(await b.hunt.resolve("forest_beast:0:1",randomUUID()),opening);
+ await assert.rejects(a.v04.potion("health","use",randomUUID()),refused);
+ assert.equal((await other.readSnapshot()).character.gameId,otherInitial.character.gameId);
+ const retreat=await a.hunt.resolve("forest_beast:3:2:"+fightId,randomUUID());
+ assert.equal(retreat.escaped,true);
+ const [ended]=await owner.unsafe("select active_hunt,(select count(*)::int from clan_empire.hunt_receipts where account_id=$1) as receipts from clan_empire.characters where account_id=$1",[account.account_id]);
+ assert.equal(ended.active_hunt,null);assert.equal(ended.receipts,1);
+ await unthrottle();
+ console.log("PASS battle save migration: rows unchanged, a fight survives a server restart, one receipt, no potion mid-fight.");
  const denied=await fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof:proof("12345678903")})});
  assert.equal(denied.status,401);
  const login=async proof=>fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof})});
@@ -216,7 +242,7 @@ try{
  console.log("PASS read-only runtime audit, reject HQ fixture and non-TLS; verified actor rate keys, two sessions and separate account.");
  console.log("PASS managed non-superuser provision: 40 migrations, 45 templates, empty start; reject HQ fixture and repeat, deny direct/login owner access; 2 independent sessions, separate player and one training receipt via HTTP.");
 }finally{
- if(server)await new Promise(r=>server.close(r));
+ for(const s of [server,...extraServers])if(s)await new Promise(r=>{s.close(r);s.closeAllConnections();});
  if(runtime)await runtime.end({timeout:5});
  await owner.end({timeout:5});
 }

@@ -79,6 +79,18 @@ export async function auditRenderRuntime(sql,{requireTls=true}={}){
   return true;
  });
 }
+// Fights are stored only after the optional owner migration. The answer is cached
+// once positive; before that a running server notices the column by itself.
+export function createBattleProbe(sql){
+ let ready=false;
+ return async()=>{
+  if(!ready){
+   const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_attribute a join pg_catalog.pg_class c on c.oid=a.attrelid join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relname='characters' and a.attname='active_hunt' and not a.attisdropped and has_column_privilege('render_alpha_hunt',c.oid,a.attnum,'UPDATE')) as ready");
+   ready=r?.ready===true;
+  }
+  return ready;
+ };
+}
 const hash=s=>createHash("sha256").update(s).digest("hex");
 // Authenticate the rate key instead of trusting proxy/IP headers or user IDs.
 // Every underlying operation still independently verifies the current session.
@@ -137,8 +149,10 @@ async function run(){
    return capabilities.sales===true;
   };
   console.log(await salesAvailable()?"BAG_SALE_READY":"BAG_SALE_MIGRATION_REQUIRED");
+  const battlesAvailable=createBattleProbe(sql);
+  console.log(await battlesAvailable()?"BATTLE_SAVE_READY":"BATTLE_SAVE_MIGRATION_REQUIRED");
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
-  const handle=createClosedAlpha({enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,rateSecret:c.rateSecret,...driver,salesAvailable,extended:true});
+  const handle=createClosedAlpha({enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,rateSecret:c.rateSecret,...driver,salesAvailable,battlesAvailable,extended:true});
   const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,roleQuery:driver.roleQuery});
   const server=createRenderAlphaServer({enabled:true,origin:c.launch.origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
   await new Promise((ok,fail)=>{server.once("error",fail);server.listen(c.port,"0.0.0.0",ok);});

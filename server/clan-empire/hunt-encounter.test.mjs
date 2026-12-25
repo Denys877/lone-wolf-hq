@@ -142,3 +142,44 @@ test("scout and retries do not reload equipment; only new moves read current ser
  assert.equal(await encounter.hasActive("1",1000,id=>ledger.get(id)),false);
  assert.deepEqual(await hunt(finish),receipt);assert.equal(reads,2);
 });
+
+// Models one committed character row; a failed transaction restores it.
+function durable(random=()=>0.8){
+ const row={hunt:null},character={rules:DEFAULT_RULES,state:{energy:100,energyAt:0,health:100,healthAt:0,totalXp:0}};
+ const ledger=new Map();let fail=false,now=1000,encounter=createEncounters(random);
+ const tx={lockCharacter:async()=>character,readReceipt:id=>ledger.get(id),serverTime:()=>now,
+  insertReceipt:(id,r)=>{if(fail)throw Error("db_down");ledger.set(id,r);},saveState:s=>character.state=s,
+  readBattle:async()=>structuredClone(row.hunt),saveBattle:async v=>{row.hunt=structuredClone(v);}};
+ const transaction=async(_,fn)=>{const before=[structuredClone(row.hunt),character.state];
+  try{return await fn(tx);}catch(e){[row.hunt,character.state]=before;throw e;}};
+ const id=randomUUID();
+ const play=(turn,move="strike",extra={})=>createHuntService({verifySession:async()=>({provider:"telegram",subject:"1"}),store:{transaction},encounter})
+  ({requestId:turn===1?id:randomUUID(),enemyId:"forest_beast",turn,move,...(turn>1?{fight:id}:{}),...extra});
+ return {row,character,ledger,play,id,restart:()=>{encounter=createEncounters(random);},fail:v=>{fail=v;},wait:ms=>{now+=ms;},
+  busy:()=>encounter.hasActive("1",now,async i=>ledger.get(i),tx.readBattle)};
+}
+test("a saved fight continues after a restart and cannot be replaced",async()=>{
+ const f=durable(),first=await f.play(1);
+ f.restart();
+ assert.equal(await f.busy(),true);
+ assert.deepEqual(await f.play(1),first);
+ assert.deepEqual(await f.play(1,"strike",{requestId:randomUUID()}),first);
+ assert.equal((await f.play(2,"guard")).intent,"open");
+ f.restart();
+ assert.equal((await f.play(3,"power")).victory,true);
+ assert.equal(f.row.hunt,null);assert.equal(await f.busy(),false);assert.equal(f.ledger.size,1);
+ assert.equal(f.character.state.energy,90);
+});
+test("a failed commit keeps the last saved round",async()=>{
+ const f=durable();await f.play(1);const saved=await f.play(2,"guard");
+ f.fail(true);await assert.rejects(f.play(3,"power"),/db_down/);f.fail(false);
+ assert.deepEqual(f.row.hunt.battle.result,saved);
+ assert.equal((await f.play(3,"power")).victory,true);
+});
+test("a restart cannot reroll a scouted trail; an old fight expires",async()=>{
+ const values=[0,0.9],f=durable(()=>values.shift()??0.8),seen=await f.play(1,"scout");
+ f.restart();assert.deepEqual(await f.play(1,"scout"),seen);
+ await f.play(1,"snare");
+ f.wait(1800000);assert.equal(await f.busy(),false);
+ await assert.rejects(f.play(2),/enemy_unavailable/);
+});
