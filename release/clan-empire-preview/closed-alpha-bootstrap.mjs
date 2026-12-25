@@ -133,6 +133,23 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
   return null;
  }
 }
+// Remember the choice before entry reads it for the first render.
+export function restoreLanguage(select,storage=()=>localStorage){
+ const key="clan-empire.language";
+ try{const saved=storage().getItem(key);if(["ru","uk","en"].includes(saved))select.value=saved;}catch{}
+ select.addEventListener("change",()=>{try{storage().setItem(key,select.value);}catch{}});
+}
+// Back first folds open sections. With none open, Telegram closes as usual.
+export function setupBackButton(doc,app){
+ const back=app?.BackButton;
+ if(!back||!app.isVersionAtLeast?.("6.1"))return;
+ const open=()=>[...doc.querySelectorAll("details.section-disclosure[open]")];
+ const sync=()=>{try{if(open().length)back.show();else back.hide();}catch{}};
+ doc.addEventListener("toggle",sync,true);
+ try{back.onClick(()=>{for(const section of open())section.open=false;sync();});}catch{}
+}
+if(typeof document!=="undefined"&&document.getElementById("lang"))restoreLanguage(document.getElementById("lang"));
+if(typeof document!=="undefined")setupBackButton(document,globalThis.Telegram?.WebApp);
 if(typeof document!=="undefined")void bootClosedAlpha({doc:document,telegram:globalThis.Telegram?.WebApp});
 
 function setupMusic(toggle){

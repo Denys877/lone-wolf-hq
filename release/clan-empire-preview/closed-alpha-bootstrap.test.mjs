@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {bootClosedAlpha} from "./closed-alpha-bootstrap.mjs";
+import {bootClosedAlpha,restoreLanguage,setupBackButton} from "./closed-alpha-bootstrap.mjs";
 import {startIsolatedAlpha} from "./alpha-entry.mjs";
 import {craftActions} from "./closed-alpha-craft.mjs";
 import {RECIPES} from "../../server/clan-empire/crafting.mjs";
@@ -190,4 +190,23 @@ test("Telegram 7.7+ reserves vertical swipes for game scrolling without blocking
   assert.equal(result,handle);
   assert.equal(calls,version>=7.7?1:0);
  }
+});
+
+test("language choice survives reopening; unknown values and blocked storage are ignored",()=>{
+ const data=new Map(),storage=()=>({getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)});
+ const select=()=>{let change;return {value:"ru",addEventListener:(_,f)=>{change=f;},pick(v){this.value=v;change();}};};
+ const first=select();restoreLanguage(first,storage);assert.equal(first.value,"ru");first.pick("uk");
+ const second=select();restoreLanguage(second,storage);assert.equal(second.value,"uk");
+ data.set("clan-empire.language","xx");const third=select();restoreLanguage(third,storage);assert.equal(third.value,"ru");
+ const blocked=select();restoreLanguage(blocked,()=>{throw Error("blocked");});blocked.pick("en");assert.equal(blocked.value,"en");
+});
+
+test("Back folds open sections, then hides so Telegram can close",()=>{
+ let click,toggle,visible=false;
+ const sections=[{open:true},{open:false}];
+ const doc={querySelectorAll:()=>sections.filter(s=>s.open),addEventListener:(_,f)=>{toggle=f;}};
+ const app={isVersionAtLeast:()=>true,BackButton:{show(){visible=true;},hide(){visible=false;},onClick(f){click=f;}}};
+ setupBackButton(doc,app);toggle();assert.equal(visible,true);
+ click();assert.deepEqual(sections.map(s=>s.open),[false,false]);assert.equal(visible,false);
+ setupBackButton(doc,undefined);setupBackButton(doc,{isVersionAtLeast:()=>false,BackButton:{}});
 });

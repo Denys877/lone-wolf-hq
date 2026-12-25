@@ -19,7 +19,8 @@ async function startConfiguredAlpha({doc,lifecycle,enableTraining=false,enableDa
  let view=null,closed=false;
  const entry=createGameEntry({apiOrigin,getTelegramProof,fetchImpl,enableV04:true,enableTraining,enableAtomicSnapshot,enableAtomicSnapshotV2,onState:s=>{
   if(closed)return;
-  status.textContent=s.phase==="ready"?"":s.phase;
+  status.textContent=["ready","new","idle"].includes(s.phase)?"":
+   (({ru:{loading:"Загрузка…",error:"Не удалось войти"},uk:{loading:"Завантаження…",error:"Не вдалося увійти"}})[lang?.value]??{loading:"Loading…",error:"Could not sign in"})[s.phase]??"";
   if(s.phase!=="ready"&&view){view.close();view=null;}
  }});
  const registrationRoot=doc.getElementById("registration-panel");
