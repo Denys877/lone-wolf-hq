@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {renderV04ActionPanel} from "./v04-action-panel.mjs";
 function fixture(){
- const node=()=>({children:[],append(x){this.children.push(x);},setAttribute(){},isConnected:true});
+ const node=()=>({dataset:{},children:[],append(...nodes){this.children.push(...nodes);},setAttribute(){},isConnected:true});
  const root=node();root.ownerDocument={createElement:node,createDocumentFragment:node};
  root.replaceChildren=f=>{root.children=f.children;};
  return root;
@@ -59,4 +59,26 @@ test("confirmed actions with throttled refresh do not offer a mutation retry",()
   assert.ok(root.children[0].textContent.includes("60"));
   assert.equal(root.children[1].disabled,true);
  }
+});
+
+test("alpha groups actions independently across refreshes and language changes",async()=>{
+ const root=fixture(),calls=[];
+ root.ownerDocument.body={classList:{contains:name=>name==="closed-alpha"}};
+ const actions=["hunt","training","daily","craft","hunt"].map((kind,i)=>({kind,args:[i],label:String(i)}));
+ const draw=language=>renderV04ActionPanel(root,{language,actions,state:{},session:{execute:(...args)=>calls.push(args)}});
+ draw("ru");
+ const groups=root.children.slice(1,4);
+ assert.deepEqual(groups.map(g=>g.children[0].textContent),["Охота","Крафт","Тренировка"]);
+ assert.ok(groups.every(g=>!g.open));
+ groups[0].open=groups[1].open=true;
+ groups[0].open=false;
+ groups[2].open=true;
+ draw("en");
+ const [,hunt,craft,training,daily]=root.children;
+ assert.deepEqual([hunt.open,craft.open,training.open],[false,true,true]);
+ assert.equal(craft.children[0].textContent,"Crafting");
+ assert.equal(hunt.children[1].children.length,2);
+ for(const group of [craft,training,hunt])await group.children[1].children[0].onclick();
+ await daily.onclick();
+ assert.deepEqual(calls,[["craft",3],["training",1],["hunt",0],["daily",2]]);
 });

@@ -23,14 +23,14 @@ export function equipmentDelta(item,equipped){if(!item||equipped&&item.slot!==eq
 const filters=new WeakMap();
 // Keep disclosure state on the existing panel, across snapshot/price refreshes.
 const disclosures=new WeakMap();
-export function sectionDisclosure(root,key,title){
+export function sectionDisclosure(root,key,title,container=root){
  const state=disclosures.get(root)??new Map();disclosures.set(root,state);
  const doc=root.ownerDocument,details=doc.createElement("details"),summary=doc.createElement("summary"),body=doc.createElement("div");
  details.className="section-disclosure";details.dataset.section=key;
  details.open=state.get(key)?.open===true;
  summary.className="section-disclosure-heading";summary.textContent=title;
  body.className="section-disclosure-content";
- details.append(summary,body);root.append(details);state.set(key,details);
+ details.append(summary,body);container.append(details);state.set(key,details);
  return body;
 }
 export function usesSectionDisclosures(root){return root.ownerDocument?.body?.classList?.contains("closed-alpha")===true;}

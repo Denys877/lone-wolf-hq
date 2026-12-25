@@ -1,3 +1,10 @@
+import {sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
+
+const sections={
+ hunt:{ru:"Охота",uk:"Полювання",en:"Hunt"},
+ craft:{ru:"Крафт",uk:"Крафт",en:"Crafting"},
+ training:{ru:"Тренировка",uk:"Тренування",en:"Training"}
+};
 const strings={
  ru:{busy:"Выполняется…",refresh:"Обновить данные",retry:"Повторить запрос",pending:"Есть незавершённая операция",error:"Не удалось завершить действие"},
  uk:{busy:"Виконується…",refresh:"Оновити дані",retry:"Повторити запит",pending:"Є незавершена операція",error:"Не вдалося завершити дію"},
@@ -7,10 +14,10 @@ const strings={
 export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefresh=()=>session.refresh(),language="ru",onError=()=>{}}){
  const t=strings[language]??strings.ru,doc=root.ownerDocument;
  const fragment=doc.createDocumentFragment();
- function button(label,disabled,fn){
+ function button(label,disabled,fn,parent=fragment){
   const b=doc.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;
   b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){onError(e);}finally{if(b.isConnected)b.disabled=disabled;}};
-  fragment.append(b);
+  parent.append(b);
  }
  const status=doc.createElement("p");status.setAttribute("role","status");
  const expired=state.error==="authentication_required";
@@ -70,9 +77,17 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  }
  if(state.refreshRequired)button(t.refresh,!!(state.busy||state.wait),onRefresh);
  if(state.pending)button(t.retry,state.busy||state.refreshRequired,()=>session.retry());
+ const groups=new Map();
+ if(usesSectionDisclosures(root)){
+  for(const [kind,titles] of Object.entries(sections)){
+   if(actions.some(action=>action.kind===kind)){
+    groups.set(kind,sectionDisclosure(root,kind,titles[language]??titles.ru,fragment));
+   }
+  }
+ }
  for(const action of actions){
   if(!["training","hunt","boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
-  button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>session.execute(action.kind,...action.args));
+  button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>session.execute(action.kind,...action.args),groups.get(action.kind));
  }
  if(snapshot&&!state.refreshRequired&&!state.pending&&typeof session?.refresh==="function"){
   button(t.refresh,!!state.busy,onRefresh);
