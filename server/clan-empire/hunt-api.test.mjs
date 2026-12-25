@@ -21,3 +21,16 @@ test("hunt route preserves authentication and rate limits",async()=>{
  const limited=createCharacterApi({...config,rateLimit:async()=>false,huntService:async()=>{assert.fail("must not execute");}});
  assert.equal((await run(limited)).status,429);
 });
+
+test("turn commands forward only provided validated fields",async()=>{
+ const calls=[];
+ const api=createCharacterApi({...config,huntService:async input=>{calls.push(input);return {victory:true};}});
+ const scout={...body,move:"scout",turn:1};
+ const guard={...body,move:"guard",turn:2,fight:body.requestId};
+ assert.equal((await run(api,scout)).status,200);
+ assert.equal((await run(api,guard)).status,200);
+ assert.equal((await run(api,{...guard,damage:999})).status,400);
+ assert.equal((await run(api,{...scout,fight:body.requestId})).status,400);
+ assert.equal((await run(api,{...guard,move:"super"})).status,400);
+ assert.deepEqual(calls,[scout,guard]);
+});

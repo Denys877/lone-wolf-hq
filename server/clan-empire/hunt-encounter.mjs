@@ -11,7 +11,7 @@ const intents=["strike","rush","open"];
 export function createEncounters(random){
  const active=new Map(),trails=new Map();
  const scenes=["snare","ridge","fog","cache","quiet"];
- const advance=async function advance({subject,tx,character,enemyId,requestId,move="strike",fight,turn=1,bonuses}){
+ const advance=async function advance({subject,tx,character,enemyId,requestId,move="strike",fight,turn=1,bonuses,readBonuses}){
   if(typeof enemyId!=="string"||!Object.hasOwn(ENEMIES,enemyId)||!uuid.test(requestId)||!["strike","guard","power","escape","scout","snare","ridge","fog","cache"].includes(move)||
      !Number.isInteger(turn)||turn<1||turn>12||(turn===1?fight!==undefined||move==="escape":typeof fight!=="string"||!uuid.test(fight)))unavailable();
   const special=scenes.includes(move);
@@ -52,7 +52,7 @@ export function createEncounters(random){
    return {pending:{scouting:true,scene:trail.scene,enemyId}};
   }
   if(special&&trail?.scene!==move)unavailable();
-  const stats=combatStats(state.totalXp,bonuses,rules);
+  const stats=combatStats(state.totalXp,readBonuses?await readBonuses():bonuses,rules);
   const history=battle?.result.rounds??[];
   const intent=battle?.result.intent??"strike";
   const hp=Math.min(restored.health,history.at(-1)?.health??restored.health);

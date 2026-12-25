@@ -123,3 +123,22 @@ test("ridge, fog, cache and quiet trail resolve on the server",async()=>{
   if(move==="fog")assert.equal(r.intent,"open");
  }
 });
+
+test("scout and retries do not reload equipment; only new moves read current server stats",async()=>{
+ const character={rules:DEFAULT_RULES,state:{energy:100,energyAt:0,health:100,healthAt:0,totalXp:0}};
+ let reads=0;
+ const ledger=new Map(),encounter=createEncounters(()=>0.8);
+ const tx={lockCharacter:async()=>character,readReceipt:key=>ledger.get(key),serverTime:()=>1000,
+  readEquipmentBonuses:async()=>{reads++;return {strength:0,defense:0,endurance:0};},
+  insertReceipt:(id,result)=>ledger.set(id,result),saveState:value=>character.state=value};
+ const hunt=createHuntService({verifySession:async()=>({provider:"telegram",subject:"1"}),store:{transaction:(_,fn)=>fn(tx)},enableEquipment:true,encounter});
+ const requestId=randomUUID(),base={requestId,enemyId:"forest_beast",turn:1};
+ await hunt({...base,move:"scout"});assert.equal(reads,0);
+ const start=await hunt({...base,move:"strike"});assert.equal(reads,1);
+ assert.equal(await encounter.hasActive("1",1000,id=>ledger.get(id)),true);
+ assert.deepEqual(await hunt({...base,move:"strike"}),start);assert.equal(reads,1);
+ const finish={...base,requestId:randomUUID(),turn:2,fight:requestId,move:"escape"};
+ const receipt=await hunt(finish);assert.equal(reads,2);
+ assert.equal(await encounter.hasActive("1",1000,id=>ledger.get(id)),false);
+ assert.deepEqual(await hunt(finish),receipt);assert.equal(reads,2);
+});

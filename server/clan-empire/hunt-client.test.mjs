@@ -11,7 +11,10 @@ test("hunt transport sends only authenticated request fields and preserves retry
  }});
  assert.deepEqual(await client.hunt(enemy,id),result);
  await client.hunt(enemy,id);
- assert.deepEqual(bodies,[{proof:"test-token",enemyId:enemy,requestId:id},{proof:"test-token",enemyId:enemy,requestId:id}]);
+ const strike={proof:"test-token",enemyId:enemy,requestId:id,move:"strike",turn:1};
+ assert.deepEqual(bodies,[strike,strike]);
+ await client.hunt(enemy+":4:1",id);
+ assert.deepEqual(bodies[2],{...strike,move:"scout"});
 });
 test("invalid combat reports rejected",()=>{
  for(const bad of [{...result,enemyId:"wild_wolf"},{...result,xp:-1},{...result,victory:false},{...result,rounds:[]},{...result,rounds:[{...result.rounds[0],turn:2}]},{...result,rounds:[{...result.rounds[0],health:"100"}]}])assert.throws(()=>validateHunt(bad,enemy),/invalid_response/);

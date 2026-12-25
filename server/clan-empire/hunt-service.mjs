@@ -12,13 +12,13 @@ export function createHuntService({encounter,verifySession,store,enableRewards=f
   return store.transaction(identity,async tx=>{
    const character=await tx.lockCharacter();
    if(!character)throw Error("character_not_found");
-   const bonuses=enableEquipment?await tx.readEquipmentBonuses():undefined;
-   const step=encounter?await encounter({subject:identity.subject,tx,character,enemyId,requestId,move,fight,turn,bonuses}):null;
+   const readBonuses=async()=>enableEquipment?await tx.readEquipmentBonuses():undefined;
+   const step=encounter?await encounter({subject:identity.subject,tx,character,enemyId,requestId,move,fight,turn,readBonuses}):null;
    if(step?.pending)return step.pending;
    if(step)requestId=step.id;
    const previous=step?step.receipt:await tx.readReceipt(requestId);
    if(previous){if(previous.enemyId!==enemyId)throw Error("request_conflict");return enableLoot?{...previous,lootItemId:await tx.readLoot(requestId)}:previous;}
-   const result=step?.result??resolveHuntCycle(character.state,enemyId,await tx.serverTime(),character.rules,bonuses);
+   const result=step?.result??resolveHuntCycle(character.state,enemyId,await tx.serverTime(),character.rules,await readBonuses());
    await tx.saveState(result.state);
    if(enableRewards){const reward=huntReward(result);if(reward.gold||reward.crystals)await tx.creditReward(requestId,reward);result.reward=reward;}
    if(enableMaterials)result.materials=huntMaterials(result);

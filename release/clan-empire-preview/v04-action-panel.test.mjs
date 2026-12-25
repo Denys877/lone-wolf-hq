@@ -64,7 +64,7 @@ test("confirmed actions with throttled refresh do not offer a mutation retry",()
 test("alpha groups actions independently across refreshes and language changes",async()=>{
  const root=fixture(),calls=[];
  root.ownerDocument.body={classList:{contains:name=>name==="closed-alpha"}};
- const actions=["hunt","training","daily","craft","hunt"].map((kind,i)=>({kind,args:[i],label:String(i)}));
+ const actions=["hunt","training","daily","craft","hunt"].map((kind,i)=>({kind,args:[kind==="hunt"?(i===0?"forest_beast":"wild_wolf"):i],label:String(i)}));
  const draw=language=>renderV04ActionPanel(root,{language,actions,state:{},session:{execute:(...args)=>calls.push(args)}});
  draw("ru");
  const groups=root.children.slice(1,4);
@@ -80,5 +80,5 @@ test("alpha groups actions independently across refreshes and language changes",
  assert.equal(hunt.children[1].children.length,2);
  for(const group of [craft,training,hunt])await group.children[1].children[0].onclick();
  await daily.onclick();
- assert.deepEqual(calls,[["craft",3],["training",1],["hunt",0],["daily",2]]);
+ assert.deepEqual(calls,[["craft",3],["training",1],["hunt","forest_beast:4:1"],["daily",2]]);
 });
