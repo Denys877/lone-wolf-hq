@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import {createHmac,randomUUID,randomBytes} from "node:crypto";
 import {once} from "node:events";
+import {execFileSync} from "node:child_process";
+import {readFile} from "node:fs/promises";
 import postgres from "postgres";
 import {provisionRenderAlpha} from "./render-alpha-provision.mjs";
 import {SESSION_SQL} from "./telegram-session.mjs";
@@ -13,7 +15,51 @@ import {auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtim
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
-const connect=(username,password)=>postgres({host:"127.0.0.1",port,database:"empire_alpha_test",username,password,ssl:false,max:4,prepare:false,onnotice(){}});
+const upgrade=process.env.ALPHA_REHEARSAL_MODE==="upgrade";
+const previous=upgrade?await import("../../previous-render-alpha/server/clan-empire/render-alpha-provision.mjs"):null;
+const previousRuntime=upgrade?await import("../../previous-render-alpha/server/clan-empire/render-alpha-runtime.mjs"):null;
+const provision=previous?.provisionRenderAlpha??provisionRenderAlpha;
+const connect=(username,password,database="empire_alpha_test")=>postgres({host:"127.0.0.1",port,database,username,password,ssl:false,max:4,prepare:false,onnotice(){}});
+// All backup, restore, and mutation commands below are confined to the ephemeral
+// GitHub Actions service container, and only the checked-in migration is applied.
+function docker(...args){
+ const container=process.env.PG_CONTAINER;
+ if(!upgrade||! /^[0-9a-f]{64}$/.test(container??""))throw Error("disposable_ci_container_only");
+ return execFileSync("docker",["exec",container,...args],{stdio:["ignore","pipe","pipe"]});
+}
+async function fingerprint(sql){
+ const tables=await sql.unsafe("select tablename from pg_catalog.pg_tables where schemaname='clan_empire' order by tablename");
+ assert.equal(tables.length,29);
+ const result={};
+ for(const {tablename} of tables){
+  assert.match(tablename,/^[a-z][a-z0-9_]*$/);
+  const [row]=await sql.unsafe(`select count(*)::int as n,md5(coalesce(string_agg(to_jsonb(t)::text,E'\\n' order by to_jsonb(t)::text),'')) as hash from clan_empire.${tablename} t`);
+  result[tablename]=row;
+ }
+ return result;
+}
+async function migrateExistingAlpha(owner,runtime){
+ const before=await fingerprint(owner);
+ assert.equal(before.accounts.n,2);assert.equal(before.characters.n,2);assert.equal(before.training_receipts.n,1);
+ docker("pg_dump","-U","postgres","-Fc","-f","/tmp/empire-alpha-before.dump","empire_alpha_test");
+ docker("createdb","-U","postgres","-O","empire_alpha_owner","empire_alpha_restore");
+ docker("pg_restore","-U","postgres","--exit-on-error","-d","empire_alpha_restore","/tmp/empire-alpha-before.dump");
+ const restored=connect("empire_alpha_owner","local-owner-only","empire_alpha_restore");
+ try{assert.deepEqual(await fingerprint(restored),before);}finally{await restored.end({timeout:5});}
+ console.log("PASS logical backup and independent restore of 29 tables with existing two-player progress.");
+ const sql=await readFile(new URL("./render-alpha-potions-upgrade.sql",import.meta.url),"utf8");
+ const container=process.env.PG_CONTAINER;
+ const apply=(database="empire_alpha_test")=>execFileSync("docker",["exec","-i","-e","PGPASSWORD=local-owner-only",container,"psql","-X","-h","127.0.0.1","-U","empire_alpha_owner","-d",database,"-v","ON_ERROR_STOP=1"],{input:sql,stdio:["pipe","pipe","pipe"]});
+ assert.throws(()=>apply("empire_alpha_restore"));
+ assert.deepEqual(await fingerprint(owner),before);
+ apply();
+ assert.deepEqual(await fingerprint(owner),before);
+ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+ assert.throws(()=>apply());
+ assert.deepEqual(await fingerprint(owner),before);
+ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+ console.log("PASS exact existing Render owner upgrade; all original data unchanged; repeated upgrade refused; runtime audit passed.");
+}
 const owner=connect("empire_alpha_owner","local-owner-only"),password=randomBytes(32).toString("hex");
 const config={sql:owner,runtimePassword:password,confirmed:true};
 let runtime,server;
@@ -26,17 +72,19 @@ function proof(id){
 }
 try{
  await owner.unsafe('create table public."Members"(id int)');
- await assert.rejects(provisionRenderAlpha(config),/unsafe_or_nonempty_render_database/);
+ await assert.rejects(provision(config),/unsafe_or_nonempty_render_database/);
  await owner.unsafe('drop table public."Members"');
- assert.deepEqual(await provisionRenderAlpha(config),{installed:true,migrations:40,accounts:0,templates:45});
- await assert.rejects(provisionRenderAlpha(config),/unsafe_or_nonempty_render_database/);
+ assert.deepEqual(await provision(config),{installed:true,migrations:40,accounts:0,templates:45});
+ await assert.rejects(provision(config),/unsafe_or_nonempty_render_database/);
  runtime=connect("render_alpha_login",password);
  await assert.rejects(runtime.unsafe("select * from clan_empire.characters"),{code:"42501"});
  await assert.rejects(runtime.begin(tx=>tx.unsafe("set local role empire_alpha_owner")),{code:"42501"});
- assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
- await assert.rejects(auditRenderRuntime(runtime),/runtime_audit_failed/);
+ const audit=previousRuntime?.auditRenderRuntime??auditRenderRuntime;
+ assert.equal(await audit(runtime,{requireTls:false}),true);
+ if(upgrade)await assert.rejects(auditRenderRuntime(runtime,{requireTls:false}),/runtime_audit_failed/);
+ await assert.rejects(audit(runtime),/runtime_audit_failed/);
  await owner.unsafe('create table public."Members"(id int)');
- await assert.rejects(auditRenderRuntime(runtime,{requireTls:false}),/runtime_audit_failed/);
+ await assert.rejects(audit(runtime,{requireTls:false}),/runtime_audit_failed/);
  await owner.unsafe('drop table public."Members"');
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
@@ -68,6 +116,15 @@ try{
  const [account]=await owner.unsafe("select account_id from clan_empire.identities where provider='telegram' and subject=$1",[allowedIds[0]]);
  await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:potion:seed',300,0)",[account.account_id]);
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
+ if(upgrade){
+  // Migrate only after both pre-existing players and training data are persisted.
+  await migrateExistingAlpha(owner,runtime);
+  assert.equal((await a.readSnapshot()).character.gameId,initial.character.gameId);
+  assert.equal((await a.readSnapshot()).character.totalXp,after.character.totalXp);
+  // Refresh only fixture clocks, so a slow backup runner cannot add regen ticks
+  // to the deterministic potion effect assertions below.
+  await owner.unsafe("update clan_empire.characters set health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
+ }
  for(const [id,price,value] of [["health",100,70],["energy",200,70]]){
   const before=await a.readSnapshot(),buyId=randomUUID();
   const buys=await Promise.all([a.v04.potion(id,"buy",buyId),b.v04.potion(id,"buy",buyId)]);
