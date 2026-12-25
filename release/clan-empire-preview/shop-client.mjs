@@ -7,7 +7,7 @@ export function parseShopCatalog(rows){
  const seen=new Set();
  return Object.freeze(rows.map(r=>{
  if(!r||typeof r.templateId!=="string"||!template.test(r.templateId)||seen.has(r.templateId)||!integer(r.minLevel,1)||r.minLevel>100||!integer(r.gold,1))throw Error("invalid_response");
- seen.add(r.templateId);return Object.freeze({templateId:r.templateId,minLevel:r.minLevel,gold:r.gold});
+ seen.add(r.templateId);return Object.freeze({templateId:r.templateId,minLevel:r.minLevel,gold:r.gold,...(r.saleGold===Math.floor(r.gold/4)&&r.saleGold>0?{saleGold:r.saleGold}:{})});
  }));
 }
 export function createShopClient({apiOrigin,getCredentials,fetchImpl=fetch}){

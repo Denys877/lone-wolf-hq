@@ -84,3 +84,18 @@ test("forge-enabled inventory preserves ranks and recomputes bonuses on equipmen
  assert.equal((await store.list(identity)).bonuses.strength,8);
  assert.equal((await store.change(identity,"new","unequip")).bonuses.strength,0);
 });
+
+test("sale only credits a bag item at a quarter of catalog price, rounded down",async()=>{
+ const {driver}=fixture();
+ const sales=[];
+ const store=createInventoryStore({transaction:fn=>driver.transaction(query=>fn(async(sql,args)=>{
+  if(sql!==S.sell)return query(sql,args);
+  sales.push(args);
+  return [{credit:"87"}];
+ }))},()=>10);
+ for(const id of ["old","foreign"])await assert.rejects(store.change(identity,id,"sell"),/unknown_item/);
+ assert.equal(sales.length,0);
+ const result=await store.change(identity,"new","sell");
+ assert.deepEqual(result.items.map(i=>i.id),["old"]);
+ assert.deepEqual(sales,[["owner","new"]]);
+});

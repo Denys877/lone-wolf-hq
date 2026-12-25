@@ -110,7 +110,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       }
       if(url.pathname==="/v1/inventory/change"){
         const keys=["proof","itemId","action"];
-        if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==3||Object.keys(body).some(k=>!keys.includes(k))||typeof body.proof!=="string"||!body.proof||body.proof.length>16384||typeof body.itemId!=="string"||body.itemId.length!==36||!["equip","unequip"].includes(body.action))return respond(400,{error:"invalid_request"});
+        if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==3||Object.keys(body).some(k=>!keys.includes(k))||typeof body.proof!=="string"||!body.proof||body.proof.length>16384||typeof body.itemId!=="string"||body.itemId.length!==36||!["equip","unequip","sell"].includes(body.action))return respond(400,{error:"invalid_request"});
         return respond(200,{inventory:await inventoryService.change(body.proof,body.itemId,body.action)});
       }
       if(url.pathname==="/v1/wallet/read"){

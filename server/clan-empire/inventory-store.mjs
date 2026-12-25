@@ -1,3 +1,4 @@
+import {SHOP_CATALOG} from "./shop-catalog.mjs";
 import {recordAchievementEvent} from "./achievement-store.mjs";
 import {forgeBonuses} from "./forge.mjs";
 import {combatStats} from "./combat-stats.mjs";
@@ -12,6 +13,7 @@ export const INVENTORY_SQL=Object.freeze({
  items:"select id,template_id,slot,equipped from clan_empire.inventory_items where account_id=$1 order by id for update",
  itemsForge:"select id,template_id,slot,equipped,upgrade_rank from clan_empire.inventory_items where account_id=$1 order by id for update",
  catalog:"select id,slot,rarity,min_level,strength,defense,endurance from clan_empire.item_templates",
+ sell:"select clan_empire.sell_bag_item_v1($1::uuid,$2::uuid) as credit",
  update:"update clan_empire.inventory_items set equipped=$3 where account_id=$1 and id=$2 returning id"
 });
 export function createInventoryStore(driver,resolveLevel,{includeStats=false,enableForge=false,enableAchievements=false,enableChronicle=false}={}){
@@ -40,6 +42,15 @@ export function createInventoryStore(driver,resolveLevel,{includeStats=false,ena
  const ctx=await statsContext(character,query),level=ctx?.level??await resolveLevel(character,query);
  const items=(await query(enableForge?INVENTORY_SQL.itemsForge:INVENTORY_SQL.items,[account])).map(r=>({id:r.id,templateId:r.template_id,equipped:r.equipped,...(enableForge?{upgrade:int(r.upgrade_rank)}:{})}));
  const catalog=new Map((await query(INVENTORY_SQL.catalog,[])).map(r=>[r.id,{slot:r.slot,rarity:r.rarity,minLevel:r.min_level,bonuses:{strength:r.strength,defense:r.defense,endurance:r.endurance}}]));
+ if(action==="sell"){
+  const item=items.find(i=>i.id===itemId);
+  const price=SHOP_CATALOG.find(row=>row.templateId===item?.templateId)?.gold;
+  if(!price||item.equipped)throw Error("unknown_item");
+  const sold=await query(INVENTORY_SQL.sell,[account,itemId]);
+  if(sold.length!==1||Number(sold[0].credit)!==Math.floor(price/4))throw Error("sale_conflict");
+  const remaining=items.filter(i=>i!==item),bonuses=calculate(remaining,catalog,level);
+  return {items:remaining,bonuses,...(ctx?{stats:combatStats(ctx.xp,bonuses,ctx.r)}:{})};
+ }
  const next=changeEquipment(items,catalog,level,itemId,action);
  const changes=next.items.filter((item,i)=>item.equipped!==items[i].equipped);
  // Unequip before equip to satisfy the partial unique slot index.

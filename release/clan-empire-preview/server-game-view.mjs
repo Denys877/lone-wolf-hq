@@ -41,7 +41,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(wait>0)wakeup=setTimeout(draw,wait*1000);
   const display=wait>0?{...state,wait,refreshRequired:true}:state;
   renderServerCharacter(doc,snapshot,language);
-  renderServerInventory(inventoryRoot,snapshot,language,{
+  renderServerInventory(inventoryRoot,snapshot,language,{catalog,
    busy:!snapshot||display.busy||!!display.pending||display.refreshRequired,
    onChange:(id,action)=>session.changeEquipment(id,action).catch(report)
   });

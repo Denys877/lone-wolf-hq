@@ -123,8 +123,12 @@ async function run(){
  const sql=postgres(c.db);
  try{
   await auditRenderRuntime(sql);
+  const salesAvailable=async()=>{
+   const [capabilities]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='sell_bag_item_v1' and has_function_privilege('render_alpha_inventory',p.oid,'EXECUTE')) as sales");
+   return capabilities.sales===true;
+  };
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
-  const handle=createClosedAlpha({enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,rateSecret:c.rateSecret,...driver,extended:true});
+  const handle=createClosedAlpha({enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,rateSecret:c.rateSecret,...driver,salesAvailable,extended:true});
   const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,roleQuery:driver.roleQuery});
   const server=createRenderAlphaServer({enabled:true,origin:c.launch.origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
   await new Promise((ok,fail)=>{server.once("error",fail);server.listen(c.port,"0.0.0.0",ok);});

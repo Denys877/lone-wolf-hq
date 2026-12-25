@@ -38,5 +38,5 @@ export function createInventoryClient({apiOrigin,getCredentials,fetchImpl=fetch}
  let d;try{d=await r.json();}catch{throw Error("invalid_response");}
  return parseInventory(d);
  }
- return Object.freeze({list:()=>request("list",{}),change(itemId,action){if(typeof itemId!=="string"||!uuid.test(itemId)||!["equip","unequip"].includes(action))throw Error("invalid_request");return request("change",{itemId,action});}});
+ return Object.freeze({list:()=>request("list",{}),change(itemId,action){if(typeof itemId!=="string"||!uuid.test(itemId)||!["equip","unequip","sell"].includes(action))throw Error("invalid_request");return request("change",{itemId,action});}});
 }
