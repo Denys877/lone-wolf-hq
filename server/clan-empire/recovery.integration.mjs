@@ -114,7 +114,7 @@ try{
  const current=await snapshot();
  assert.equal(current.character.totalXp,10115);
  assert.equal(current.character.energy,65);
- assert.equal(current.wallet.gold,355);
+ assert.equal(current.wallet.gold,305);
  assert.equal(current.inventory.items.length,3);
  assert.equal(current.inventory.items.find(i=>i.id===purchase.itemId).upgrade_rank,1);
  const stock=await sql`select material_id,quantity from clan_empire.material_stock where account_id=${id}`;
@@ -147,18 +147,18 @@ try{
  assert.deepEqual(restored.latest(),other.latest());
  assert.equal(restored.latest().character.totalXp,10130);
  assert.equal(restored.latest().character.energy,0);
- assert.equal(restored.latest().wallet.gold,355);
+ assert.equal(restored.latest().wallet.gold,305);
  for(const device of [restored,other])device.close();
  console.log("Independent sessions converged after delayed replay and competing energy spends");
  const daily=await recover("daily");
  assert.equal(daily.alreadyClaimed,false);
  assert.equal(daily.gold,10);
- assert.equal((await wallet()).gold,365);
+ assert.equal((await wallet()).gold,315);
  console.log("Daily login survived lost response and replacement login");
  // Three different endpoints compete for the same final 100 gold.
- await sql`select clan_empire.apply_wallet_event(${id},'ci:recovery:reserve',-265,0)`;
+ await sql`select clan_empire.apply_wallet_event(${id},'ci:recovery:reserve',-215,0)`;
  const devices=[open(new Map()),open(new Map()),open(new Map())];
- const actions=[["forge",purchase.itemId],["potion","energy","buy"],["purchase","weapon_common"]];
+ const actions=[["forge",purchase.itemId],["potion","health","buy"],["purchase","weapon_common"]];
  await Promise.all(devices.map(d=>d.session.refresh()));
  const countDebits=async()=>Number((await sql`select count(*) as n from clan_empire.wallet_events where account_id=${id} and gold_delta=-100`)[0].n);
  const debits=await countDebits();
@@ -171,8 +171,8 @@ try{
  assert.equal(spent.wallet.gold,0);
  assert.equal(spent.inventory.items.length,winner===2?4:3);
  assert.equal(spent.inventory.items.find(i=>i.id===purchase.itemId).upgrade_rank,winner===0?2:1);
- const [energyPotion]=await sql`select quantity from clan_empire.potion_stock where account_id=${id} and potion_id='energy'`;
- assert.equal(Number(energyPotion?.quantity??0),winner===1?1:0);
+ const [healthPotion]=await sql`select quantity from clan_empire.potion_stock where account_id=${id} and potion_id='health'`;
+ assert.equal(Number(healthPotion?.quantity??0),winner===1?2:1);
  await Promise.all(devices.map(d=>d.session.refresh()));
  for(const [index,d] of devices.entries()){
   assert.deepEqual(d.latest(),spent);
