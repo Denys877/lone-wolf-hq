@@ -88,7 +88,8 @@ try{
  await assert.rejects(audit(runtime,{requireTls:false}),/runtime_audit_failed/);
  await owner.unsafe('drop table public."Members"');
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
- const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
+ let saleReady=false;
+ const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
  const ingress=createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:s=>allowedIds.includes(s),roleQuery:driver.roleQuery});
  server=createRenderAlphaServer({enabled:true,origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
  server.listen(0,"127.0.0.1");await once(server,"listening");
@@ -136,6 +137,40 @@ try{
   assert.equal((await a.readSnapshot()).potions[id],0);
  }
  assert.deepEqual((await other.readSnapshot()).potions,otherInitial.potions);
+ // Bag sale: the owner migration, then concurrent sales through the real gateway.
+ const unthrottle=()=>owner.unsafe("delete from clan_empire.rate_windows");
+ await unthrottle();
+ const sale=(await readFile(new URL("./render-alpha-sale.sql",import.meta.url),"utf8")).replace(/^begin;$/m,"").replace(/^commit;$/m,"");
+ await owner.begin(tx=>tx.unsafe(sale).simple());
+ saleReady=true;
+ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+ await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:sale:seed',300,0)",[account.account_id]);
+ const purchaseId=randomUUID();
+ await a.shop.purchase("helmet_common",purchaseId);await a.shop.purchase("armor_common",randomUUID());
+ const owned=(await a.readSnapshot()).inventory.items,idOf=template=>owned.find(i=>i.templateId===template).id;
+ const bought=idOf("helmet_common"),kept=idOf("armor_common");
+ await a.inventory.change(kept,"equip");
+ const held=await a.readSnapshot(),foreignBefore=await other.readSnapshot();
+ await unthrottle();
+ const refused=e=>{assert.ok(!["rate_limited","authentication_required"].includes(e.message),e.message);return true;};
+ await assert.rejects(other.inventory.change(bought,"sell"),refused);
+ await assert.rejects(a.inventory.change(kept,"sell"),refused);
+ assert.equal((await a.readSnapshot()).wallet.gold,held.wallet.gold);
+ await unthrottle();
+ const sales=await Promise.allSettled([a.inventory.change(bought,"sell"),b.inventory.change(bought,"sell")]);
+ assert.deepEqual(sales.map(r=>r.status).sort(),["fulfilled","rejected"],JSON.stringify(sales.map(r=>r.reason?.message)));
+ await unthrottle();
+ const sold=await a.readSnapshot();
+ assert.equal(sold.wallet.gold,held.wallet.gold+25);
+ assert.deepEqual(sold.inventory.items.map(i=>i.id),held.inventory.items.map(i=>i.id).filter(id=>id!==bought));
+ await assert.rejects(a.inventory.change(bought,"equip"),refused);
+ // Replaying the original purchase returns its receipt without a refund or a new item.
+ await a.shop.purchase("helmet_common",purchaseId);
+ const replayed=await a.readSnapshot();
+ assert.equal(replayed.wallet.gold,sold.wallet.gold);assert.deepEqual(replayed.inventory.items,sold.inventory.items);
+ assert.deepEqual((await other.readSnapshot()).wallet,foreignBefore.wallet);
+ console.log("PASS bag sale migration: one credit for concurrent sales, no foreign or equipped sale, replay-safe purchase, runtime audit.");
+ await unthrottle();
  const denied=await fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof:proof("12345678903")})});
  assert.equal(denied.status,401);
  const login=async proof=>fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof})});
