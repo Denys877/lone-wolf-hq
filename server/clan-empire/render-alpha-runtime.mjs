@@ -15,7 +15,7 @@ import {prepareTestLaunch} from "./test-launch.mjs";
 const botUsername="LoneWolfClanEmpireTestBot";
 const secretPattern=/^[A-Za-z0-9_-]{32,128}$/;
 const botPattern=/^[1-9][0-9]{5,15}:[A-Za-z0-9_-]{30,100}$/;
-const forbidden=["ALPHA_OWNER_INTERNAL_URL","ALPHA_PROVISION_CONFIRM","DATABASE_URL","SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","SUPABASE_DB_URL","BOT_TOKEN","TELEGRAM_BOT_TOKEN"];
+const forbidden=["ALPHA_OWNER_INTERNAL_URL","ALPHA_PROVISION_CONFIRM","ALPHA_POTIONS_UPGRADE_CONFIRM","DATABASE_URL","SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","SUPABASE_DB_URL","BOT_TOKEN","TELEGRAM_BOT_TOKEN"];
 const roles=["clan_empire_runtime","clan_empire_snapshot_runtime","clan_empire_snapshot_v2_runtime","clan_empire_shop_runtime","render_alpha_hunt","render_alpha_inventory","render_alpha_craft","render_alpha_daily","render_alpha_training","render_alpha_potion"];
 export function renderRuntimeConfig(env){
  const port=validateRenderService(env);

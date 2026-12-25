@@ -7,6 +7,7 @@ import {execFileSync} from "node:child_process";
 import {readFile} from "node:fs/promises";
 import postgres from "postgres";
 import {provisionRenderAlpha} from "./render-alpha-provision.mjs";
+import {applyPotionUpgrade} from "./render-alpha-potions-upgrade.mjs";
 import {SESSION_SQL} from "./telegram-session.mjs";
 import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
@@ -52,7 +53,7 @@ async function migrateExistingAlpha(owner,runtime){
  const apply=(database="empire_alpha_test")=>execFileSync("docker",["exec","-i","-e","PGPASSWORD=local-owner-only",container,"psql","-X","-h","127.0.0.1","-U","empire_alpha_owner","-d",database,"-v","ON_ERROR_STOP=1"],{input:sql,stdio:["pipe","pipe","pipe"]});
  assert.throws(()=>apply("empire_alpha_restore"));
  assert.deepEqual(await fingerprint(owner),before);
- apply();
+ assert.equal(await applyPotionUpgrade(owner),true);
  assert.deepEqual(await fingerprint(owner),before);
  assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  assert.throws(()=>apply());
