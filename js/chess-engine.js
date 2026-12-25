@@ -1,6 +1,6 @@
 // LONE WOLF HQ chess: local engine adapter, not yet mounted in production UI.
 export async function createChessGame(){
- const {Chess}=await import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm");
+ const {Chess}=await import("./vendor/chess-1.4.0.js");
  const game=new Chess();
  const values={p:100,n:320,b:330,r:500,q:900,k:0};
  function evaluate(){if(game.isCheckmate())return -100000;if(game.isDraw())return 0;let v=0;for(const row of game.board())for(const p of row)if(p)v+=(p.color===game.turn()?1:-1)*values[p.type];return v;}

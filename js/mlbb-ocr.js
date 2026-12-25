@@ -7,13 +7,13 @@ function lwParseBattleId(text) {
  return matches.size===1?[...matches][0]:null;
 }
 
-/* Runtime adapter. The pinned Tesseract bundle must be supplied separately. */
+/* Runtime adapter. Bundle and worker are pinned in js/vendor; the WASM core and languages load on demand. */
 async function lwRecognizeMatch(file, onProgress=()=>{}) {
  if(!(file instanceof Blob)||file.size<12||file.size>5242880||!["image/png","image/jpeg","image/webp"].includes(file.type)) throw new Error("invalid_image");
  if(typeof globalThis.Tesseract?.createWorker!=="function") throw new Error("ocr_unavailable");
  let worker;
  try {
-  worker=await globalThis.Tesseract.createWorker("eng+rus+ukr+fra",1,{logger:m=>{
+  worker=await globalThis.Tesseract.createWorker("eng+rus+ukr+fra",1,{workerPath:"js/vendor/tesseract-worker-5.1.1.min.js",logger:m=>{
    if(m.status==="recognizing text"&&Number.isFinite(m.progress)) onProgress(Math.max(0,Math.min(1,m.progress)));
   }});
   const result=await worker.recognize(file);

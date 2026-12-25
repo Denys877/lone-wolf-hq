@@ -1,9 +1,9 @@
 import {paintRoyal} from "./chess-royal.js?v=1007";
-import {createChessGame} from "./chess-engine.js";
+import {createChessGame} from "./chess-engine.js?v=local1";
 const chessText=(ru,en)=>document.documentElement.lang==="en"?en:ru;
 export async function mountChess(root){
  const {game,computer}=await createChessGame();
- let streakGeneration=-1;let mateShown=false,selected=null,level=0,generation=0,pending=false,requestId=0; let worker=null;try{worker=new Worker(new URL("./chess-worker.js?v=933",import.meta.url),{type:"module"});}catch{}
+ let streakGeneration=-1;let mateShown=false,selected=null,level=0,generation=0,pending=false,requestId=0; let worker=null;try{worker=new Worker(new URL("./chess-worker.js?v=local1",import.meta.url),{type:"module"});}catch{}
  const glyph={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟\uFE0E"};
  const status=document.createElement("p"),board=document.createElement("div"),mode=document.createElement("select"),reset=document.createElement("button"),promotion=document.createElement("div");
  board.className="lw-chess-board lw-royal";status.setAttribute("role","status");

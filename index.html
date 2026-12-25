@@ -186,15 +186,15 @@
 <script src="js/multi-session.js?v=11-mobile-boot"></script>
 <script src="js/core.js?v=mobile-boot-1-high-elite1-hq-locales1-mobile2"></script>
 <script src="js/profile.js?v=fang-preview-2-treasury1-center1-secretary2-high-elite1"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script src="js/mlbb-ocr.js?v=998"></script>
+<script defer src="js/vendor/tesseract-5.1.1.min.js"></script>
+<script src="js/mlbb-ocr.js?v=998-local1"></script>
 <script src="js/mlbb-evidence.js?v=1"></script>
 <script src="js/mlbb-matches.js?v=full-id-2-session-evidence1"></script>
 <script src="js/awards.js?v=1034"></script>
 <script src="js/hq-music.js?v=4-curse"></script>
 <script src="js/command.js?v=1035-fang-secretary2-fix1"></script>
 <script src="js/statistics.js?v=803-high-elite1"></script>
-<script src="js/voice.js?v=voice-1-anti-radio-1"></script>
+<script src="js/voice.js?v=voice-1-anti-radio-1-local1"></script>
 <script src="js/security.js?v=602"></script>
 <script src="js/checkers.js?v=1013"></script>
 <script src="js/checkers-online.js?v=1013"></script><script src="js/main.js?v=mobile-boot-1-high-elite1-splash1"></script><script src="js/tournaments.js?v=966"></script><script src="js/game-invite-sound.js?v=961"></script>
@@ -207,8 +207,8 @@ window.closeDragon=()=>{dragonStop?.();show("leisure");};
 window.openDragon=()=>{dragonStop?.();show("dragon");const root=document.getElementById("dragon-root");dragonStop=mountDragon(root);};
 document.addEventListener("visibilitychange",()=>{if(document.hidden)dragonStop?.();});
 new MutationObserver(()=>{if(!document.getElementById("dragon").classList.contains("active"))dragonStop?.();}).observe(document.getElementById("dragon"),{attributes:true,attributeFilter:["class"]});
-import {mountChess} from "./js/chess-ui.js?v=1013";
-import {mountOnlineChess} from "./js/chess-online.js?v=1013";
+import {mountChess} from "./js/chess-ui.js?v=1013-local1";
+import {mountOnlineChess} from "./js/chess-online.js?v=1013-local1";
 let cleanup,loading=false;
 window.closeChess=()=>{show("leisure");};
 window.openChess=()=>{show("chess");if(!document.getElementById("chess-root").children.length)window.openChessMode(false);};

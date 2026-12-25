@@ -1,0 +1,2 @@
+const medals:Record<string,[string,string]>={week:["🏆 Боец недели","🏆 Боєць тижня"],month:["👑 Боец месяца","👑 Боєць місяця"],loyalty:["🎖 Верность клану","🎖 Вірність клану"],combat:["⚔️ Боевые заслуги","⚔️ Бойові заслуги"],aamon:["🏅 TOP AAMON — MLBB","🏅 TOP AAMON — MLBB"],loyalty_1:["❤️ Верность 1.0","❤️ Вірність 1.0"],team:["🛡 Командный дух","🛡 Командний дух"]};function medal(k:string,l:string){return medals[k]?.[l==="uk"?1:0]??k;}
+export { medals, medal };

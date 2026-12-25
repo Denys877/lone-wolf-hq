@@ -1,5 +1,5 @@
 import {paintRoyal} from "./chess-royal.js?v=1007";
-import {createChessGame} from "./chess-engine.js";
+import {createChessGame} from "./chess-engine.js?v=local1";
 const chessText=(ru,en)=>document.documentElement.lang==="en"?en:ru;
 export async function mountOnlineChess(root,{request,me,members}){
  const {game}=await createChessGame();let mateKey="",current=null,selected=null,busy=false,closed=false,timer,polling=false,lastList=0;
