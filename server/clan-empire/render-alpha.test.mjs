@@ -19,6 +19,10 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
  const calls=[];
  return withServer({enabled:true,origin,deriveRateKey:()=>"trusted-fixture",handle:async(r,c)=>{calls.push([r,c,await r.json()]);return new Response(JSON.stringify({fixture:true}),{status:200,headers:{"set-cookie":"unexpected=1"}});}},async base=>{
   const page=await fetch(base+"/clan-empire-test/");assert.equal(page.status,200);const html=await page.text();assert.match(html,/closed-alpha-bootstrap\.mjs/);
+  const music=await fetch(base+"/clan-empire-test/night-district.mp3",{headers:{Range:"bytes=0-1"}});
+  assert.equal(music.status,206);assert.equal(music.headers.get("content-type"),"audio/mpeg");
+  assert.equal((await music.arrayBuffer()).byteLength,2);
+  assert.equal((await fetch(base+"/clan-empire-test/unknown.mp3")).status,404);
   for(const css of ["character.css","inventory.css","shop.css"]){assert.ok(html.includes(`href="${css}"`));const asset=await fetch(base+"/clan-empire-test/"+css);assert.equal(asset.status,200,css);assert.match(asset.headers.get("content-type"),/^text\/css/);assert.equal(asset.headers.get("cache-control"),"no-store");assert.ok((await asset.text()).length>0);}
   assert.equal((await fetch(base+"/clan-empire-test/unknown.css")).status,404);assert.match(page.headers.get("content-security-policy"),/connect-src 'self'/);
   assert.deepEqual(await (await fetch(base+"/clan-empire-test/config.json")).json(),{enabled:true,apiOrigin:origin});

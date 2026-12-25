@@ -11,20 +11,20 @@ const modules=new Set(`alpha-actions.mjs alpha-entry.mjs alpha-registration.mjs 
 const routes=new Set(["session/login","session/logout","character/read","character/register","snapshot/read-v2","training/resolve","hunt/resolve","shop/catalog","shop/purchase","inventory/change","craft/create","daily/claim"].map(x=>"/v1/"+x));
 const css=new Set(["character.css","inventory.css","shop.css"]);
 const image=/^assets\/(?:werewolves\/(?:black|silver)\/stage-[1-5]|characters\/wolf\/evolution\/(?:v2\/(?:black|silver)\/)?wolf_level_(?:01|11|21|31|41|51|61|71|81|91|100)(?:_512|_256)?|items\/(?:helmet|armor|weapon|gloves|shield|boots|amulet|ring|artifact)\/(?:common|uncommon|rare|epic|legendary))\.webp$/;
-const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; script-src 'self' https://telegram.org; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"};
+const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; script-src 'self' https://telegram.org; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"};
 function send(res,status,body,type="application/json; charset=utf-8",extra={}){
  res.writeHead(status,{...headers,"Content-Type":type,...extra});res.end(body);
 }
 const json=(res,status,value,extra)=>send(res,status,JSON.stringify(value),undefined,extra);
 const fail=(res,status,error)=>json(res,status,{error});
-function permittedAsset(name){return name==="closed-alpha.html"||modules.has(name)||css.has(name)||image.test(name);}
+function permittedAsset(name){return name==="night-district.mp3"||name==="closed-alpha.html"||modules.has(name)||css.has(name)||image.test(name);}
 async function readAsset(name,assetRoot){
  if(!permittedAsset(name))return null;
  const base=await realpath(assetRoot),p=await realpath(resolve(base,name)).catch(()=>null);
  if(!p||!p.startsWith(base+sep))return null;
  const info=await stat(p);
  if(!info.isFile()||info.size>maxAsset)return null;
- return {data:await readFile(p),type:name.endsWith(".html")?"text/html; charset=utf-8":name.endsWith(".mjs")?"text/javascript; charset=utf-8":name.endsWith(".css")?"text/css; charset=utf-8":"image/webp"};
+ return {data:await readFile(p),type:name==="night-district.mp3"?"audio/mpeg":name.endsWith(".html")?"text/html; charset=utf-8":name.endsWith(".mjs")?"text/javascript; charset=utf-8":name.endsWith(".css")?"text/css; charset=utf-8":"image/webp"};
 }
 async function boundedBody(req){
  const size=req.headers["content-length"];
@@ -50,6 +50,17 @@ export function createRenderAlphaServer({enabled=false,origin,handle,deriveRateK
     // Expose the launch HTML only at its canonical directory URL.
     if(name==="closed-alpha.html"&&path!==prefix)return fail(res,404,"not_found");
     const asset=await readAsset(name,assetRoot);
+    if(asset?.type==="audio/mpeg"){
+     const size=asset.data.length;
+     const extra={"Accept-Ranges":"bytes","Cache-Control":"public, max-age=3600"};
+     const range=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
+     if(range){
+      const start=Number(range[1]),end=range[2]?Math.min(Number(range[2]),size-1):size-1;
+      if(start>end)return send(res,416,"",asset.type,{"Content-Range":"bytes */"+size});
+      return send(res,206,asset.data.subarray(start,end+1),asset.type,{...extra,"Content-Length":end-start+1,"Content-Range":"bytes "+start+"-"+end+"/"+size});
+     }
+     return send(res,200,asset.data,asset.type,{...extra,"Content-Length":size});
+    }
     return asset?send(res,200,asset.data,asset.type,asset.type==="image/webp"?{"Cache-Control":"public, max-age=3600"}:{}):fail(res,404,"not_found");
    }
    if(!routes.has(path))return fail(res,404,"not_found");

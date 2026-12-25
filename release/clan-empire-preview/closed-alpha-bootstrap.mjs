@@ -76,3 +76,39 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
  }
 }
 if(typeof document!=="undefined")void bootClosedAlpha({doc:document,telegram:globalThis.Telegram?.WebApp});
+
+function setupMusic(toggle){
+ const lang=document.getElementById("lang");
+ const label=document.getElementById("music-label");
+ const translate=()=>{label.textContent=({ru:"Музыка",uk:"Музика",en:"Music"})[lang.value]||"Music";};
+ translate();
+ lang.addEventListener("change",translate);
+ const track=new Audio();
+ track.preload="none";
+ track.loop=true;
+ track.volume=0.32;
+ track.src=new URL("./night-district.mp3",import.meta.url).href;
+ const key="clan-empire.music";
+ let enabled=false;
+ try{enabled=localStorage.getItem(key)==="on";}catch{}
+ toggle.checked=enabled;
+ function sync(){
+  if(!enabled||document.hidden){track.pause();return;}
+  track.play().catch(error=>{
+   if(error.name!=="AbortError")toggle.checked=false;
+  });
+ }
+ toggle.addEventListener("change",()=>{
+  enabled=toggle.checked;
+  try{localStorage.setItem(key,enabled?"on":"off");}catch{}
+  sync();
+ });
+ document.addEventListener("visibilitychange",sync);
+ if(enabled)document.addEventListener("click",event=>{
+  if(!toggle.parentElement.contains(event.target)&&enabled){
+   toggle.checked=true;
+   sync();
+  }
+ },{once:true});
+}
+if(typeof document!=="undefined"&&document.getElementById("music"))setupMusic(document.getElementById("music"));
