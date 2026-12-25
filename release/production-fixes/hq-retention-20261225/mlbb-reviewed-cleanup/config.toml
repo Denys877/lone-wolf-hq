@@ -1,0 +1,2 @@
+[functions.mlbb-reviewed-cleanup]
+verify_jwt = false
