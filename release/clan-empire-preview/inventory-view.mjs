@@ -72,6 +72,23 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  function drawBag(){const visible=filterBag(inventory.items,filter.slot,filter.rarity);const all=filter.slot==="all"&&filter.rarity==="all";grid.replaceChildren();for(let i=0;i<(all?20:visible.length);i++)grid.append(cell(visible[i],visible[i]?.slot));if(!all&&!visible.length)grid.append(el("p","",t[3]));count.textContent=visible.length+"/"+bag.length;}
  for(const [key,options,offset,label] of [["slot",slots,0,t[1]],["rarity",rarities,17,t[2]]]){const wrapper=el("label","",label),select=el("select","");for(const [i,value] of ["all",...options].entries()){const option=el("option","",i===0?t[0]:w[offset+i-1]);option.value=value;select.append(option);}select.value=filter[key];select.onchange=()=>{filter[key]=select.value;drawBag();};wrapper.append(select);controls.append(wrapper);}
  bagRoot.append(controls,count,grid);drawBag();
+ const layout=collapsible&&doc.getElementById?.("equipment-layout");
+ if(layout)renderWolfSlots(layout,inventory,language,(slot,index,item)=>{
+  const section=(item?gearRoot:bagRoot).parentElement;
+  section.open=true;
+  if(!item){
+   filter.slot=slot;
+   filter.rarity="all";
+   const [type,rarity]=controls.querySelectorAll("select");
+   type.value=slot;
+   rarity.value="all";
+   drawBag();
+  }
+  const target=item?gear.children[index]:controls;
+  target.tabIndex=-1;
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:"center"});
+ });
  const stats=el("div","inventory-bonuses");
  ["strength","defense","endurance"].forEach((key,i)=>stats.append(el("p","inventory-stat",w[13+i]+": +"+inventory.bonuses[key])));
  gearRoot.append(stats);
@@ -85,4 +102,41 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  }
  gearRoot.append(panel);
  }
+}
+
+// Outline glyphs for the nine equipment positions, in slots order.
+const gearPaths=[
+ "M3 19V10a9 9 0 0 1 18 0v9l-6 3v-8l4-3-7 1-7-1 4 3v8z M12 2v7",
+ "M8 3l-6 3 2 6 3-2-1 11h12l-1-11 3 2 2-6-6-3q-4 7-8 0z M7 14l5 2 5-2",
+ "M7 14L18 3l4-1-1 5-11 10M5 12l7 7M8 16l-5 5M2 19l3 3",
+ "M7 21l-5-9q0-3 3-1l2 2V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8l-3 6zM7 18h10",
+ "M12 2l9 4q0 12-9 16Q3 18 3 6zM12 6v11M7 10h10",
+ "M4 3h10l-1 10 7 3q2 1 1 5H3zM4 7h10M4 18h16M9 10h4",
+ "M3 3l9 9 9-9M12 10l5 6-5 6-5-6zM12 15v2",
+ "M9 8a7 7 0 1 0 6 0M6 5l3-3h6l3 3-6 6zM7 5h10",
+ "M12 1l4 7 6 4-6 4-4 7-4-7-6-4 6-4zM12 7l3 5-3 5-3-5z"
+];
+function renderWolfSlots(layout,inventory,language,activate){
+ const doc=layout.ownerDocument,w=words[language]??words.ru;
+ const ns="http://www.w3.org/2000/svg";
+ layout.querySelectorAll(".wolf-slot").forEach(node=>node.remove());
+ slots.forEach((slot,i)=>{
+  const item=inventory.items.find(x=>x.equipped&&x.slot===slot);
+  const button=doc.createElement("button"),label=doc.createElement("span");
+  button.type="button";
+  button.className="wolf-slot slot-"+i;
+  button.dataset.slot=slot;
+  if(item)button.dataset.rarity=item.rarity;
+  button.title=w[i]+" · "+(itemDescription(item,language)??w[16]);
+  button.setAttribute("aria-label",button.title);
+  const icon=doc.createElementNS(ns,"svg"),path=doc.createElementNS(ns,"path");
+  icon.setAttribute("viewBox","0 0 24 24");
+  icon.setAttribute("aria-hidden","true");
+  path.setAttribute("d",gearPaths[i]);
+  icon.append(path);
+  label.textContent=w[i];
+  button.append(icon,label);
+  button.onclick=()=>activate(slot,i,item);
+  layout.append(button);
+ });
 }
