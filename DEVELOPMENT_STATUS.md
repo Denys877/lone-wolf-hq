@@ -1,6 +1,6 @@
 # LONE WOLF · CLAN EMPIRE
 
-## 26.12.2026 · Тест на 50 игроков (в ветке `claude/rpg-open-test`, не выложено)
+## 26.12.2026 · Тест на 50 игроков (на тестовом Render)
 
 - До 50 номеров Telegram в `ALPHA_ALLOWED_TELEGRAM_IDS` и `ALPHA_ADDITIONAL_TELEGRAM_IDS` вместе. `ALPHA_BLOCKED_TELEGRAM_IDS` (через запятую) закрывает вход, прогресс при этом сохраняется.
 - Не приглашённый игрок видит свой номер Telegram и кнопку копирования.
