@@ -42,7 +42,7 @@ test("every camp object stays inside the picture and opens a real window",async(
    assert.ok(x>0&&x<SCENE.width&&y-30>=SCENE.top&&y+30<=SCENE.top+SCENE.visible,s.id);
   }
   if(!s.soon&&s.id!=="rest")assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
-  if(!["hero","bag"].includes(s.id))for(const name of s.id==="lair"?[0,1,2,3].map(n=>"lair-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
+  if(!["hero","bag"].includes(s.id))for(const name of ["lair","shop"].includes(s.id)?[0,1,2,3].map(n=>s.id+"-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
  }
  await access(new URL(campGlow("eyes"),import.meta.url));
  // A mark may only sit on an object that shows one.

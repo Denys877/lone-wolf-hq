@@ -21,7 +21,7 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
   const page=await fetch(base+"/clan-empire-test/");assert.equal(page.status,200);const html=await page.text();assert.match(html,/closed-alpha-bootstrap\.mjs/);
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/silver-armor_epic-bg.webp")).headers.get("content-type"),"image/webp");
   for(const good of ["silver/armor_epic-h","black/body-h","black/helmet_rare","silver/shield_common"])assert.equal((await fetch(base+"/clan-empire-test/assets/characters/wolf/gear/"+good+".webp")).status,200);
-  for(const [name,status] of [["shop",200],["lair-3",200],["lair-4",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/glow/"+name+".webp")).status,status);
+  for(const [name,status] of [["shop-1",200],["shop",404],["lair-3",200],["lair-4",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/glow/"+name+".webp")).status,status);
   assert.equal((await fetch(base+"/clan-empire-test/assets/characters/wolf/gear/black/hand.webp")).headers.get("content-type"),"image/webp");
   assert.equal((await fetch(base+"/clan-empire-test/assets/characters/wolf/gear/silver/amulet_epic.webp")).status,200);
   for(const good of ["weapon_rare","silver-gloves_epic","black-amulet_rare"])assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/"+good+".webp")).status,200);

@@ -9,7 +9,7 @@ export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110});
 // The wolf sits on a log between the board and the fire, behind its own backpack.
 const WOLF={left:16,top:664,width:480,height:640},BAG={left:0,top:1040,width:288,height:272};
 // Light in the shape of an object, laid over the painting: [left, top, right, bottom].
-export const GLOWS=Object.freeze({guide:[108,360,324,588],quests:[16,592,256,928],clan:[760,364,992,688],shop:[748,520,1024,892],daily:[516,832,884,1004],rest:[412,908,688,1140],craft:[616,944,940,1256],hunt:[220,512,392,716],"lair-0":[376,448,772,780],"lair-1":[376,448,772,780],"lair-2":[280,320,764,728],"lair-3":[308,196,872,696]});
+export const GLOWS=Object.freeze({guide:[108,360,324,588],quests:[16,592,256,928],clan:[760,364,992,688],daily:[516,832,884,1004],rest:[412,908,688,1140],craft:[616,944,940,1256],hunt:[220,512,392,716],"shop-0":[760,508,1024,972],"shop-1":[752,520,1024,980],"shop-2":[756,504,1024,972],"shop-3":[744,504,1024,972],"lair-0":[376,448,772,780],"lair-1":[376,448,772,780],"lair-2":[280,320,764,728],"lair-3":[308,196,872,696]});
 const EYES=[248,552,364,672];
 // Later objects lie over earlier ones. shape cuts a box down to the object itself.
 export const SPOTS=[
@@ -120,7 +120,7 @@ export function mountCamp({doc,open}){
    if(watch&&!watching){watching=true;watch.observe(root);}
    place=campStage(snapshot.lair);picture(back,"./assets/scenes/camp-"+place+".webp");picture(pack,campBag(place));
    for(const [id,n] of glows){
-    const name=id==="lair"?"lair-"+place:id,box=id==="eyes"?EYES:GLOWS[name];
+    const name=id==="lair"||id==="shop"?id+"-"+place:id,box=id==="eyes"?EYES:GLOWS[name];
     if(box){put(n,box);picture(n,campGlow(name));}
    }
    // Once per visit everything that can be tapped shimmers, one after another.
