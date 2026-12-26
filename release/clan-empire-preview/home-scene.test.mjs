@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {access,readFile} from "node:fs/promises";
 import {LOOKS,signMarkup} from "./camp-art.mjs";
 import {SCENE,SPOTS,campFrame,campStage} from "./camp-scene.mjs";
-import {wolfLayers,campWolf,portraitWolf} from "./wolf-gear.mjs";
+import {wolfLayers,campLayers,campWolf,campBag,portraitWolf} from "./wolf-gear.mjs";
 import {homeBadges,mountHome,showView} from "./home-scene.mjs";
 import {setupBackButton} from "./closed-alpha-bootstrap.mjs";
 test("badges point at a waiting gift, an unfinished hunt and open first steps",()=>{
@@ -55,6 +55,8 @@ test("the painting follows the den and fits any screen; the wolf wears exactly w
  const slots=["armor","boots","gloves","weapon"],worn=rarity=>slots.map(slot=>({slot,rarity,equipped:true}));
  assert.deepEqual(wolfLayers([]).map(l=>l.name),["body",null,null,"hand"]);
  assert.deepEqual(wolfLayers([...worn("rare").map(i=>({...i,equipped:false})),{slot:"weapon",rarity:"epic",equipped:true},{slot:"ring",rarity:"epic",equipped:true},{slot:"boots",rarity:"../x",equipped:true}]).map(l=>l.name),["body",null,null,"weapon_epic"]);
- for(const form of ["black","silver"])for(const set of [[],...["common","uncommon","rare","epic","legendary"].map(worn)])for(const {name} of wolfLayers(set))if(name)for(const path of [campWolf,portraitWolf])await access(new URL(path(form,name),import.meta.url));
- for(const n of [0,1,2,3])await access(new URL("./assets/scenes/camp-"+n+".webp",import.meta.url));
+ for(const form of ["black","silver"])for(const set of [[],...["common","uncommon","rare","epic","legendary"].map(worn)])for(const {name} of wolfLayers(set))if(name)await access(new URL(portraitWolf(form,name),import.meta.url));
+ assert.deepEqual(campLayers(worn("epic")).map(l=>l.name),["body",null,null,null]);
+ for(const form of ["black","silver"])await access(new URL(campWolf(form,"body"),import.meta.url));
+ for(const n of [0,1,2,3])for(const path of ["./assets/scenes/camp-"+n+".webp",campBag(n)])await access(new URL(path,import.meta.url));
 });

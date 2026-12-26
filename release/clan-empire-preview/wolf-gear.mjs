@@ -11,5 +11,10 @@ export function wolfLayers(items){
  });
 }
 const coat=form=>form==="silver"?"silver":"black";
+// In the camp the wolf sits. Only the pieces drawn for that pose are shown there;
+// the rest stay on the hero screen until their seated pictures exist.
+const seated=new Set(["body"]);
+export const campLayers=items=>wolfLayers(items).map(({slot,name})=>({slot,name:seated.has(name)?name:slot==="armor"?"body":null}));
+export const campBag=stage=>"./assets/scenes/wolf/bag-"+stage+".webp";
 export const campWolf=(form,name)=>"./assets/scenes/wolf/"+coat(form)+"-"+name+".webp";
 export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+coat(form)+"/"+name+".webp";

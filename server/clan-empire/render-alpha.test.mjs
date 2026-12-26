@@ -19,7 +19,7 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
  const calls=[];
  return withServer({enabled:true,origin,deriveRateKey:()=>"trusted-fixture",handle:async(r,c)=>{calls.push([r,c,await r.json()]);return new Response(JSON.stringify({fixture:true}),{status:200,headers:{"set-cookie":"unexpected=1"}});}},async base=>{
   const page=await fetch(base+"/clan-empire-test/");assert.equal(page.status,200);const html=await page.text();assert.match(html,/closed-alpha-bootstrap\.mjs/);
-  assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/silver-armor_epic.webp")).headers.get("content-type"),"image/webp");
+  assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/silver-body.webp")).headers.get("content-type"),"image/webp");
   assert.equal((await fetch(base+"/clan-empire-test/assets/characters/wolf/gear/black/hand.webp")).headers.get("content-type"),"image/webp");
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/black-helmet_epic.webp")).status,404);
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/camp-4.webp")).status,404);

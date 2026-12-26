@@ -1,24 +1,24 @@
-import {wolfLayers,campWolf} from "./wolf-gear.mjs";
+import {campLayers,campWolf,campBag} from "./wolf-gear.mjs";
 import {iconNode,signNode} from "./camp-art.mjs";
 // The camp: a painting per stage of the lair, the player's own wolf by the fire
 // and one button per object. Numbers are pixels of the 1024 x 1536 paintings, in
 // which every object keeps its place: box = [left, top, right, bottom], at = the
 // centre of its sign, always on the 32-pixel grid (see SIZES.md).
 export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110});
-// The wolves are pictures lit by this fire, with their shadow already in them.
-const WOLF={left:70,top:765,width:520,height:700};
+// The wolf sits on a log between the board and the fire, behind its own backpack.
+const WOLF={left:24,top:696,width:456,height:600},BAG={left:0,top:1040,width:288,height:272};
 export const SPOTS=[
- {id:"lair",look:"wood",box:[345,300,790,720],at:[576,736]},
- {id:"hunt",look:"wood",box:[240,630,405,800],at:[320,672]},
+ {id:"lair",look:"wood",box:[345,300,790,720],at:[608,736]},
+ {id:"hunt",look:"wood",box:[240,630,405,720],at:[320,672]},
  {id:"guide",look:"cloth",box:[5,320,300,580],at:[192,352]},
  {id:"quests",look:"parchment",soon:true,box:[35,575,232,900],at:[160,576]},
  {id:"clan",look:"banner",soon:true,box:[790,390,970,665],at:[864,352]},
  {id:"shop",look:"wood",box:[790,540,1024,950],at:[896,672]},
- {id:"daily",look:"wood",box:[530,855,862,980],at:[704,832]},
- {id:"rest",look:"wood",box:[435,830,595,1110],at:[608,1088]},
- {id:"craft",look:"iron",box:[620,975,925,1240],at:[768,1216]},
+ {id:"daily",look:"wood",box:[530,855,862,980],at:[736,832]},
+ {id:"rest",look:"wood",box:[425,850,640,1130],at:[576,1152]},
+ {id:"craft",look:"iron",box:[620,975,925,1240],at:[832,1216]},
  {id:"bag",look:"leather",box:[22,1062,262,1295],at:[128,1312]},
- {id:"hero",look:"iron",box:[215,785,470,1285],at:[352,1312]}
+ {id:"hero",look:"iron",box:[85,725,425,1285],at:[384,1312]}
 ];
 const words={
  ru:{lair:"Ратуша",found:"Построить",hunt:"Охота",guide:"Как играть",quests:"Задания",clan:"Клан",shop:"Магазин",daily:"Награда",rest:"Отдых",craft:"Крафт",bag:"Рюкзак",hero:"Герой",soon:"скоро",gift:"есть подарок",news:"есть новое"},
@@ -43,9 +43,10 @@ export function mountCamp({doc,open}){
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
  const track=make("div","camp-track",root),back=make("div","camp-back",track);
  make("span","camp-fire",track).setAttribute("aria-hidden","true");
- const figure=make("div","camp-wolf",track),worn=new Map(wolfLayers().map(({slot})=>[slot,make("div","",figure)]));
+ const figure=make("div","camp-wolf",track),worn=new Map(campLayers().map(({slot})=>[slot,make("div","",figure)]));
+ const pack=make("div","camp-pack",track);
  const pct=(n,of)=>n/of*100+"%",W=SCENE.width,H=SCENE.height;
- figure.style.left=pct(WOLF.left,W);figure.style.top=pct(WOLF.top,H);figure.style.width=pct(WOLF.width,W);figure.style.height=pct(WOLF.height,H);
+ for(const [n,at] of [[figure,WOLF],[pack,BAG]]){n.style.left=pct(at.left,W);n.style.top=pct(at.top,H);n.style.width=pct(at.width,W);n.style.height=pct(at.height,H);}
  // The old picture stays until the new one is ready, then they cross-fade.
  function picture(to,path){
   if((to.dataset.path??null)===path)return;
@@ -107,8 +108,8 @@ export function mountCamp({doc,open}){
    if(!on)return;
    // close() stops the observer, and the same camp can be shown again later.
    if(watch&&!watching){watching=true;watch.observe(root);}
-   place=campStage(snapshot.lair);picture(back,"./assets/scenes/camp-"+place+".webp");
-   for(const {slot,name} of wolfLayers(snapshot.inventory?.items))picture(worn.get(slot),name&&campWolf(snapshot.character.form,name));
+   place=campStage(snapshot.lair);picture(back,"./assets/scenes/camp-"+place+".webp");picture(pack,campBag(place));
+   for(const {slot,name} of campLayers(snapshot.inventory?.items))picture(worn.get(slot),name&&campWolf(snapshot.character.form,name));
   },
   close(){watch?.disconnect();watching=false;root.hidden=true;}
  });
