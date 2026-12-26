@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {newLair,settleLair,lairView,cleanLair,nextCost,BUILDINGS,COSTS,WOOD_CAP,WOOD_RATE,HOUR,REST_COOLDOWN} from "./lair/rules.mjs";
+import {newLair,settleLair,lairView,cleanLair,nextCost,BUILDINGS,COSTS,WOOD_CAP,WOOD_RATE,HOUR,REST_COOLDOWN,CRYSTAL_MS} from "./lair/rules.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair,duration} from "../../release/clan-empire-preview/lair-view.mjs";
@@ -35,10 +35,11 @@ test("damaged state is refused and the client accepts every real view",()=>{
  const u={d:"д",h:"ч",m:"мин"};
  assert.deepEqual([1,3600000,5*60000+1,26*HOUR].map(n=>duration(n,u)),["1 мин","1 ч","6 мин","1 д 2 ч"]);
 });
-function world({gold=1000,xp=100000,health=10,stock={hide:50,bone:50,fang:50,ore:50}}={}){
- const w={now:T,gold,stock:{...stock},lair:null,wild:null,classic:false,state:{totalXp:xp,health,healthAt:T,energy:50,energyAt:T}};
+function world({gold=1000,crystals=0,xp=100000,health=10,stock={hide:50,bone:50,fang:50,ore:50}}={}){
+ const w={now:T,gold,crystals,stock:{...stock},lair:null,wild:null,classic:false,state:{totalXp:xp,health,healthAt:T,energy:50,energyAt:T}};
  const tx={lockCharacter:async()=>({state:w.state,rules:DEFAULT_RULES}),serverTime:async()=>w.now,readLair:async()=>structuredClone(w.lair),saveLair:async v=>{w.lair=JSON.parse(JSON.stringify(v));},
   readStock:async()=>w.stock,readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),creditGold:async(_,n)=>{w.gold+=n;},gainMaterial:async(k,n)=>{w.stock[k]=(w.stock[k]??0)+n;},spendMaterial:async(k,n)=>{w.stock[k]-=n;},readWild:async()=>w.wild,saveState:async s=>{w.state=s;},
+  debitCrystals:async(key,n)=>{assert.match(key,/^lair:/);if(w.crystals<n)throw Error("insufficient_crystals");w.crystals-=n;},
   debitGold:async(key,n)=>{assert.match(key,/^lair:/);if(w.gold<n)throw Error("insufficient_gold");w.gold-=n;}};
  const act=createLairService({random:()=>w.roll??0,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(tx)},classicActive:async()=>w.classic});
  w.act=(command,requestId=randomUUID())=>act({proof:"p",command,requestId});
@@ -70,6 +71,20 @@ test("missing gold, wood, materials, hero level or den level change nothing",asy
   await assert.rejects(w.act(command),new RegExp(error));assert.equal(JSON.stringify([w.lair,w.gold,w.stock]),before);
  }
  for(const command of ["build:den:1","build:den:11","build:den:06","build:sawmill:6","build:store:10","build:tower:2","rest:1","build:den:2:3",""])await assert.rejects(world().act(command),/invalid_request/);
+});
+test("crystals finish exactly the named construction, once, and cost less as it nears the end",async()=>{
+ const w=world({crystals:3,gold:5000}),id=randomUUID();await w.act("found");
+ await assert.rejects(w.act("speed:den:2"),/lair_unavailable/);
+ w.lair.levels.den=3;w.lair.levels.store=3;w.lair.wood=600;await w.act("build:den:4");
+ const end=w.lair.build.end;
+ await assert.rejects(w.act("speed:den:4"),/insufficient_crystals/);assert.equal(w.lair.build.end,end);assert.equal(w.crystals,3);
+ for(const bad of ["speed:den:5","speed:store:4"])await assert.rejects(w.act(bad),/lair_unavailable/);
+ for(const bad of ["speed:den","speed:den:1","speed:cave:2"])await assert.rejects(w.act(bad),/invalid_request/);
+ w.now=end-CRYSTAL_MS-1;const paid=await w.act("speed:den:4",id);
+ assert.deepEqual(paid,{command:"speed:den:4",end:w.now,crystals:2});
+ assert.deepEqual(await w.act("speed:den:4",id),paid);assert.equal(w.crystals,1);
+ assert.deepEqual([w.lair.levels.den,w.lair.build],[4,null]);
+ await assert.rejects(w.act("speed:den:4"),/lair_unavailable/);assert.equal(w.crystals,1);
 });
 test("the den climbs to the fortress at ten while the other buildings stop at five",async()=>{
  const w=world({gold:1e6,xp:1e6,stock:{hide:999,bone:999,fang:999,ore:999,essence:999}});await w.act("found");

@@ -30,7 +30,7 @@ export function validateLair(l){
  need(plain(l)&&typeof l.founded==="boolean");
  if(!l.founded)return freeze(l);
  need([l.wood,l.cap,l.rate,l.rest?.percent,l.rest?.readyAt].every(int)&&l.rate>0&&Array.isArray(l.buildings)&&l.buildings.length===ids.length);
- need(l.build===null||plain(l.build)&&all.includes(l.build.id)&&level(l.build.to,l.build.id)&&int(l.build.start)&&int(l.build.end)&&l.build.end>=l.build.start);
+ need(l.build===null||plain(l.build)&&all.includes(l.build.id)&&level(l.build.to,l.build.id)&&int(l.build.start)&&int(l.build.end)&&l.build.end>=l.build.start&&(l.build.crystalMs===undefined||int(l.build.crystalMs)&&l.build.crystalMs>0));
  l.buildings.forEach((b,i)=>building(b,ids[i],1));
  if(l.army!==undefined)army(l.army);
  return freeze(l);
@@ -39,27 +39,27 @@ export const words={
  ru:{title:"Логово",intro:"Здесь волк отдыхает и копит силы. Построй своё логово: с него начнётся твоя крепость.",found:"Основать логово · бесплатно",close:"Закрыть",tap:"Нажми на здание, чтобы улучшить его.",squad:"Отряд",home:"Отряд вернулся!",away:"Отряд в пути",training:"Обучение",plot:"Построить",
   names:["Логово","Лесопилка","Склад","Казармы"],hints:["Отдых лечит","Дерево в час","Вмещает дерева","Мест для воинов"],
   level:"Ур.",wood:"Дерево",perHour:"в час",full:"склад полон",gold:"Золото",upgrade:"Улучшить до ур.",raise:"Построить",denLevel:"Нужно логово ур.",time:"Время",need:"Не хватает",
-  hero:"Нужен герой ур.",den:"Сначала улучши логово",busy:"Сначала закончи стройку",max:"Максимальный уровень",building:"Идёт стройка",left:"осталось",ready:"Готово! Обнови данные",
+  hero:"Нужен герой ур.",den:"Сначала улучши логово",busy:"Сначала закончи стройку",max:"Максимальный уровень",building:"Идёт стройка",left:"осталось",ready:"Готово! Обнови данные",speed:"Закончить сразу",poor:"Мало кристаллов",hurried:"Стройка закончена сразу. Потрачено 💎",
   rest:"Отдохнуть",restIn:"Отдых через",healthy:"Здоровье полное",hunting:"Сначала закончи охоту",
   founded:"Логово основано. На складе уже лежит немного дерева.",started:"Стройка началась. Можно выйти из игры, она продолжится.",healed:"Ты отдохнул у огня. Здоровье",
   d:"д",h:"ч",m:"мин",
-  errors:{lair_unavailable:"Сейчас это недоступно. Обнови данные.",insufficient_gold:"Не хватает золота.",insufficient_materials:"Не хватает материалов.",already_full:"Здоровье уже полное."}},
+  errors:{lair_unavailable:"Сейчас это недоступно. Обнови данные.",insufficient_crystals:"Не хватает кристаллов.",insufficient_gold:"Не хватает золота.",insufficient_materials:"Не хватает материалов.",already_full:"Здоровье уже полное."}},
  uk:{title:"Лігво",intro:"Тут вовк відпочиває і набирається сил. Збудуй своє лігво: з нього почнеться твоя фортеця.",found:"Заснувати лігво · безкоштовно",close:"Закрити",tap:"Натисни на будівлю, щоб покращити її.",squad:"Загін",home:"Загін повернувся!",away:"Загін у дорозі",training:"Навчання",plot:"Збудувати",
   names:["Лігво","Лісопилка","Склад","Казарми"],hints:["Відпочинок лікує","Деревини на годину","Вміщує деревини","Місць для воїнів"],
   level:"Рів.",wood:"Деревина",perHour:"на годину",full:"склад повний",gold:"Золото",upgrade:"Покращити до рів.",raise:"Збудувати",denLevel:"Потрібне лігво рів.",time:"Час",need:"Бракує",
-  hero:"Потрібен герой рів.",den:"Спершу покращ лігво",busy:"Спершу заверши будівництво",max:"Максимальний рівень",building:"Триває будівництво",left:"залишилось",ready:"Готово! Онови дані",
+  hero:"Потрібен герой рів.",den:"Спершу покращ лігво",busy:"Спершу заверши будівництво",max:"Максимальний рівень",building:"Триває будівництво",left:"залишилось",ready:"Готово! Онови дані",speed:"Завершити одразу",poor:"Мало кристалів",hurried:"Будівництво завершено одразу. Витрачено 💎",
   rest:"Відпочити",restIn:"Відпочинок через",healthy:"Здоров’я повне",hunting:"Спершу заверши полювання",
   founded:"Лігво засновано. На складі вже є трохи деревини.",started:"Будівництво почалося. Можна вийти з гри, воно триватиме.",healed:"Ти відпочив біля вогню. Здоров’я",
   d:"д",h:"год",m:"хв",
-  errors:{lair_unavailable:"Зараз це недоступно. Онови дані.",insufficient_gold:"Бракує золота.",insufficient_materials:"Бракує матеріалів.",already_full:"Здоров’я вже повне."}},
+  errors:{lair_unavailable:"Зараз це недоступно. Онови дані.",insufficient_crystals:"Бракує кристалів.",insufficient_gold:"Бракує золота.",insufficient_materials:"Бракує матеріалів.",already_full:"Здоров’я вже повне."}},
  en:{title:"Lair",intro:"A place where the wolf rests and grows strong. Build your own lair: your fortress starts here.",found:"Found the lair · free",close:"Close",tap:"Tap a building to upgrade it.",squad:"Squad",home:"The squad is back!",away:"Squad away",training:"Training",plot:"Build",
   names:["Den","Sawmill","Storehouse","Barracks"],hints:["Rest heals","Wood per hour","Holds wood","Room for warriors"],
   level:"Lv.",wood:"Wood",perHour:"per hour",full:"storehouse is full",gold:"Gold",upgrade:"Upgrade to Lv.",raise:"Build",denLevel:"Requires den Lv.",time:"Time",need:"Missing",
-  hero:"Requires hero Lv.",den:"Upgrade the den first",busy:"Finish the current building first",max:"Maximum level",building:"Under construction",left:"left",ready:"Done! Refresh your data",
+  hero:"Requires hero Lv.",den:"Upgrade the den first",busy:"Finish the current building first",max:"Maximum level",building:"Under construction",left:"left",ready:"Done! Refresh your data",speed:"Finish now",poor:"Not enough crystals",hurried:"Finished at once. Spent 💎",
   rest:"Rest",restIn:"Rest again in",healthy:"Health is full",hunting:"Finish your hunt first",
   founded:"The lair is founded. A little wood is already in store.",started:"Building has begun. It continues even if you close the game.",healed:"You rested by the fire. Health",
   d:"d",h:"h",m:"min",
-  errors:{lair_unavailable:"Not available right now. Refresh your data.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough materials.",already_full:"Health is already full."}}
+  errors:{lair_unavailable:"Not available right now. Refresh your data.",insufficient_crystals:"Not enough crystals.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough materials.",already_full:"Health is already full."}}
 };
 export const icons=["🐺","🪵","📦","⚔️"];
 export function duration(ms,t){
@@ -106,6 +106,11 @@ export function lairKit(root,{snapshot,session,state,now,language="ru",onError=(
   const left=l.build.end-now,what=t.names[all.indexOf(l.build.id)];
   status("🔨 "+what+" · "+t.level+" "+l.build.to+" · "+(left>0?t.left+" "+duration(left,t):t.ready));
   bar(t.building,now-l.build.start,l.build.end-l.build.start,"wild-you");
+  if(left>0&&l.build.crystalMs){
+   // The server counts again at the press; waiting only makes it cheaper.
+   const cost=Math.max(1,Math.ceil(left/l.build.crystalMs)),own=snapshot.wallet.crystals,poor=own<cost;
+   button("⚡ "+(poor?t.poor+" · 💎 "+own+" / "+cost:t.speed+" · 💎 "+cost),"speed:"+l.build.id+":"+l.build.to,poor);
+  }
  }
  const error=t.errors[state.error]??"";
  // Whether a price can be paid right now.

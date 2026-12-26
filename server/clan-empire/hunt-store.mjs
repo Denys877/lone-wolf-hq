@@ -27,6 +27,7 @@ export const HUNT_SQL=Object.freeze({
  receipt:`select result from clan_empire.hunt_receipts where account_id=$1 and request_id=$2::uuid`,
  save:`update clan_empire.characters set total_xp=$2,health=$3,energy=$4,energy_at=to_timestamp($5::double precision/1000),health_at=to_timestamp($6::double precision/1000) where account_id=$1 returning account_id`,
  reward:`select clan_empire.apply_wallet_event($1::uuid,$2,$3::bigint,$4::bigint) as balance`,
+ crystals:`select crystals from clan_empire.wallets where account_id=$1 for update`,
  insert:`insert into clan_empire.hunt_receipts(account_id,request_id,enemy_id,result) values($1,$2::uuid,$3,$4::jsonb) returning request_id`
 });
 export function createHuntStore(driver,{random,enableForge=false,persistBattles=false,persistWilds=false,persistLairs=false}={}){
@@ -49,6 +50,11 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
    async readLair(){return (await one(HUNT_SQL.lair,[requireAccount()])).lair_state??null;},
    async saveLair(value){await one(HUNT_SQL.saveLair,[requireAccount(),value]);},
    async debitGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,-int(n),0]);},
+   async debitCrystals(key,n){
+    const [w]=await query(HUNT_SQL.crystals,[requireAccount()]);
+    if(int(w?.crystals??0)<int(n))throw Error("insufficient_crystals");
+    await one(HUNT_SQL.reward,[requireAccount(),key,0,-n]);
+   },
    async hasBeaten(boss){return (await one(HUNT_SQL.beaten,[requireAccount(),boss])).won===true;},
    async creditGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,int(n),0]);},
    async gainMaterial(id,n){await one(HUNT_SQL.materialCredit,[requireAccount(),id,int(n)]);}

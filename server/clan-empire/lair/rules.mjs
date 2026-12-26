@@ -5,41 +5,44 @@ export const BUILDINGS=Object.freeze(["den","sawmill","store"]);
 // Barracks start unbuilt, so lairs saved before them simply read as level zero.
 export const ALL_BUILDINGS=Object.freeze([...BUILDINGS,"barracks"]);
 // The den is the long road to the fortress; everything else stops at five.
-export const MAX_LEVEL=5,DEN_LEVEL=10,HOUR=3600000,REST_COOLDOWN=6*HOUR,START_WOOD=50;
+export const MAX_LEVEL=5,DEN_LEVEL=10,HOUR=3600000,REST_COOLDOWN=6*HOUR,START_WOOD=50,DAY=24*HOUR;
+// One crystal finishes this much of a construction; a started part costs a whole one.
+export const CRYSTAL_MS=HOUR/2;
+export const speedCost=(build,now)=>Math.max(1,Math.ceil((build.end-now)/CRYSTAL_MS));
 export const WOOD_RATE=Object.freeze([6,12,20,30,45]);
 export const WOOD_CAP=Object.freeze([100,250,600,1200,2500]);
 export const REST_PERCENT=Object.freeze([25,30,35,40,50,52,54,56,58,60]);
 const minute=60000;
 // Index 0 is the price of level two. The den gates both other buildings and
-// needs an experienced hunter; the storehouse must be able to hold each price.
+// needs an experienced hunter. The first hours go quickly, the fortress takes months; the storehouse must be able to hold each price.
 export const COSTS=Object.freeze({
  den:[
   {gold:150,wood:40,materials:{hide:5},ms:10*minute,hero:3},
   {gold:500,wood:150,materials:{hide:15,bone:10},ms:HOUR,hero:8},
-  {gold:1500,wood:400,materials:{fang:15,ore:10},ms:4*HOUR,hero:15},
-  {gold:5000,wood:1000,materials:{ore:40,essence:5},ms:12*HOUR,hero:25},
-  {gold:10000,wood:1300,materials:{ore:60,essence:10},ms:18*HOUR,hero:35},
-  {gold:18000,wood:1600,materials:{fang:60,essence:20},ms:24*HOUR,hero:45},
-  {gold:30000,wood:1900,materials:{ore:100,essence:30},ms:36*HOUR,hero:55},
-  {gold:50000,wood:2200,materials:{fang:100,essence:45},ms:48*HOUR,hero:65},
-  {gold:80000,wood:2500,materials:{ore:150,essence:70},ms:72*HOUR,hero:80}],
+  {gold:1500,wood:400,materials:{fang:15,ore:10},ms:8*HOUR,hero:15},
+  {gold:5000,wood:1000,materials:{ore:40,essence:5},ms:DAY,hero:25},
+  {gold:10000,wood:1300,materials:{ore:60,essence:10},ms:3*DAY,hero:35},
+  {gold:18000,wood:1600,materials:{fang:60,essence:20},ms:7*DAY,hero:45},
+  {gold:30000,wood:1900,materials:{ore:100,essence:30},ms:14*DAY,hero:55},
+  {gold:50000,wood:2200,materials:{fang:100,essence:45},ms:21*DAY,hero:65},
+  {gold:80000,wood:2500,materials:{ore:150,essence:70},ms:30*DAY,hero:80}],
  sawmill:[
   {gold:80,wood:30,materials:{bone:3},ms:5*minute},
   {gold:300,wood:100,materials:{bone:10},ms:30*minute},
-  {gold:900,wood:300,materials:{ore:8},ms:2*HOUR},
-  {gold:3000,wood:700,materials:{ore:20},ms:6*HOUR}],
+  {gold:900,wood:300,materials:{ore:8},ms:6*HOUR},
+  {gold:3000,wood:700,materials:{ore:20},ms:2*DAY}],
  store:[
   {gold:80,wood:30,materials:{hide:3},ms:5*minute},
   {gold:300,wood:100,materials:{hide:10},ms:30*minute},
-  {gold:900,wood:300,materials:{fang:8},ms:2*HOUR},
-  {gold:3000,wood:700,materials:{fang:20},ms:6*HOUR}],
+  {gold:900,wood:300,materials:{fang:8},ms:6*HOUR},
+  {gold:3000,wood:700,materials:{fang:20},ms:2*DAY}],
  // Index 0 founds the barracks; "den" is the den level each step needs.
  barracks:[
   {gold:200,wood:30,materials:{bone:5},ms:15*minute,den:2},
   {gold:400,wood:150,materials:{hide:10},ms:45*minute,den:2},
-  {gold:1000,wood:300,materials:{ore:10},ms:2*HOUR,den:3},
-  {gold:2500,wood:600,materials:{fang:20},ms:5*HOUR,den:4},
-  {gold:6000,wood:1200,materials:{ore:40},ms:14*HOUR,den:5}]
+  {gold:1000,wood:300,materials:{ore:10},ms:4*HOUR,den:3},
+  {gold:2500,wood:600,materials:{fang:20},ms:DAY,den:4},
+  {gold:6000,wood:1200,materials:{ore:40},ms:3*DAY,den:5}]
 });
 const whole=n=>Number.isSafeInteger(n)&&n>=0;
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
@@ -92,7 +95,7 @@ export function lairView(raw,now,heroLevel,stats,wins){
  };
  return {founded:true,wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
   rest:{percent:REST_PERCENT[s.levels.den-1],readyAt:s.restAt},
-  build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end}:null,
+  build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end,crystalMs:CRYSTAL_MS}:null,
   // Kept apart from "buildings": pages opened before the barracks expect three.
   buildings:BUILDINGS.map(building),army:{barracks:building("barracks"),...armyView(s.army,s.levels.barracks,stats,wins)}};
 }

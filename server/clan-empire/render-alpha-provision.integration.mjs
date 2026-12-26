@@ -389,6 +389,18 @@ try{
  await owner.unsafe("insert into clan_empire.material_stock(account_id,material_id,quantity) values($1,'bone',5),($1,'meat',5) on conflict(account_id,material_id) do update set quantity=5",[account.account_id]);
  await unthrottle();
  await a.v04.lair("build:barracks:1",randomUUID());
+ // Crystals: refused when short, and two devices pay for the speed-up only once.
+ const [{crystals:gems}]=await owner.unsafe("select crystals::int from clan_empire.wallets where account_id=$1",[account.account_id]);
+ if(gems)await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:lair:nogems',0,$2::bigint)",[account.account_id,-gems]);
+ await assert.rejects(a.v04.lair("speed:barracks:1",randomUUID()),/insufficient_crystals/);
+ await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:lair:gems',0,5)",[account.account_id]);
+ const lairBefore=(await owner.unsafe("select lair_state from clan_empire.characters where account_id=$1",[account.account_id]))[0].lair_state;
+ const hurry=await Promise.allSettled([a.v04.lair("speed:barracks:1",randomUUID()),b.v04.lair("speed:barracks:1",randomUUID())]);
+ assert.equal(hurry.filter(x=>x.status==="fulfilled").length,1);
+ const hurried=await a.readSnapshot();
+ assert.deepEqual([hurried.wallet.crystals,hurried.lair.build,hurried.lair.army.barracks.level],[4,null,1]);
+ await owner.unsafe("update clan_empire.characters set lair_state=$2::jsonb where account_id=$1",[account.account_id,lairBefore]);
+ await unthrottle();
  const done=path=>owner.unsafe(`update clan_empire.characters set lair_state=jsonb_set(jsonb_set(lair_state,'{${path},start}','1'),'{${path},end}','2') where account_id=$1`,[account.account_id]);
  await done("build");
  await Promise.allSettled([a.v04.lair("train:scout:5",randomUUID()),b.v04.lair("train:scout:5",randomUUID())]);

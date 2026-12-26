@@ -3,19 +3,19 @@ import {progression,restoreEnergy} from "../rules.mjs";
 import {combatStats} from "../combat-stats.mjs";
 import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,raidOffer,finishRaid} from "./army.mjs";
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
-import {ALL_BUILDINGS,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,nextCost,buildBlock} from "./rules.mjs";
+import {ALL_BUILDINGS,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
-// "found" | "rest" | "build:BUILDING:LEVEL" | "train:UNIT:COUNT" |
+// "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
 // "raid:PLACE" | "raid:PLACE:COMMANDER" | "return" | "recruit:COMMANDER". The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
 export function createLairService({verifySession,store,random,classicActive=async()=>false}){
  if(typeof verifySession!=="function"||typeof store?.transaction!=="function"||typeof random!=="function")throw Error("invalid_configuration");
  return async function lair({proof,requestId,command}){
   const [action,id,level]=String(command).split(":");
-  const build=action==="build";
+  const build=action==="build",speed=action==="speed";
   const known=command==="found"||command==="rest"||command==="return"||
-   build&&ALL_BUILDINGS.includes(id)&&(id==="barracks"?/^[1-5]$/:id==="den"?/^([2-9]|10)$/:/^[2-5]$/).test(level??"")&&command===`build:${id}:${level}`||
+   (build||speed)&&ALL_BUILDINGS.includes(id)&&(id==="barracks"?/^[1-5]$/:id==="den"?/^([2-9]|10)$/:/^[2-5]$/).test(level??"")&&command===`${action}:${id}:${level}`||
    action==="train"&&UNITS.includes(id)&&/^[1-9]\d{0,2}$/.test(level??"")&&Number(level)<=MAX_ORDER&&command===`train:${id}:${level}`||
    action==="raid"&&Object.hasOwn(RAIDS,id??"")&&(level===undefined?command==="raid:"+id:LEADERS.includes(level)&&command===`raid:${id}:${level}`)||
    action==="recruit"&&LEADERS.includes(id)&&command==="recruit:"+id;
@@ -84,6 +84,13 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     return finish({...s,wood:s.wood+loot.wood,army:{...army,units,raid:null,leaders:guide?{...army.leaders,[guide]:grown}:army.leaders,
      hurt:hurt?[...army.hurt,{units:wounded,until:now+led.heal}]:army.hurt}},
      {won,wounded:hurt,loot,...(guide?{lead:guide,xp:grown-xp,level:leaderLevel(grown),promoted:leaderLevel(grown)>leaderLevel(xp)}:{})});
+   }
+   if(speed){
+    // Names the construction, so a late press can never pay for the next one.
+    if(s.build?.id!==id||s.build.to!==Number(level))unavailable();
+    const crystals=speedCost(s.build,now);
+    await tx.debitCrystals("lair:"+requestId,crystals);
+    return finish(settleLair({...s,build:{...s.build,end:now}},now),{end:now,crystals});
    }
    if(build){
     // The level in the request makes a stale or doubled press harmless.
