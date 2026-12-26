@@ -18,7 +18,8 @@ export const MIGRATIONS=[
  {name:"sale",file:"render-alpha-sale.sql",digest:"b980fbeff02b4ff31c96ad02833a7e33d71a6ce5437abe72f0de984d90ff3111",installed:fn("sell_bag_item_v1(uuid,uuid)")},
  {name:"battle",file:"render-alpha-battle.sql",digest:"ad00d8870bc215443d363d1cebf4b76167dae33945f76e7fe6cf707e6c92f5bf",installed:"exists(select 1 from pg_catalog.pg_attribute where attrelid='clan_empire.characters'::regclass and attname='active_hunt' and not attisdropped)"},
  {name:"bosses",file:"render-alpha-bosses.sql",digest:"aa5a002bdae8eb7f400d7c993769ae109d486531eb6f96afb6ecc63f77651652",installed:fn("read_hunt_wins_v1(text,text)")},
- {name:"wilds",file:"render-alpha-wilds.sql",digest:"652689d02a3affe7178b61ad5f189cd36a62deb1f42cbd6c5f92b77b6f185f8a",installed:fn("read_wild_state_v1(text,text)")}
+ {name:"wilds",file:"render-alpha-wilds.sql",digest:"652689d02a3affe7178b61ad5f189cd36a62deb1f42cbd6c5f92b77b6f185f8a",installed:fn("read_wild_state_v1(text,text)")},
+ {name:"lair",file:"render-alpha-lair.sql",digest:"db3c90edf12541d3537169ecdf6f82a0377a01633b31b6ac385cd44b0b876b32",installed:fn("read_lair_state_v1(text,text)")}
 ];
 export function upgradeConfig(env){
  if(env.ALPHA_UPGRADE_CONFIRM!==CONFIRM||Object.hasOwn(env,"ALPHA_PROVISION_CONFIRM")||Object.hasOwn(env,"ALPHA_POTIONS_UPGRADE_CONFIRM"))throw Error("missing_upgrade_confirmation");

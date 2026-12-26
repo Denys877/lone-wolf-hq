@@ -1,0 +1,79 @@
+// Pure rules of the personal lair. Time always comes from the server; nothing
+// here runs in the background: wood and buildings catch up when they are read.
+export const BUILDINGS=Object.freeze(["den","sawmill","store"]);
+export const MAX_LEVEL=5,HOUR=3600000,REST_COOLDOWN=6*HOUR,START_WOOD=50;
+export const WOOD_RATE=Object.freeze([6,12,20,30,45]);
+export const WOOD_CAP=Object.freeze([100,250,600,1200,2500]);
+export const REST_PERCENT=Object.freeze([25,30,35,40,50]);
+const minute=60000;
+// Index 0 is the price of level two. The den gates both other buildings and
+// needs an experienced hunter; the storehouse must be able to hold each price.
+export const COSTS=Object.freeze({
+ den:[
+  {gold:150,wood:40,materials:{hide:5},ms:10*minute,hero:3},
+  {gold:500,wood:150,materials:{hide:15,bone:10},ms:HOUR,hero:8},
+  {gold:1500,wood:400,materials:{fang:15,ore:10},ms:4*HOUR,hero:15},
+  {gold:5000,wood:1000,materials:{ore:40,essence:5},ms:12*HOUR,hero:25}],
+ sawmill:[
+  {gold:80,wood:30,materials:{bone:3},ms:5*minute},
+  {gold:300,wood:100,materials:{bone:10},ms:30*minute},
+  {gold:900,wood:300,materials:{ore:8},ms:2*HOUR},
+  {gold:3000,wood:700,materials:{ore:20},ms:6*HOUR}],
+ store:[
+  {gold:80,wood:30,materials:{hide:3},ms:5*minute},
+  {gold:300,wood:100,materials:{hide:10},ms:30*minute},
+  {gold:900,wood:300,materials:{fang:8},ms:2*HOUR},
+  {gold:3000,wood:700,materials:{fang:20},ms:6*HOUR}]
+});
+const whole=n=>Number.isSafeInteger(n)&&n>=0;
+const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+export function newLair(now){
+ return {v:1,levels:{den:1,sawmill:1,store:1},wood:START_WOOD,at:now,build:null,restAt:0};
+}
+// null means "not founded yet". Damaged state is refused, never replaced.
+export function cleanLair(raw){
+ if(raw===null||raw===undefined||plain(raw)&&!Object.keys(raw).length)return null;
+ const b=raw.build,level=n=>Number.isInteger(n)&&n>=1&&n<=MAX_LEVEL;
+ if(!plain(raw)||raw.v!==1||!plain(raw.levels)||!BUILDINGS.every(id=>level(raw.levels[id]))||![raw.wood,raw.at,raw.restAt].every(whole)||
+    b!==null&&(!plain(b)||!BUILDINGS.includes(b.id)||b.to!==raw.levels[b.id]+1||!level(b.to)||!whole(b.start)||!whole(b.end)||b.end<b.start))throw Error("invalid_lair_state");
+ return raw;
+}
+function gather(s,until){
+ const rate=WOOD_RATE[s.levels.sawmill-1],cap=WOOD_CAP[s.levels.store-1],span=HOUR/rate;
+ if(until<=s.at)return s;
+ const wood=s.wood+Math.floor((until-s.at)/span);
+ // A full storehouse stops the saws; the unfinished log is kept otherwise.
+ return wood>=cap?{...s,wood:Math.max(s.wood,cap),at:until}:{...s,wood,at:s.at+(wood-s.wood)*span};
+}
+export function settleLair(state,now){
+ let s=state;
+ if(s.build&&s.build.end<=now){
+  const {id,to,end}=s.build;
+  s=gather(s,end);
+  s={...s,levels:{...s.levels,[id]:to},build:null,at:Math.max(s.at,Math.min(end,now))};
+ }
+ return gather(s,now);
+}
+export const nextCost=(s,id)=>COSTS[id][s.levels[id]-1]??null;
+export function buildBlock(s,id,heroLevel){
+ const cost=nextCost(s,id);
+ if(!cost)return "max";
+ if(s.build)return "busy";
+ if(cost.hero&&heroLevel<cost.hero)return "hero";
+ if(id!=="den"&&s.levels[id]>=s.levels.den)return "den";
+ return null;
+}
+export function lairView(raw,now,heroLevel){
+ const saved=cleanLair(raw);
+ if(!saved)return {founded:false};
+ const s=settleLair(saved,now);
+ return {founded:true,wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
+  rest:{percent:REST_PERCENT[s.levels.den-1],readyAt:s.restAt},
+  build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end}:null,
+  buildings:BUILDINGS.map(id=>{
+   const c=nextCost(s,id);
+   const effect=l=>id==="den"?REST_PERCENT[l-1]:id==="sawmill"?WOOD_RATE[l-1]:WOOD_CAP[l-1];
+   return {id,level:s.levels[id],effect:effect(s.levels[id]),block:buildBlock(s,id,heroLevel),
+    next:c?{to:s.levels[id]+1,gold:c.gold,wood:c.wood,materials:{...c.materials},ms:c.ms,hero:c.hero??0,effect:effect(s.levels[id]+1)}:null};
+  })};
+}

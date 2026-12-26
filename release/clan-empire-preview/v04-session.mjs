@@ -28,6 +28,7 @@ export function createV04Session({entry,storage,onSnapshot,onState,newId,onEquip
  if(typeof entry.hunt?.hunt==="function")client.hunt=async(...args)=>{guard();const result=await (entry.hunt.resolve??entry.hunt.hunt)(...args);guard();return result;};
  if(typeof entry.shop?.purchase==="function")client.purchase=async(...args)=>{guard();const result=await entry.shop.purchase(...args);guard();return result;};
  if(typeof entry.training?.train==="function")client.training=async(...args)=>{guard();const result=await entry.training.train(...args);guard();return result;};
+ if(typeof entry.v04.lair==="function")client.lair=async(...args)=>{guard();const result=await entry.v04.lair(...args);guard();return result;};
  const controller=createV04Controller({client,remote,assertCurrent:guard,journal:createPendingOperation({storage,gameId:String(gameId)}),onState:s=>{if(!closed)onState(viewState(s));},...(newId?{newId}:{})});
  // The journal lock serializes short edits, but localStorage visibility
  // across renderer processes is not guaranteed by Web Locks. Hold a separate,

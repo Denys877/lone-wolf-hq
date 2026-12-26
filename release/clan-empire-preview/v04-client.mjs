@@ -23,6 +23,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  potion:(id,action,requestId)=>call("potion/change","potion",{id,action,requestId}),
  forge:(itemId,requestId)=>call("forge/upgrade","forge",{itemId,requestId}),
  craft:(templateId,requestId)=>call("craft/create","craft",{templateId,requestId}),
+ lair:(command,requestId)=>call("lair/act","lair",{command,requestId}),
  daily:requestId=>call("daily/claim","daily",{requestId}),
  chronicle:(limit=20,cursor=null)=>call("chronicle/list","chronicle",{limit,cursor})
  });
@@ -32,7 +33,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
 // arbitrary response strings as local controller signals.
 const conflicts=new Set(["request_conflict","upgrade_unavailable","potion_limit","potion_unavailable","potion_in_battle",
  "already_full","craft_unavailable","bag_full","insufficient_gold","boss_unavailable",
- "character_recovering","insufficient_energy"]);
+ "character_recovering","insufficient_energy","insufficient_materials","lair_unavailable"]);
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 function validBattle(r){
@@ -58,6 +59,7 @@ function validReceipt(key,r,args){
    &&count(r.goldPaid)&&r.goldPaid>0&&count(r.goldAfter);
   case "craft":return r.templateId===args.templateId&&r.item?.templateId===args.templateId
    &&typeof r.item.id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.item.id)&&record(r.materials)&&Object.values(r.materials).every(count);
+  case "lair":return r.command===args.command&&(r.command==="found"?r.founded===true:r.command==="rest"?count(r.healed)&&r.healed>0:count(r.end));
   case "daily":return typeof r.alreadyClaimed==="boolean"&&validDay(r.day)
    &&count(r.step)&&r.step>=1&&r.step<=7&&count(r.gold)&&r.gold>0;
   case "chronicle":return Array.isArray(r.items);

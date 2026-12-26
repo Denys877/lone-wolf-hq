@@ -1,6 +1,6 @@
 // One pending mutation per controller. Retry the same request ID after ambiguous failure.
 export function createV04Controller({client,remote,onState,journal=null,newId=()=>crypto.randomUUID(),assertCurrent=()=>{}}){
- if(typeof remote?.mutate!=="function"||typeof remote?.refresh!=="function"||typeof onState!=="function"||typeof newId!=="function"||typeof assertCurrent!=="function"||!["boss","potion","forge","craft","daily",...(typeof client.hunt==="function"?["hunt"]:[]),...(typeof client.purchase==="function"?["purchase"]:[]),...(typeof client.training==="function"?["training"]:[])].every(k=>typeof client?.[k]==="function"))throw Error("invalid_configuration");
+ if(typeof remote?.mutate!=="function"||typeof remote?.refresh!=="function"||typeof onState!=="function"||typeof newId!=="function"||typeof assertCurrent!=="function"||!["boss","potion","forge","craft","daily",...(typeof client.hunt==="function"?["hunt"]:[]),...(typeof client.purchase==="function"?["purchase"]:[]),...(typeof client.training==="function"?["training"]:[]),...(typeof client.lair==="function"?["lair"]:[])].every(k=>typeof client?.[k]==="function"))throw Error("invalid_configuration");
  if(journal&&!["read","save","clear"].every(k=>typeof journal[k]==="function"))throw Error("invalid_configuration");
  function journalError(e){
   return ["action_pending","invalid_pending_operation","authentication_required"].includes(e?.message)?e.message:"storage_unavailable";
@@ -15,7 +15,7 @@ export function createV04Controller({client,remote,onState,journal=null,newId=()
  function edit(fn){return journal.exclusive?journal.exclusive(fn):fn();}
  async function execute(kind,...args){
  if(state.busy||state.refreshRequired)return;
- if(!["boss","potion","forge","craft","daily",...(typeof client.hunt==="function"?["hunt"]:[]),...(typeof client.purchase==="function"?["purchase"]:[]),...(typeof client.training==="function"?["training"]:[])].includes(kind))throw Error("invalid_action");
+ if(!["boss","potion","forge","craft","daily",...(typeof client.hunt==="function"?["hunt"]:[]),...(typeof client.purchase==="function"?["purchase"]:[]),...(typeof client.training==="function"?["training"]:[]),...(typeof client.lair==="function"?["lair"]:[])].includes(kind))throw Error("invalid_action");
  if(state.pending&&(state.pending.kind!==kind||JSON.stringify(state.pending.args)!==JSON.stringify(args)))throw Error("action_pending");
  const pending=state.pending??Object.freeze({kind,args:Object.freeze([...args]),requestId:newId()});
  const g=epoch;
@@ -52,7 +52,7 @@ export function createV04Controller({client,remote,onState,journal=null,newId=()
  }catch(e){
  if(g!==epoch)return;
  const error=e?.message??"service_unavailable";
- const rejected={forge:["upgrade_unavailable","insufficient_gold"],potion:["potion_limit","potion_unavailable","potion_in_battle","already_full","insufficient_gold"],craft:["craft_unavailable","bag_full","insufficient_gold"],boss:["boss_unavailable","character_recovering","insufficient_energy"]};
+ const rejected={lair:["lair_unavailable","insufficient_gold","insufficient_materials","already_full"],forge:["upgrade_unavailable","insufficient_gold"],potion:["potion_limit","potion_unavailable","potion_in_battle","already_full","insufficient_gold"],craft:["craft_unavailable","bag_full","insufficient_gold"],boss:["boss_unavailable","character_recovering","insufficient_energy"]};
  let completed=error==="action_completed_refresh_required"||(error==="authentication_required"&&e?.actionCompleted===true)||(kind==="training"&&error==="insufficient_energy")||(kind==="hunt"&&error==="hunt_unavailable")||(kind==="purchase"&&error==="purchase_rejected")||!!rejected[kind]?.includes(error);
  if(completed&&journal){try{await clear();}catch(e){if(g===epoch)publish({busy:false,pending,result:null,error:e.message,refreshRequired:true});return;}}
  if(g!==epoch)return;

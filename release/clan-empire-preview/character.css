@@ -190,3 +190,12 @@ body.closed-alpha{min-height:100vh;min-height:100dvh;min-height:var(--tg-viewpor
 .hunt-story progress::-webkit-progress-bar{background:#12130e}
 .hunt-story progress:not([class*=wild])::-webkit-progress-value{background:#b3262e}
 .hunt-story progress:not([class*=wild])::-moz-progress-bar{background:#b3262e}
+/* Personal lair: the same buttons, tags and bars as the hunt. */
+.lair-panel .section-disclosure-content{display:grid;gap:10px}
+.lair-card{display:grid;gap:8px;padding:12px;border:1px solid #645748;border-radius:10px;background:#1a1812}
+.lair-card h3{margin:0;color:#e5c582;font:700 1.02rem Georgia,serif}
+.lair-panel p{margin:0;font-size:.95rem;line-height:1.5;color:#ddd5c5}
+.lair-panel .trail-event{padding:9px 12px;border-left:3px solid #c9a562;background:#12130e;color:#ffe1a3}
+.lair-panel .wild-tags{display:flex;flex-wrap:wrap;gap:6px;font-size:.82rem}
+.lair-panel .wild-tags .lair-short{border-color:#a5553f;color:#f3b09d}
+.lair-panel button:disabled{opacity:.6}

@@ -13,7 +13,7 @@ test("the game process never receives the owner secret",()=>{
  assert.deepEqual(Object.keys(env).filter(k=>!Object.hasOwn(clean,k)).sort(),["ALPHA_DB_PRIVATE_ACK","ALPHA_OWNER_INTERNAL_URL","ALPHA_UPGRADE_CONFIRM"]);
 });
 test("all reviewed migrations match their digests and leave the transaction to the caller",async()=>{
- assert.deepEqual(MIGRATIONS.map(m=>m.name),["potions","sale","battle","bosses","wilds"]);
+ assert.deepEqual(MIGRATIONS.map(m=>m.name),["potions","sale","battle","bosses","wilds","lair"]);
  for(const m of MIGRATIONS)assert.doesNotMatch(await loadMigration(m),/^(begin|commit|rollback);/mi);
  await assert.rejects(loadMigration({...MIGRATIONS[0],digest:"0"}),/migration_digest_mismatch/);
 });

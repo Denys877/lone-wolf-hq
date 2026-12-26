@@ -13,8 +13,8 @@ import {SESSION_SQL} from "./telegram-session.mjs";
 import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
-import {HUNT_WINS_SQL,WILD_STATE_SQL} from "./snapshot-v2-service.mjs";
-import {createBattleProbe,createBossProbe,createWildProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
+import {HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL} from "./snapshot-v2-service.mjs";
+import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -94,7 +94,7 @@ try{
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  let saleReady=false;
  const gateway=async()=>{
- const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
+ const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
  const ingress=createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:s=>allowedIds.includes(s),roleQuery:driver.roleQuery});
  const next=createRenderAlphaServer({enabled:true,origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
  next.listen(0,"127.0.0.1");await once(next,"listening");
@@ -128,7 +128,7 @@ try{
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
  if(combined){
   // The exact one-command upgrade used on Render, from the deployed schema.
-  const names=["potions","sale","battle","bosses","wilds"],before=await fingerprint(owner);
+  const names=["potions","sale","battle","bosses","wilds","lair"],before=await fingerprint(owner);
   await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async(tx,applied)=>{assert.deepEqual(applied,names);throw Error("stop_before_commit");}}),/stop_before_commit/);
   assert.deepEqual(await fingerprint(owner),before);
   assert.equal(await previousRuntime.auditRenderRuntime(runtime,{requireTls:false}),true);
@@ -141,9 +141,9 @@ try{
   await owner.unsafe("delete from clan_empire.rate_windows");
   const now=await a.readSnapshot();
   assert.equal(now.character.gameId,initial.character.gameId);assert.equal(now.character.totalXp,after.character.totalXp);
-  assert.equal(now.wilds.run,null);assert.deepEqual((await other.readSnapshot()).character.gameId,otherInitial.character.gameId);
+  assert.equal(now.wilds.run,null);assert.deepEqual(now.lair,{founded:false});assert.deepEqual((await other.readSnapshot()).character.gameId,otherInitial.character.gameId);
   assert.equal((await a.v04.potion("health","buy",randomUUID())).stock,1);
-  console.log("PASS one-command upgrade from the deployed schema: rollback leaves the old server working, five migrations commit together, repeat changes nothing, players keep their progress.");
+  console.log("PASS one-command upgrade from the deployed schema: rollback leaves the old server working, six migrations commit together, repeat changes nothing, players keep their progress.");
   await runtime.end({timeout:5});await owner.end({timeout:5});server.closeAllConnections();server.close();process.exit(0);
  }
  if(upgrade){
@@ -313,6 +313,48 @@ try{
  await owner.unsafe("update clan_empire.characters set total_xp=$2,health=100 where account_id=$1",[account.account_id,after.character.totalXp]);
  await unthrottle();
  console.log("PASS wild hunt migration: rows unchanged, hidden before, one step per press across devices, one settlement, camp idempotent, runtime audit.");
+ // Personal lair: exactly the step the deployed alpha will take.
+ assert.equal((await a.readSnapshot()).lair,undefined);
+ await assert.rejects(a.v04.lair("found",randomUUID()),/lair_unavailable/);
+ const lairRows="select to_jsonb(c)-'lair_state' as row from clan_empire.characters c order by account_id",beforeLair=await owner.unsafe(lairRows);
+ assert.deepEqual(await applyAlphaUpgrade(owner),["lair"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
+ assert.deepEqual(await owner.unsafe(lairRows),beforeLair);
+ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+ await assert.rejects(runtime.unsafe("select clan_empire.read_lair_state_v1('x','1')"),{code:"42501"});
+ assert.equal((await driver.roleQuery("clan_empire_snapshot_v2_runtime",LAIR_STATE_SQL,["0".repeat(64),allowedIds[0]])).rows[0].state,null);
+ assert.deepEqual((await a.readSnapshot()).lair,{founded:false});
+ await Promise.all([a.v04.lair("found",randomUUID()),b.v04.lair("found",randomUUID())]);
+ await owner.unsafe("update clan_empire.characters set total_xp=1000,health=50,health_at=clock_timestamp() where account_id=$1",[account.account_id]);
+ await owner.unsafe("insert into clan_empire.material_stock(account_id,material_id,quantity) values($1,'hide',5) on conflict(account_id,material_id) do update set quantity=5",[account.account_id]);
+ const [{gold:purse}]=await owner.unsafe("select gold::int from clan_empire.wallets where account_id=$1",[account.account_id]);
+ await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:lair:poor',$2::bigint,0)",[account.account_id,149-purse]);
+ await assert.rejects(a.v04.lair("build:den:2",randomUUID()),/insufficient_gold/);
+ const poor=await a.readSnapshot();
+ assert.deepEqual([poor.wallet.gold,poor.materials.hide,poor.lair.wood,poor.lair.build],[149,5,50,null]);
+ await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:lair:rich',151,0)",[account.account_id]);
+ await unthrottle();
+ // Two devices press at once: one is paid for, the other is refused.
+ const lairId=randomUUID(),lairRace=await Promise.allSettled([a.v04.lair("build:den:2",lairId),b.v04.lair("build:den:2",lairId),b.v04.lair("build:den:2",randomUUID())]);
+ assert.ok(lairRace.some(x=>x.status==="fulfilled"));
+ for(const x of lairRace)if(x.status==="rejected")assert.match(x.reason.message,/lair_unavailable/);
+ const built=await b.readSnapshot();
+ assert.deepEqual([built.wallet.gold,built.materials.hide,built.lair.wood,built.lair.build.id],[150,0,10,"den"]);
+ const [{n:lairPaid}]=await owner.unsafe("select count(*)::int as n from clan_empire.wallet_events where account_id=$1 and event_key like 'lair:%'",[account.account_id]);
+ assert.equal(lairPaid,1);
+ // The finished building is there on the next read, without any worker.
+ await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(lair_state,'{build,start}','1'),'{build,end}','2') where account_id=$1",[account.account_id]);
+ assert.deepEqual([(await a.readSnapshot()).lair.build,(await a.readSnapshot()).lair.buildings[0].level],[null,2]);
+ const restId=randomUUID(),rested=await a.v04.lair("rest",restId);
+ assert.deepEqual(await a.v04.lair("rest",restId),rested);
+ await assert.rejects(b.v04.lair("rest",randomUUID()),/lair_unavailable/);
+ assert.equal((await b.readSnapshot()).character.health,50+rested.healed);
+ assert.deepEqual((await other.readSnapshot()).lair,{founded:false});
+ // Damage hides only the lair; the rest of the game keeps loading.
+ await owner.unsafe("update clan_empire.characters set lair_state='{\"v\":9}' where account_id=$1",[account.account_id]);
+ const partial=await a.readSnapshot();assert.equal(partial.lair,undefined);assert.equal(partial.character.gameId,initial.character.gameId);
+ await owner.unsafe("update clan_empire.characters set lair_state=null,total_xp=$2,health=100 where account_id=$1",[account.account_id,after.character.totalXp]);
+ await unthrottle();
+ console.log("PASS lair migration: rows unchanged, hidden before, one payment across devices, offline completion, rest once, damage isolated, runtime audit.");
  const denied=await fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof:proof("12345678903")})});
  assert.equal(denied.status,401);
  const login=async proof=>fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof})});

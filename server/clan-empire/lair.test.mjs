@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {newLair,settleLair,lairView,cleanLair,nextCost,BUILDINGS,COSTS,WOOD_CAP,WOOD_RATE,HOUR,REST_COOLDOWN} from "./lair/rules.mjs";
+import {createLairService} from "./lair/service.mjs";
+import {DEFAULT_RULES} from "./rules.mjs";
+import {validateLair,duration} from "../../release/clan-empire-preview/lair-view.mjs";
+const T=1800000000000;
+test("wood grows with server time, keeps unfinished logs and stops at the storehouse",()=>{
+ let s=newLair(T);
+ for(let i=1;i<=60;i++)s=settleLair(s,T+i*60000);
+ assert.equal(s.wood,50+WOOD_RATE[0]);
+ assert.equal(settleLair(s,T-HOUR).wood,s.wood);
+ s=settleLair(s,T+1000*HOUR);assert.equal(s.wood,WOOD_CAP[0]);
+ s=settleLair({...s,wood:0},T+1000*HOUR+1);assert.equal(s.wood,0);
+});
+test("a building finished offline counts only from its own completion",()=>{
+ const s={...newLair(T),wood:0,build:{id:"sawmill",to:2,start:T,end:T+5*HOUR}};
+ assert.equal(settleLair(s,T+5*HOUR-1).levels.sawmill,1);
+ const done=settleLair(s,T+8*HOUR);
+ assert.deepEqual([done.levels.sawmill,done.build,done.wood],[2,null,5*WOOD_RATE[0]+3*WOOD_RATE[1]]);
+ const storeDone=settleLair({...newLair(T),build:{id:"store",to:2,start:T,end:T+100*HOUR}},T+101*HOUR);
+ assert.equal(storeDone.wood,WOOD_CAP[0]+WOOD_RATE[0]);
+});
+test("every price fits the storehouse available at that step",()=>{
+ for(const id of BUILDINGS)for(const [i,c] of COSTS[id].entries())assert.ok(c.wood<=WOOD_CAP[i],id+i);
+});
+test("damaged state is refused and the client accepts every real view",()=>{
+ for(const bad of [[],{v:2},{...newLair(T),wood:-1},{...newLair(T),levels:{den:6,sawmill:1,store:1}},{...newLair(T),build:{id:"den",to:3,start:T,end:T}}])assert.throws(()=>cleanLair(bad),/invalid_lair_state/);
+ assert.deepEqual(validateLair(lairView({},T,1)),{founded:false});
+ for(let den=1;den<=5;den++)for(const build of [null,...(den<5?[{id:"den",to:den+1,start:T,end:T+HOUR}]:[])])validateLair(lairView({...newLair(T),levels:{den,sawmill:den,store:1},build},T,100));
+ assert.throws(()=>validateLair({...lairView(newLair(T),T,1),wood:-1}),/invalid_response/);
+ const u={d:"д",h:"ч",m:"мин"};
+ assert.deepEqual([1,3600000,5*60000+1,26*HOUR].map(n=>duration(n,u)),["1 мин","1 ч","6 мин","1 д 2 ч"]);
+});
+function world({gold=1000,xp=100000,health=10,stock={hide:50,bone:50,fang:50,ore:50}}={}){
+ const w={now:T,gold,stock:{...stock},lair:null,wild:null,classic:false,state:{totalXp:xp,health,healthAt:T,energy:50,energyAt:T}};
+ const tx={lockCharacter:async()=>({state:w.state,rules:DEFAULT_RULES}),serverTime:async()=>w.now,readLair:async()=>structuredClone(w.lair),saveLair:async v=>{w.lair=JSON.parse(JSON.stringify(v));},
+  readStock:async()=>w.stock,spendMaterial:async(k,n)=>{w.stock[k]-=n;},readWild:async()=>w.wild,saveState:async s=>{w.state=s;},
+  debitGold:async(key,n)=>{assert.match(key,/^lair:/);if(w.gold<n)throw Error("insufficient_gold");w.gold-=n;}};
+ const act=createLairService({verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(tx)},classicActive:async()=>w.classic});
+ w.act=(command,requestId=randomUUID())=>act({proof:"p",command,requestId});
+ return w;
+}
+test("founding is free and a second device keeps the same lair",async()=>{
+ const w=world();
+ await assert.rejects(w.act("build:den:2"),/lair_unavailable/);
+ await w.act("found");const first=structuredClone(w.lair);w.now+=HOUR;
+ assert.equal((await w.act("found")).founded,true);assert.deepEqual(w.lair,first);assert.equal(w.gold,1000);
+});
+test("an upgrade is paid once however often it is sent",async()=>{
+ const w=world(),id=randomUUID(),price=COSTS.den[0];
+ await w.act("found");
+ const paid=await w.act("build:den:2",id);
+ assert.deepEqual(await w.act("build:den:2",id),paid);
+ await assert.rejects(w.act("rest",id),/request_conflict/);
+ await assert.rejects(w.act("build:den:2"),/lair_unavailable/);
+ await assert.rejects(w.act("build:store:2"),/lair_unavailable/);
+ assert.deepEqual([w.gold,w.stock.hide,w.lair.wood],[1000-price.gold,45,10]);
+ w.now+=price.ms;
+ await assert.rejects(w.act("build:den:2"),/lair_unavailable/);
+ w.lair.wood=100;await w.act("build:sawmill:2");
+ assert.equal(w.lair.levels.den,2);assert.equal(w.gold,1000-price.gold-COSTS.sawmill[0].gold);
+});
+test("missing gold, wood, materials, hero level or den level change nothing",async()=>{
+ for(const [options,command,error] of [[{gold:149},"build:den:2","insufficient_gold"],[{stock:{}},"build:den:2","insufficient_materials"],[{xp:0},"build:den:2","lair_unavailable"],[{},"build:store:2","lair_unavailable"],[{},"build:den:3","lair_unavailable"]]){
+  const w=world(options);await w.act("found");const before=JSON.stringify([w.lair,w.gold,w.stock]);
+  await assert.rejects(w.act(command),new RegExp(error));assert.equal(JSON.stringify([w.lair,w.gold,w.stock]),before);
+ }
+ for(const command of ["build:den:1","build:den:6","build:tower:2","rest:1","build:den:2:3",""])await assert.rejects(world().act(command),/invalid_request/);
+});
+test("rest heals once per cooldown and never during a hunt",async()=>{
+ const w=world();await w.act("found");
+ w.wild={run:{}};await assert.rejects(w.act("rest"),/lair_unavailable/);w.wild=null;
+ w.classic=true;await assert.rejects(w.act("rest"),/lair_unavailable/);w.classic=false;
+ const energy=w.state.energy,{healed}=await w.act("rest");
+ assert.ok(healed>0);assert.equal(w.state.health,10+healed);assert.equal(w.state.energy,energy);
+ await assert.rejects(w.act("rest"),/lair_unavailable/);
+ w.now+=REST_COOLDOWN;w.state={...w.state,health:0,healthAt:w.now};await w.act("rest");
+ w.now+=REST_COOLDOWN+1000*HOUR;await assert.rejects(w.act("rest"),/already_full/);
+});

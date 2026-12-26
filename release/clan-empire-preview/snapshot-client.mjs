@@ -2,6 +2,7 @@ import {apiBase} from "./api-base.mjs";
 import {validateCharacter} from "./character-client.mjs";
 import {parseInventory} from "./inventory-client.mjs";
 import {validateHunter} from "./wild-client.mjs";
+import {validateLair} from "./lair-view.mjs";
 import {validateQuests} from "./quest-client.mjs";
 const keys=(value,expected)=>value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===expected.length&&expected.every(k=>Object.hasOwn(value,k));
 export function parseSnapshot(data){
@@ -32,8 +33,8 @@ function stock(v,ids,max){
  return Object.freeze({...v});
 }
 export function parseSnapshotV2(data){
- const s=data?.snapshot,hasBosses=!!s&&Object.hasOwn(s,"bosses"),hasWilds=!!s&&Object.hasOwn(s,"wilds");
- if(!keys(data,["snapshot"])||!keys(s,[...(hasBosses?["bosses"]:[]),...(hasWilds?["wilds"]:[]),"version","character","wallet","inventory","materials","potions","daily","quests","achievements"])||s.version!==2)throw Error("invalid_response");
+ const s=data?.snapshot,hasBosses=!!s&&Object.hasOwn(s,"bosses"),hasWilds=!!s&&Object.hasOwn(s,"wilds"),hasLair=!!s&&Object.hasOwn(s,"lair");
+ if(!keys(data,["snapshot"])||!keys(s,[...(hasBosses?["bosses"]:[]),...(hasWilds?["wilds"]:[]),...(hasLair?["lair"]:[]),"version","character","wallet","inventory","materials","potions","daily","quests","achievements"])||s.version!==2)throw Error("invalid_response");
  const base=parseSnapshot({snapshot:{version:1,character:s.character,wallet:s.wallet,inventory:s.inventory}});
  const daily=s.daily,now=base.character.serverTime;
  if(!keys(daily,["utcDay","lastClaim"])||!validDay(daily.utcDay)||daily.utcDay!==new Date(now).toISOString().slice(0,10))throw Error("invalid_response");
@@ -54,6 +55,7 @@ export function parseSnapshotV2(data){
   potions:stock(s.potions,potions,10),daily:Object.freeze({utcDay:daily.utcDay,lastClaim:c===null?null:Object.freeze({...c})}),
   quests:Object.freeze(quests.map(q=>Object.freeze({...q,reward:Object.freeze(q.reward)}))),achievements:Object.freeze([...s.achievements]),
   ...(hasWilds?{wilds:validateHunter(s.wilds)}:{}),
+  ...(hasLair?{lair:validateLair(s.lair)}:{}),
   ...(hasBosses?{bosses:stock(s.bosses,bossIds,Number.MAX_SAFE_INTEGER)}:{})});
 }
 export function createSnapshotClient({apiOrigin,getCredentials,fetchImpl=fetch,version=1}){

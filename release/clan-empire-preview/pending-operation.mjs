@@ -6,7 +6,7 @@ export function createPendingOperation({storage,gameId,locks=globalThis.window?.
  const key=pendingKey(gameId);
  // The controller appends requestId after args. An extra argument could
  // otherwise displace the journaled ID when the transport is called.
- const arity={training:0,purchase:1,hunt:1,boss:1,potion:2,forge:1,craft:1,daily:0};
+ const arity={training:0,purchase:1,hunt:1,boss:1,potion:2,forge:1,craft:1,lair:1,daily:0};
  function validate(p){
   if(!p||typeof p.kind!=="string"||!Object.hasOwn(arity,p.kind)||!Array.isArray(p.args)||
    p.args.length!==arity[p.kind]||![...p.args].every(a=>typeof a==="string"&&a.length>0&&a.length<=64)||

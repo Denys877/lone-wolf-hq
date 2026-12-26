@@ -7,3 +7,4 @@ const labels={ru:["Материалы","Шкура","Кость","Клык зв�
 const all=[...MATERIALS,"meat","claw","trophy"];
 export function renderMaterials(root,stock,lang){const d=root.ownerDocument,t=labels[lang]??labels.ru,s=d.createElement("section"),h=d.createElement("h2"),dl=d.createElement("dl");s.className="home-summary";h.textContent=t[0];MATERIALS.forEach((id,i)=>{const dt=d.createElement("dt"),dd=d.createElement("dd");dt.textContent=t[i+1];dd.textContent=String(stock?.[id]??0);dl.append(dt,dd);});s.append(h,dl);root.append(s);}
 export function materialDescription(reward,lang){const t=labels[lang]??labels.ru;return all.filter(id=>reward?.[id]>0).map(id=>t[all.indexOf(id)+1]+" +"+reward[id]).join(" · ");}
+export const materialName=(id,lang)=>(labels[lang]??labels.ru)[all.indexOf(id)+1];

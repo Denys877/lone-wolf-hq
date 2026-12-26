@@ -3,11 +3,13 @@ import {createHash} from "node:crypto";
 import {buildAtomicSnapshot} from "./snapshot-service.mjs";
 import {BOSSES} from "./boss.mjs";
 import {hunterView} from "./wilds/view.mjs";
+import {lairView} from "./lair/rules.mjs";
 import {QUESTS,questStatus} from "./quests.mjs";
 import {ACHIEVEMENT_IDS} from "./achievements.mjs";
 export const SNAPSHOT_V2_SQL="select clan_empire.read_atomic_snapshot_v2($1::text,$2::text) as snapshot";
 export const HUNT_WINS_SQL="select clan_empire.read_hunt_wins_v1($1::text,$2::text) as wins";
 export const WILD_STATE_SQL="select clan_empire.read_wild_state_v1($1::text,$2::text) as state";
+export const LAIR_STATE_SQL="select clan_empire.read_lair_state_v1($1::text,$2::text) as state";
 const materialKeys=["hide","bone","fang","ore","essence"],wildKeys=["meat","claw","trophy"],potionKeys=["health","energy"];
 const rewards=[10,15,20,25,30,40,60];
 const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
@@ -62,7 +64,7 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false}){
+export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async proof=>{
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -79,6 +81,14 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
    snapshot={...snapshot,wilds:hunterView(state.rows[0].state,snapshot.materials)};
+  }
+  if(await lairsAvailable()){
+   const state=await query(LAIR_STATE_SQL,[hash,identity.subject]);
+   if(state?.rows?.length!==1)throw Error("invalid_database_response");
+   if(!plain(state.rows[0].state))throw Error("invalid_credentials");
+   // A damaged lair must never keep a player out of the rest of the game.
+   try{snapshot={...snapshot,lair:lairView(state.rows[0].state,snapshot.character.serverTime,snapshot.character.level)};}
+   catch{console.error("LAIR_STATE_INVALID");}
   }
   if(!await bossesAvailable())return snapshot;
   const wins=await query(HUNT_WINS_SQL,[hash,identity.subject]);
