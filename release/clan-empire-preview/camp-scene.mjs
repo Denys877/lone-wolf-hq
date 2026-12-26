@@ -5,7 +5,8 @@ import {iconNode,signNode} from "./camp-art.mjs";
 // which every object keeps its place: box = [left, top, right, bottom], at = the
 // centre of its sign.
 export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110});
-const WOLF={x:345,feet:1285,height:520};
+// The wolves are pictures lit by this fire, with their shadow already in them.
+const WOLF={left:70,top:765,width:520,height:700};
 export const SPOTS=[
  {id:"lair",look:"wood",box:[345,300,790,720],at:[588,750]},
  {id:"hunt",look:"wood",box:[240,630,405,800],at:[330,678]},
@@ -43,9 +44,9 @@ export function mountCamp({doc,open}){
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
  const track=make("div","camp-track",root),back=make("div","camp-back",track);
  make("span","camp-fire",track).setAttribute("aria-hidden","true");
- const figure=make("div","camp-wolf",track);make("span","camp-shadow",figure);
+ const figure=make("div","camp-wolf",track);
  const pct=(n,of)=>n/of*100+"%",W=SCENE.width,H=SCENE.height;
- figure.style.left=pct(WOLF.x-WOLF.height/3,W);figure.style.top=pct(WOLF.feet-WOLF.height*.975,H);figure.style.width=pct(WOLF.height*2/3,W);figure.style.height=pct(WOLF.height,H);
+ figure.style.left=pct(WOLF.left,W);figure.style.top=pct(WOLF.top,H);figure.style.width=pct(WOLF.width,W);figure.style.height=pct(WOLF.height,H);
  // The old picture stays until the new one is ready, then they cross-fade.
  function picture(to,path){
   if(to.dataset.path===path)return;
