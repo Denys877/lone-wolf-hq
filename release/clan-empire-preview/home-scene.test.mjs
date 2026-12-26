@@ -1,8 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {access,readFile} from "node:fs/promises";
-import {LOOKS,signMarkup} from "./camp-art.mjs";
-import {SCENE,SPOTS,campFrame,campStage} from "./camp-scene.mjs";
+import {SCENE,SPOTS,GLOWS,campFrame,campGlow,campStage} from "./camp-scene.mjs";
 import {wolfLayers,campLayers,campWolf,campBag,portraitWolf} from "./wolf-gear.mjs";
 import {homeBadges,mountHome,showView} from "./home-scene.mjs";
 import {setupBackButton} from "./closed-alpha-bootstrap.mjs";
@@ -33,15 +32,21 @@ test("Telegram Back leads from a window to the scene and is hidden there",()=>{
 test("every camp object stays inside the picture and opens a real window",async()=>{
  const source=await readFile(new URL("./home-scene.mjs",import.meta.url),"utf8");
  for(const s of SPOTS){
-  const [l,t,r,b]=s.box,[x,y]=s.at;
+  const [l,t,r,b]=s.box;
   assert.ok(l>=0&&t>=0&&l<r&&t<b&&r<=SCENE.width&&b<=SCENE.height,s.id);
-  // Low screens show only this band of the painting: every sign must be in it.
-  assert.ok(x%32===0&&y%32===0,s.id+" is on the grid");
-  assert.ok(x>0&&x<SCENE.width&&y-30>=SCENE.top&&y+30<=SCENE.top+SCENE.visible,s.id);
+  // Every object is wide and tall enough for a finger on the smallest phone (348 px of camp).
+  const least=44/campFrame(320,348).scale;assert.ok(r-l>=least&&b-t>=least,s.id+" is big enough to tap");
+  if(s.at){
+   // Low screens show only this band of the painting: every mark must be in it.
+   const [x,y]=s.at;assert.ok(x%32===0&&y%32===0,s.id+" is on the grid");
+   assert.ok(x>0&&x<SCENE.width&&y-30>=SCENE.top&&y+30<=SCENE.top+SCENE.visible,s.id);
+  }
   if(!s.soon&&s.id!=="rest")assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
-  const sign=signMarkup(s.id,s.look,140,56);
-  assert.ok(LOOKS.includes(s.look));assert.equal(sign,signMarkup(s.id,s.look,140,56));assert.doesNotMatch(sign,/NaN|undefined/);
+  if(!["hero","bag"].includes(s.id))for(const name of s.id==="lair"?[0,1,2,3].map(n=>"lair-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
  }
+ await access(new URL(campGlow("eyes"),import.meta.url));
+ // A mark may only sit on an object that shows one.
+ for(const id of Object.keys(homeBadges({snapshot:{},state:{},claimed:true,steps:[]})))assert.ok(SPOTS.find(s=>s.id===id).at,id);
  assert.equal(new Set(SPOTS.map(s=>s.id)).size,SPOTS.length);
 });
 test("the painting follows the den and fits any screen; the wolf wears exactly what is equipped",async()=>{

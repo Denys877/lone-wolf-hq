@@ -1,4 +1,4 @@
-// Hand-made signs and icons, drawn as inline SVG: the page allows no data: images.
+// Hand-made icons, drawn as inline SVG: the page allows no data: images.
 // Nothing here takes text from a player; every value is a constant of the game.
 const icons={
  home:'<path d="M3 20 12 5l9 15ZM9 20l3-7 3 7M10.4 2.6 12 5l1.6-2.4"/>',
@@ -26,42 +26,3 @@ export function iconNode(doc,id){
  if(!Object.hasOwn(icons,id))throw Error("unknown_icon");
  return svg(doc,head+'class="game-icon icon-'+id+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">'+icons[id]+'</svg>');
 }
-// Materials: [light, middle, dark, edge]. A sign is made of what it hangs on.
-const looks={
- wood:["#6a472a","#4a301b","#2c1b0f","#170d06"],leather:["#71452a","#53301b","#371e10","#1c0e07"],iron:["#575a5e","#3a3c40","#222428","#0e0f11"],
- banner:["#7c2420","#5a1815","#37100e","#1b0706"],cloth:["#cbb48a","#ac9268","#846b47","#3c2d1b"],parchment:["#dcc798","#c3a973","#967a4b","#3f2e19"]
-};
-export const LOOKS=Object.freeze(Object.keys(looks));
-// The shape always contains the whole w x h box: it covers the plate painted there.
-export function signMarkup(id,look,w,h){
- let seed=[...id].reduce((n,c)=>n*31+c.charCodeAt(0)|0,7)>>>0||1;
- const rnd=()=>(seed=seed*16807%2147483647)/2147483647,f=n=>n.toFixed(1),[light,mid,dark,edge]=looks[look],g="sign-"+id;
- const ragged=look==="cloth"||look==="banner"||look==="parchment",end=look==="wood"?9:4;
- const pts=[];
- for(let x=0;x<=w;x+=w/7)pts.push([x,-2-rnd()*(ragged?2:3)]);
- for(let i=1;i<6;i++)pts.push([w+2+rnd()*end*(look==="iron"?.2:1),h*i/6]);
- for(let i=0,n=ragged?16:7;i<=n;i++)pts.push([w-w*i/n,h+2+(ragged?(i%2?rnd()*9+2:rnd()*3):rnd()*3)]);
- for(let i=5;i>0;i--)pts.push([-2-rnd()*end*(look==="iron"?.2:1),h*i/6]);
- const shape="M"+pts.map(p=>f(p[0])+" "+f(p[1])).join("L")+"Z";
- let s=`<defs><linearGradient id="${g}" x2="0" y2="1"><stop stop-color="${light}"/><stop offset=".45" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></linearGradient><clipPath id="${g}-c"><path d="${shape}"/></clipPath></defs>`;
- s+=`<path d="${shape}" transform="translate(2 5)" fill="#000" opacity=".5"/><path d="${shape}" fill="url(#${g})" stroke="${edge}" stroke-width="2.5" stroke-linejoin="round"/><g clip-path="url(#${g}-c)" fill="none">`;
- const line=(d,c,o,sw=1)=>`<path d="${d}" stroke="${c}" stroke-width="${sw}" opacity="${o}"/>`;
- if(look==="wood"){
-  for(let i=0;i<9;i++){const y=rnd()*h,a=rnd()*w*.5;s+=line(`M${f(a)} ${f(y)}q${f(w*.2)} ${f(rnd()*6-3)} ${f(w*(.25+rnd()*.35))} ${f(rnd()*3-1.5)}`,i%3?edge:light,i%3?.5:.35);}
-  const x=w*(.62+rnd()*.25),y=h*(.25+rnd()*.5);s+=`<ellipse cx="${f(x)}" cy="${f(y)}" rx="7" ry="3" stroke="${edge}" opacity=".55"/><ellipse cx="${f(x)}" cy="${f(y)}" rx="3" ry="1.2" fill="${edge}" opacity=".6"/>`;
- }else if(ragged){
-  for(let i=0;i<14;i++)s+=line(`M${f(rnd()*w)} -4v${h+16}`,edge,.1);for(let i=0;i<5;i++)s+=line(`M-4 ${f(rnd()*h)}H${w+4}`,light,.18);
-  for(let i=0;i<4;i++)s+=`<ellipse cx="${f(rnd()*w)}" cy="${f(rnd()*h)}" rx="${f(8+rnd()*16)}" ry="${f(4+rnd()*7)}" fill="${dark}" opacity=".22"/>`;
- }else for(let i=0;i<12;i++){const x=rnd()*w,y=rnd()*h;s+=line(`M${f(x)} ${f(y)}l${f(rnd()*16-8)} ${f(rnd()*6-3)}`,i%2?light:edge,.3);}
- s+=line(`M0 .5H${w}`,"#fff",.16,1.5)+"</g>";
- const nail=(x,y,r=2.6)=>`<circle cx="${f(x)}" cy="${f(y+1)}" r="${r}" fill="#000" opacity=".6"/><circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="#77746c"/><circle cx="${f(x-.8)}" cy="${f(y-.9)}" r="${f(r*.4)}" fill="#d5d0c2"/>`;
- if(look==="wood"){
-  // Forged straps on both ends, bent a little by hand.
-  for(const [x,q] of [[-5,1],[w+5,-1]])for(const [y,v] of [[-4,1],[h+4,-1]])s+=`<path d="M${x} ${y}h${q*24}l${q*-5} ${v*7}h${q*-12}v${v*11}l${q*-7} ${v*4}Z" fill="#35353a" stroke="#0f0f11" stroke-width="1.2" stroke-linejoin="round"/><path d="M${x+q} ${y+v}h${q*20}" stroke="#8c8a84" opacity=".55"/>`+nail(x+q*6,y+v*5.5,2.2);
- }else if(look==="leather"){s+=`<rect x="4" y="3.5" width="${w-8}" height="${h-7}" rx="6" fill="none" stroke="#d3ad78" stroke-width="1.5" stroke-dasharray="6 4.5" opacity=".75"/>`;}
- else if(look==="iron"){s+=`<rect x="4" y="3.5" width="${w-8}" height="${h-7}" rx="2" fill="none" stroke="#0f1012" stroke-width="1.5" opacity=".8"/><rect x="5" y="4.5" width="${w-10}" height="${h-9}" rx="2" fill="none" stroke="#8d9095" opacity=".35"/>`;for(const x of [8,w-8])for(const y of [8,h-8])s+=nail(x,y);}
- else if(look==="banner"){s+=`<path d="M0 3.500H${w}M0 ${h-3}H${w}" stroke="#b98d43" stroke-width="1.8" opacity=".85"/>`;}
- else for(const x of [7,w-7])s+=nail(x,6);
- return head+`class="camp-sign" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${s}</svg>`;
-}
-export const signNode=(doc,id,look,w,h)=>svg(doc,signMarkup(id,look,w,h));

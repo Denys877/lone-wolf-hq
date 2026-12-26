@@ -8,7 +8,8 @@ const titles={
  en:{home:"Camp",lair:"Hall",bag:"Backpack",hero:"Wolf",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"}
 };
 const views=["home","lair","bag","hero","hunt","craft","shop","daily","guide","pack","settings"];
-const dock=["home","lair","hero","hunt","craft","shop"],rail=["daily","pack","settings"];
+// Every section has its sign in the camp, so the bottom only leads back there.
+const dock=["home"],rail=["daily","pack","settings"];
 // A window with one main section shows it unfolded right away.
 const unfold={hero:"backpack",bag:"backpack",craft:"craft",shop:"shop",guide:"guide"};
 export function showView(doc,view){
