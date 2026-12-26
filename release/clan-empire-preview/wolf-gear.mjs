@@ -3,12 +3,16 @@
 // Armour already contains the body under it; a weapon already contains the fist.
 export const GEAR=Object.freeze(["armor","boots","gloves","weapon","helmet","shield"]);
 const rarities=["common","uncommon","rare","epic","legendary"],bare={armor:"body",weapon:"hand"};
+// Under a helmet the body has no head of its own (h), so the helmet can be the size
+// of the head and no ears or cheeks look out from behind it.
 // items: the inventory as the server sent it. Slots without a picture are ignored.
-export function wolfLayers(items){
- return GEAR.map(slot=>{
+const equipped=items=>GEAR.map(slot=>{
   const item=Array.isArray(items)?items.find(i=>i?.equipped===true&&i.slot===slot&&rarities.includes(i.rarity)):null;
   return {slot,name:item?slot+"_"+item.rarity:bare[slot]??null};
  });
+export function wolfLayers(items){
+ const layers=equipped(items),helmet=layers.some(l=>l.slot==="helmet"&&l.name);
+ return layers.map(l=>l.slot==="armor"&&helmet?{...l,name:l.name+"-h"}:l);
 }
 const coat=form=>form==="silver"?"silver":"black";
 // In the camp the wolf sits. The picture of the body has a version for worn boots
@@ -16,7 +20,7 @@ const coat=form=>form==="silver"?"silver":"black";
 // on the backpack and is the same for both wolves. Helmet and shield are shown only
 // on the hero screen: here the face stays open and a shield of true size has no room.
 export function campLayers(items){
- const on=Object.fromEntries(wolfLayers(items).map(({slot,name})=>[slot,name])),worn=(on.boots?"b":"")+(on.gloves?"g":"");
+ const on=Object.fromEntries(equipped(items).map(({slot,name})=>[slot,name])),worn=(on.boots?"b":"")+(on.gloves?"g":"");
  return [{slot:"armor",name:on.armor+(worn&&"-"+worn)},{slot:"boots",name:on.boots},{slot:"gloves",name:on.gloves},{slot:"weapon",name:on.weapon===bare.weapon?null:on.weapon}];
 }
 export const campBag=stage=>"./assets/scenes/wolf/bag-"+stage+".webp";

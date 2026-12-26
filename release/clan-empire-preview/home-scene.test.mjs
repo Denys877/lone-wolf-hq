@@ -55,6 +55,9 @@ test("the painting follows the den and fits any screen; the wolf wears exactly w
  const slots=["armor","boots","gloves","weapon","helmet","shield"],worn=rarity=>slots.map(slot=>({slot,rarity,equipped:true}));
  assert.deepEqual(wolfLayers([]).map(l=>l.name),["body",null,null,"hand",null,null]);
  assert.deepEqual(wolfLayers([...worn("rare").map(i=>({...i,equipped:false})),{slot:"weapon",rarity:"epic",equipped:true},{slot:"ring",rarity:"epic",equipped:true},{slot:"boots",rarity:"../x",equipped:true}]).map(l=>l.name),["body",null,null,"weapon_epic",null,null]);
+ const helmet={slot:"helmet",rarity:"rare",equipped:true};
+ assert.equal(wolfLayers([helmet])[0].name,"body-h");assert.equal(wolfLayers(worn("epic"))[0].name,"armor_epic-h");assert.equal(campLayers([helmet])[0].name,"body");
+ await access(new URL(portraitWolf("black","body-h"),import.meta.url));await access(new URL(portraitWolf("silver","body-h"),import.meta.url));
  for(const form of ["black","silver"])for(const set of [[],...["common","uncommon","rare","epic","legendary"].map(worn)])for(const {name} of wolfLayers(set))if(name)await access(new URL(portraitWolf(form,name),import.meta.url));
  assert.deepEqual(campLayers([]).map(l=>l.name),["body",null,null,null]);
  assert.deepEqual(campLayers(worn("epic")).map(l=>l.name),["armor_epic-bg","boots_epic","gloves_epic","weapon_epic"]);
