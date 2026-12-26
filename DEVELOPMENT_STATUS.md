@@ -1,6 +1,6 @@
 # LONE WOLF · CLAN EMPIRE
 
-## 26.12.2026 · Казармы и отряд (в ветке `claude/rpg-barracks`, не выложено)
+## 26.12.2026 · Казармы и отряд (на тестовом Render)
 
 - Правила: `server/clan-empire/lair/army.mjs`, команды `build:barracks:N`, `train:ВОИН:ЧИСЛО`, `raid:МЕСТО`, `return` в `lair/service.mjs`, экран `release/clan-empire-preview/army-view.mjs`.
 - Отряд хранится в том же поле `characters.lair_state`: новой миграции и ключа владельца базы не нужно. При откате на прежний сервер данные отряда сохраняются; пока идёт стройка казарм, прежний сервер скроет только раздел логова.
