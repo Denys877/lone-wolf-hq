@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {bootClosedAlpha,restoreLanguage,setupBackButton} from "./closed-alpha-bootstrap.mjs";
+import {bootClosedAlpha,restoreLanguage,setupBackButton,setupInvite} from "./closed-alpha-bootstrap.mjs";
 import {startIsolatedAlpha} from "./alpha-entry.mjs";
 import {craftActions} from "./closed-alpha-craft.mjs";
 import {RECIPES} from "../../server/clan-empire/crafting.mjs";
 const origin="https://isolated.example",url=origin+"/clan-empire-test/config.json";
 const proof="hash="+"a".repeat(64),telegram={initData:proof};
 function fixtures(href=origin+"/clan-empire-test/"){
- const status={textContent:""},doc={location:new URL(href),getElementById:()=>status};
+ const status={textContent:""},doc={location:new URL(href),getElementById:id=>id==="invite"?null:status};
  return {doc,status};
 }
 function config(value,other={}){
@@ -209,4 +209,17 @@ test("Back folds open sections, then hides so Telegram can close",()=>{
  setupBackButton(doc,app);toggle();assert.equal(visible,true);
  click();assert.deepEqual(sections.map(s=>s.open),[false,false]);assert.equal(visible,false);
  setupBackButton(doc,undefined);setupBackButton(doc,{isVersionAtLeast:()=>false,BackButton:{}});
+});
+
+test("invite opens Telegram sharing with the game link in the chosen language",()=>{
+ const button={hidden:true},on={},lang={value:"ru",addEventListener:(k,f)=>{on[k]=f;}},opened=[];
+ const doc={getElementById:id=>({invite:button,lang})[id],defaultView:{open:u=>opened.push(u)}};
+ setupInvite(doc,{openTelegramLink:u=>opened.push(u)});
+ assert.equal(button.hidden,false);assert.match(button.textContent,/Пригласить волка/);
+ button.onclick();lang.value="uk";on.change();assert.match(button.textContent,/Запросити вовка/);button.onclick();
+ setupInvite(doc,{openTelegramLink(){throw Error("old client");}});button.onclick();
+ assert.equal(opened.length,3);
+ for(const u of opened){const x=new URL(u);assert.equal(x.origin+x.pathname,"https://t.me/share/url");assert.equal(x.searchParams.get("url"),"https://t.me/LoneWolfClanEmpireTestBot?startapp");}
+ assert.match(new URL(opened[0]).searchParams.get("text"),/^Вступай в мою/);assert.match(new URL(opened[1]).searchParams.get("text"),/зграї/);
+ assert.doesNotThrow(()=>setupInvite({getElementById:()=>null}));
 });

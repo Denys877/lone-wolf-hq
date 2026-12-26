@@ -33,7 +33,7 @@ function showFailure(doc,status,code,hint,telegram){
     return;
    }
    if(hint.reason==="REPLAY"&&doc.createElement&&status.append){
-    const launch="https://t.me/LoneWolfClanEmpireTestBot?startapp";
+    const launch=gameLink;
     const reopen=doc.createElement("button");
     reopen.type="button";
     reopen.textContent={ru:"Открыть игру заново",uk:"Відкрити гру знову",en:"Reopen game"}[lang];
@@ -91,6 +91,28 @@ export function configureGameWindow(doc,app){
  sync();
  if(!app.isFullscreen)request();
 }
+// Telegram itself asks which chat to send to; the game learns nothing about it.
+const gameLink="https://t.me/LoneWolfClanEmpireTestBot?startapp";
+const invites={
+ ru:["🐺 Пригласить волка","Вступай в мою стаю в LONE WOLF: CLAN EMPIRE! 🐺 Идёт закрытый тест: открой игру, скопируй свой номер и пришли его мне."],
+ uk:["🐺 Запросити вовка","Вступай до моєї зграї в LONE WOLF: CLAN EMPIRE! 🐺 Триває закритий тест: відкрий гру, скопіюй свій номер і надішли його мені."],
+ en:["🐺 Invite a wolf","Join my pack in LONE WOLF: CLAN EMPIRE! 🐺 This is a closed test: open the game, copy your number and send it to me."]
+};
+export function setupInvite(doc,telegram){
+ const button=doc.getElementById("invite"),selector=doc.getElementById("lang");
+ if(!button)return;
+ const words=()=>invites[selector?.value]??invites.ru;
+ const draw=()=>{button.textContent=words()[0];};
+ button.onclick=()=>{
+  const url="https://t.me/share/url?url="+encodeURIComponent(gameLink)+"&text="+encodeURIComponent(words()[1]);
+  if(typeof telegram?.openTelegramLink==="function"){
+   try{telegram.openTelegramLink(url);return;}catch{/* Older clients open the link themselves. */}
+  }
+  doc.defaultView?.open?.(url,"_blank","noopener");
+ };
+ selector?.addEventListener?.("change",draw);
+ draw();button.hidden=false;
+}
 export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startIsolatedAlpha}){
  const status=doc.getElementById("alpha-status"),loc=doc.location;
  try{
@@ -138,7 +160,7 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
   if(entryState.phase==="error"){
    const suffix=stateErrors.get(entryState.error)??"UNKNOWN";
    showFailure(doc,status,lastCode+"-"+suffix,hint,telegram);
-  }
+  }else setupInvite(doc,telegram);
   return handle;
  }catch{
   showFailure(doc,status);
