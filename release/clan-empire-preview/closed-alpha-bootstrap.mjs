@@ -1,4 +1,5 @@
 import {startIsolatedAlpha} from "./alpha-entry.mjs";
+import {showView} from "./home-scene.mjs";
 // Static assets never carry the bot token, allowlist or a fallback endpoint.
 // The actual isolated server must deliberately provide a no-store config.
 const initialStages=new Map([["/v1/session/login","LOGIN"],["/v1/character/read","CHARACTER"],["/v1/snapshot/read-v2","SNAPSHOT"]]);
@@ -174,14 +175,16 @@ export function restoreLanguage(select,storage=()=>localStorage){
  try{const saved=storage().getItem(key);if(["ru","uk","en"].includes(saved))select.value=saved;}catch{}
  select.addEventListener("change",()=>{try{storage().setItem(key,select.value);}catch{}});
 }
-// Back first folds open sections. With none open, Telegram closes as usual.
+// Back returns from a window to the home scene. Before that screen exists it folds open sections. With none open, Telegram closes as usual.
 export function setupBackButton(doc,app){
  const back=app?.BackButton;
  if(!back||!app.isVersionAtLeast?.("6.1"))return;
  const open=()=>[...doc.querySelectorAll("details.section-disclosure[open]")];
- const sync=()=>{try{if(open().length)back.show();else back.hide();}catch{}};
+ const view=()=>doc.body?.dataset?.view;
+ const sync=()=>{try{if(view()?view()!=="home":open().length)back.show();else back.hide();}catch{}};
  doc.addEventListener("toggle",sync,true);
- try{back.onClick(()=>{for(const section of open())section.open=false;sync();});}catch{}
+ doc.addEventListener("clan-view",sync);
+ try{back.onClick(()=>{if(view()){showView(doc,"home");return;}for(const section of open())section.open=false;sync();});}catch{}
 }
 if(typeof document!=="undefined"&&document.getElementById("lang"))restoreLanguage(document.getElementById("lang"));
 if(typeof document!=="undefined")setupBackButton(document,globalThis.Telegram?.WebApp);

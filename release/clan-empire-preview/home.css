@@ -1,0 +1,72 @@
+/* Home scene and windows. Everything is scoped to body[data-view], which exists
+   only while a character is loaded: sign-in and registration look as before. */
+#home-hud[hidden],#home-alert[hidden],#view-bar[hidden],#home-rail[hidden],#home-dock[hidden]{display:none}
+body[data-view]{--dock:calc(64px + max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px))}
+body[data-view] main{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:calc(var(--dock) + 14px)!important}
+body[data-view]:not([data-view=settings]) main>header,
+body[data-view]:not([data-view=pack]) .pack-line,
+body[data-view]:not([data-view=daily]) #daily-calendar,
+body[data-view]:not([data-view=guide]) #guide-panel,
+body[data-view]:not([data-view=home]) #home-stage,
+body[data-view]:not([data-view=hero]) :is(#character-panel,#inventory-panel),
+body[data-view]:not([data-view=shop]) #shop-panel,
+body[data-view]:not([data-view=hunt],[data-view=craft]) #action-panel,
+body[data-view=craft] #action-panel>.section-disclosure:not([data-section=craft]),
+body[data-view=hunt] #action-panel>[data-section=craft],
+body[data-view=home] #view-bar,
+body[data-view=hunt] #home-alert,body[data-view=craft] #home-alert{display:none}
+body[data-view] .game-layout{display:block}
+body[data-view] #character-panel{position:static;max-height:none}
+body[data-view] .guide-panel .section-disclosure-heading{display:none}
+body[data-view] :is(#alpha-status,#demo,#notice):empty{display:none}
+
+#home-hud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;align-items:center;margin-bottom:8px;padding:6px 10px;border:1px solid #70582e;border-radius:12px;background:#171510}
+#home-hud .home-who{min-width:0;min-height:44px;margin:0;padding:0;border:0;background:none;color:#f0d9a6;font:700 1rem Georgia,serif;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-gold{justify-self:end;font-weight:700;color:#e5c582}
+.home-meter{display:grid;gap:3px;font-size:.85rem;color:#ddd5c5}
+.home-meter progress{display:block;width:100%;height:6px;appearance:none;-webkit-appearance:none;border:0;border-radius:4px;overflow:hidden;background:#2b2a22}
+.home-meter progress::-webkit-progress-bar{background:#2b2a22}
+.home-health progress::-webkit-progress-value{background:#b3453a}.home-health progress::-moz-progress-bar{background:#b3453a}
+.home-energy progress::-webkit-progress-value{background:#c9a562}.home-energy progress::-moz-progress-bar{background:#c9a562}
+#home-alert{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:8px 12px;border:1px solid #a5553f;border-radius:10px;background:#2a1712}
+#home-alert p{margin:0;flex:1 1 180px}
+:is(#home-alert,#view-bar) button{min-height:44px;padding:6px 14px;border:1px solid #967747;border-radius:10px;background:#2b2115;color:#f3e6c8;font:inherit}
+#view-bar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+#view-bar h2{margin:0;color:#e5c582;font:700 1.25rem Georgia,serif}
+
+/* The scene is the page itself: no frame, heading or duplicate gold. */
+#home-stage{position:relative;width:max(300px,min(100%,calc((100dvh - 250px)*.619)));max-width:100%;margin:0 auto}
+body[data-view] #home-stage .lair-panel{margin:0;padding:0;border:0;background:none;box-shadow:none}
+body[data-view] .lair-panel .section-disclosure-heading,body[data-view] .lair-gold{display:none}
+body[data-view] .lair-panel .section-disclosure-content{padding:0}
+body[data-view] .lair-stock{position:absolute;z-index:1;left:64px;right:64px;top:10px;flex-direction:column;align-items:center;gap:4px;font-size:.82rem!important;pointer-events:none}
+.lair-stock span{white-space:nowrap}
+body[data-view] .lair-stock span{padding:2px 8px;border-radius:99px;background:#14120dcc}
+#home-rail{position:absolute;inset:8px 8px auto;display:grid;grid-template-columns:54px 54px;justify-content:space-between;gap:8px;pointer-events:none}
+#home-rail button{position:relative;pointer-events:auto;display:grid;place-items:center;gap:1px;width:54px;min-height:54px;margin:0;padding:4px 1px;border:1px solid #c9a562;border-radius:14px;background:#14120de6;color:#f0d9a6;font:inherit}
+#home-rail .home-icon{font-size:1.35rem;line-height:1.2}
+#home-rail .home-label{max-width:100%;font-size:.62rem;line-height:1.2;overflow:hidden;white-space:nowrap}
+.home-badge{position:absolute;top:-7px;right:-5px;display:grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border:1px solid #ffe1a3;border-radius:99px;background:#a8322a;color:#fff;font:700 .75rem system-ui,sans-serif}
+.home-badge[hidden]{display:none}
+.home-badge.home-gift{min-width:27px;height:27px;padding:0;background:#4a381c;font-size:1.05rem;animation:home-gift 1.8s ease-in-out infinite}
+@keyframes home-gift{0%,60%,100%{transform:none}70%{transform:scale(1.2) rotate(-10deg)}85%{transform:scale(1.2) rotate(10deg)}}
+@media(prefers-reduced-motion:reduce){.home-badge.home-gift{animation:none}}
+
+/* The first step stays in reach however tall the scene is. */
+body[data-view] .lair-panel [data-key=found]{position:sticky;z-index:2;bottom:calc(var(--dock) + 8px);min-height:52px;border-color:#ffe1a3;background:#d6b66e;color:#17130d;font-weight:700}
+body[data-view] #action-panel>[data-section=craft]{border-top:0;margin-top:0}
+
+/* A building opens as a sheet over the scene. */
+body[data-view] .lair-detail{position:fixed;z-index:4;left:0;right:0;bottom:var(--dock);max-width:560px;max-height:min(62vh,calc(100dvh - var(--dock) - 90px));margin:0 auto;padding:10px 12px 14px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #c9a562;border-bottom:0;border-radius:16px 16px 0 0;background:#15130e;box-shadow:0 -12px 30px #000a}
+.lair-panel .lair-close{display:none}
+body[data-view] .lair-panel .lair-close{display:grid;place-items:center;position:sticky;z-index:1;top:0;justify-self:end;width:44px;min-width:44px;min-height:44px;margin:0 0 -46px;padding:0;border:1px solid #645748;border-radius:50%;background:#211d16;color:#f0d9a6;font:700 1.1rem system-ui,sans-serif}
+
+#home-dock{position:fixed;z-index:5;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;max-width:560px;height:var(--dock);margin:0 auto;padding:4px 6px calc(var(--dock) - 60px);border-top:1px solid #70582e;background:#0e0d0a}
+#home-dock button{position:relative;display:grid;align-content:center;justify-items:center;gap:1px;min-width:0;margin:0;padding:2px 0;border:1px solid transparent;border-radius:10px;background:none;color:#cbbfa9;font:inherit}
+#home-dock button[aria-current]{border-color:#c9a562;background:#3a2c16;color:#ffe4a0}
+#home-dock .home-icon{font-size:1.3rem;line-height:1.2}
+#home-dock .home-label{font-size:.7rem;line-height:1.2;white-space:nowrap}
+#home-dock .home-badge{top:0;right:12%}
+:is(#home-dock,#home-rail,#home-hud,#view-bar,#home-alert) button:focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}
+.daily-claim{display:block;width:100%;min-height:50px;margin:10px 0;border:1px solid #e5c582;border-radius:10px;background:#d6b66e;color:#17130d;font:700 1.05rem Georgia,serif}
+.daily-claim:disabled{opacity:.55}

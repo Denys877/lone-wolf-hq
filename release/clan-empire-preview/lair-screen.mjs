@@ -11,14 +11,15 @@ export function renderLair(root,options){
  if(!l){root.replaceChildren();return;}
  const doc=root.ownerDocument,focused=root.contains(doc.activeElement)?doc.activeElement.dataset?.key:undefined;
  const kit=lairKit(root,options),{t,c,wood,add,button,status,bar}=kit,a=l.army,r=state.result;
- const done=()=>{kit.finish();if(focused)[...root.querySelectorAll("[data-key]")].find(n=>n.dataset.key===focused)?.focus({preventScroll:true});};
+ const scrolled=root.querySelector?.(".lair-detail"),at=scrolled?.dataset.of===chosen.get(root)?scrolled?.scrollTop:0;
+ const done=()=>{kit.finish();const sheet=root.querySelector?.(".lair-detail");if(sheet&&at)sheet.scrollTop=at;if(focused)[...root.querySelectorAll("[data-key]")].find(n=>n.dataset.key===focused)?.focus({preventScroll:true});};
  const text=r?.command==="found"?t.founded:r?.command==="rest"?t.healed+" +"+r.healed:armyMessage(r,language)||(typeof r?.command==="string"?t.started:"");
  if(kit.error||text)status(kit.error||text);
  const levels=l.founded?{...Object.fromEntries(l.buildings.map(b=>[b.id,b.level])),barracks:a?.barracks.level??0}:{den:1,sawmill:0,store:0,barracks:0};
  const ready=a?a.units.reduce((n,u)=>n+u.ready,0):0;
  if(l.founded){
   const top=add("p",undefined,"lair-stock");
-  add("span","💰 "+snapshot.wallet.gold,"",top);
+  add("span","💰 "+snapshot.wallet.gold,"lair-gold",top);
   add("span","🪵 "+wood+" / "+l.cap+(wood>=l.cap?"":" · +"+l.rate+"/"+t.h),wood>=l.cap?"lair-full":"",top);
   if(levels.barracks)add("span","👥 "+a.used+" / "+a.capacity,"",top);
  }
@@ -51,6 +52,9 @@ export function renderLair(root,options){
  }
  if(!open){add("p",t.tap,"lair-hint");done();return;}
  const detail=add("div",undefined,"lair-detail"),b=buildings.find(x=>x.id===open),inner=kit.into(detail);
+ detail.dataset.of=open;
+ const shut=add("button","✕","lair-close",detail);shut.type="button";shut.dataset.key="close";shut.setAttribute("aria-label",t.close);
+ shut.onclick=()=>{chosen.set(root,null);renderLair(root,options);};
  if(open==="barracks")renderArmy(inner,root,options,()=>renderLair(root,options));
  else{
   if(l.build)inner.construction();

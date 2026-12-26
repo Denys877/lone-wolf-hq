@@ -1,7 +1,8 @@
 import {watchProgress} from "./watch-progress.mjs";
 import {renderServerShop} from "./server-shop-view.mjs";
 import {forestActions} from "./forest-actions.mjs";
-import {renderGuide} from "./guide-view.mjs";
+import {guideSteps,renderGuide} from "./guide-view.mjs";
+import {mountHome} from "./home-scene.mjs";
 import {renderLair} from "./lair-screen.mjs";
 import {bossActions} from "./boss-actions.mjs";
 import {getText,loadText} from "./wilds/text.mjs";
@@ -11,9 +12,9 @@ import {renderServerInventory} from "./server-inventory-view.mjs";
 import {renderV04ActionPanel} from "./v04-action-panel.mjs";
 const dailyGold=[10,15,20,25,30,40,60];
 const dailyText={
- ru:["Ежедневный вход","День","Сегодня получено","Награда за сегодня","Новый день в 00:00 UTC. Пропуск сбрасывает серию.","день"],
- uk:["Щоденний вхід","День","Сьогодні отримано","Нагорода за сьогодні","Новий день о 00:00 UTC. Пропуск скидає серію.","день"],
- en:["Daily check-in","Day","Claimed today","Today's reward","Resets at 00:00 UTC. Missing a day resets the streak.","day"]
+ ru:["Ежедневный вход","День","Сегодня получено","Награда за сегодня","Новый день в 00:00 UTC. Пропуск сбрасывает серию.","день","Забрать","Сначала закончи бой."],
+ uk:["Щоденний вхід","День","Сьогодні отримано","Нагорода за сьогодні","Новий день о 00:00 UTC. Пропуск скидає серію.","день","Забрати","Спершу закінчи бій."],
+ en:["Daily check-in","Day","Claimed today","Today's reward","Resets at 00:00 UTC. Missing a day resets the streak.","day","Claim","Finish the fight first."]
 };
 export function dailyProgress({utcDay,lastClaim}){
  const age=lastClaim?(Date.parse(utcDay)-Date.parse(lastClaim.day))/86400000:Infinity;
@@ -21,7 +22,8 @@ export function dailyProgress({utcDay,lastClaim}){
  const completed=claimed?lastClaim.step:age===1?lastClaim.step%7:0;
  return {claimed,completed,day:claimed?completed:completed+1};
 }
-export function renderDailyCalendar(root,daily,language){
+// claim: {disabled,fighting,run} adds the button; without it the calendar only shows.
+export function renderDailyCalendar(root,daily,language,claim){
  if(!root)return;
  root.hidden=!daily;
  root.replaceChildren();
@@ -47,6 +49,12 @@ export function renderDailyCalendar(root,daily,language){
  });
  const reward=add(root,"p",(claimed?"✓ "+t[2]:t[3])+" · "+dailyGold[day-1]+" 🪙");
  add(reward,"strong",day===7?" + 10 💎":" · "+t[1]+" 7 +10 💎");
+ if(claim&&!claimed){
+  const b=add(root,"button","🎁 "+t[6]+" · "+dailyGold[day-1]+" 🪙"+(day===7?" + 10 💎":""));
+  b.type="button";b.className="daily-claim";b.disabled=claim.disabled||claim.fighting;
+  b.onclick=()=>{if(b.disabled)return;b.disabled=true;void claim.run();};
+  if(claim.fighting)add(root,"p",t[7]);
+ }
  add(root,"small",t[4]);
 }
 
@@ -58,6 +66,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  const shopRoot=doc.getElementById("shop-panel");
  const guideRoot=doc.getElementById("guide-panel");
  const lairRoot=doc.getElementById("lair-panel");
+ const home=mountHome({doc});
  let receivedAt=0,lairTimer=null;const dueSeen=new Set();
  const gameId=entry.getState().character.gameId;
  // Access to the Storage object itself may throw in restricted WebViews.
@@ -91,7 +100,9 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   // Stories load once per language, only for accounts that can hunt in the wild.
   if(snapshot?.wilds&&!getText(language))loadText(language).then(draw).catch(()=>{});
   const display=wait>0?{...state,wait,refreshRequired:true}:state;
-  renderDailyCalendar(calendar,snapshot?.daily,language);
+  // With the home screen the player opens the gift; it is not taken silently.
+  renderDailyCalendar(calendar,snapshot?.daily,language,home?{run:claimDaily,fighting:!!(display.result?.ongoing||display.result?.scouting),
+   disabled:!!(display.busy||display.pending||display.refreshRequired)}:undefined);
   renderGuide(guideRoot,snapshot,language);
   renderServerCharacter(doc,snapshot,language);
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,
@@ -101,8 +112,11 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   });
   if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onError:report});
   drawLair(display);
-  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...bossActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed)]:[]});
+  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...bossActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed&&!home)]:[]});
+  home?.render({snapshot,state:display,language,claimed:!snapshot?.daily||dailyProgress(snapshot.daily).claimed,steps:snapshot?guideSteps(snapshot):[],
+   message:actionRoot.querySelector('[role="status"]')?.textContent??"",onRetry:()=>session.retry().catch(report),onRefresh:()=>manualRefresh().catch(report)});
  }
+ async function claimDaily(){try{await session.execute("daily");}catch(e){report(e);draw();}}
  // The server clock, advanced locally between reads. Whatever has just
  // finished asks for fresh data once; everything else waits for the player.
  function drawLair(view=state){
@@ -124,7 +138,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  session=createV04Session({entry,storage,onEquipmentSettled:()=>watcher?.notifyEquipment(),onSnapshot:value=>{snapshot=value;receivedAt=Date.now();draw();},onState:value=>{state=value;draw();watcher?.resume();}});
  state=session.getState();draw();
  async function checkIn(){
-  if(closed||!calendar||!snapshot?.daily||dailyProgress(snapshot.daily).claimed||
+  if(closed||home||!calendar||!snapshot?.daily||dailyProgress(snapshot.daily).claimed||
      remaining()>0||state.busy||state.pending||state.refreshRequired||state.error||
      state.result?.ongoing||state.result?.scouting||!getActions(snapshot,language).some(a=>a.kind==="daily"))return;
   // Never replay pending mutations automatically. A fresh claim uses the
@@ -155,7 +169,8 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  watcher=watchProgress({doc,gameId,storage,busy:()=>state.busy,refresh,onError:report});
  return Object.freeze({
   refresh,
+  setOnline:count=>home?.setOnline(count),
   setLanguage(value){if(!["ru","uk","en"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;home?.close();clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }
