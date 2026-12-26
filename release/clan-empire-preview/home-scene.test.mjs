@@ -70,3 +70,9 @@ test("the painting follows the den and fits any screen; the wolf wears exactly w
   for(const {name} of campLayers(worn(rarity).filter((_,i)=>set>>i&1)))if(name)await access(new URL(campWolf(form,name),import.meta.url));
  for(const n of [0,1,2,3])for(const path of ["./assets/scenes/camp-"+n+".webp",campBag(n)])await access(new URL(path,import.meta.url));
 });
+
+test("the click flash of ordinary buttons never frames an object of the camp",async()=>{
+ const code=await readFile(new URL("./closed-alpha-bootstrap.mjs",import.meta.url),"utf8");
+ assert.match(code,/if\(!control\.matches\("\.camp-spot"\)\)control\.animate/);
+ assert.equal(code.split("control.animate").length,2);
+});

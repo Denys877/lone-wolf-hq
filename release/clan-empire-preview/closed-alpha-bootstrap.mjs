@@ -259,7 +259,8 @@ function setupFeedback(toggle){
  document.addEventListener("click",event=>{
   const control=event.target.closest?.('button,summary,[role="button"],input[type="submit"],input[type="button"],input[type="checkbox"],select');
   if(!control||control.matches(':disabled,[aria-disabled="true"]'))return;
-  control.animate?.([{boxShadow:"0 0 12px #d6b66e99, inset 0 0 0 2px #efcc86"},{}],180);
+  // Objects of the camp light up in their own shape: no frame around their tap area.
+  if(!control.matches(".camp-spot"))control.animate?.([{boxShadow:"0 0 12px #d6b66e99, inset 0 0 0 2px #efcc86"},{}],180);
   if(toggle.checked&&globalThis.AudioContext){
    try{playClick();}catch{} // Audio may be unavailable in the embedded browser.
   }
