@@ -41,7 +41,9 @@ export function createRenderAlphaServer({enabled=false,origin,handle,deriveRateK
  const active=enabled===true;
  return createServer({requestTimeout:15000,headersTimeout:10000,keepAliveTimeout:5000,maxHeaderSize:16384},async(req,res)=>{
   try{
-   const path=req.url,method=req.method;
+   // Telegram adds the start parameter of an invite link to the launch address.
+   // The page takes it from the signed launch data; here it is only accepted.
+   const path=/^\/clan-empire-test\/\?tgWebAppStartParam=[A-Za-z0-9_-]{0,512}$/.test(req.url)?prefix:req.url,method=req.method;
    if(method==="GET"&&(path==="/healthz"||path==="/"))return json(res,200,{service:"clan-empire-test",gameEnabled:active});
    if(method==="GET"&&path===prefix+"config.json")return json(res,active?200:503,active?{enabled:true,apiOrigin:origin}:{enabled:false});
    if(!active)return fail(res,path===prefix||routes.has(path)?503:404,path===prefix||routes.has(path)?"alpha_disabled":"not_found");
