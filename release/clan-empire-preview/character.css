@@ -228,3 +228,4 @@ body.closed-alpha{min-height:100vh;min-height:100dvh;min-height:var(--tg-viewpor
 .lair-home{background:#3b4f26;border-color:#dbeac0}
 .lair-hint{text-align:center;color:#a99f8c!important}
 .lair-detail{display:grid;gap:10px;scroll-margin:12px}
+.game-tools>.lair-panel{margin-top:14px}
