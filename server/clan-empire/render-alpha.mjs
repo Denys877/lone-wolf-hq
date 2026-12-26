@@ -1,4 +1,5 @@
 import {createServer} from "node:http";
+import {createHash} from "node:crypto";
 import {readFile,realpath,stat} from "node:fs/promises";
 import {resolve,sep} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
@@ -63,7 +64,14 @@ export function createRenderAlphaServer({enabled=false,origin,handle,deriveRateK
      }
      return send(res,200,asset.data,asset.type,{...extra,"Content-Length":size});
     }
-    return asset?send(res,200,asset.data,asset.type,asset.type==="image/webp"?{"Cache-Control":"public, max-age=3600"}:{}):fail(res,404,"not_found");
+    if(asset?.type==="image/webp"){
+     // Pictures change under the same name between releases. A phone keeps its copy,
+     // but asks once a minute at most whether it is still the current one.
+     const tag='"'+createHash("sha256").update(asset.data).digest("base64url").slice(0,22)+'"',extra={"Cache-Control":"private, max-age=60, must-revalidate",ETag:tag};
+     const known=String(req.headers["if-none-match"]??"").split(",").some(v=>v.trim().replace(/^W\//,"")===tag);
+     return known?send(res,304,undefined,asset.type,extra):send(res,200,asset.data,asset.type,extra);
+    }
+    return asset?send(res,200,asset.data,asset.type):fail(res,404,"not_found");
    }
    if(!routes.has(path))return fail(res,404,"not_found");
    if(method!=="POST"&&method!=="OPTIONS")return fail(res,405,"method_not_allowed");

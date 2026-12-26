@@ -42,10 +42,16 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
   const r=await post("/v1/session/login","{\"proof\":\"synthetic\"}");assert.equal(r.status,200);assert.equal(r.headers.get("set-cookie"),null);assert.equal(calls.length,1);assert.equal(calls[0][0].url,origin+"/v1/session/login");assert.equal(calls[0][0].headers.get("x-forwarded-for"),null);assert.deepEqual(calls[0][1],{rateKey:"trusted-fixture"});assert.deepEqual(calls[0][2],{proof:"synthetic"});
  });
 });
+test("a phone keeps a picture but always learns when it has changed",()=>withServer({enabled:true,origin,deriveRateKey:()=> "fixture",handle:()=>new Response()},async base=>{
+ const url=base+"/clan-empire-test/assets/scenes/wolf/weapon_",get=(rarity,tag)=>fetch(url+rarity+".webp",{cache:"no-store",headers:tag?{"if-none-match":tag}:{}});
+ const first=await get("common"),tag=first.headers.get("etag");assert.equal(first.status,200);assert.match(tag,/^"[\w-]{22}"$/);
+ for(const same of [tag,"W/"+tag,'"old", '+tag]){const r=await get("common",same);assert.equal(r.status,304);assert.equal((await r.arrayBuffer()).byteLength,0);assert.equal(r.headers.get("etag"),tag);}
+ const changed=await get("rare",tag);assert.equal(changed.status,200);assert.notEqual(changed.headers.get("etag"),tag);
+}));
 test("evolution portraits use exact allowlisted paths, image-only caching and no source export",()=>withServer({enabled:true,origin,deriveRateKey:()=> "fixture",handle:()=>new Response()},async base=>{
  const root=base+"/clan-empire-test/assets/characters/wolf/evolution/";
  for(const file of ["wolf_level_01.webp",...["black","silver"].flatMap(form=>[1,11,21,31,41,51,61,71,81,91,100].flatMap(level=>["","_512","_256"].map(suffix=>"v2/"+form+"/wolf_level_"+String(level).padStart(2,"0")+suffix+".webp")))]){
-  const r=await fetch(root+file);assert.equal(r.status,200);assert.equal(r.headers.get("content-type"),"image/webp");assert.equal(r.headers.get("cache-control"),"public, max-age=3600");
+  const r=await fetch(root+file);assert.equal(r.status,200);assert.equal(r.headers.get("content-type"),"image/webp");assert.equal(r.headers.get("cache-control"),"private, max-age=60, must-revalidate");
   assert.equal(Buffer.from(await r.arrayBuffer()).subarray(0,4).toString(),"RIFF");
  }
  for(const file of ["wolf_level_02.webp","wolf_level_01_999.webp","wolf_level_01.png","v2/unknown/wolf_level_01.webp","v2/black/wolf_level_02.webp","v2/silver/wolf_level_01_999.webp","v2/silver/wolf_level_01.png","README.md","%2e%2e/.env"]){
