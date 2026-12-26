@@ -111,6 +111,9 @@ try{
   return entry;
  };
  const a=await launch(allowedIds[0],"Wolf CI","black"),b=await launch(allowedIds[0]),other=await launch(allowedIds[1],"Silver CI","silver");
+ // Two devices of one player count once; another player adds one.
+ assert.deepEqual([(await a.v04.online()).online,(await b.v04.online()).online,(await other.v04.online()).online],[1,1,2]);
+ console.log("PASS online counter: one player on two devices counts once, another player adds one.");
  const initial=await a.readSnapshot(),otherInitial=await other.readSnapshot();
  assert.equal(initial.version,2);assert.equal(initial.character.gameId,(await b.readSnapshot()).character.gameId);
  const requestId=randomUUID();

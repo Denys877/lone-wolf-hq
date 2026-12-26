@@ -9,6 +9,7 @@ import {createInventoryStore} from "./inventory-store.mjs";
 import {createEncounters} from "./hunt-encounter.mjs";
 import {createHuntService} from "./hunt-service.mjs";
 import {createLairService} from "./lair/service.mjs";
+import {createPresence} from "./presence.mjs";
 import {createWildService} from "./wilds/service.mjs";
 import {createHuntStore} from "./hunt-store.mjs";
 import {createSessionShop} from "./shop-purchase-adapter.mjs";
@@ -31,6 +32,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
  const classicEncounter=async a=>{if((await a.tx.readWild())?.run)throw Error("enemy_unavailable");return encounter(a);};
  const runtimeQuery=(s,p)=>roleQuery("clan_empire_runtime",s,p);
  const sessions=createTelegramSessionService({botToken,store:createTelegramSessionStore(runtimeQuery),allowSubject});
+ const presence=createPresence({verifySession:sessions.verify});
  const unavailable=()=>{throw Error("invalid_credentials");};
  const service=createCharacterService({store:createCharacterStore(runtimeQuery),verifyTelegram:unavailable,verifyWeb:unavailable,verifyTelegramSession:sessions.verify});
  // Each action verifies its token again under a row lock on the same connection.
@@ -49,7 +51,8 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   return action("inventory",proof,(verifySession,driver)=>createInventoryService({verifySession,enableSale,store:createInventoryStore(driver,()=>{throw Error("missing_rules");},{includeStats:true,enableForge:true,enableAchievements:true,enableChronicle:true})})[method](proof,...args));
  };
  const shop=(method,proof,...args)=>action("shop",proof,(verify,driver,query)=>createSessionShop({sessions:{verify},query})[method](proof,...args));
- return createCharacterApi({service,sessionService:sessions,allowedOrigins:[origin],rateLimit:createRateLimiter(runtimeQuery,rateSecret),
+ return createCharacterApi({service,presenceService:extended===true?presence.ping:undefined,
+  sessionService:{login:sessions.login,logout:async proof=>{await sessions.logout(proof);presence.leave(proof);}},allowedOrigins:[origin],rateLimit:createRateLimiter(runtimeQuery,rateSecret),
   snapshotService:createSnapshotService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
   snapshotV2Service:extended===true?createSnapshotV2Service({bossesAvailable,wildsAvailable,lairsAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},

@@ -2,6 +2,7 @@ import {craftActions} from "./closed-alpha-craft.mjs";
 import {alphaActions} from "./alpha-actions.mjs";
 import {renderAlphaRegistration} from "./alpha-registration.mjs";
 import {createGameEntry} from "./game-entry.mjs";
+import {mountPresence} from "./presence.mjs";
 import {mountServerGame} from "./server-game-view.mjs";
 const testOrigin="https://muuljcthjwwcmahyryry.supabase.co/functions/v1/clan-empire-alpha";
 export async function startAlpha(options){
@@ -12,25 +13,26 @@ export async function startAlpha(options){
 export async function startIsolatedAlpha(options){
  const location=options.doc?.location;
  if(options.enabled!==true||location?.protocol!=="https:"||location.pathname!=="/clan-empire-test/"||options.apiOrigin!==location.origin||location.hostname==="supabase.co"||location.hostname?.endsWith(".supabase.co"))throw Error("alpha_disabled");
- return startConfiguredAlpha({...options,lifecycle:options.doc.defaultView,enableTraining:true,enableDaily:true,enableBosses:false,enableAtomicSnapshotV2:true,getActions:craftActions});
+ return startConfiguredAlpha({...options,lifecycle:options.doc.defaultView,enableTraining:true,enableDaily:true,enableBosses:false,enablePresence:true,enableAtomicSnapshotV2:true,getActions:craftActions});
 }
-async function startConfiguredAlpha({doc,lifecycle,enableTraining=false,enableDaily=false,enableBosses=false,enableAtomicSnapshot=false,enableAtomicSnapshotV2=false,apiOrigin,getTelegramProof,storage,fetchImpl=fetch,getActions=()=>[]}){
+async function startConfiguredAlpha({doc,lifecycle,enableTraining=false,enableDaily=false,enableBosses=false,enablePresence=false,enableAtomicSnapshot=false,enableAtomicSnapshotV2=false,apiOrigin,getTelegramProof,storage,fetchImpl=fetch,getActions=()=>[]}){
  const status=doc.getElementById("alpha-status"),lang=doc.getElementById("lang");
- let view=null,closed=false;
+ let view=null,presence=null,closed=false;
  const entry=createGameEntry({apiOrigin,getTelegramProof,fetchImpl,enableV04:true,enableTraining,enableAtomicSnapshot,enableAtomicSnapshotV2,onState:s=>{
   if(closed)return;
   status.textContent=["ready","new","idle"].includes(s.phase)?"":
    (({ru:{loading:"Загрузка…",error:"Не удалось войти"},uk:{loading:"Завантаження…",error:"Не вдалося увійти"}})[lang?.value]??{loading:"Loading…",error:"Could not sign in"})[s.phase]??"";
-  if(s.phase!=="ready"&&view){view.close();view=null;}
+  if(s.phase!=="ready"&&view){view.close();view=null;presence?.close();presence=null;}
  }});
  const registrationRoot=doc.getElementById("registration-panel");
  let handle;
  function drawRegistration(){if(handle&&entry.getState().phase==="new")renderAlphaRegistration(registrationRoot,{session:handle,language:lang.value});}
- const onLanguage=()=>{view?.setLanguage(lang.value);if(!registrationRoot.querySelector("button:disabled"))drawRegistration();};
+ const onLanguage=()=>{view?.setLanguage(lang.value);presence?.setLanguage(lang.value);if(!registrationRoot.querySelector("button:disabled"))drawRegistration();};
  lang.addEventListener("change",onLanguage);
  async function mountReady(){
   if(!closed&&!view&&entry.getState().phase==="ready"){
    view=mountServerGame({doc,entry,storage,inventoryRoot:doc.getElementById("inventory-panel"),actionRoot:doc.getElementById("action-panel"),language:lang.value,getActions:(snapshot,language)=>[...alphaActions(snapshot,language,{enableDaily,enableBosses}),...getActions(snapshot,language)],onError:()=>{status.textContent=({ru:"Ошибка операции",uk:"Помилка операції",en:"Action failed"})[lang.value]??"Action failed";}});
+   if(enablePresence)presence=mountPresence({doc,root:doc.getElementById("online"),language:lang.value,ping:entry.v04?.online,ready:()=>!entry.retryAfterSeconds()});
    await view.refresh();
   }
  }
@@ -42,7 +44,7 @@ async function startConfiguredAlpha({doc,lifecycle,enableTraining=false,enableDa
   lifecycle?.removeEventListener("pagehide",onHide);
   lang.removeEventListener("change",onLanguage);
   const revoke=entry.logout();
-  try{registrationRoot.replaceChildren();registrationRoot.hidden=true;view?.close();}
+  try{registrationRoot.replaceChildren();registrationRoot.hidden=true;view?.close();presence?.close();}
   finally{await revoke;}
  }
  lifecycle?.addEventListener("pagehide",onHide);
