@@ -27,7 +27,12 @@ export function homeBadges({snapshot,state,claimed,steps,now=0}){
 export function mountHome({doc}){
  const hud=doc.getElementById("home-hud"),info=doc.getElementById("home-info"),nav=doc.getElementById("home-dock"),corner=doc.getElementById("home-rail"),bar=doc.getElementById("view-bar"),alert=doc.getElementById("home-alert");
  if(!hud||!info||!nav||!corner||!bar||!alert)return null;
- const camp=mountCamp({doc,open:id=>showView(doc,id)}),buttons=new Map();let t=titles.ru,badges={};
+ // Resting belongs to the den: the fire opens the hall right at it.
+ const openSpot=id=>{
+  showView(doc,id==="rest"?"lair":id);
+  if(id==="rest")doc.querySelector('.lair-spot-den[aria-expanded="false"]')?.click();
+ };
+ const camp=mountCamp({doc,open:openSpot}),buttons=new Map();let t=titles.ru,badges={};
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
  // Built once, so a redraw never replaces a button under a finger.
  for(const [root,ids] of [[nav,dock],[corner,rail]]){
@@ -55,7 +60,7 @@ export function mountHome({doc}){
   }
   camp?.mark(badges);
  }
- const onView=()=>{mark();if(doc.body.dataset.view==="home")camp?.restore();};
+ const onView=()=>{mark();};
  doc.addEventListener("clan-view",onView);
  let online="";
  return Object.freeze({
@@ -65,7 +70,7 @@ export function mountHome({doc}){
    const c=snapshot?.character,on=!!c;
    for(const root of [hud,nav,bar])root.hidden=!on;
    if(on)doc.body.dataset.view??="home";else delete doc.body.dataset.view;
-   camp?.show(on,language);
+   camp?.show(on,language,snapshot);
    info.replaceChildren();alert.replaceChildren();
    badges={...homeBadges({snapshot,state,claimed,steps,now}),pack:online};
    mark();

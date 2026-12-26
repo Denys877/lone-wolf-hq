@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {ICONS,LOOKS,signMarkup} from "./camp-art.mjs";
+import {access,readFile} from "node:fs/promises";
+import {LOOKS,signMarkup} from "./camp-art.mjs";
+import {SCENE,SPOTS,campFrame,campStage,wolfPath} from "./camp-scene.mjs";
 import {homeBadges,mountHome,showView} from "./home-scene.mjs";
 import {setupBackButton} from "./closed-alpha-bootstrap.mjs";
 test("badges point at a waiting gift, an unfinished hunt and open first steps",()=>{
@@ -28,13 +30,27 @@ test("Telegram Back leads from a window to the scene and is hidden there",()=>{
 });
 
 test("every camp object stays inside the picture and opens a real window",async()=>{
- const {SPOTS}=await import("./camp-scene.mjs"),{readFile}=await import("node:fs/promises"),source=await readFile(new URL("./home-scene.mjs",import.meta.url),"utf8");
+ const source=await readFile(new URL("./home-scene.mjs",import.meta.url),"utf8");
  for(const s of SPOTS){
-  for(const [l,t,r,b] of [s.box,s.plate])assert.ok(l>=0&&t>=0&&l<r&&t<b&&r<=1280&&b<=720,s.id);
-  if(!s.soon)assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
-  assert.ok(ICONS.includes(s.id)&&LOOKS.includes(s.look),s.id);
-  const [w,h]=[s.plate[2]-s.plate[0],s.plate[3]-s.plate[1]],sign=signMarkup(s.id,s.look,w,h);
-  assert.equal(sign,signMarkup(s.id,s.look,w,h));assert.doesNotMatch(sign,/NaN|undefined/);
+  const [l,t,r,b]=s.box,[x,y]=s.at;
+  assert.ok(l>=0&&t>=0&&l<r&&t<b&&r<=SCENE.width&&b<=SCENE.height,s.id);
+  // Low screens show only this band of the painting: every sign must be in it.
+  assert.ok(x>0&&x<SCENE.width&&y-30>=SCENE.top&&y+30<=SCENE.top+SCENE.visible,s.id);
+  if(!s.soon&&s.id!=="rest")assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
+  const sign=signMarkup(s.id,s.look,140,56);
+  assert.ok(LOOKS.includes(s.look));assert.equal(sign,signMarkup(s.id,s.look,140,56));assert.doesNotMatch(sign,/NaN|undefined/);
  }
  assert.equal(new Set(SPOTS.map(s=>s.id)).size,SPOTS.length);
+});
+test("the painting follows the den and fits any screen; the wolf follows form and level",async()=>{
+ const den=level=>({founded:true,buildings:[{id:"den",level}]});
+ assert.deepEqual([undefined,{founded:false},den(1),den(2),den(3),den(4),den(5)].map(campStage),[0,0,1,1,2,2,3]);
+ for(const [w,h] of [[320,340],[360,520],[390,640],[430,760],[844,330],[1280,640]]){
+  const f=campFrame(w,h),bottom=f.top+SCENE.height*f.scale;
+  assert.ok(f.top<=.01&&bottom>=h-.01,"no gap "+w+"x"+h);
+  assert.ok(f.top>=-SCENE.top*f.scale-.01&&(SCENE.top+SCENE.visible)*f.scale+f.top<=h+.01,"band visible "+w+"x"+h);
+ }
+ for(const form of ["black","silver"])for(const level of [1,10,11,55,99,100])await access(new URL(wolfPath(form,level),import.meta.url));
+ for(const n of [0,1,2,3])await access(new URL("./assets/scenes/camp-"+n+".webp",import.meta.url));
+ assert.equal(wolfPath("black",15),"./assets/scenes/wolf-black-11.webp");
 });

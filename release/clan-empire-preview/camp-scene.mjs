@@ -1,81 +1,111 @@
+import {STAGES,stage} from "./appearance.mjs";
 import {iconNode,signNode} from "./camp-art.mjs";
-// The camp picture with one button per object. Positions are in pixels of the
-// 1280 x 720 drawing: [left, top, right, bottom] of the object and of its plate.
-// Plates cover the names painted in the picture, so they follow the language.
-const W=1280,H=720,START=430;
+// The camp: a painting per stage of the lair, the player's own wolf by the fire
+// and one button per object. Numbers are pixels of the 1024 x 1536 paintings, in
+// which every object keeps its place: box = [left, top, right, bottom], at = the
+// centre of its sign.
+export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110});
+const WOLF={x:345,feet:1285,height:520};
 export const SPOTS=[
- {id:"lair",look:"wood",box:[440,20,900,385],plate:[807,75,984,129]},
- {id:"guide",look:"cloth",box:[118,28,285,212],plate:[282,92,447,148]},
- {id:"quests",look:"parchment",soon:true,box:[30,240,208,475],plate:[33,184,209,240]},
- {id:"clan",look:"banner",soon:true,box:[1062,25,1250,340],plate:[1036,217,1228,272]},
- {id:"shop",look:"wood",box:[1060,290,1280,690],plate:[1086,384,1266,438]},
- {id:"daily",look:"wood",box:[710,385,1048,500],plate:[824,319,1038,374]},
- {id:"hunt",look:"wood",box:[520,370,720,610],plate:[571,608,763,663]},
- {id:"hero",look:"iron",box:[195,218,518,680],plate:[434,276,654,331]},
- {id:"craft",look:"iron",box:[768,488,955,690],plate:[907,570,1129,626]},
- {id:"bag",look:"leather",box:[0,478,165,680],plate:[94,601,298,657]}
+ {id:"lair",look:"wood",box:[345,300,790,720],at:[588,750]},
+ {id:"hunt",look:"wood",box:[240,630,405,800],at:[330,678]},
+ {id:"guide",look:"cloth",box:[5,320,300,580],at:[205,352]},
+ {id:"quests",look:"parchment",soon:true,box:[35,575,232,900],at:[140,590]},
+ {id:"clan",look:"banner",soon:true,box:[790,390,970,665],at:[872,366]},
+ {id:"shop",look:"wood",box:[790,540,1024,950],at:[925,688]},
+ {id:"daily",look:"wood",box:[530,855,862,980],at:[694,836]},
+ {id:"rest",look:"wood",box:[435,830,595,1110],at:[520,1128]},
+ {id:"craft",look:"iron",box:[620,975,925,1240],at:[775,1226]},
+ {id:"bag",look:"leather",box:[22,1062,262,1295],at:[140,1312]},
+ {id:"hero",look:"iron",box:[215,785,470,1285],at:[350,1322]}
 ];
 const words={
- ru:{lair:["Ратуша","Логово и казармы"],guide:["Как играть","Обучение"],quests:["Задания","Скоро"],clan:["Клан","Скоро"],shop:["Магазин","Вещи · Зелья"],daily:["Ежедневный вход","Награда за 7 дней"],hunt:["Охота","Бои · Боссы"],hero:["Герой","Снаряжение · Сила"],craft:["Крафт","Создание вещей"],bag:["Рюкзак","Вещи · Зелья"],camp:"Лагерь",prev:"Левее",next:"Правее",gift:"есть подарок",news:"есть новое"},
- uk:{lair:["Ратуша","Лігво й казарми"],guide:["Як грати","Навчання"],quests:["Завдання","Скоро"],clan:["Клан","Скоро"],shop:["Магазин","Речі · Зілля"],daily:["Щоденний вхід","Нагорода за 7 днів"],hunt:["Полювання","Бої · Боси"],hero:["Герой","Спорядження · Сила"],craft:["Крафт","Створення речей"],bag:["Рюкзак","Речі · Зілля"],camp:"Табір",prev:"Ліворуч",next:"Праворуч",gift:"є подарунок",news:"є нове"},
- en:{lair:["Hall","Lair and barracks"],guide:["How to play","First steps"],quests:["Quests","Soon"],clan:["Clan","Soon"],shop:["Shop","Gear · Potions"],daily:["Daily check-in","7-day reward"],hunt:["Hunt","Fights · Bosses"],hero:["Hero","Gear · Strength"],craft:["Craft","Make items"],bag:["Backpack","Items · Potions"],camp:"Camp",prev:"Left",next:"Right",gift:"a gift is waiting",news:"something new"}
+ ru:{lair:"Ратуша",found:"Построить",hunt:"Охота",guide:"Как играть",quests:"Задания",clan:"Клан",shop:"Магазин",daily:"Награда",rest:"Отдых",craft:"Крафт",bag:"Рюкзак",hero:"Герой",soon:"скоро",gift:"есть подарок",news:"есть новое"},
+ uk:{lair:"Ратуша",found:"Збудувати",hunt:"Полювання",guide:"Як грати",quests:"Завдання",clan:"Клан",shop:"Магазин",daily:"Нагорода",rest:"Відпочинок",craft:"Крафт",bag:"Рюкзак",hero:"Герой",soon:"скоро",gift:"є подарунок",news:"є нове"},
+ en:{lair:"Hall",found:"Build",hunt:"Hunt",guide:"How to play",quests:"Quests",clan:"Clan",shop:"Shop",daily:"Reward",rest:"Rest",craft:"Craft",bag:"Backpack",hero:"Hero",soon:"soon",gift:"a gift is waiting",news:"something new"}
 };
+// Field, hut, hall with a palisade, fortress.
+export function campStage(lair){
+ const level=lair?.founded?lair.buildings?.find(b=>b.id==="den")?.level??1:0;
+ return level<1?0:level<3?1:level<5?2:3;
+}
+// Fills the screen and cuts only sky first. A very wide or low screen gets the
+// whole camp with darkness on both sides instead of a slice of it.
+export function campFrame(width,height){
+ const s=Math.min(Math.max(width/SCENE.width,height/SCENE.height),height/SCENE.visible),extra=SCENE.height*s-height;
+ return {scale:s,left:(width-SCENE.width*s)/2,top:-Math.min(extra,SCENE.top*s)};
+}
+export const wolfPath=(form,level)=>"./assets/scenes/wolf-"+(form==="silver"?"silver":"black")+"-"+String(STAGES[stage(level)-1]).padStart(2,"0")+".webp";
 export function mountCamp({doc,open}){
  const root=doc.getElementById("camp");
  if(!root)return null;
- root.querySelector(".camp-view")?.remove();for(const n of root.querySelectorAll(".camp-arrow"))n.remove();
+ root.replaceChildren();
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
- const view=make("div","camp-view",root),track=make("div","camp-track",view),art=make("img","",track);
- art.src=new URL("./assets/scenes/camp.webp",import.meta.url).href;art.alt="";art.draggable=false;
+ const track=make("div","camp-track",root),back=make("div","camp-back",track);
  make("span","camp-fire",track).setAttribute("aria-hidden","true");
- const place=(n,[l,t,r,b],[x,y,w,h])=>{n.style.left=(l-x)/w*100+"%";n.style.top=(t-y)/h*100+"%";n.style.width=(r-l)/w*100+"%";n.style.height=(b-t)/h*100+"%";};
- const spots=new Map();let t=words.ru,at=null,badges={};
+ const figure=make("div","camp-wolf",track);make("span","camp-shadow",figure);
+ const pct=(n,of)=>n/of*100+"%",W=SCENE.width,H=SCENE.height;
+ figure.style.left=pct(WOLF.x-WOLF.height/3,W);figure.style.top=pct(WOLF.feet-WOLF.height*.975,H);figure.style.width=pct(WOLF.height*2/3,W);figure.style.height=pct(WOLF.height,H);
+ // The old picture stays until the new one is ready, then they cross-fade.
+ function picture(to,path){
+  if(to.dataset.path===path)return;
+  to.dataset.path=path;
+  const img=doc.createElement("img");img.alt="";img.draggable=false;
+  img.onload=()=>{if(to.dataset.path!==path)return;const old=[...to.querySelectorAll("img")];to.append(img);if(old.length)img.className="camp-new";setTimeout(()=>{for(const n of old)n.remove();},900);};
+  img.onerror=()=>{if(to.dataset.path===path)delete to.dataset.path;};
+  img.src=new URL(path,import.meta.url).href;
+ }
+ const spots=new Map();let t=words.ru,badges={},place=0;
  for(const s of SPOTS){
-  const b=make("button","camp-spot",track);b.type="button";b.dataset.spot=s.id;place(b,s.box,[0,0,W,H]);
-  const plate=make("span","camp-plate camp-"+s.look,b),[l,top,r,bottom]=s.box;place(plate,s.plate,[l,top,r-l,bottom-top]);
-  plate.append(signNode(doc,s.id,s.look,s.plate[2]-s.plate[0],s.plate[3]-s.plate[1]));
-  const icon=make("i","",plate);icon.append(iconNode(doc,s.id));
-  const text=make("span","",plate),name=make("b","",text),note=make("small","",text),badge=make("span","home-badge",plate);badge.hidden=true;
+  const b=make("button","camp-spot",track),[l,top,r,bottom]=s.box;b.type="button";b.dataset.spot=s.id;
+  b.style.left=pct(l,W);b.style.top=pct(top,H);b.style.width=pct(r-l,W);b.style.height=pct(bottom-top,H);
+  const plate=make("span","camp-plate camp-"+s.look,b),icon=make("i","",plate),name=make("b","",plate),note=s.soon?make("small","",plate):null,badge=make("span","home-badge",plate);
+  icon.hidden=true;badge.hidden=true;badge.textContent="!";
+  if(s.id==="daily")icon.append(iconNode(doc,"gift"));
   if(s.soon)b.setAttribute("aria-disabled","true");else b.onclick=()=>open(s.id);
-  spots.set(s.id,{b,name,note,badge,icon});
+  spots.set(s.id,{s,b,plate,icon,name,note,badge,sign:null,size:""});
  }
- const arrows=[["prev","‹",-1],["next","›",1]].map(([id,sign,dir])=>{
-  const b=make("button","camp-arrow camp-"+id,root);b.type="button";b.textContent=sign;
-  b.onclick=()=>view.scrollBy({left:dir*view.clientWidth*.8,behavior:"smooth"});
-  return {id,b,dir};
- });
- const shown=()=>view.clientWidth>0&&!root.hidden;
- // A scroll reported for another size is the browser adjusting, not the player.
- let size="";const measure=()=>view.clientWidth+"x"+view.clientHeight;
- function edges(){
+ const shown=()=>!root.hidden&&root.clientWidth>0;
+ function layout(){
   if(!shown())return;
-  const rest=view.scrollWidth-view.clientWidth;
-  for(const {b,dir} of arrows)b.hidden=dir<0?view.scrollLeft<8:view.scrollLeft>rest-8;
- }
- // The place is kept as a share of the picture: windows hide it, phones rotate.
- function restore(){
-  if(!shown())return;
-  size=measure();view.scrollLeft=(at??START/W)*view.scrollWidth-view.clientWidth/2;edges();
- }
- view.addEventListener("scroll",()=>{if(shown()&&view.scrollWidth&&size===measure()){at=(view.scrollLeft+view.clientWidth/2)/view.scrollWidth;edges();}},{passive:true});
- const watch=doc.defaultView.ResizeObserver?new doc.defaultView.ResizeObserver(()=>{if(shown()&&measure()!==size)restore();}):null;
- watch?.observe(view);
- function mark(value=badges){
-  badges=value;
-  for(const [id,{b,name,note,badge,icon}] of spots){
-   const sign=badges[id]??"";
-   [name.textContent,note.textContent]=t[id];
-   // The log shows a gift only while one is waiting.
-   if(id==="daily"){const want=sign?"gift":"daily";if(icon.dataset.icon!==want){icon.dataset.icon=want;icon.replaceChildren(iconNode(doc,want));}}
-   badge.textContent=sign;badge.hidden=sign!=="!";
-   b.classList.toggle("camp-gift",sign==="🎁");
-   b.setAttribute("aria-label",t[id].join(", ")+(sign==="🎁"?", "+t.gift:sign?", "+t.news:""));
+  const width=root.clientWidth,f=campFrame(width,root.clientHeight),px=n=>n.toFixed(1)+"px";
+  track.style.width=px(W*f.scale);track.style.height=px(H*f.scale);track.style.left=px(f.left);track.style.top=px(f.top);
+  track.classList.toggle("camp-narrow",f.left>1);
+  for(const v of spots.values()){
+   const w=v.plate.offsetWidth,h=v.plate.offsetHeight,size=w+"x"+h;
+   if(!w||!h)continue;
+   // The sign is cut to the length of its word, so nails and corners stay round.
+   if(v.size!==size){v.size=size;v.sign?.remove();v.sign=signNode(doc,v.s.id,v.s.look,Math.round(w/h*56),56);v.plate.prepend(v.sign);}
+   const x=Math.min(width-w/2-9,Math.max(w/2+9,v.s.at[0]*f.scale+f.left));
+   v.plate.style.left=px(x-f.left-v.s.box[0]*f.scale-w/2);v.plate.style.top=px((v.s.at[1]-v.s.box[1])*f.scale-h/2);
   }
  }
+ const watch=doc.defaultView.ResizeObserver?new doc.defaultView.ResizeObserver(layout):null;
+ let watching=false;
+ // The top panel is emptied and refilled during a render, so the free height is
+ // only true once the render is over; this still runs before the next paint.
+ let frame=0;
+ const arrange=()=>{frame||=doc.defaultView.requestAnimationFrame(()=>{frame=0;layout();});};
+ function mark(value=badges){
+  badges=value;
+  for(const [id,v] of spots){
+   const sign=badges[id]??"",word=id==="lair"&&place===0?t.found:t[id];
+   v.name.textContent=word;if(v.note)v.note.textContent=t.soon;
+   v.icon.hidden=sign!=="🎁";v.badge.hidden=sign!=="!";
+   v.b.classList.toggle("camp-gift",sign==="🎁");
+   v.b.setAttribute("aria-label",word+(v.note?", "+t.soon:sign==="🎁"?", "+t.gift:sign?", "+t.news:""));
+  }
+  arrange();
+ }
  return Object.freeze({mark,
-  // Redraws leave the picture where the player moved it.
-  restore(){if(measure()!==size||view.scrollLeft===0&&at!==null)restore();},
-  show(on,language){t=words[language]??words.ru;root.hidden=!on;view.setAttribute("aria-label",t.camp);for(const {id,b} of arrows)b.setAttribute("aria-label",t[id]);},
-  close(){watch?.disconnect();root.hidden=true;}
+  show(on,language,snapshot){
+   t=words[language]??words.ru;root.hidden=!on;
+   if(!on)return;
+   // close() stops the observer, and the same camp can be shown again later.
+   if(watch&&!watching){watching=true;watch.observe(root);}
+   place=campStage(snapshot.lair);picture(back,"./assets/scenes/camp-"+place+".webp");
+   try{picture(figure,wolfPath(snapshot.character.form,snapshot.character.level));}catch{/* An unknown look leaves the camp without a figure. */}
+  },
+  close(){watch?.disconnect();watching=false;root.hidden=true;}
  });
 }
