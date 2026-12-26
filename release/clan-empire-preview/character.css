@@ -199,3 +199,4 @@ body.closed-alpha{min-height:100vh;min-height:100dvh;min-height:var(--tg-viewpor
 .lair-panel .wild-tags{display:flex;flex-wrap:wrap;gap:6px;font-size:.82rem}
 .lair-panel .wild-tags .lair-short{border-color:#a5553f;color:#f3b09d}
 .lair-panel button:disabled{opacity:.6}
+.army-orders{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}

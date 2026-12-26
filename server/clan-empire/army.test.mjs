@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {newLair,cleanLair,settleLair,lairView,COSTS,WOOD_CAP,HOUR} from "./lair/rules.mjs";
+import {UNITS,CAPACITY,HEAL,emptyArmy,raidOffer,finishRaid,total,heroBonus,headcount} from "./lair/army.mjs";
+import {createLairService} from "./lair/service.mjs";
+import {DEFAULT_RULES} from "./rules.mjs";
+import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
+const T=1800000000000,none={attack:0,defense:0,places:0};
+function world({gold=5000,wood=500,barracks=2,army,roll=0}={}){
+ const w={now:T,gold,roll,stock:{hide:99,bone:99,fang:99,ore:99,meat:99},lair:{...newLair(T),levels:{den:3,sawmill:1,store:3,barracks},wood,...(army?{army}:{})}};
+ const tx={lockCharacter:async()=>({state:{totalXp:100000,health:10,healthAt:T,energy:50,energyAt:T},rules:DEFAULT_RULES}),serverTime:async()=>w.now,
+  readLair:async()=>structuredClone(w.lair),saveLair:async v=>{w.lair=JSON.parse(JSON.stringify(v));},readStock:async()=>w.stock,spendMaterial:async(k,n)=>{w.stock[k]-=n;},
+  gainMaterial:async(k,n)=>{w.stock[k]=(w.stock[k]??0)+n;},creditGold:async(_,n)=>{w.gold+=n;},readWild:async()=>null,saveState:async()=>{},readEquipmentBonuses:async()=>({strength:2,defense:0,endurance:0}),
+  debitGold:async(_,n)=>{if(w.gold<n)throw Error("insufficient_gold");w.gold-=n;}};
+ const act=createLairService({random:()=>w.roll,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(tx)}});
+ w.act=(command,requestId=randomUUID())=>act({proof:"p",command,requestId});
+ return w;
+}
+const squad=(scout,guard,fang)=>({...emptyArmy(),units:{scout,guard,fang}});
+test("a lair saved before the barracks keeps working",()=>{
+ const old=newLair(T),clean=cleanLair(old);
+ assert.equal(clean.levels.barracks,0);assert.deepEqual(clean.army,emptyArmy());
+ const v=validateLair(lairView(old,T,1));
+ assert.equal(v.buildings.length,3);assert.deepEqual([v.army.barracks.level,v.army.barracks.next.to,v.army.barracks.block,v.army.capacity],[0,1,"den",0]);
+});
+test("barracks follow the den and fit the storehouse",async()=>{
+ COSTS.barracks.forEach((c,i)=>assert.ok(c.wood<=WOOD_CAP[c.den-1],"level "+(i+1)));
+ const w=world({barracks:0});
+ await assert.rejects(w.act("build:barracks:2"),/lair_unavailable/);
+ await w.act("build:barracks:1");w.now+=15*60000;
+ assert.equal(settleLair(cleanLair(w.lair),w.now).levels.barracks,1);
+ const top=world({barracks:3});await assert.rejects(top.act("build:barracks:4"),/lair_unavailable/);
+});
+test("warriors are paid once, train offline and never exceed the room",async()=>{
+ const w=world(),id=randomUUID(),before=w.gold;
+ const paid=await w.act("train:scout:10",id);assert.deepEqual(await w.act("train:scout:10",id),paid);
+ assert.deepEqual([w.gold,w.stock.meat,w.lair.wood],[before-300,89,450]);
+ await assert.rejects(w.act("train:guard:1"),/lair_unavailable/);
+ w.now=paid.end;const room=20+heroBonus({endurance:10+44-1}).places;
+ await assert.rejects(w.act("train:guard:"+(room-9)),/lair_unavailable/);
+ await w.act("train:guard:"+(room-10));assert.equal(w.lair.army.units.scout,10);assert.equal(headcount(cleanLair(w.lair).army),room);
+ await assert.rejects(world({barracks:1}).act("train:fang:1"),/lair_unavailable/);
+ for(const [o,e] of [[{gold:29},"insufficient_gold"],[{wood:4},"insufficient_materials"]]){const p=world(o),s=JSON.stringify([p.lair,p.stock]);await assert.rejects(p.act("train:scout:1"),new RegExp(e));assert.equal(JSON.stringify([p.lair,p.stock]),s);}
+ for(const c of ["train:scout:0","train:scout:201","train:scout:01","train:wolf:1","raid:moon","raid:grove:1","return:1","build:barracks:0","build:barracks:6"])await assert.rejects(w.act(c),/invalid_request/,c);
+});
+test("a raid settles once, pays what was promised and nobody dies",async()=>{
+ for(const roll of [0,.999]){
+  const w=world({army:squad(10,5,5),roll});await w.act("raid:grove");
+  const {chance,loot}=w.lair.army.raid;await assert.rejects(w.act("raid:grove"),/lair_unavailable/);await assert.rejects(w.act("return"),/lair_unavailable/);
+  w.now+=HOUR;const gold=w.gold,hide=w.stock.hide,wood=settleLair(cleanLair(w.lair),w.now).wood,id=randomUUID(),r=await w.act("return",id);
+  assert.deepEqual(await w.act("return",id),r);await assert.rejects(w.act("return"),/lair_unavailable/);
+  assert.equal(r.won,roll*100<chance);assert.deepEqual([w.gold-gold,w.lair.wood-wood,w.stock.hide-hide],[r.loot.gold,r.loot.wood,r.loot.materials.hide??0]);
+  if(r.won)assert.deepEqual(r.loot,loot);else assert.ok(r.loot.wood<=loot.wood/4);
+  assert.equal(headcount(w.lair.army),20);
+  assert.deepEqual(settleLair(cleanLair(w.lair),w.now+HEAL).army.units,{scout:10,guard:5,fang:5});
+ }
+ await assert.rejects(world({army:squad(2,0,0)}).act("raid:grove"),/lair_unavailable/);
+});
+test("wounds and offers stay within bounds for every squad",()=>{
+ for(let s=0;s<12;s++)for(let g=0;g<12;g++)for(let f=0;f<12;f++){
+  const units={scout:s,guard:g,fang:f};if(total(units)<3)continue;
+  const o=raidOffer("pass",units,none);assert.ok(o.chance>=5&&o.chance<=95);
+  for(const roll of [0,.9999]){const r=finishRaid({units,...o},roll),n=total(r.wounded);
+   assert.equal(n,Math.max(r.won?0:1,Math.floor(total(units)*(r.won?.05:.4))));for(const id of UNITS)assert.ok(r.healthy[id]>=0&&r.wounded[id]>=0);}
+ }
+ assert.ok(raidOffer("pass",{scout:0,guard:10,fang:10},none).chance>raidOffer("pass",{scout:0,guard:20,fang:0},none).chance);
+});
+test("damaged squads are refused; a full state stays small and valid",()=>{
+ for(const army of [null,{},{...emptyArmy(),units:{scout:-1,guard:0,fang:0}},{...emptyArmy(),train:{unit:"wolf",n:1,start:T,end:T}},{...emptyArmy(),raid:{id:"moon"}}])assert.throws(()=>cleanLair({...newLair(T),army}),/invalid_lair_state/);
+ const units={scout:100,guard:100,fang:100},span={start:T,end:T+9*HOUR};
+ const full={...newLair(T),levels:{den:5,sawmill:5,store:5,barracks:5},army:{units,train:{unit:"fang",n:200,...span},raid:{id:"ruins",units,...span,...raidOffer("ruins",units,none)},hurt:Array.from({length:6},()=>({units,until:T+HOUR}))},last:{id:randomUUID(),result:{command:"return",won:true,wounded:9,loot:{gold:999,wood:999,materials:{fang:9,ore:9,essence:9}}}}};
+ assert.ok(JSON.stringify(full).length<2500);
+ const v=validateLair(lairView(full,T,100,{strength:200,defense:100,endurance:100}));assert.equal(v.army.capacity,CAPACITY[5]+20);
+ assert.throws(()=>validateLair({...v,army:{...v.army,used:-1}}),/invalid_response/);
+});

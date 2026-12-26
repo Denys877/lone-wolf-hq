@@ -87,7 +87,7 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
    // A damaged lair must never keep a player out of the rest of the game.
-   try{snapshot={...snapshot,lair:lairView(state.rows[0].state,snapshot.character.serverTime,snapshot.character.level)};}
+   try{snapshot={...snapshot,lair:lairView(state.rows[0].state,snapshot.character.serverTime,snapshot.character.level,snapshot.inventory.stats)};}
    catch{console.error("LAIR_STATE_INVALID");}
   }
   if(!await bossesAvailable())return snapshot;

@@ -47,7 +47,9 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
   const lairs=persistLairs?{
    async readLair(){return (await one(HUNT_SQL.lair,[requireAccount()])).lair_state??null;},
    async saveLair(value){await one(HUNT_SQL.saveLair,[requireAccount(),value]);},
-   async debitGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,-int(n),0]);}
+   async debitGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,-int(n),0]);},
+   async creditGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,int(n),0]);},
+   async gainMaterial(id,n){await one(HUNT_SQL.materialCredit,[requireAccount(),id,int(n)]);}
   }:{};
   return fn({...battles,...wilds,...lairs,
    async lockCharacter(){if(account)throw Error("already_locked");const rows=await query(HUNT_SQL.lock,[identity.provider,identity.subject]);if(rows.length===0)return null;if(rows.length!==1)throw Error("unexpected_row_count");const r=rows[0];account=r.account_id;lockedLevel=progression(int(r.total_xp),rules(r.rules)).level;return {state:{totalXp:int(r.total_xp),health:int(r.health),energy:int(r.energy),energyAt:int(r.energy_at_ms),healthAt:int(r.health_at_ms)},rules:rules(r.rules)};},

@@ -349,6 +349,29 @@ try{
  await assert.rejects(b.v04.lair("rest",randomUUID()),/lair_unavailable/);
  assert.equal((await b.readSnapshot()).character.health,50+rested.healed);
  assert.deepEqual((await other.readSnapshot()).lair,{founded:false});
+ // Barracks and squad use the same column, so they need no further migration.
+ await owner.unsafe("update clan_empire.characters set lair_state=lair_state||'{\"wood\":90}'::jsonb where account_id=$1",[account.account_id]);
+ await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:army:gold',350,0)",[account.account_id]);
+ await owner.unsafe("insert into clan_empire.material_stock(account_id,material_id,quantity) values($1,'bone',5),($1,'meat',5) on conflict(account_id,material_id) do update set quantity=5",[account.account_id]);
+ await unthrottle();
+ await a.v04.lair("build:barracks:1",randomUUID());
+ const done=path=>owner.unsafe(`update clan_empire.characters set lair_state=jsonb_set(jsonb_set(lair_state,'{${path},start}','1'),'{${path},end}','2') where account_id=$1`,[account.account_id]);
+ await done("build");
+ await Promise.allSettled([a.v04.lair("train:scout:5",randomUUID()),b.v04.lair("train:scout:5",randomUUID())]);
+ const hired=await a.readSnapshot();
+ assert.ok(hired.lair.army.bonus.attack>0&&hired.lair.army.bonus.places>0);
+ assert.deepEqual([hired.lair.army.train.n,hired.wallet.gold,hired.materials.meat,hired.lair.army.barracks.level],[5,150,0,1]);
+ await done("army,train");await unthrottle();
+ await assert.rejects(a.v04.lair("return",randomUUID()),/lair_unavailable/);
+ await a.v04.lair("raid:grove",randomUUID());await done("army,raid");
+ const atHome=await a.readSnapshot(),homeId=randomUUID();
+ const back=await a.v04.lair("return",homeId);assert.deepEqual(await b.v04.lair("return",homeId),back);
+ await assert.rejects(b.v04.lair("return",randomUUID()),/lair_unavailable/);
+ const settled=await b.readSnapshot();
+ assert.deepEqual([settled.wallet.gold-atHome.wallet.gold,settled.lair.wood-atHome.lair.wood,settled.lair.army.used,settled.lair.army.raid],[back.loot.gold,back.loot.wood,5,null]);
+ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+ await unthrottle();
+ console.log("PASS barracks without a migration: one hire across devices, one raid settlement, loot credited, runtime audit.");
  // Damage hides only the lair; the rest of the game keeps loading.
  await owner.unsafe("update clan_empire.characters set lair_state='{\"v\":9}' where account_id=$1",[account.account_id]);
  const partial=await a.readSnapshot();assert.equal(partial.lair,undefined);assert.equal(partial.character.gameId,initial.character.gameId);

@@ -65,9 +65,9 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   }:undefined,
   lairService:extended===true?async a=>{
    if(!await lairsAvailable())throw Error("lair_unavailable");
-   return action("hunt",a.proof,(verifySession,d)=>createLairService({verifySession,
+   return action("hunt",a.proof,(verifySession,d)=>createLairService({verifySession,random,
     classicActive:(subject,now,tx)=>encounter.hasActive(subject,now,id=>tx.readReceipt(id),tx.readBattle),
-    store:createHuntStore(d,{persistBattles:true,persistWilds:true,persistLairs:true})})(a));
+    store:createHuntStore(d,{enableForge:true,persistBattles:true,persistWilds:true,persistLairs:true})})(a));
   }:undefined,
   potionService:extended===true?async a=>{const persistBattles=await battlesAvailable(),persistWilds=await wildsAvailable();return action("potion",a.proof,(verifySession,d)=>createPotionService({verifySession,store:createPotionStore(d,{persistBattles,persistWilds}),hasActiveHunt:encounter.hasActive})(a));}:undefined,
   craftingService:a=>action("craft",a.proof,(verifySession,d)=>createCraftingService({verifySession,store:createCraftingStore(d,{enableChronicle:true}),newItemId:randomUUID})(a)),

@@ -36,9 +36,9 @@ test("damaged state is refused and the client accepts every real view",()=>{
 function world({gold=1000,xp=100000,health=10,stock={hide:50,bone:50,fang:50,ore:50}}={}){
  const w={now:T,gold,stock:{...stock},lair:null,wild:null,classic:false,state:{totalXp:xp,health,healthAt:T,energy:50,energyAt:T}};
  const tx={lockCharacter:async()=>({state:w.state,rules:DEFAULT_RULES}),serverTime:async()=>w.now,readLair:async()=>structuredClone(w.lair),saveLair:async v=>{w.lair=JSON.parse(JSON.stringify(v));},
-  readStock:async()=>w.stock,spendMaterial:async(k,n)=>{w.stock[k]-=n;},readWild:async()=>w.wild,saveState:async s=>{w.state=s;},
+  readStock:async()=>w.stock,readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),creditGold:async(_,n)=>{w.gold+=n;},gainMaterial:async(k,n)=>{w.stock[k]=(w.stock[k]??0)+n;},spendMaterial:async(k,n)=>{w.stock[k]-=n;},readWild:async()=>w.wild,saveState:async s=>{w.state=s;},
   debitGold:async(key,n)=>{assert.match(key,/^lair:/);if(w.gold<n)throw Error("insufficient_gold");w.gold-=n;}};
- const act=createLairService({verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(tx)},classicActive:async()=>w.classic});
+ const act=createLairService({random:()=>w.roll??0,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(tx)},classicActive:async()=>w.classic});
  w.act=(command,requestId=randomUUID())=>act({proof:"p",command,requestId});
  return w;
 }
