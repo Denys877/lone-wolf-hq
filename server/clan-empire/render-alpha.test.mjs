@@ -21,6 +21,7 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
   const page=await fetch(base+"/clan-empire-test/");assert.equal(page.status,200);const html=await page.text();assert.match(html,/closed-alpha-bootstrap\.mjs/);
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/silver-armor_epic-bg.webp")).headers.get("content-type"),"image/webp");
   assert.equal((await fetch(base+"/clan-empire-test/assets/characters/wolf/gear/black/hand.webp")).headers.get("content-type"),"image/webp");
+  for(const good of ["weapon_rare","silver-gloves_epic"])assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/"+good+".webp")).status,200);
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/black-helmet_epic.webp")).status,404);
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/camp-4.webp")).status,404);
   // Invite links arrive with the parameter Telegram appends; nothing else is accepted.

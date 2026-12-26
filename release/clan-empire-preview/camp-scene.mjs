@@ -43,10 +43,10 @@ export function mountCamp({doc,open}){
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
  const track=make("div","camp-track",root),back=make("div","camp-back",track);
  make("span","camp-fire",track).setAttribute("aria-hidden","true");
- const figure=make("div","camp-wolf",track),worn=new Map(campLayers().map(({slot})=>[slot,make("div","",figure)]));
- const pack=make("div","camp-pack",track);
+ const figure=make("div","camp-wolf",track),pack=make("div","camp-pack",track),sword=make("div","camp-pack",track);
+ const worn=new Map(campLayers().map(({slot})=>[slot,slot==="weapon"?sword:make("div","",figure)]));
  const pct=(n,of)=>n/of*100+"%",W=SCENE.width,H=SCENE.height;
- for(const [n,at] of [[figure,WOLF],[pack,BAG]]){n.style.left=pct(at.left,W);n.style.top=pct(at.top,H);n.style.width=pct(at.width,W);n.style.height=pct(at.height,H);}
+ for(const [n,at] of [[figure,WOLF],[pack,BAG],[sword,WOLF]]){n.style.left=pct(at.left,W);n.style.top=pct(at.top,H);n.style.width=pct(at.width,W);n.style.height=pct(at.height,H);}
  // The old picture stays until the new one is ready, then they cross-fade.
  function picture(to,path){
   if((to.dataset.path??null)===path)return;

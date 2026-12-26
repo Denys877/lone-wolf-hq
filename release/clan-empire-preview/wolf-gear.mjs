@@ -1,7 +1,7 @@
 // The wolf wears what the player has equipped. Every piece is its own picture on
 // the same canvas, so they are simply laid over each other from the skin outwards.
 // Armour already contains the body under it; a weapon already contains the fist.
-export const GEAR=Object.freeze(["armor","boots","gloves","weapon"]);
+export const GEAR=Object.freeze(["armor","boots","gloves","weapon","helmet","shield"]);
 const rarities=["common","uncommon","rare","epic","legendary"],bare={armor:"body",weapon:"hand"};
 // items: the inventory as the server sent it. Slots without a picture are ignored.
 export function wolfLayers(items){
@@ -12,8 +12,9 @@ export function wolfLayers(items){
 }
 const coat=form=>form==="silver"?"silver":"black";
 // In the camp the wolf sits. The picture of the body has a version for worn boots
-// (b) and gloves (g), so bare paws never show from under them. The sword stands
-// in front of the log and is the same for both wolves.
+// (b) and gloves (g), so bare paws never show from under them. The sword leans
+// on the backpack and is the same for both wolves. Helmet and shield are shown only
+// on the hero screen: here the face stays open and a shield of true size has no room.
 export function campLayers(items){
  const on=Object.fromEntries(wolfLayers(items).map(({slot,name})=>[slot,name])),worn=(on.boots?"b":"")+(on.gloves?"g":"");
  return [{slot:"armor",name:on.armor+(worn&&"-"+worn)},{slot:"boots",name:on.boots},{slot:"gloves",name:on.gloves},{slot:"weapon",name:on.weapon===bare.weapon?null:on.weapon}];

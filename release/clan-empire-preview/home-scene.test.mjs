@@ -52,13 +52,13 @@ test("the painting follows the den and fits any screen; the wolf wears exactly w
   assert.ok(f.top<=.01&&bottom>=h-.01,"no gap "+w+"x"+h);
   assert.ok(f.top>=-SCENE.top*f.scale-.01&&(SCENE.top+SCENE.visible)*f.scale+f.top<=h+.01,"band visible "+w+"x"+h);
  }
- const slots=["armor","boots","gloves","weapon"],worn=rarity=>slots.map(slot=>({slot,rarity,equipped:true}));
- assert.deepEqual(wolfLayers([]).map(l=>l.name),["body",null,null,"hand"]);
- assert.deepEqual(wolfLayers([...worn("rare").map(i=>({...i,equipped:false})),{slot:"weapon",rarity:"epic",equipped:true},{slot:"ring",rarity:"epic",equipped:true},{slot:"boots",rarity:"../x",equipped:true}]).map(l=>l.name),["body",null,null,"weapon_epic"]);
+ const slots=["armor","boots","gloves","weapon","helmet","shield"],worn=rarity=>slots.map(slot=>({slot,rarity,equipped:true}));
+ assert.deepEqual(wolfLayers([]).map(l=>l.name),["body",null,null,"hand",null,null]);
+ assert.deepEqual(wolfLayers([...worn("rare").map(i=>({...i,equipped:false})),{slot:"weapon",rarity:"epic",equipped:true},{slot:"ring",rarity:"epic",equipped:true},{slot:"boots",rarity:"../x",equipped:true}]).map(l=>l.name),["body",null,null,"weapon_epic",null,null]);
  for(const form of ["black","silver"])for(const set of [[],...["common","uncommon","rare","epic","legendary"].map(worn)])for(const {name} of wolfLayers(set))if(name)await access(new URL(portraitWolf(form,name),import.meta.url));
  assert.deepEqual(campLayers([]).map(l=>l.name),["body",null,null,null]);
  assert.deepEqual(campLayers(worn("epic")).map(l=>l.name),["armor_epic-bg","boots_epic","gloves_epic","weapon_epic"]);
- for(const form of ["black","silver"])for(const rarity of ["common","uncommon","rare","epic","legendary"])for(let set=0;set<16;set++)
+ for(const form of ["black","silver"])for(const rarity of ["common","uncommon","rare","epic","legendary"])for(let set=0;set<64;set++)
   for(const {name} of campLayers(worn(rarity).filter((_,i)=>set>>i&1)))if(name)await access(new URL(campWolf(form,name),import.meta.url));
  for(const n of [0,1,2,3])for(const path of ["./assets/scenes/camp-"+n+".webp",campBag(n)])await access(new URL(path,import.meta.url));
 });
