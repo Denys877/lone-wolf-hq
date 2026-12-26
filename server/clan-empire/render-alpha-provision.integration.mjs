@@ -8,6 +8,7 @@ import {readFile} from "node:fs/promises";
 import postgres from "postgres";
 import {provisionRenderAlpha} from "./render-alpha-provision.mjs";
 import {applyPotionUpgrade} from "./render-alpha-potions-upgrade.mjs";
+import {applyAlphaUpgrade} from "./render-alpha-upgrade.mjs";
 import {SESSION_SQL} from "./telegram-session.mjs";
 import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
@@ -17,7 +18,8 @@ import {createBattleProbe,createBossProbe,createWildProbe,auditRenderRuntime,cre
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
-const upgrade=process.env.ALPHA_REHEARSAL_MODE==="upgrade";
+const combined=process.env.ALPHA_REHEARSAL_MODE==="combined";
+const upgrade=combined||process.env.ALPHA_REHEARSAL_MODE==="upgrade";
 const previous=upgrade?await import("../../previous-render-alpha/server/clan-empire/render-alpha-provision.mjs"):null;
 const previousRuntime=upgrade?await import("../../previous-render-alpha/server/clan-empire/render-alpha-runtime.mjs"):null;
 const provision=previous?.provisionRenderAlpha??provisionRenderAlpha;
@@ -124,6 +126,26 @@ try{
  const [account]=await owner.unsafe("select account_id from clan_empire.identities where provider='telegram' and subject=$1",[allowedIds[0]]);
  await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:potion:seed',300,0)",[account.account_id]);
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
+ if(combined){
+  // The exact one-command upgrade used on Render, from the deployed schema.
+  const names=["potions","sale","battle","bosses","wilds"],before=await fingerprint(owner);
+  await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async(tx,applied)=>{assert.deepEqual(applied,names);throw Error("stop_before_commit");}}),/stop_before_commit/);
+  assert.deepEqual(await fingerprint(owner),before);
+  assert.equal(await previousRuntime.auditRenderRuntime(runtime,{requireTls:false}),true);
+  await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async()=>{throw Error("player_data_changed");}}),/player_data_changed/);
+  await assert.rejects(applyAlphaUpgrade(runtime),/wrong_database_identity/);
+  assert.deepEqual(await applyAlphaUpgrade(owner),names);
+  assert.deepEqual(await applyAlphaUpgrade(owner),[]);
+  assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+  saleReady=true;
+  await owner.unsafe("delete from clan_empire.rate_windows");
+  const now=await a.readSnapshot();
+  assert.equal(now.character.gameId,initial.character.gameId);assert.equal(now.character.totalXp,after.character.totalXp);
+  assert.equal(now.wilds.run,null);assert.deepEqual((await other.readSnapshot()).character.gameId,otherInitial.character.gameId);
+  assert.equal((await a.v04.potion("health","buy",randomUUID())).stock,1);
+  console.log("PASS one-command upgrade from the deployed schema: rollback leaves the old server working, five migrations commit together, repeat changes nothing, players keep their progress.");
+  await runtime.end({timeout:5});await owner.end({timeout:5});server.closeAllConnections();server.close();process.exit(0);
+ }
  if(upgrade){
   // Migrate only after both pre-existing players and training data are persisted.
   await migrateExistingAlpha(owner,runtime);

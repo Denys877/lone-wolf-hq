@@ -1,5 +1,18 @@
 # LONE WOLF · CLAN EMPIRE
 
+## 26.12.2026 · Запуск на тестовом Render без резервной копии
+
+Владелец разрешил запуск без резервной копии. `render-alpha-upgrade.mjs` одной транзакцией применяет все недостающие миграции (зелья, продажа, сохранение боя, боссы, дикая охота), сверяет хеши всех 29 таблиц до и после и только затем запускает обычную игру в отдельном процессе без секрета владельца. Любая ошибка откатывает всё, прежний сервер продолжает работать. Повторный запуск безопасен.
+
+Порядок на Render (служба `lone-wolf-clan-empire-test`):
+
+1. Environment: добавить `ALPHA_OWNER_INTERNAL_URL` (Internal Database URL), `ALPHA_DB_PRIVATE_ACK=BLOCKED_EXTERNAL_IPS`, `ALPHA_UPGRADE_CONFIRM=UPGRADE_EMPIRE_ALPHA_WITHOUT_BACKUP`. Сохранить без развёртывания.
+2. Start Command: `node server/clan-empire/render-alpha-upgrade.mjs`.
+3. Manual Deploy → Deploy latest commit. В журнале нужны `RENDER_ALPHA_UPGRADE_OK` и `RENDER_ALPHA_RUNTIME_OK`.
+4. Удалить три переменные из пункта 1. Команду запуска можно оставить.
+
+После успешной миграции старая версия `6f65c65` не пройдёт проверку при перезапуске: возврат к ней невозможен, ошибки исправляются только новой версией. Состояние: код готов, на Render ещё не выполнено.
+
 ## 26.12.2026 · Дикая охота закрытой альфы
 
 Ветка `claude/rpg-wild-hunt` (поверх `claude/rpg-bosses`). На Render не развёрнуто, миграция не применялась.

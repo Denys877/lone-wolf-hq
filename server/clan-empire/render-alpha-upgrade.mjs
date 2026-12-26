@@ -1,0 +1,101 @@
+// Start command for the existing private Render alpha. With the one-time
+// confirmation it first applies every missing owner migration in ONE
+// transaction, then starts the normal game in a process that never sees the
+// owner secret. Without the confirmation it only starts the game.
+import {readFile} from "node:fs/promises";
+import {createHash} from "node:crypto";
+import {spawn} from "node:child_process";
+import {fileURLToPath,pathToFileURL} from "node:url";
+import {resolve} from "node:path";
+import {renderInstallConfig} from "./render-alpha-install.mjs";
+import {DATABASE,OWNER,LOGIN} from "./render-alpha-provision.mjs";
+import {auditRenderRuntime} from "./render-alpha-runtime.mjs";
+export const CONFIRM="UPGRADE_EMPIRE_ALPHA_WITHOUT_BACKUP";
+const fn=signature=>`to_regprocedure('clan_empire.${signature}') is not null`;
+// Order matters; "installed" makes a repeated start harmless.
+export const MIGRATIONS=[
+ {name:"potions",file:"render-alpha-potions-upgrade.sql",digest:"39db769189c926fb1f36ac21a1997e628e726a14b56950134d11c88c823c0cb2",installed:"exists(select 1 from pg_catalog.pg_roles where rolname='render_alpha_potion')"},
+ {name:"sale",file:"render-alpha-sale.sql",digest:"b980fbeff02b4ff31c96ad02833a7e33d71a6ce5437abe72f0de984d90ff3111",installed:fn("sell_bag_item_v1(uuid,uuid)")},
+ {name:"battle",file:"render-alpha-battle.sql",digest:"ad00d8870bc215443d363d1cebf4b76167dae33945f76e7fe6cf707e6c92f5bf",installed:"exists(select 1 from pg_catalog.pg_attribute where attrelid='clan_empire.characters'::regclass and attname='active_hunt' and not attisdropped)"},
+ {name:"bosses",file:"render-alpha-bosses.sql",digest:"aa5a002bdae8eb7f400d7c993769ae109d486531eb6f96afb6ecc63f77651652",installed:fn("read_hunt_wins_v1(text,text)")},
+ {name:"wilds",file:"render-alpha-wilds.sql",digest:"652689d02a3affe7178b61ad5f189cd36a62deb1f42cbd6c5f92b77b6f185f8a",installed:fn("read_wild_state_v1(text,text)")}
+];
+export function upgradeConfig(env){
+ if(env.ALPHA_UPGRADE_CONFIRM!==CONFIRM||Object.hasOwn(env,"ALPHA_PROVISION_CONFIRM")||Object.hasOwn(env,"ALPHA_POTIONS_UPGRADE_CONFIRM"))throw Error("missing_upgrade_confirmation");
+ // Reuses the exact service, host, database, owner and TLS checks only.
+ return renderInstallConfig({...env,ALPHA_PROVISION_CONFIRM:"INITIALIZE_EMPTY_EMPIRE_ALPHA_TEST"});
+}
+export function gameEnv(env){
+ const clean={...env};
+ for(const name of ["ALPHA_OWNER_INTERNAL_URL","ALPHA_UPGRADE_CONFIRM","ALPHA_DB_PRIVATE_ACK"])delete clean[name];
+ return clean;
+}
+export async function loadMigration({file,digest}){
+ const source=(await readFile(new URL("./"+file,import.meta.url),"utf8")).trimEnd()+"\n";
+ if(createHash("sha256").update(source).digest("hex")!==digest)throw Error("migration_digest_mismatch");
+ if((source.match(/^begin;$/gm)??[]).length!==1||(source.match(/^commit;$/gm)??[]).length!==1)throw Error("migration_transaction_missing");
+ return source.replace(/^begin;$/m,"").replace(/^commit;$/m,"");
+}
+// Rows and hashes of every table over the columns that existed at the start.
+async function fingerprint(tx,columns){
+ const result={};
+ for(const {name,list} of columns){
+  const [row]=await tx.unsafe(`select count(*)::int as n,md5(coalesce(string_agg(r,E'\\n' order by r),'')) as hash from (select (row(${list}))::text as r from clan_empire.${name}) t`);
+  result[name]=row.n+":"+row.hash;
+ }
+ return result;
+}
+// Any error, including a single changed player value, rolls everything back.
+export async function applyAlphaUpgrade(sql,{beforeCommit}={}){
+ const sources=new Map();
+ for(const m of MIGRATIONS)sources.set(m.name,await loadMigration(m));
+ return sql.begin(async tx=>{
+  const [id]=await tx.unsafe("select current_database() as db,session_user as login,current_user as role");
+  if(id?.db!==DATABASE||id.login!==OWNER||id.role!==OWNER)throw Error("wrong_database_identity");
+  await tx.unsafe("set local lock_timeout='15s'");
+  const columns=await tx.unsafe("select c.relname as name,string_agg(quote_ident(a.attname),',' order by a.attnum) as list from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace join pg_catalog.pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped where n.nspname='clan_empire' and c.relkind='r' group by c.relname order by c.relname");
+  if(columns.length!==29||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
+  // The previous server is still running: no player write may slip in between.
+  await tx.unsafe("lock table "+columns.map(c=>"clan_empire."+c.name).join(",")+" in access exclusive mode");
+  const before=await fingerprint(tx,columns),applied=[];
+  for(const m of MIGRATIONS){
+   const check=async()=>(await tx.unsafe(`select ${m.installed} as ok`))[0].ok===true;
+   if(await check())continue;
+   await tx.unsafe(sources.get(m.name)).simple();
+   if(!await check())throw Error("migration_incomplete");
+   applied.push(m.name);
+  }
+  const after=await fingerprint(tx,columns);
+  if(JSON.stringify(after)!==JSON.stringify(before))throw Error("player_data_changed");
+  await beforeCommit?.(tx,applied);
+  return applied;
+ });
+}
+async function upgrade(env){
+ const c=upgradeConfig(env);
+ const {default:postgres}=await import("postgres");
+ const owner=postgres({...c.db,max:1});
+ try{
+  const applied=await applyAlphaUpgrade(owner);
+  console.log("RENDER_ALPHA_UPGRADE_OK: applied "+(applied.join(", ")||"nothing new")+"; player rows unchanged.");
+ }finally{await owner.end({timeout:5});}
+ const runtime=postgres({...c.db,username:LOGIN,password:c.runtimePassword,max:1});
+ try{await auditRenderRuntime(runtime);}finally{await runtime.end({timeout:5});}
+ console.log("Now delete ALPHA_OWNER_INTERNAL_URL and ALPHA_UPGRADE_CONFIRM in Render Environment.");
+}
+async function run(){
+ if(Object.hasOwn(process.env,"ALPHA_UPGRADE_CONFIRM"))await upgrade(process.env);
+ const game=spawn(process.execPath,[fileURLToPath(new URL("./render-alpha-runtime.mjs",import.meta.url))],{stdio:"inherit",env:gameEnv(process.env)});
+ for(const signal of ["SIGTERM","SIGINT"])process.on(signal,()=>game.kill(signal));
+ game.once("error",()=>{console.error("RENDER_ALPHA_UPGRADE_FAILED: game_not_started");process.exit(1);});
+ game.once("exit",code=>process.exit(code??1));
+}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+ run().catch(error=>{
+  const message=error?.message??"";
+  // Never print driver errors: they can carry connection details.
+  const safe=/^(wrong_render_service|invalid_port|missing_upgrade_confirmation|missing_install_confirmation|wrong_internal_database_url|wrong_database_identity|unexpected_schema|migration_[a-z_]+|player_data_changed|runtime_audit_failed)$/.test(message)?message:/^[0-9A-Z]{5}$/.test(error?.code??"")?"database_"+error.code:"upgrade_refused";
+  console.error("RENDER_ALPHA_UPGRADE_FAILED: "+safe);
+  process.exitCode=1;
+ });
+}
