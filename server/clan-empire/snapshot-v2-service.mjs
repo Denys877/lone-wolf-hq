@@ -2,11 +2,13 @@
 import {createHash} from "node:crypto";
 import {buildAtomicSnapshot} from "./snapshot-service.mjs";
 import {BOSSES} from "./boss.mjs";
+import {hunterView} from "./wilds/view.mjs";
 import {QUESTS,questStatus} from "./quests.mjs";
 import {ACHIEVEMENT_IDS} from "./achievements.mjs";
 export const SNAPSHOT_V2_SQL="select clan_empire.read_atomic_snapshot_v2($1::text,$2::text) as snapshot";
 export const HUNT_WINS_SQL="select clan_empire.read_hunt_wins_v1($1::text,$2::text) as wins";
-const materialKeys=["hide","bone","fang","ore","essence"],potionKeys=["health","energy"];
+export const WILD_STATE_SQL="select clan_empire.read_wild_state_v1($1::text,$2::text) as state";
+const materialKeys=["hide","bone","fang","ore","essence"],wildKeys=["meat","claw","trophy"],potionKeys=["health","energy"];
 const rewards=[10,15,20,25,30,40,60];
 const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
 const date=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
@@ -37,7 +39,7 @@ function questProjection(raw,now){
   return {...status,claimed:isClaimed};
  });
 }
-export function buildAtomicSnapshotV2(raw){
+export function buildAtomicSnapshotV2(raw,{wilds=false}={}){
  const base=buildAtomicSnapshot(raw);
  const daily=raw.daily;
  if(!plain(daily)||Object.keys(daily).length!==2||!Object.hasOwn(daily,"lastClaim")||
@@ -46,7 +48,7 @@ export function buildAtomicSnapshotV2(raw){
  if(claim!==null&&(!plain(claim)||Object.keys(claim).length!==3||
     !date(claim.day)||claim.day>daily.utcDay||!Number.isInteger(claim.step)||claim.step<1||claim.step>7||
     claim.gold!==rewards[claim.step-1]))throw Error("invalid_snapshot");
- return {...base,version:2,materials:stock(raw.materials,materialKeys,Number.MAX_SAFE_INTEGER),
+ return {...base,version:2,materials:stock(raw.materials,wilds?[...materialKeys,...wildKeys]:materialKeys,Number.MAX_SAFE_INTEGER),
   potions:stock(raw.potions,potionKeys,10),
   daily:{utcDay:daily.utcDay,lastClaim:claim===null?null:{day:claim.day,step:claim.step,gold:claim.gold}},
   quests:questProjection(raw.questProgress,base.character.serverTime),achievements:ids(raw.achievements,ACHIEVEMENT_IDS)};
@@ -60,7 +62,7 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false}){
+export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async proof=>{
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -70,7 +72,14 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
   const result=await query(SNAPSHOT_V2_SQL,[hash,identity.subject]);
   if(result?.rows?.length!==1||!Object.hasOwn(result.rows[0],"snapshot"))throw Error("invalid_database_response");
   if(result.rows[0].snapshot===null)throw Error("invalid_credentials");
-  const snapshot=buildAtomicSnapshotV2(result.rows[0].snapshot);
+  const wilds=await wildsAvailable();
+  let snapshot=buildAtomicSnapshotV2(result.rows[0].snapshot,{wilds});
+  if(wilds){
+   const state=await query(WILD_STATE_SQL,[hash,identity.subject]);
+   if(state?.rows?.length!==1)throw Error("invalid_database_response");
+   if(!plain(state.rows[0].state))throw Error("invalid_credentials");
+   snapshot={...snapshot,wilds:hunterView(state.rows[0].state,snapshot.materials)};
+  }
   if(!await bossesAvailable())return snapshot;
   const wins=await query(HUNT_WINS_SQL,[hash,identity.subject]);
   if(wins?.rows?.length!==1)throw Error("invalid_database_response");

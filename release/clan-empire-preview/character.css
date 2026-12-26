@@ -116,7 +116,7 @@ header select{max-width:100%;min-height:44px;margin:4px 2px;font-size:16px}heade
 .home-actions .hunt-story [role=status]{padding:9px 12px;border-left:3px solid #c9a562;background:#12130e;color:#ffe1a3}
 .home-actions .hunt-story button{grid-column:auto;font-size:.92rem;line-height:1.3}
 .home-actions .hunt-story button:last-child{background:transparent;color:#ceb99d;border-color:#645748}
-@media(max-width:350px){.hunt-story button{grid-column:1/-1!important}}
+@media(max-width:350px){.hunt-story button{grid-column:1/-1!important}.home-actions .wild-story button.wild-move{font-size:.82rem;padding:8px 4px}}
 .home-actions .hunt-story .trail-event{color:#e3ddbd;padding:10px;border:1px solid #576646;background:#222d20;border-radius:8px}
 .home-actions .hunt-story .event-choice{grid-column:1/-1;color:#ffe4a0;background:#39432a;border-color:#ac9a5f;font-weight:600}
 
@@ -159,3 +159,30 @@ body.closed-alpha{min-height:100vh;min-height:100dvh;min-height:var(--tg-viewpor
 .boss-health{display:block;width:100%;height:14px;margin:8px 0;accent-color:#b3262e}
 .boss-health.enraged{accent-color:#ff6a00}
 .boss-enraged{color:#ffb27a;font-weight:600}
+/* Wild hunt: same card as a classic fight, plus tags, two bars and move hints. */
+.home-actions .wild-story .wild-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0;font-size:.82rem}
+.wild-tags span{padding:3px 9px;border:1px solid #645748;border-radius:999px;color:#d9cdb6}
+.wild-tags .wild-danger-1{border-color:#7d8a62;color:#cfe0a9}
+.wild-tags .wild-danger-2{border-color:#a98a4a;color:#f0cf87}
+.wild-tags .wild-danger-3{border-color:#5f86a8;color:#a9d2f2}
+.wild-tags .wild-danger-4{border-color:#8f6bb0;color:#dcbcf7}
+.wild-tags .wild-danger-5{border-color:#c9743a;color:#ffbe85;background:#33190c}
+.wild-bar-label{font-size:.88rem;color:#eadfc8;margin-bottom:-4px}
+.wild-you,.wild-beast,.wild-rank{appearance:none;-webkit-appearance:none;height:10px;margin:0;border:1px solid #645748;border-radius:6px;overflow:hidden;background:#12130e}
+.wild-you::-webkit-progress-bar,.wild-beast::-webkit-progress-bar,.wild-rank::-webkit-progress-bar{background:#12130e}
+.wild-you::-webkit-progress-value{background:#7f9d57}
+.wild-you::-moz-progress-bar{background:#7f9d57}
+.wild-beast::-webkit-progress-value{background:#b3262e}
+.wild-beast::-moz-progress-bar{background:#b3262e}
+.wild-rank::-webkit-progress-value{background:#c9a562}
+.wild-rank::-moz-progress-bar{background:#c9a562}
+@media(max-width:350px){.closed-alpha .wild-story{padding:12px}.wild-story .wild-move{grid-column:auto!important}.wild-story .wild-move:last-child{grid-column:1/-1!important}.home-actions .wild-story button.wild-move{font-size:.82rem;padding:8px 4px}}
+.home-actions .wild-story button{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:52px}
+.home-actions .wild-story button.wild-move{padding:8px 6px}
+.home-actions .wild-story button small{font-size:.76rem;line-height:1.25;color:#c5b795;font-weight:400}
+.home-actions .wild-story button:disabled{opacity:.55}
+.home-actions .wild-story .wild-bait{grid-column:1/-1;background:#2a2117;border-style:dashed}
+.home-actions .wild-story .wild-bait[aria-pressed=true]{background:#5a4420;border-style:solid;color:#ffe4a0}
+.home-actions .wild-story button:last-child{grid-column:1/-1}
+.home-actions .wild-story .wild-gains{color:#ffe1a3;font-weight:600}
+.wild-story details{font-size:.85rem;color:#cbbfa9}

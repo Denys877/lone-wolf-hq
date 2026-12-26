@@ -1,4 +1,5 @@
 import {apiBase} from "./api-base.mjs";
+import {createWildClient,isWildCommand} from "./wild-client.mjs";
 const enemies=new Set(["forest_beast","wild_wolf","dark_hunter","pack_leader","ancient_predator",
  "forest_guardian","blood_fang","cursed_werewolf","ancient_alpha","dark_lord"]);
 const materialIds=["hide","bone","fang","ore","essence"];
@@ -43,7 +44,9 @@ export function validateHunt(result,enemyId){
 export function createHuntClient({apiOrigin,getCredentials,fetchImpl=fetch}){
  const base=apiBase(apiOrigin);
  if(typeof getCredentials!=="function"||typeof fetchImpl!=="function")throw Error("invalid_configuration");
+ const wild=createWildClient({apiOrigin,getCredentials,fetchImpl});
  return Object.freeze({async hunt(command,requestId){
+ if(isWildCommand(command))return wild.act(command,requestId);
  // A single short string fits the existing durable, one-argument hunt journal.
  const [enemyId,index="0",count="1",fight,...tail]=String(command).split(":");
  const move=moves[Number(index)],turn=Number(count);

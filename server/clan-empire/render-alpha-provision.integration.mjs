@@ -12,8 +12,8 @@ import {SESSION_SQL} from "./telegram-session.mjs";
 import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
-import {HUNT_WINS_SQL} from "./snapshot-v2-service.mjs";
-import {createBattleProbe,createBossProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
+import {HUNT_WINS_SQL,WILD_STATE_SQL} from "./snapshot-v2-service.mjs";
+import {createBattleProbe,createBossProbe,createWildProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -92,7 +92,7 @@ try{
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  let saleReady=false;
  const gateway=async()=>{
- const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
+ const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
  const ingress=createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:s=>allowedIds.includes(s),roleQuery:driver.roleQuery});
  const next=createRenderAlphaServer({enabled:true,origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
  next.listen(0,"127.0.0.1");await once(next,"listening");
@@ -238,6 +238,59 @@ try{
  await owner.unsafe("update clan_empire.characters set total_xp=$2,health=100 where account_id=$1",[account.account_id,after.character.totalXp]);
  await unthrottle();
  console.log("PASS boss migration: receipts unchanged, refused before and settled once after, trophies per account, runtime audit.");
+ // Wild hunts: hidden before the owner migration, then one settled hunt per account.
+ await owner.unsafe("update clan_empire.characters set total_xp=30000,health=300,energy=100,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
+ assert.equal((await a.readSnapshot()).wilds,undefined);
+ await assert.rejects(a.hunt.resolve("wild:start:1",randomUUID()),/hunt_unavailable/);
+ const wildBefore=await owner.unsafe("select to_jsonb(c) as row,(select jsonb_agg(m order by m.account_id,m.material_id) from clan_empire.material_stock m) as stock from clan_empire.characters c order by account_id");
+ const wildSql=(await readFile(new URL("./render-alpha-wilds.sql",import.meta.url),"utf8")).replace(/^begin;$/m,"").replace(/^commit;$/m,"");
+ await owner.begin(tx=>tx.unsafe(wildSql).simple());
+ await assert.rejects(owner.begin(tx=>tx.unsafe(wildSql).simple()));
+ assert.deepEqual(await owner.unsafe("select to_jsonb(c)-'wild_state' as row,(select jsonb_agg(m order by m.account_id,m.material_id) from clan_empire.material_stock m) as stock from clan_empire.characters c order by account_id"),wildBefore);
+ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+ await assert.rejects(runtime.unsafe("select clan_empire.read_wild_state_v1('x','1')"),{code:"42501"});
+ const [forgedState]=(await driver.roleQuery("clan_empire_snapshot_v2_runtime",WILD_STATE_SQL,["0".repeat(64),allowedIds[0]])).rows;
+ assert.equal(forgedState.state,null);
+ await unthrottle();
+ const beforeWild=await a.readSnapshot();
+ assert.deepEqual([beforeWild.wilds.xp,beforeWild.wilds.run,beforeWild.materials.meat],[0,null,0]);
+ const wildId=randomUUID(),found=await a.hunt.resolve("wild:start:1",wildId);
+ assert.equal(found.run,wildId);
+ // Another device joins the same trail. Classic hunts and potions wait.
+ assert.equal((await b.hunt.resolve("wild:start:2",randomUUID())).run,wildId);
+ assert.equal((await b.readSnapshot()).wilds.run.run,wildId);
+ await assert.rejects(a.hunt.resolve("forest_beast:0:1",randomUUID()),/hunt_unavailable/);
+ let wildRun=found,wildRequest,wildCommand;
+ while(wildRun.ongoing){
+  wildRequest=randomUUID();
+  wildCommand="wild:"+(wildRun.phase==="fight"?"move:"+(wildRun.fight.intent==="flee"&&wildRun.fight.traps?"trap":"strike"):"choose:0")+":"+wildRun.step+":"+wildId;
+  // Both devices press at once: the hunt advances exactly one step.
+  const [x,y]=await Promise.all([a.hunt.resolve(wildCommand,wildRequest),b.hunt.resolve(wildCommand,randomUUID())]);
+  assert.deepEqual(x,y);wildRun=x;await unthrottle();
+ }
+ // With this fixed random source the first scenario is a won hare hunt.
+ assert.equal(wildRun.outcome,"win");
+ await a.hunt.resolve(wildCommand,wildRequest);
+ const afterWild=await b.readSnapshot();
+ assert.equal(afterWild.wilds.run,null);assert.equal(afterWild.wilds.species,1);assert.equal(afterWild.wilds.xp,5);
+ assert.equal(afterWild.wallet.gold,beforeWild.wallet.gold+wildRun.reward.gold);
+ assert.equal(afterWild.character.totalXp,beforeWild.character.totalXp+wildRun.xp);
+ assert.equal(afterWild.character.energy,beforeWild.character.energy-10);
+ assert.equal(afterWild.materials.meat,wildRun.materials.meat);
+ assert.equal((await other.readSnapshot()).wilds.xp,0);
+ const [wildRows]=await owner.unsafe("select (select count(*)::int from clan_empire.hunt_receipts where request_id=$1) as receipts,(select count(*)::int from clan_empire.character_chronicle where event_key=$2) as chronicle",[wildId,"hunt:"+wildId]);
+ assert.deepEqual({...wildRows},{receipts:1,chronicle:1});
+ // Camp supplies are spent once, even when the answer is lost.
+ await owner.unsafe("update clan_empire.material_stock set quantity=5 where account_id=$1 and material_id='meat'",[account.account_id]);
+ await owner.unsafe("update clan_empire.characters set health=50,health_at=clock_timestamp() where account_id=$1",[account.account_id]);
+ const mealId=randomUUID(),meal=await a.hunt.resolve("wild:camp:cook",mealId);
+ assert.deepEqual(await a.hunt.resolve("wild:camp:cook",mealId),meal);
+ const fed=await a.readSnapshot();
+ assert.equal(fed.materials.meat,0);assert.equal(fed.character.health,50+meal.healed);
+ await assert.rejects(a.hunt.resolve("wild:camp:cook",randomUUID()),/hunt_unavailable/);
+ await owner.unsafe("update clan_empire.characters set total_xp=$2,health=100 where account_id=$1",[account.account_id,after.character.totalXp]);
+ await unthrottle();
+ console.log("PASS wild hunt migration: rows unchanged, hidden before, one step per press across devices, one settlement, camp idempotent, runtime audit.");
  const denied=await fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof:proof("12345678903")})});
  assert.equal(denied.status,401);
  const login=async proof=>fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof})});

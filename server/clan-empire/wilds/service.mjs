@@ -1,0 +1,119 @@
+import {combatStats} from "../combat-stats.mjs";
+import {restoreHealth} from "../health.mjs";
+import {progression,grantExperience,spendEnergy,restoreEnergy} from "../rules.mjs";
+import {TIERS} from "./animals.mjs";
+import {findQuest,choose,fight,settle,sceneOf,tierOpen,hunterRank,trapCost,MOVES,SKIP_ENERGY} from "./engine.mjs";
+import {cleanState,runView} from "./view.mjs";
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export const WILD_ACTIONS=Object.freeze(["start","choose","move","leave","camp"]);
+export const CAMP=Object.freeze({cook:{meat:5},trade:{trophy:1}});
+const invalid=()=>{throw Error("invalid_request");},unavailable=()=>{throw Error("enemy_unavailable");};
+// Transaction contract is the hunt store's: the character row stays locked, and
+// the run, its rewards and its receipt commit together. A run is one JSON value
+// on that row, so a restart or a second device always continues the same hunt.
+export function createWildService({verifySession,store,random,classicActive=async()=>false}){
+ if(typeof verifySession!=="function"||typeof store?.transaction!=="function"||typeof random!=="function")throw Error("invalid_configuration");
+ return async function wild({proof,requestId,action,arg,step,run:runId}){
+  if(!uuid.test(requestId??"")||!WILD_ACTIONS.includes(action)||typeof arg!=="string")invalid();
+  const inRun=["choose","move","leave"].includes(action);
+  if(inRun?!Number.isInteger(step)||step<0||step>99||!uuid.test(runId??""):step!==undefined||runId!==undefined)invalid();
+  const identity=await verifySession(proof);
+  if(identity?.provider!=="telegram"||typeof identity.subject!=="string")throw Error("invalid_credentials");
+  return store.transaction(identity,async tx=>{
+   const character=await tx.lockCharacter();
+   if(!character)throw Error("character_not_found");
+   const {rules}=character,saved=cleanState(await tx.readWild()),level=progression(character.state.totalXp,rules).level;
+   const stock=await tx.readStock();
+   const show=run=>({...runView(run,{health:run.health,rank:run.player.rank}),ongoing:true,stock:{meat:stock.meat??0,claw:stock.claw??0,trophy:stock.trophy??0}});
+   const spend=async(id,n)=>{if((stock[id]??0)<n)throw Error("insufficient_materials");await tx.spendMaterial(id,n);stock[id]-=n;};
+   if(action==="camp")return camp();
+   const id=inRun?runId:requestId;
+   const receipt=await tx.readReceipt(id);
+   if(receipt){if(!receipt.wild)unavailable();return {...receipt,lootItemId:await tx.readLoot(id)};}
+   const now=await tx.serverTime();
+   if(action==="start"){
+    // Another device may already be on a trail: join it instead of losing it.
+    if(saved.run)return show(saved.run);
+    const tier=Number(arg),rank=hunterRank(saved.xp);
+    if(!/^[1-5]$/.test(arg)||!tierOpen(tier,level,rank)||await classicActive(identity.subject,now,tx))unavailable();
+    const restored=restoreHealth(character.state,now,rules);
+    if(!restored.health)throw Error("character_recovering");
+    const energy=spendEnergy(character.state,"hunt",now,{...rules,costs:{...rules.costs,hunt:TIERS[tier-1].energy}});
+    const base=progression(character.state.totalXp,rules).stats,stats=combatStats(character.state.totalXp,await tx.readEquipmentBonuses(),rules);
+    // Stats are fixed for the whole hunt, so gear cannot be swapped mid-fight.
+    const player={level,rank,maxHealth:base.health,strength:stats.strength,defense:stats.defense,mitigation:stats.mitigationPercent,base:{health:base.health,strength:base.strength,defense:base.defense}};
+    const run={id,step:0,health:restored.health,player,...findQuest(tier,saved.recent,random)};
+    await tx.saveState({...character.state,...energy,...restored});
+    await tx.saveWild({...saved,recent:[...saved.recent,run.quest].slice(-10),run});
+    return show(run);
+   }
+   const current=saved.run;
+   if(!current||current.id!==id)unavailable();
+   // A repeated or stale press only reads the hunt; it never plays twice.
+   if(current.step!==step)return show(current);
+   const player={...current.player,health:current.health};
+   let next;
+   if(action==="leave"){
+    if(current.phase==="fight")unavailable();
+    next={run:current,health:current.health,outcome:"left"};
+   }else if(action==="choose"){
+    if(!/^[0-2]b?$/.test(arg)||!sceneOf(current))unavailable();
+    const bait=arg.endsWith("b");
+    if(bait)await spend("meat",1);
+    next=choose(current,player,Number(arg[0]),{bait},random);
+   }else{
+    if(!MOVES.includes(arg)||current.phase!=="fight")unavailable();
+    if(arg==="trap"){const claws=trapCost(current);if(claws)await spend("claw",claws);}
+    next=fight(current,player,arg,random);
+   }
+   const run={...next.run,step:current.step+1,health:next.health};
+   if(!next.outcome){await tx.saveWild({...saved,run});return show(run);}
+   return finish(run,next.outcome);
+   async function finish(run,outcome){
+    const untouched=outcome==="left"&&run.step===1;
+    const gain=outcome==="left"?{xp:0,gold:0,materials:{},hunterXp:0}:settle(run,{...player,level},outcome,random);
+    const victory=outcome==="win",progress=grantExperience(character.state.totalXp,gain.xp,rules);
+    const energy=restoreEnergy(character.state,now,rules);
+    // Turning back before the first decision costs only the walk.
+    if(untouched)energy.energy=Math.min(rules.maxEnergy,energy.energy+TIERS[run.tier-1].energy-SKIP_ENERGY);
+    const state={...energy,health:run.health,healthAt:now,totalXp:progress.totalXp};
+    const xp=saved.xp+gain.hunterXp,first=victory&&!saved.kills[run.animal];
+    const kills=victory?{...saved.kills,[run.animal]:(saved.kills[run.animal]??0)+1}:saved.kills;
+    run.outcome=outcome;
+    const {ongoing:_,stock:__,...view}=show(run);
+    const result={...view,enemyId:run.animal,victory,outcome,rounds:(run.fight?.log??[]).map(([move,intent,dealt,received,health,enemyHealth],i)=>({turn:i+1,move:MOVES[move],intent,dealt,received,health,enemyHealth})),
+     xp:gain.xp,level:progress.level,reward:{gold:gain.gold,crystals:0},materials:gain.materials,hunterXp:gain.hunterXp,hunterRank:hunterRank(xp),rankUp:hunterRank(xp)>hunterRank(saved.xp),first,state};
+    await tx.saveState(state);
+    if(gain.gold)await tx.creditReward(id,result.reward);
+    await tx.insertReceipt(id,result);
+    await tx.creditMaterials(id,gain.materials);
+    await tx.saveWild({...saved,xp,kills,run:null});
+    if(!["win","loss","timeout"].includes(outcome))return result;
+    await tx.recordHuntChronicle(id,result,rules);
+    await tx.recordAchievement(id,result,rules,true);
+    return {...result,lootItemId:await tx.awardLoot(id,level)};
+   }
+   // Two campfire deals keep meat and trophies useful outside a hunt.
+   async function camp(){
+    if(!Object.hasOwn(CAMP,arg))invalid();
+    if(saved.camp?.id===requestId)return saved.camp.result;
+    const now=await tx.serverTime();
+    if(saved.run||await classicActive(identity.subject,now,tx))unavailable();
+    const result={wild:true,camp:arg};
+    if(arg==="cook"){
+     const max=progression(character.state.totalXp,rules).stats.health,restored=restoreHealth(character.state,now,rules);
+     if(restored.health>=max)throw Error("already_full");
+     await spend("meat",CAMP.cook.meat);
+     result.healed=Math.min(max-restored.health,Math.ceil(max*.35));
+     await tx.saveState({...character.state,...restoreEnergy(character.state,now,rules),...restored,health:restored.health+result.healed});
+    }else{
+     await spend("trophy",CAMP.trade.trophy);
+     result.gold=40+level*4;
+     await tx.creditReward("trophy:"+requestId,{gold:result.gold,crystals:0});
+    }
+    await tx.saveWild({...saved,camp:{id:requestId,result}});
+    return result;
+   }
+  });
+ };
+}

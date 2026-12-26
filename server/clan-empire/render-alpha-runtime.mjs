@@ -102,6 +102,17 @@ export function createBossProbe(sql){
   return ready;
  };
 }
+// The column and the reader commit together; the reader proves both.
+export function createWildProbe(sql){
+ let ready=false;
+ return async()=>{
+  if(!ready){
+   const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='read_wild_state_v1' and has_function_privilege('clan_empire_snapshot_v2_runtime',p.oid,'EXECUTE')) as ready");
+   ready=r?.ready===true;
+  }
+  return ready;
+ };
+}
 const hash=s=>createHash("sha256").update(s).digest("hex");
 // Authenticate the rate key instead of trusting proxy/IP headers or user IDs.
 // Every underlying operation still independently verifies the current session.
@@ -164,8 +175,10 @@ async function run(){
   console.log(await battlesAvailable()?"BATTLE_SAVE_READY":"BATTLE_SAVE_MIGRATION_REQUIRED");
   const bossesAvailable=createBossProbe(sql);
   console.log(await bossesAvailable()?"BOSSES_READY":"BOSSES_MIGRATION_REQUIRED");
+  const wildsAvailable=createWildProbe(sql);
+  console.log(await wildsAvailable()?"WILD_HUNT_READY":"WILD_HUNT_MIGRATION_REQUIRED");
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
-  const handle=createClosedAlpha({enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,rateSecret:c.rateSecret,...driver,salesAvailable,battlesAvailable,bossesAvailable,extended:true});
+  const handle=createClosedAlpha({enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,rateSecret:c.rateSecret,...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,extended:true});
   const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,roleQuery:driver.roleQuery});
   const server=createRenderAlphaServer({enabled:true,origin:c.launch.origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
   await new Promise((ok,fail)=>{server.once("error",fail);server.listen(c.port,"0.0.0.0",ok);});

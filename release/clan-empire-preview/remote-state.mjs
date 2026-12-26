@@ -38,6 +38,11 @@ export function createRemoteState({character,wallet,inventory,atomicRead,atomicV
  try{
  const receipt=await action();
  if(ticket!==generation)throw Error("session_changed");
+ // A step inside a wild hunt changes nothing but the hunt, and the answer holds
+ // all of it. Skipping the second request keeps quick play under the rate limit.
+ if(receipt?.wild&&receipt.ongoing&&receipt.step>0&&current.wilds?.run?.run===receipt.run){
+  current=Object.freeze({...current,wilds:Object.freeze({...current.wilds,run:receipt})});onChange(current);return receipt;
+ }
  try{if(!await refresh())throw Error("snapshot_required");}
  catch(e){
   // The mutation was acknowledged before this read. Preserve that fact

@@ -1,6 +1,7 @@
 import {apiBase} from "./api-base.mjs";
 import {validateCharacter} from "./character-client.mjs";
 import {parseInventory} from "./inventory-client.mjs";
+import {validateHunter} from "./wild-client.mjs";
 import {validateQuests} from "./quest-client.mjs";
 const keys=(value,expected)=>value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===expected.length&&expected.every(k=>Object.hasOwn(value,k));
 export function parseSnapshot(data){
@@ -19,7 +20,7 @@ export function parseSnapshot(data){
  inventory.stats.mitigationPercent!==Math.min(20,Math.floor(inventory.bonuses.endurance/5)))throw Error("invalid_response");
  return Object.freeze({version:1,character,wallet:Object.freeze({...s.wallet}),inventory});
 }
-const materials=["hide","bone","fang","ore","essence"],potions=["health","energy"];
+const wildMaterials=["meat","claw","trophy"],materials=["hide","bone","fang","ore","essence"],potions=["health","energy"];
 const achievementIds=["first_win","ten_wins","level_10","first_equipment","hundred_wins","level_25","level_50","level_100"];
 const bossIds=["forest_guardian","blood_fang","cursed_werewolf","ancient_alpha","dark_lord"];
 const rewardSteps=[10,15,20,25,30,40,60];
@@ -31,8 +32,8 @@ function stock(v,ids,max){
  return Object.freeze({...v});
 }
 export function parseSnapshotV2(data){
- const s=data?.snapshot,hasBosses=!!s&&Object.hasOwn(s,"bosses");
- if(!keys(data,["snapshot"])||!keys(s,[...(hasBosses?["bosses"]:[]),"version","character","wallet","inventory","materials","potions","daily","quests","achievements"])||s.version!==2)throw Error("invalid_response");
+ const s=data?.snapshot,hasBosses=!!s&&Object.hasOwn(s,"bosses"),hasWilds=!!s&&Object.hasOwn(s,"wilds");
+ if(!keys(data,["snapshot"])||!keys(s,[...(hasBosses?["bosses"]:[]),...(hasWilds?["wilds"]:[]),"version","character","wallet","inventory","materials","potions","daily","quests","achievements"])||s.version!==2)throw Error("invalid_response");
  const base=parseSnapshot({snapshot:{version:1,character:s.character,wallet:s.wallet,inventory:s.inventory}});
  const daily=s.daily,now=base.character.serverTime;
  if(!keys(daily,["utcDay","lastClaim"])||!validDay(daily.utcDay)||daily.utcDay!==new Date(now).toISOString().slice(0,10))throw Error("invalid_response");
@@ -49,9 +50,10 @@ export function parseSnapshotV2(data){
      !keys(raw.reward,["gold","crystals","xp"])||q.startMs!==start||q.endMs!==end||q.target!==target||
      q.reward.gold!==gold||q.reward.crystals!==crystals||q.reward.xp!==xp||raw.eventKey!=="quest:"+q.id+":"+start||q.claimed&&!q.complete)throw Error("invalid_response");
  }
- return Object.freeze({...base,version:2,materials:stock(s.materials,materials,Number.MAX_SAFE_INTEGER),
+ return Object.freeze({...base,version:2,materials:stock(s.materials,hasWilds?[...materials,...wildMaterials]:materials,Number.MAX_SAFE_INTEGER),
   potions:stock(s.potions,potions,10),daily:Object.freeze({utcDay:daily.utcDay,lastClaim:c===null?null:Object.freeze({...c})}),
   quests:Object.freeze(quests.map(q=>Object.freeze({...q,reward:Object.freeze(q.reward)}))),achievements:Object.freeze([...s.achievements]),
+  ...(hasWilds?{wilds:validateHunter(s.wilds)}:{}),
   ...(hasBosses?{bosses:stock(s.bosses,bossIds,Number.MAX_SAFE_INTEGER)}:{})});
 }
 export function createSnapshotClient({apiOrigin,getCredentials,fetchImpl=fetch,version=1}){

@@ -8,6 +8,7 @@ import {createInventoryService} from "./inventory-service.mjs";
 import {createInventoryStore} from "./inventory-store.mjs";
 import {createEncounters} from "./hunt-encounter.mjs";
 import {createHuntService} from "./hunt-service.mjs";
+import {createWildService} from "./wilds/service.mjs";
 import {createHuntStore} from "./hunt-store.mjs";
 import {createSessionShop} from "./shop-purchase-adapter.mjs";
 import {createCraftingService} from "./crafting-service.mjs";
@@ -22,9 +23,11 @@ import {randomInt,randomUUID,createHash} from "node:crypto";
 
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
+ // One adventure at a time: a wild hunt fixes health and gear until it ends.
+ const classicEncounter=async a=>{if((await a.tx.readWild())?.run)throw Error("enemy_unavailable");return encounter(a);};
  const runtimeQuery=(s,p)=>roleQuery("clan_empire_runtime",s,p);
  const sessions=createTelegramSessionService({botToken,store:createTelegramSessionStore(runtimeQuery),allowSubject});
  const unavailable=()=>{throw Error("invalid_credentials");};
@@ -47,12 +50,19 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
  const shop=(method,proof,...args)=>action("shop",proof,(verify,driver,query)=>createSessionShop({sessions:{verify},query})[method](proof,...args));
  return createCharacterApi({service,sessionService:sessions,allowedOrigins:[origin],rateLimit:createRateLimiter(runtimeQuery,rateSecret),
   snapshotService:createSnapshotService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
-  snapshotV2Service:extended===true?createSnapshotV2Service({bossesAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
+  snapshotV2Service:extended===true?createSnapshotV2Service({bossesAvailable,wildsAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},
   shopService:{catalog:async(...a)=>{const rows=await shop("catalog",...a);return await salesAvailable()?rows.map(r=>({...r,saleGold:Math.floor(r.gold/4)})):rows;},purchase:(...a)=>shop("purchase",...a)},
   trainingService:a=>action("training",a.proof,(verifySession,d)=>createTrainingService({verifySession,store:createTrainingStore(d,{enableAchievements:true,enableChronicle:true})})(a)),
-  huntService:async a=>{const persistBattles=await battlesAvailable(),enableBosses=await bossesAvailable();return action("hunt",a.proof,(verifySession,d)=>createHuntService({encounter,enableBosses,verifySession,store:createHuntStore(d,{random,enableForge:true,persistBattles}),enableLoot:true,enableRewards:true,enableEquipment:true,enableMaterials:true,enableAchievements:true,enableChronicle:true})(a));},
-  potionService:extended===true?async a=>{const persistBattles=await battlesAvailable();return action("potion",a.proof,(verifySession,d)=>createPotionService({verifySession,store:createPotionStore(d,{persistBattles}),hasActiveHunt:encounter.hasActive})(a));}:undefined,
+  huntService:async a=>{const persistBattles=await battlesAvailable(),enableBosses=await bossesAvailable(),persistWilds=await wildsAvailable();return action("hunt",a.proof,(verifySession,d)=>createHuntService({encounter:persistWilds?classicEncounter:encounter,enableBosses,verifySession,store:createHuntStore(d,{random,enableForge:true,persistBattles,persistWilds}),enableLoot:true,enableRewards:true,enableEquipment:true,enableMaterials:true,enableAchievements:true,enableChronicle:true})(a));},
+  wildService:extended===true?async a=>{
+   // Unavailable until the owner migration; nothing is written before it.
+   if(!await wildsAvailable())throw Error("enemy_unavailable");
+   return action("hunt",a.proof,(verifySession,d)=>createWildService({verifySession,random,
+    classicActive:(subject,now,tx)=>encounter.hasActive(subject,now,id=>tx.readReceipt(id),tx.readBattle),
+    store:createHuntStore(d,{random,enableForge:true,persistBattles:true,persistWilds:true})})(a));
+  }:undefined,
+  potionService:extended===true?async a=>{const persistBattles=await battlesAvailable(),persistWilds=await wildsAvailable();return action("potion",a.proof,(verifySession,d)=>createPotionService({verifySession,store:createPotionStore(d,{persistBattles,persistWilds}),hasActiveHunt:encounter.hasActive})(a));}:undefined,
   craftingService:a=>action("craft",a.proof,(verifySession,d)=>createCraftingService({verifySession,store:createCraftingStore(d,{enableChronicle:true}),newItemId:randomUUID})(a)),
   dailyLoginService:(proof,id)=>action("daily",proof,(verifySession,d)=>createDailyLoginService({verifySession,store:createDailyLoginStore(d,{enableChronicle:true,enableCrystals:extended===true})})(proof,id))
  });

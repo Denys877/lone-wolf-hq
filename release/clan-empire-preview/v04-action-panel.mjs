@@ -1,4 +1,5 @@
 import {materialDescription} from "./materials.mjs";
+import {renderWildRun,renderWildResult,renderWildCamp} from "./wild-view.mjs";
 import {sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 
 const stories={
@@ -137,6 +138,7 @@ function encounterPanel(doc,parent,action,result,language,session,onError,cancel
 }
 
 const sections={
+ wild:{ru:"Дикая охота",uk:"Дике полювання",en:"Wild Hunt"},
  hunt:{ru:"Охота",uk:"Полювання",en:"Hunt"},
  boss:{ru:"Боссы",uk:"Боси",en:"Bosses"},
  craft:{ru:"Крафт",uk:"Крафт",en:"Crafting"},
@@ -188,6 +190,14 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  if(state.error==="hunt_unavailable"){
   status.textContent=({ru:"Охота недоступна или истекло время боя. Обнови данные и выбери цель заново.",uk:"Онови дані й обери ціль знову.",en:"Hunt unavailable or expired. Refresh and pick a target again."})[language];
  }
+ // The snapshot carries the unfinished wild hunt, so it survives a reload.
+ const wildRun=snapshot?.wilds?.run;
+ if(wildRun&&!state.refreshRequired&&(state.busy||!state.pending)){
+  renderWildRun(doc,fragment,{run:wildRun,language,busy:!!state.busy,session,onError});
+  root.replaceChildren(fragment);
+  return;
+ }
+ if(r?.wild&&!r.ongoing)renderWildResult(doc,fragment,{result:r,language});
  if(active&&!state.busy&&!state.pending&&!state.refreshRequired){
   encounterPanel(doc,fragment,active,r,language,session,onError,()=>{
    dismissed.add(r);
@@ -201,7 +211,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   end.textContent=(r.escaped?"":describeMove(r.rounds.at(-1),language)+" ")+story[r.escaped?"escape":r.victory?"win":r.rounds.at(-1).health?"timeout":"loss"];
   fragment.append(end);
  }
- if(r&&!r.ongoing&&!r.escaped&&typeof r.victory==="boolean"&&(typeof r.enemyId==="string"||typeof r.bossId==="string")&&Array.isArray(r.rounds)){
+ if(r&&!r.wild&&!r.ongoing&&!r.escaped&&typeof r.victory==="boolean"&&(typeof r.enemyId==="string"||typeof r.bossId==="string")&&Array.isArray(r.rounds)){
   const labels=({ru:["Победа","Поражение","Опыт","Золото","Кристаллы","Получена добыча"],uk:["Перемога","Поразка","Досвід","Золото","Кристали","Отримано здобич"],en:["Victory","Defeat","XP","Gold","Crystals","Loot received"]})[language]??["Victory","Defeat","XP","Gold","Crystals","Loot received"];
   const result=doc.createElement("p");result.textContent=[r.victory?labels[0]:labels[1],labels[2]+": "+r.xp,...(r.reward?[labels[3]+": "+r.reward.gold,labels[4]+": "+r.reward.crystals]:[]),...(r.lootItemId?[labels[5]]:[]),...(r.materials&&materialDescription(r.materials,language)?[materialDescription(r.materials,language)]:[])].join(" · ");fragment.append(result);
   const terms=({ru:["Ход боя","Раунд","Нанесено","Получено","Здоровье","Здоровье врага"],uk:["Хід бою","Раунд","Завдано","Отримано","Здоров’я","Здоров’я ворога"],en:["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"]})[language]??["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"];
@@ -209,7 +219,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   for(const round of r.rounds){const li=doc.createElement("li");li.textContent=[terms[1]+" "+round.turn,terms[2]+": "+round.dealt,terms[3]+": "+round.received,terms[4]+": "+round.health,terms[5]+": "+round.enemyHealth].join(" · ");list.append(li);}
   details.append(summary,list);fragment.append(details);
  }
- if(r&&Number.isSafeInteger(r.xp)&&Number.isSafeInteger(r.level)&&Number.isSafeInteger(r.energy)&&typeof r.victory!=="boolean"){
+ if(r&&!r.wild&&Number.isSafeInteger(r.xp)&&Number.isSafeInteger(r.level)&&Number.isSafeInteger(r.energy)&&typeof r.victory!=="boolean"){
   const labels=({ru:["Тренировка завершена","Уровень","Энергия"],uk:["Тренування завершено","Рівень","Енергія"],en:["Training complete","Level","Energy"]})[language]??["Training complete","Level","Energy"];
   // A replayed receipt describes the original training. The latest level
   // and energy can already include additional actions on another device.
@@ -235,11 +245,13 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  const groups=new Map();
  if(usesSectionDisclosures(root)){
   for(const [kind,titles] of Object.entries(sections)){
-   if(actions.some(action=>(action.group??action.kind)===kind)){
+   if(kind==="wild"?snapshot?.wilds:actions.some(action=>(action.group??action.kind)===kind)){
     groups.set(kind,sectionDisclosure(root,kind,titles[language]??titles.ru,fragment));
    }
   }
  }
+ if(snapshot?.wilds)renderWildCamp(doc,groups.get("wild")??fragment,{hunter:snapshot.wilds,character:snapshot.character,stock:snapshot.materials,language,session,onError,
+  disabled:!!(state.busy||state.pending||state.refreshRequired)});
  for(const action of actions){
   if(!["training","hunt","boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
   if(action.kind==="hunt"){

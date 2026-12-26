@@ -5,6 +5,7 @@ export const POTION_SQL=Object.freeze({
  stock:"select potion_id,quantity from clan_empire.potion_stock where account_id=$1 for update",
  huntReceipt:"select result from clan_empire.hunt_receipts where account_id=$1 and request_id=$2::uuid",
  battle:"select active_hunt from clan_empire.characters where account_id=$1",
+ wild:"select wild_state from clan_empire.characters where account_id=$1",
  receipt:"select result from clan_empire.potion_receipts where account_id=$1 and request_id=$2::uuid",
  time:"select floor(extract(epoch from clock_timestamp())*1000)::bigint as now_ms",
  debit:"select clan_empire.apply_wallet_event($1::uuid,$2,$3::bigint,0) as balance",
@@ -12,13 +13,13 @@ export const POTION_SQL=Object.freeze({
  upsert:"insert into clan_empire.potion_stock(account_id,potion_id,quantity) values($1,$2,$3) on conflict(account_id,potion_id) do update set quantity=excluded.quantity returning quantity",
  insert:"insert into clan_empire.potion_receipts(account_id,request_id,potion_id,action,result) values($1,$2::uuid,$3,$4,$5::jsonb) returning request_id"
 });
-export function createPotionStore(driver,{persistBattles=false}={}){
+export function createPotionStore(driver,{persistBattles=false,persistWilds=false}={}){
  if(typeof driver?.transaction!=="function")throw Error("invalid_driver");
  return {transaction(identity,fn){return driver.transaction(async query=>{
  let account=null,previous=null;
  const owner=()=>{if(!account)throw Error("character_not_locked");return account;};
  async function one(sql,args){const rows=await query(sql,args);if(rows.length!==1)throw Error("unexpected_row_count");return rows[0];}
- return fn({...(persistBattles?{async readBattle(){return (await one(POTION_SQL.battle,[owner()])).active_hunt??null;}}:{}),
+ return fn({...(persistBattles?{async readBattle(){return (await one(POTION_SQL.battle,[owner()])).active_hunt??null;}}:{}),...(persistWilds?{async readWild(){return (await one(POTION_SQL.wild,[owner()])).wild_state??null;}}:{}),
  async lockState(){if(account)throw Error("already_locked");const rows=await query(POTION_SQL.lock,[identity.provider,identity.subject]);if(!rows.length)return null;if(rows.length!==1)throw Error("unexpected_row_count");const c=rows[0];account=c.account_id;const w=await query(POTION_SQL.wallet,[account]);if(w.length>1)throw Error("unexpected_row_count");const potions={health:0,energy:0};for(const p of await query(POTION_SQL.stock,[account]))potions[p.potion_id]=int(p.quantity);previous={totalXp:int(c.total_xp),health:int(c.health),energy:int(c.energy),healthAt:int(c.health_at_ms),energyAt:int(c.energy_at_ms),wallet:{gold:int(w[0]?.gold??0),crystals:int(w[0]?.crystals??0)},potions};return {state:previous,rules:rules(c.rules)};},
  async readReceipt(id){const rows=await query(POTION_SQL.receipt,[owner(),id]);if(rows.length>1)throw Error("unexpected_row_count");return rows[0]?.result??null;},
  async readHuntReceipt(id){const rows=await query(POTION_SQL.huntReceipt,[owner(),id]);if(rows.length>1)throw Error("unexpected_row_count");return rows[0]?.result??null;},

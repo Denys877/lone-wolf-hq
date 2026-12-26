@@ -1,0 +1,227 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {ANIMALS,INTENTS,TIERS,PLACES,WEATHER,CONDITIONS} from "./wilds/animals.mjs";
+import {QUESTS,EVENTS} from "./wilds/quests.mjs";
+import {findQuest,choose,fight,settle,sceneOf,danger,hunterRank,rankXp,MOVES} from "./wilds/engine.mjs";
+import {createWildService} from "./wilds/service.mjs";
+import {hunterView} from "./wilds/view.mjs";
+import {DEFAULT_RULES,xpThreshold,progression} from "./rules.mjs";
+import {MATERIALS} from "./materials.mjs";
+import {loadText} from "../../release/clan-empire-preview/wilds/text.mjs";
+import {validateWild,validateHunter,parseWildCommand} from "../../release/clan-empire-preview/wild-client.mjs";
+
+function rng(seed){return()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;};}
+const words=new Set("open aim trap weak strong fury loot far ambush hurt heal swap duo clear storm peace lost".split(" "));
+test("catalogue: 24 animals, 50+ hunts and every reference resolves",()=>{
+ assert.equal(Object.keys(ANIMALS).length,24);
+ assert.ok(Object.keys(QUESTS).length>=50);
+ assert.ok(Object.keys(EVENTS).length>=8);
+ const used=new Set();
+ for(const [id,a] of Object.entries(ANIMALS)){
+  assert.ok(TIERS[a.tier-1],id);
+  for(const table of [a.calm,a.hurt])for(const k of Object.keys(table))assert.ok(INTENTS[k],id+" "+k);
+  for(const k of Object.keys(a.drops))assert.ok(MATERIALS.includes(k),id+" "+k);
+ }
+ for(const i of Object.values(INTENTS))if(i.next)assert.ok(INTENTS[i.next]);
+ const check=(scene,scenes,where)=>{
+  assert.equal(scene.length,3,where);
+  for(const c of scene){
+   assert.ok(c.chance>0&&c.chance<=1,where);
+   if(c.chance<1)assert.ok(c.fail.length||c.ok.length,where);
+   for(const w of [...c.ok,...c.fail])if(w.startsWith("go:"))assert.ok(scenes?.[w.slice(3)],where+" "+w);
+   else assert.ok(words.has(w.replace(/\d+$/,"")),where+" "+w);
+  }
+ };
+ for(const [id,q] of Object.entries(QUESTS)){
+  assert.ok(TIERS[q.tier-1]&&PLACES[q.place]&&q.animals.length,id);
+  if(q.rules.weather)assert.ok(WEATHER[q.rules.weather],id);
+  for(const a of q.animals){assert.ok(ANIMALS[a],id+" "+a);used.add(a);}
+  for(const [s,scene] of Object.entries(q.scenes))check(scene,q.scenes,id+"/"+s);
+ }
+ assert.deepEqual([...used].sort(),Object.keys(ANIMALS).sort());
+ for(const [id,e] of Object.entries(EVENTS))check(e.scene,null,id);
+});
+test("animals differ in habits and hunts differ in structure",()=>{
+ const habits=Object.values(ANIMALS).map(a=>JSON.stringify([a.calm,a.hurt]));
+ assert.equal(new Set(habits).size,habits.length);
+ const shapes=Object.values(QUESTS).map(q=>JSON.stringify([q.animals,q.place,q.scenes,q.rules]));
+ assert.equal(new Set(shapes).size,shapes.length);
+});
+for(const language of ["ru","uk","en"])test("stories are complete and unique: "+language,async()=>{
+ const t=await loadText(language),expected={};
+ for(const [id,q] of Object.entries(QUESTS))for(const [s,scene] of Object.entries(q.scenes))expected[id+"/"+s]=scene;
+ for(const [id,e] of Object.entries(EVENTS))expected["!"+id]=e.scene;
+ assert.deepEqual(Object.keys(t.scenes).sort(),Object.keys(expected).sort());
+ for(const [id,scene] of Object.entries(expected)){
+  const s=t.scenes[id];assert.ok(s.text.length>20,id);
+  scene.forEach((c,i)=>{assert.ok(s.choices[i].label&&s.choices[i].ok,id);assert.equal(!!s.choices[i].fail,c.chance<1,id+" "+i);});
+ }
+ const texts=Object.values(t.scenes).map(s=>s.text);
+ assert.equal(new Set(texts).size,texts.length);
+ assert.equal(new Set(Object.values(t.titles)).size,Object.keys(QUESTS).length);
+ for(const [table,ids] of [[t.animals,ANIMALS],[t.intents,INTENTS],[t.places,PLACES],[t.weather,WEATHER],[t.conditions,CONDITIONS]])
+  assert.deepEqual(Object.keys(table).sort(),Object.keys(ids).sort());
+ assert.deepEqual(Object.keys(t.moves).sort(),[...MOVES].sort());
+ assert.equal(t.danger.length,TIERS.length);
+});
+const player=(extra={})=>({level:20,rank:0,health:290,maxHealth:290,strength:70,defense:40,mitigation:0,base:{health:290,strength:48,defense:24},...extra});
+function duel(animal,intent,extra={}){
+ return {quest:"wolf_bridge",tier:ANIMALS[animal].tier,animal,place:"forest",weather:"clear",condition:"normal",scene:null,phase:"fight",events:0,mods:{},last:null,turns:12,wave:1,
+  fight:{hp:500,max:500,turn:1,intent,traps:1,flight:0,buff:0,log:[],...extra}};
+}
+test("each move has its moment and its price",()=>{
+ const mid=()=>.5,go=(a,i,m,x,r=mid)=>fight(duel(a,i,x),player(),m,r);
+ // Guard punishes a charge, but a feint slips past it.
+ const charge=go("wild_boar","charge","guard"),bare=go("wild_boar","charge","strike");
+ assert.ok(charge.run.last.received<bare.run.last.received&&charge.run.last.dealt>bare.run.last.dealt);
+ const feint=go("red_fox","feint","guard");
+ assert.equal(feint.run.last.dealt,0);assert.ok(feint.run.last.notes.includes("fooled"));
+ // A bear's falling blow breaks a guard; stepping aside exposes the bear.
+ assert.ok(go("brown_bear","crush","guard").run.last.received>charge.run.last.received);
+ const dodge=go("brown_bear","crush","dodge");
+ assert.equal(dodge.run.last.received,0);assert.equal(dodge.run.fight.intent,"stagger");
+ // Aim sacrifices a turn, then hits surely and harder.
+ const aim=go("forest_wolf","bite","aim");
+ assert.equal(aim.run.last.dealt,0);assert.ok(aim.run.last.received>0&&aim.run.fight.aimed);
+ assert.ok(go("forest_wolf","bite","strike",{aimed:true}).run.last.dealt>go("forest_wolf","bite","strike").run.last.dealt);
+ // A power blow misses more often and leaves the hunter open.
+ assert.equal(go("forest_wolf","circle","power",{},()=>.4).run.last.dealt,0);
+ assert.ok(go("forest_wolf","circle","strike",{},()=>.4).run.last.dealt>0);
+ // A trap stops a charge and prevents an escape.
+ const trap=go("deer","flee","trap");
+ assert.equal(trap.outcome,null);assert.equal(trap.run.fight.intent,"snared");assert.equal(trap.run.fight.traps,0);
+ // Two successful escapes end the hunt; a hard blow cuts one off.
+ assert.equal(go("deer","flee","guard",{flight:1},()=>.99).outcome,"lost");
+ assert.ok(fight(duel("deer","flee",{hp:60,max:60}),player(),"strike",()=>.99).run.last.notes.includes("cut_off"));
+ // Retreat is always possible; a fast beast bites once but never kills.
+ const wolf=fight(duel("forest_wolf","bite"),player({health:1}),"retreat",mid);
+ assert.equal(wolf.outcome,"retreat");assert.equal(wolf.health,1);
+ assert.equal(go("brown_bear","swipe","retreat").run.last.received,0);
+});
+test("habits: bleeding, theft, ambush, helpers and healing",()=>{
+ const mid=()=>.5,go=(a,i,m,x)=>fight(duel(a,i,x),player(),m,mid);
+ assert.ok(go("black_wolf","gore","strike").run.fight.bleed>0);
+ assert.equal(go("raccoon","steal","strike").run.fight.stolen,true);
+ assert.equal(go("lynx","vanish","aim").run.fight.intent,"stagger");
+ assert.equal(go("lynx","vanish","strike").run.fight.intent,"pounce");
+ assert.ok(go("pack_alpha","call","strike").run.fight.call>0);
+ assert.ok(go("moon_fox","moon","guard",{hp:100}).run.fight.blind);
+});
+test("thousands of random hunts always end, stay bounded and pass the client checks",()=>{
+ const random=rng(7),outcomes=new Set(),dangers=new Set();
+ for(let i=0;i<6000;i++){
+  const tier=1+i%5,p=player();
+  let run={id:"11111111-1111-4111-8111-111111111111",step:0,player:p,health:p.health,...findQuest(tier,[],random)},outcome=null,steps=0;
+  while(!outcome){
+   assert.ok(++steps<40);
+   dangers.add(danger(run));
+   const state={xp:100,run};assert.ok(JSON.stringify(state).length<8000);
+   validateHunter(hunterView(state,{}));
+   const now={...p,health:run.health};
+   const next=run.phase==="fight"?fight(run,now,MOVES[Math.floor(random()*6)],random):choose(run,now,Math.floor(random()*3),{bait:random()<.2},random);
+   assert.ok(next.health>=0&&next.health<=p.maxHealth&&Number.isInteger(next.health));
+   run={...next.run,step:run.step+1,health:next.health};outcome=next.outcome;
+  }
+  outcomes.add(outcome);
+  const gain=settle(run,p,outcome,random);
+  for(const n of [gain.xp,gain.gold,gain.hunterXp,...Object.values(gain.materials)])assert.ok(Number.isSafeInteger(n)&&n>=0);
+  if(outcome!=="win")assert.equal(gain.xp+gain.gold,0);
+ }
+ assert.deepEqual([...outcomes].sort(),["loss","lost","spared","timeout","win"]);
+ assert.deepEqual([...dangers].sort(),[1,2,3,4,5]);
+});
+test("a hunter cannot see hidden beasts or feints",()=>{
+ const base={id:"11111111-1111-4111-8111-111111111111",step:3,player:player(),health:100};
+ const hidden={...duel("lynx","swipe"),quest:"night_hunt",...base};
+ assert.equal(hunterView({run:hidden},{}).run.animal,null);
+ assert.equal(hunterView({run:{...hidden,seen:true}},{}).run.animal,"lynx");
+ const fox={...duel("red_fox","feint"),...base};
+ assert.equal(hunterView({run:fox},{}).run.fight.intent,"bite");
+ fox.fight.aimed=true;
+ assert.equal(hunterView({run:fox},{}).run.fight.intent,"feint");
+});
+function fixture({random=()=>.5,state={},wild=null,stock={},classicActive}={}){
+ const db={character:{rules:DEFAULT_RULES,state:{totalXp:xpThreshold(30),health:390,healthAt:1000,energy:100,energyAt:1000,...state}},wild,stock,receipts:new Map(),gold:0,log:[]};
+ const tx={lockCharacter:async()=>structuredClone(db.character),readWild:async()=>structuredClone(db.wild),saveWild:async v=>{db.wild=structuredClone(v);},
+  readStock:async()=>({...db.stock}),spendMaterial:async(id,n)=>{assert.ok(db.stock[id]>=n);db.stock[id]-=n;},
+  readReceipt:async id=>db.receipts.get(id)??null,readLoot:async()=>null,serverTime:async()=>1000,
+  readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),saveState:async s=>{db.character.state=s;},
+  creditReward:async(_,r)=>{db.gold+=r.gold;},creditMaterials:async(_,m)=>{for(const k in m)db.stock[k]=(db.stock[k]??0)+m[k];},
+  insertReceipt:async(id,r)=>{assert.ok(!db.receipts.has(id));db.receipts.set(id,structuredClone(r));},
+  recordHuntChronicle:async()=>db.log.push("chronicle"),recordAchievement:async()=>db.log.push("achievement"),awardLoot:async()=>null};
+ const act=createWildService({random,classicActive,verifySession:async()=>({provider:"telegram",subject:"1"}),store:{transaction:(_,fn)=>fn(tx)}});
+ let n=0;const newId=()=>"00000000-0000-4000-8000-"+String(++n).padStart(12,"0");
+ return {db,newId,act:(action,arg,extra={})=>act({proof:"p",requestId:newId(),action,arg,...extra})};
+}
+test("service: energy once, one hunt per character, stale presses only read",async()=>{
+ const f=fixture(),r=validateWild(await f.act("start","1"));
+ assert.equal(f.db.character.state.energy,90);
+ // A second device joins the same hunt and pays nothing.
+ assert.equal((await f.act("start","1")).run,r.run);
+ assert.equal(f.db.character.state.energy,90);
+ const next=await f.act("choose","2",{step:0,run:r.run});
+ if(next.ongoing){
+  const again=await f.act("choose","0",{step:0,run:r.run});
+  assert.deepEqual(again,next);
+ }
+ await assert.rejects(f.act("choose","0",{step:1,run:f.newId()}),/enemy_unavailable/);
+});
+test("service: leaving before a decision refunds the hunt, later it does not",async()=>{
+ const f=fixture(),r=await f.act("start","2");
+ const out=await f.act("leave","x",{step:0,run:r.run});
+ assert.equal(out.outcome,"left");assert.equal(f.db.character.state.energy,98);
+ assert.equal(f.db.wild.run,null);assert.equal(f.db.gold,0);assert.deepEqual(f.db.log,[]);
+ // The same request after settlement returns the receipt.
+ assert.equal((await f.act("leave","x",{step:0,run:r.run})).outcome,"left");
+ assert.equal(f.db.receipts.size,1);
+});
+test("service: a full hunt settles once with rewards, hunter XP and a trophy book",async()=>{
+ const random=rng(3);let wins=0;
+ for(let i=0;i<60&&wins<3;i++){
+  const f=fixture({random,stock:{claw:4,meat:3}});
+  let r=await f.act("start","2"),last;
+  while(r.ongoing){
+   validateWild(r);
+   last=r.phase==="fight"?["move",r.fight.intent==="charge"?"guard":"strike"]:["choose","0b"];
+   if(last[0]==="choose"&&!r.stock.meat)last=["choose","0"];
+   last.push({step:r.step,run:r.run});r=await f.act(...last);
+  }
+  validateWild(r);
+  assert.equal(f.db.receipts.size,1);assert.equal(f.db.wild.run,null);
+  assert.equal(f.db.character.state.energy,88);
+  if(r.outcome!=="win")continue;
+  wins++;
+  assert.ok(r.xp>0&&f.db.gold===r.reward.gold&&r.reward.gold>0&&r.first);
+  assert.equal(f.db.wild.xp,9);assert.equal(f.db.wild.kills[r.enemyId],1);
+  assert.deepEqual(f.db.log,["chronicle","achievement"]);
+  const gold=f.db.gold;await f.act(...last);assert.equal(f.db.gold,gold);
+ }
+ assert.equal(wins,3);
+});
+test("service: refusals leave nothing behind",async()=>{
+ const low=fixture({state:{totalXp:0,health:100}});
+ await assert.rejects(low.act("start","2"),/enemy_unavailable/);
+ await assert.rejects(fixture().act("start","3"),/enemy_unavailable/);
+ await assert.rejects(fixture({wild:{xp:rankXp(4)},state:{energy:20}}).act("start","5"),/insufficient_energy/);
+ await assert.rejects(fixture({state:{health:0}}).act("start","1"),/character_recovering/);
+ await assert.rejects(fixture({classicActive:async()=>true}).act("start","1"),/enemy_unavailable/);
+ for(const bad of [["start","9"],["choose","0"],["fly","1"],["camp","toString"]])await assert.rejects(fixture().act(...bad));
+ assert.equal(low.db.wild,null);assert.equal(low.db.character.state.energy,100);
+});
+test("service: camp meals and trades use supplies once",async()=>{
+ const f=fixture({stock:{meat:5,trophy:1},state:{health:100}});
+ const max=progression(f.db.character.state.totalXp).stats.health;
+ const r=validateWild(await f.act("camp","cook"));
+ assert.equal(r.healed,Math.ceil(max*.35));assert.equal(f.db.character.state.health,100+r.healed);assert.equal(f.db.stock.meat,0);
+ await assert.rejects(f.act("camp","cook"),/insufficient_materials/);
+ assert.equal((await f.act("camp","trade")).gold,160);assert.equal(f.db.gold,160);
+ await assert.rejects(f.act("camp","trade"),/insufficient_materials/);
+});
+test("ranks and commands",()=>{
+ assert.equal(hunterRank(0),0);assert.equal(hunterRank(rankXp(1)),1);assert.equal(hunterRank(rankXp(4)-1),3);
+ const id="11111111-1111-4111-8111-111111111111",longest="wild:move:retreat:99:"+id;
+ assert.ok(longest.length<=64);
+ assert.deepEqual(parseWildCommand(longest),{action:"move",arg:"retreat",step:99,run:id});
+ for(const bad of ["wild:start:1:0","wild:move:strike","wild:choose:0:0:x","wild:hack:1"])assert.throws(()=>parseWildCommand(bad),/invalid_request/);
+ assert.equal(sceneOf({phase:"fight"}),null);
+});

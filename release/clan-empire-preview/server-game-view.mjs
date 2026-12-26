@@ -2,6 +2,7 @@ import {watchProgress} from "./watch-progress.mjs";
 import {renderServerShop} from "./server-shop-view.mjs";
 import {forestActions} from "./forest-actions.mjs";
 import {bossActions} from "./boss-actions.mjs";
+import {getText,loadText} from "./wilds/text.mjs";
 import {createV04Session} from "./v04-session.mjs";
 import {renderServerCharacter} from "./server-character-view.mjs";
 import {renderServerInventory} from "./server-inventory-view.mjs";
@@ -82,13 +83,15 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   const wait=remaining();
   clearTimeout(wakeup);
   if(wait>0)wakeup=setTimeout(draw,wait*1000);
+  // Stories load once per language, only for accounts that can hunt in the wild.
+  if(snapshot?.wilds&&!getText(language))loadText(language).then(draw).catch(()=>{});
   const display=wait>0?{...state,wait,refreshRequired:true}:state;
   renderDailyCalendar(calendar,snapshot?.daily,language);
   renderServerCharacter(doc,snapshot,language);
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,
    busy:!snapshot||display.busy||!!display.pending||display.refreshRequired,
    onChange:(id,action)=>session.changeEquipment(id,action).catch(report),
-   onPotion:(id,action)=>session.execute("potion",id,action),onError:report,potionBusy:!!display.result?.ongoing
+   onPotion:(id,action)=>session.execute("potion",id,action),onError:report,potionBusy:!!(display.result?.ongoing||snapshot?.wilds?.run)
   });
   if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onError:report});
   renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...bossActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed)]:[]});

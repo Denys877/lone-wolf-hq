@@ -1,4 +1,4 @@
-export const MATERIALS=Object.freeze(["hide","bone","fang","ore","essence"]);
+export const MATERIALS=Object.freeze(["hide","bone","fang","ore","essence","meat","claw","trophy"]);
 const enemies=["forest_beast","wild_wolf","dark_hunter","pack_leader","ancient_predator"];
 const drops=[{hide:1,bone:1},{hide:2,fang:1},{bone:2,ore:1},{fang:2,ore:2},{ore:3,essence:1}];
 export function huntMaterials(result){

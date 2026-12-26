@@ -57,3 +57,16 @@ test("logout while checking the second wallet read suppresses a late snapshot",a
  assert.equal(await refresh,null);
  assert.deepEqual(changes,[null]);
 });
+
+test("a step inside a wild hunt updates the snapshot without a second read",async()=>{
+ let reads=0;const seen=[];
+ const run={wild:true,ongoing:true,run:"r1",step:1};
+ const remote=createRemoteState({atomicVersion:2,onChange:s=>seen.push(s),atomicRead:async()=>{reads++;return {version:2,character:{},wallet:{},inventory:{},materials:{},potions:{},daily:{},quests:[],achievements:[],wilds:{xp:1,run}};}});
+ await remote.refresh();
+ await remote.mutate(async()=>({...run,step:2}));
+ assert.equal(reads,1);assert.equal(remote.getSnapshot().wilds.run.step,2);assert.equal(remote.getSnapshot().wilds.xp,1);
+ await remote.mutate(async()=>({wild:true,outcome:"win",run:"r1",step:3}));
+ assert.equal(reads,2);
+ await remote.mutate(async()=>({...run,run:"r2",step:2}));
+ assert.equal(reads,3);
+});
