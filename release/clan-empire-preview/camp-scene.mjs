@@ -9,7 +9,7 @@ export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110});
 // The wolf sits on a log between the board and the fire, behind its own backpack.
 const WOLF={left:16,top:664,width:480,height:640},BAG={left:0,top:1040,width:288,height:272};
 // Light in the shape of an object, laid over the painting: [left, top, right, bottom].
-export const GLOWS=Object.freeze({guide:[108,360,324,588],quests:[16,592,256,928],clan:[760,364,992,688],shop:[748,520,1024,892],daily:[516,832,884,1004],rest:[400,884,740,1152],craft:[616,944,940,1256],hunt:[220,512,392,716],"lair-0":[376,448,772,780],"lair-1":[376,448,772,780],"lair-2":[280,320,764,728],"lair-3":[308,196,872,696]});
+export const GLOWS=Object.freeze({guide:[108,360,324,588],quests:[16,592,256,928],clan:[760,364,992,688],shop:[748,520,1024,892],daily:[516,832,884,1004],rest:[412,908,688,1140],craft:[616,944,940,1256],hunt:[220,512,392,716],"lair-0":[376,448,772,780],"lair-1":[376,448,772,780],"lair-2":[280,320,764,728],"lair-3":[308,196,872,696]});
 const EYES=[248,552,364,672];
 // Later objects lie over earlier ones. shape cuts a box down to the object itself.
 export const SPOTS=[
@@ -20,7 +20,7 @@ export const SPOTS=[
  {id:"quests",soon:true,box:[32,604,240,908]},
  {id:"shop",box:[744,540,1024,968],shape:[[84,0],[100,0],[100,100],[42,100],[0,82],[36,38]]},
  {id:"daily",box:[532,832,864,984],at:[768,864]},
- {id:"rest",box:[424,888,704,1136]},
+ {id:"rest",box:[432,912,664,1116]},
  {id:"craft",box:[640,964,928,1244]},
  {id:"hero",box:[56,680,488,1304],shape:[[30,0],[64,0],[66,28],[86,40],[90,66],[100,100],[0,100],[0,52],[12,30],[30,24]]},
  {id:"bag",box:[8,1056,264,1312]}
