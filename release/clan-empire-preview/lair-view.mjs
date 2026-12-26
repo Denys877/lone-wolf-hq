@@ -2,7 +2,8 @@ import {sectionDisclosure} from "./inventory-view.mjs";
 import {materialName} from "./materials.mjs";
 // Shows the lair the server reported. Prices, times and effects come with the
 // snapshot; only the countdown and freshly sawn wood are advanced for display.
-const ids=["den","sawmill","store"],all=[...ids,"barracks"],units=["scout","guard","fang"],raids=["grove","pass","ruins"],blocks=["max","busy","hero","den"],stock=["hide","bone","fang","ore","essence"];
+export const all=["den","sawmill","store","barracks"];
+const ids=all.slice(0,3),units=["scout","guard","fang"],raids=["grove","pass","ruins"],blocks=["max","busy","hero","den"],stock=["hide","bone","fang","ore","essence"];
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const int=n=>Number.isSafeInteger(n)&&n>=0;
 const need=ok=>{if(!ok)throw Error("invalid_response");};
@@ -31,8 +32,8 @@ export function validateLair(l){
  if(l.army!==undefined)army(l.army);
  return freeze(l);
 }
-const words={
- ru:{title:"Логово",intro:"Здесь волк отдыхает и копит силы. Построй своё логово: с него начнётся твоя крепость.",found:"Основать логово · бесплатно",
+export const words={
+ ru:{title:"Логово",intro:"Здесь волк отдыхает и копит силы. Построй своё логово: с него начнётся твоя крепость.",found:"Основать логово · бесплатно",tap:"Нажми на здание, чтобы улучшить его.",squad:"Отряд",home:"Отряд вернулся!",away:"Отряд в пути",training:"Обучение",plot:"Построить",
   names:["Логово","Лесопилка","Склад","Казармы"],hints:["Отдых лечит","Дерево в час","Вмещает дерева","Мест для воинов"],
   level:"Ур.",wood:"Дерево",perHour:"в час",full:"склад полон",gold:"Золото",upgrade:"Улучшить до ур.",raise:"Построить",denLevel:"Нужно логово ур.",time:"Время",need:"Не хватает",
   hero:"Нужен герой ур.",den:"Сначала улучши логово",busy:"Сначала закончи стройку",max:"Максимальный уровень",building:"Идёт стройка",left:"осталось",ready:"Готово! Обнови данные",
@@ -40,7 +41,7 @@ const words={
   founded:"Логово основано. На складе уже лежит немного дерева.",started:"Стройка началась. Можно выйти из игры, она продолжится.",healed:"Ты отдохнул у огня. Здоровье",
   d:"д",h:"ч",m:"мин",
   errors:{lair_unavailable:"Сейчас это недоступно. Обнови данные.",insufficient_gold:"Не хватает золота.",insufficient_materials:"Не хватает материалов.",already_full:"Здоровье уже полное."}},
- uk:{title:"Лігво",intro:"Тут вовк відпочиває і набирається сил. Збудуй своє лігво: з нього почнеться твоя фортеця.",found:"Заснувати лігво · безкоштовно",
+ uk:{title:"Лігво",intro:"Тут вовк відпочиває і набирається сил. Збудуй своє лігво: з нього почнеться твоя фортеця.",found:"Заснувати лігво · безкоштовно",tap:"Натисни на будівлю, щоб покращити її.",squad:"Загін",home:"Загін повернувся!",away:"Загін у дорозі",training:"Навчання",plot:"Збудувати",
   names:["Лігво","Лісопилка","Склад","Казарми"],hints:["Відпочинок лікує","Деревини на годину","Вміщує деревини","Місць для воїнів"],
   level:"Рів.",wood:"Деревина",perHour:"на годину",full:"склад повний",gold:"Золото",upgrade:"Покращити до рів.",raise:"Збудувати",denLevel:"Потрібне лігво рів.",time:"Час",need:"Бракує",
   hero:"Потрібен герой рів.",den:"Спершу покращ лігво",busy:"Спершу заверши будівництво",max:"Максимальний рівень",building:"Триває будівництво",left:"залишилось",ready:"Готово! Онови дані",
@@ -48,7 +49,7 @@ const words={
   founded:"Лігво засновано. На складі вже є трохи деревини.",started:"Будівництво почалося. Можна вийти з гри, воно триватиме.",healed:"Ти відпочив біля вогню. Здоров’я",
   d:"д",h:"год",m:"хв",
   errors:{lair_unavailable:"Зараз це недоступно. Онови дані.",insufficient_gold:"Бракує золота.",insufficient_materials:"Бракує матеріалів.",already_full:"Здоров’я вже повне."}},
- en:{title:"Lair",intro:"A place where the wolf rests and grows strong. Build your own lair: your fortress starts here.",found:"Found the lair · free",
+ en:{title:"Lair",intro:"A place where the wolf rests and grows strong. Build your own lair: your fortress starts here.",found:"Found the lair · free",tap:"Tap a building to upgrade it.",squad:"Squad",home:"The squad is back!",away:"Squad away",training:"Training",plot:"Build",
   names:["Den","Sawmill","Storehouse","Barracks"],hints:["Rest heals","Wood per hour","Holds wood","Room for warriors"],
   level:"Lv.",wood:"Wood",perHour:"per hour",full:"storehouse is full",gold:"Gold",upgrade:"Upgrade to Lv.",raise:"Build",denLevel:"Requires den Lv.",time:"Time",need:"Missing",
   hero:"Requires hero Lv.",den:"Upgrade the den first",busy:"Finish the current building first",max:"Maximum level",building:"Under construction",left:"left",ready:"Done! Refresh your data",
@@ -57,23 +58,21 @@ const words={
   d:"d",h:"h",m:"min",
   errors:{lair_unavailable:"Not available right now. Refresh your data.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough materials.",already_full:"Health is already full."}}
 };
-const icons=["🐺","🪵","📦","⚔️"];
+export const icons=["🐺","🪵","📦","⚔️"];
 export function duration(ms,t){
  const minutes=Math.max(1,Math.ceil(ms/60000)),d=Math.floor(minutes/1440),h=Math.floor(minutes%1440/60),m=minutes%60;
  return [[d,t.d],[h,t.h],[d?0:m,t.m]].filter(([n])=>n).map(([n,u])=>n+" "+u).join(" ");
 }
-// Which panel the last press belongs to: an error text is shown only there.
-const pressed=new WeakMap();
-// Shared by the lair and the barracks. now: the server clock advanced by the
+// Building blocks shared by the lair screen and the barracks. now: the server clock advanced by the
 // time since the snapshot arrived.
-export function lairKit(root,name,title,{snapshot,session,state,now,language="ru",onError=()=>{}}){
+export function lairKit(root,{snapshot,session,state,now,language="ru",onError=()=>{}}){
  const l=snapshot.lair,t=words[language]??words.ru,doc=root.ownerDocument,c=snapshot.character;
  const waiting=!!(state.busy||state.pending||state.refreshRequired);
- const fragment=doc.createDocumentFragment(),body=sectionDisclosure(root,name,title,fragment);
+ const fragment=doc.createDocumentFragment();let body=sectionDisclosure(root,"lair",t.title,fragment,true);
  const add=(tag,text,cls,to=body)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;to.append(n);return n;};
  function button(label,command,off,to=body){
-  const b=add("button",label,"",to);b.type="button";b.disabled=waiting||off;
-  b.onclick=async()=>{if(b.disabled)return;b.disabled=true;pressed.set(session,name);try{await session.execute("lair",command);}catch(e){onError(e);}};
+  const b=add("button",label,"",to);b.type="button";b.dataset.key=command;b.disabled=waiting||off;
+  b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await session.execute("lair",command);}catch(e){onError(e);}};
   return b;
  }
  const status=text=>add("p",text,"trail-event").setAttribute("role","status");
@@ -105,29 +104,8 @@ export function lairKit(root,name,title,{snapshot,session,state,now,language="ru
   status("🔨 "+what+" · "+t.level+" "+l.build.to+" · "+(left>0?t.left+" "+duration(left,t):t.ready));
   bar(t.building,now-l.build.start,l.build.end-l.build.start,"wild-you");
  }
- const error=(pressed.get(session)??"lair")===name?t.errors[state.error]??"":"";
- return {t,l,c,wood,add,button,status,bar,price,building,construction,error,finish:()=>root.replaceChildren(fragment)};
-}
-export function renderLair(root,options){
- if(!root)return;
- const {snapshot,state,now}=options,l=snapshot?.lair;
- root.hidden=!l;
- if(!l){root.replaceChildren();return;}
- const kit=lairKit(root,"lair",(words[options.language]??words.ru).title,options),{t,c,wood,add,button,bar}=kit;
- const hunting=!!(state.result?.ongoing||snapshot.wilds?.run),r=state.result;
- const army=/^(train|raid|return|build:barracks)/.test(r?.command??"");
- const done=r?.command==="found"?t.founded:r?.command==="rest"?t.healed+" +"+r.healed:typeof r?.command==="string"&&!army?t.started:"";
- if(kit.error||done)kit.status(kit.error||done);
- if(!l.founded){add("p",t.intro);button(t.found,"found",false);kit.finish();return;}
- add("p","🪵 "+t.wood+" "+wood+" / "+l.cap+" · "+(wood>=l.cap?t.full:"+"+l.rate+" "+t.perHour));
- bar(t.wood,wood,l.cap,"wild-rank");
- kit.construction();
- for(const b of l.buildings){
-  const card=kit.building(b);
-  if(b.id==="den"){
-   const wait=l.rest.readyAt-now,why=hunting?t.hunting:wait>0?t.restIn+" "+duration(wait,t):c.health>=c.maxHealth?t.healthy:"";
-   button("🔥 "+(why||t.rest+" · +"+l.rest.percent+"% HP"),"rest",!!why,card);
-  }
- }
- kit.finish();
+ const error=t.errors[state.error]??"";
+ // Whether a price can be paid right now.
+ const affordable=cost=>have(cost).every(([,n,own])=>own>=n);
+ return {t,l,c,wood,add,button,status,bar,price,building,construction,affordable,error,into(node){body=node;return this;},finish:()=>root.replaceChildren(fragment)};
 }

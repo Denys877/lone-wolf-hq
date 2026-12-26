@@ -1,0 +1,65 @@
+import {all,words,icons,lairKit,duration} from "./lair-view.mjs";
+import {renderArmy,armyMessage} from "./army-view.mjs";
+import {sceneNode} from "./lair-scene.mjs";
+// The lair screen: a drawn scene with one button per building, and the card
+// of the chosen building below it. Rules and prices come from the server.
+const chosen=new WeakMap();
+export function renderLair(root,options){
+ if(!root)return;
+ const {snapshot,state,now,language}=options,l=snapshot?.lair;
+ root.hidden=!l;
+ if(!l){root.replaceChildren();return;}
+ const doc=root.ownerDocument,focused=root.contains(doc.activeElement)?doc.activeElement.dataset?.key:undefined;
+ const kit=lairKit(root,options),{t,c,wood,add,button,status,bar}=kit,a=l.army,r=state.result;
+ const done=()=>{kit.finish();if(focused)[...root.querySelectorAll("[data-key]")].find(n=>n.dataset.key===focused)?.focus({preventScroll:true});};
+ const text=r?.command==="found"?t.founded:r?.command==="rest"?t.healed+" +"+r.healed:armyMessage(r,language)||(typeof r?.command==="string"?t.started:"");
+ if(kit.error||text)status(kit.error||text);
+ const levels=l.founded?{...Object.fromEntries(l.buildings.map(b=>[b.id,b.level])),barracks:a?.barracks.level??0}:{den:1,sawmill:0,store:0,barracks:0};
+ const ready=a?a.units.reduce((n,u)=>n+u.ready,0):0;
+ if(l.founded){
+  const top=add("p",undefined,"lair-stock");
+  add("span","💰 "+snapshot.wallet.gold,"",top);
+  add("span","🪵 "+wood+" / "+l.cap+(wood>=l.cap?"":" · +"+l.rate+"/"+t.h),wood>=l.cap?"lair-full":"",top);
+  if(levels.barracks)add("span","👥 "+a.used+" / "+a.capacity,"",top);
+ }
+ const scene=add("div",undefined,"lair-scene");
+ scene.append(sceneNode(root,levels,Math.min(6,ready)));
+ add("span",undefined,"lair-fire",scene).setAttribute("aria-hidden","true");
+ if(!l.founded){add("p",t.intro);button(t.found,"found",false);done();return;}
+ const buildings=[...l.buildings,...(a?[a.barracks]:[])];
+ let open=buildings.some(b=>b.id===chosen.get(root))?chosen.get(root):null;
+ for(const b of buildings){
+  const i=all.indexOf(b.id),spot=add("button",undefined,"lair-spot lair-spot-"+b.id,scene);
+  spot.type="button";spot.dataset.key="spot:"+b.id;spot.setAttribute("aria-expanded",String(open===b.id));
+  const timer=(label,start,end)=>{
+   const box=add("span",undefined,"lair-timer",spot),left=end-now;
+   add("span",label+" "+(left>0?duration(left,t):"✓"),"",box);
+   if(left>0){const p=add("progress",undefined,"",box);p.max=Math.max(1,end-start);p.value=Math.max(0,now-start);p.setAttribute("aria-hidden","true");}
+  };
+  if(l.build?.id===b.id)timer("🔨",l.build.start,l.build.end);
+  else if(b.id==="barracks"&&a.raid&&a.raid.end<=now)add("span","🐾 "+t.home,"lair-timer lair-home",spot);
+  else if(b.id==="barracks"&&a.raid)timer("🐾 "+t.away,a.raid.start,a.raid.end);
+  else if(b.id==="barracks"&&a.train)timer("⚔️ "+t.training,a.train.start,a.train.end);
+  const label=add("span",undefined,"lair-label",spot);
+  if(b.next&&!b.block&&kit.affordable(b.next))add("span","⬆","lair-up",label);
+  add("span",b.level||l.build?.id===b.id?t.names[i]:t.plot+": "+t.names[i],"",label);
+  if(b.level)add("b",String(b.level),"",label);
+  spot.onclick=()=>{
+   chosen.set(root,open===b.id?null:b.id);renderLair(root,options);
+   root.querySelector(".lair-detail")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});
+  };
+ }
+ if(!open){add("p",t.tap,"lair-hint");done();return;}
+ const detail=add("div",undefined,"lair-detail"),b=buildings.find(x=>x.id===open),inner=kit.into(detail);
+ if(open==="barracks")renderArmy(inner,options);
+ else{
+  if(l.build)inner.construction();
+  const card=inner.building(b);
+  if(open==="den"){
+   const hunting=!!(r?.ongoing||snapshot.wilds?.run),wait=l.rest.readyAt-now;
+   const why=hunting?t.hunting:wait>0?t.restIn+" "+duration(wait,t):c.health>=c.maxHealth?t.healthy:"";
+   inner.button("🔥 "+(why||t.rest+" · +"+l.rest.percent+"% HP"),"rest",!!why,card);
+  }
+ }
+ done();
+}

@@ -1,8 +1,7 @@
 import {watchProgress} from "./watch-progress.mjs";
 import {renderServerShop} from "./server-shop-view.mjs";
 import {forestActions} from "./forest-actions.mjs";
-import {renderLair} from "./lair-view.mjs";
-import {renderArmy} from "./army-view.mjs";
+import {renderLair} from "./lair-screen.mjs";
 import {bossActions} from "./boss-actions.mjs";
 import {getText,loadText} from "./wilds/text.mjs";
 import {createV04Session} from "./v04-session.mjs";
@@ -56,7 +55,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  let snapshot=null,closed=false,session,state,catalog=null,category="all";
  const calendar=doc.getElementById("daily-calendar");
  const shopRoot=doc.getElementById("shop-panel");
- const lairRoot=doc.getElementById("lair-panel"),armyRoot=doc.getElementById("army-panel");
+ const lairRoot=doc.getElementById("lair-panel");
  let receivedAt=0,lairTimer=null;const dueSeen=new Set();
  const gameId=entry.getState().character.gameId;
  // Access to the Storage object itself may throw in restricted WebViews.
@@ -106,7 +105,6 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  function drawLair(view=state){
   const now=snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0;
   renderLair(lairRoot,{snapshot,session,state:view,now,language,onError:report});
-  renderArmy(armyRoot,{snapshot,session,state:view,now,language,onError:report});
   const live=!closed&&!!lairRoot&&snapshot?.lair?.founded===true;
   if(live&&!lairTimer)lairTimer=setInterval(()=>{if(!state.busy)tickLair();},15000);
   if(!live){clearInterval(lairTimer);lairTimer=null;}
@@ -116,8 +114,8 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(end&&end<=snapshot.character.serverTime+Date.now()-receivedAt&&!state.pending&&!state.refreshRequired&&!remaining()&&!doc.hidden){
    dueSeen.add(end);refresh().catch(report);return;
   }
-  // Keep a finger or keyboard focus on a button undisturbed.
-  if(!lairRoot.contains(doc.activeElement)&&!armyRoot?.contains(doc.activeElement))drawLair(remaining()>0?{...state,refreshRequired:true}:state);
+  // Focus survives a redraw; a finger already on a button must too.
+  if(!lairRoot.querySelector("button:active"))drawLair(remaining()>0?{...state,refreshRequired:true}:state);
  }
  let watcher;
  session=createV04Session({entry,storage,onEquipmentSettled:()=>watcher?.notifyEquipment(),onSnapshot:value=>{snapshot=value;receivedAt=Date.now();draw();},onState:value=>{state=value;draw();watcher?.resume();}});
@@ -155,6 +153,6 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  return Object.freeze({
   refresh,
   setLanguage(value){if(!["ru","uk","en"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderArmy(armyRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }
