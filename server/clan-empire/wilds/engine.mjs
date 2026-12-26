@@ -108,7 +108,9 @@ export function fight(input,player,move,random){
   if(!sure&&random()<clamp(evade-accuracy,0,.85)){notes.push("miss");return;}
   dealt=Math.min(f.hp,Math.max(1,Math.floor(force*mult*(f.aimed?1.6:1)*(exposed?1.25:1))));
  };
- const baseBite=player.base.health*t.bite*a.atk*clamp(1+(run.mods.atk??0)+(CONDITIONS[run.condition].atk??0)+(place.atk??0)+(weather.atk??0)+f.buff,.6,2);
+ // The first tiers stay gentle for newcomers and bite harder from level six.
+ const bite=t.bite*(1+(t.growth??0)*clamp((player.level-1)/5,0,1));
+ const baseBite=player.base.health*bite*a.atk*clamp(1+(run.mods.atk??0)+(CONDITIONS[run.condition].atk??0)+(place.atk??0)+(weather.atk??0)+f.buff,.6,2);
  // Armour works against the average beast of this level, never to immunity.
  const hurt=d=>d?Math.max(1,Math.round(Math.max(baseBite*.25,baseBite-(player.defense-player.base.defense)*.5)*d*(100-player.mitigation)/100)):0;
  let incoming=hurt((it.d??0)*(it.hits??1));

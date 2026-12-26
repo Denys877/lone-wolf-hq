@@ -186,3 +186,7 @@ body.closed-alpha{min-height:100vh;min-height:100dvh;min-height:var(--tg-viewpor
 .home-actions .wild-story button:last-child{grid-column:1/-1}
 .home-actions .wild-story .wild-gains{color:#ffe1a3;font-weight:600}
 .wild-story details{font-size:.85rem;color:#cbbfa9}
+.hunt-story progress{appearance:none;-webkit-appearance:none;height:10px;border:1px solid #645748;border-radius:6px;overflow:hidden;background:#12130e}
+.hunt-story progress::-webkit-progress-bar{background:#12130e}
+.hunt-story progress:not([class*=wild])::-webkit-progress-value{background:#b3262e}
+.hunt-story progress:not([class*=wild])::-moz-progress-bar{background:#b3262e}

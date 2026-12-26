@@ -2,6 +2,8 @@ import {huntMaterials} from "./materials.mjs";
 import {huntReward} from "./economy.mjs";
 import {bossReward} from "./boss.mjs";
 import {resolveHuntCycle} from "./hunt-cycle.mjs";
+import {huntValue} from "./hunt-encounter.mjs";
+import {progression} from "./rules.mjs";
 // Store contract: one transaction, lock character before reading ledger,
 // commit character and immutable receipt together; rollback on any error.
 export function createHuntService({encounter,verifySession,store,enableRewards=false,enableLoot=false,enableEquipment=false,enableMaterials=false,enableAchievements=false,enableChronicle=false,enableBosses=false}){
@@ -20,9 +22,11 @@ export function createHuntService({encounter,verifySession,store,enableRewards=f
    const previous=step?step.receipt:await tx.readReceipt(requestId);
    if(previous){if(previous.enemyId!==enemyId)throw Error("request_conflict");return enableLoot?{...previous,lootItemId:await tx.readLoot(requestId)}:previous;}
    const result=step?.result??resolveHuntCycle(character.state,enemyId,await tx.serverTime(),character.rules,await readBonuses());
+   // Read before saving: a level gained by this very hunt must not change its price.
+   const level=progression(character.state.totalXp,character.rules).level;
    await tx.saveState(result.state);
    const boss=bossReward(result);
-   if(enableRewards){const reward=boss?{gold:boss.gold,crystals:0}:huntReward(result);if(reward.gold||reward.crystals)await tx.creditReward(requestId,reward);result.reward=reward;}
+   if(enableRewards){const reward=boss?{gold:boss.gold,crystals:0}:huntReward(result);if(step&&!boss)reward.gold=huntValue(reward.gold,level);if(reward.gold||reward.crystals)await tx.creditReward(requestId,reward);result.reward=reward;}
    if(enableMaterials)result.materials=boss?.materials??huntMaterials(result);
    await tx.insertReceipt(requestId,result);
    if(enableMaterials)await tx.creditMaterials(requestId,result.materials);

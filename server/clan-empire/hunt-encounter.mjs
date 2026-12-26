@@ -7,6 +7,23 @@ import {progression,spendEnergy,grantExperience} from "./rules.mjs";
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const unavailable=()=>{throw Error("enemy_unavailable");};
 const intents=["strike","rush","open"];
+// Classic enemies grow with the hunter. "blows" is how many average hits they
+// take, "bite" the share of base health one plain attack costs.
+// Newcomers meet the original animal; the growth is complete at level six.
+export const HUNT_SCALE=Object.freeze({
+ forest_beast:{blows:5.5,bite:.185},wild_wolf:{blows:5.6,bite:.19},dark_hunter:{blows:5.8,bite:.19},
+ pack_leader:{blows:6,bite:.2},ancient_predator:{blows:6.3,bite:.205}
+});
+export const huntRamp=level=>Math.min(1,Math.max(0,(level-1)/5));
+// A longer fight pays up to half as much again.
+export const huntValue=(amount,level)=>Math.round(amount*(1+.5*huntRamp(level)));
+export function scaleEnemy(enemy,base,stats){
+ const {blows,bite}=HUNT_SCALE[enemy.id],ramp=huntRamp(base.level),mix=(a,b)=>a+(b-a)*ramp;
+ // Most of the gear counts: equipment helps, but cannot make a hunt automatic.
+ const average=Math.max(1,base.stats.strength*.2+stats.strength*.8-enemy.defense),wound=base.stats.health*bite;
+ return {health:Math.round(mix(enemy.health,average*blows)),
+  hit:Math.max(2,Math.round(mix(enemy.strength+12+enemy.minLevel-stats.defense,Math.max(wound*.6,wound-(stats.defense-base.stats.defense)*.25))))};
+}
 function findEnemy(id,allowBosses){
  if(Object.hasOwn(ENEMIES,id))return ENEMIES[id];
  if(!allowBosses||!Object.hasOwn(BOSSES,id))return null;
@@ -73,7 +90,10 @@ export function createEncounters(random){
   const history=battle?.result.rounds??[];
   const intent=battle?.result.intent??"strike";
   const hp=Math.min(restored.health,history.at(-1)?.health??restored.health);
-  const target=history.at(-1)?.enemyHealth??enemy.health;
+  const scaled=enemy.boss?null:scaleEnemy(enemy,base,stats);
+  // Fixed by the opening: changing equipment mid-fight cannot change it.
+  const enemyMax=history.length?battle.result.enemyMax:scaled?.health??enemy.health;
+  const target=history.at(-1)?.enemyHealth??enemyMax;
   const escape=move==="escape",guard=move==="guard",power=move==="power";
   const evade=power&&intent!=="open"&&random()<0.38;
   const force=Math.max(1,stats.strength-enemy.defense);
@@ -83,14 +103,16 @@ export function createEncounters(random){
    move==="cache"?(dud?0:2.5):guard?(intent==="rush"?1.5:0.35):power?2:1;
   const dealt=escape||evade||dud?0:Math.min(target,Math.max(1,Math.floor(force*multiplier)));
   const enemyHealth=target-dealt;
-  const hit=Math.max(2,enemy.strength+12+enemy.minLevel-stats.defense)*(enemy.boss?BOSS_BATTLE.damage:1);
+  const hit=scaled?.hit??Math.max(2,enemy.strength+12+enemy.minLevel-stats.defense)*BOSS_BATTLE.damage;
   const danger=move==="ridge"?2:intent==="rush"?2:intent==="open"?0.35:1;
-  const received=escape||!enemyHealth||move==="snare"||move==="fog"||move==="cache"&&!dud?0:Math.min(hp,Math.ceil(hit*danger*(guard?0.18:power?1.5:1)*(100-stats.mitigationPercent)/100));
+  // No two bites are equal: up to a third weaker or stronger, never for newcomers.
+  const luck=scaled&&base.level>1?1+huntRamp(base.level)*(random()*.66-.33):1;
+  const received=escape||!enemyHealth||move==="snare"||move==="fog"||move==="cache"&&!dud?0:Math.min(hp,Math.ceil(hit*luck*danger*(guard?0.18:power?1.5:1)*(100-stats.mitigationPercent)/100));
   const health=hp-received;
   const rounds=[...history,{turn,move,intent,dealt,received,health,enemyHealth}];
-  const victory=enemyHealth===0,xp=victory?enemy.xp:0;
+  const victory=enemyHealth===0,xp=victory?(enemy.boss?enemy.xp:huntValue(enemy.xp,base.level)):0;
   const next=grantExperience(state.totalXp,xp,rules);
-  const result={enemyId,victory,rounds,xp,level:next.level,fight:id,...(enemy.boss?{enemyMax:enemy.health}:{})};
+  const result={enemyId,victory,rounds,xp,level:next.level,fight:id,...(enemyMax===undefined?{}:{enemyMax})};
   if(!victory&&health&&!escape&&turn<12){
    result.ongoing=true;
    const enraged=!!enemy.boss&&enemyHealth*2<=enemy.health;

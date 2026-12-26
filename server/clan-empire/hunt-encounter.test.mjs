@@ -183,3 +183,22 @@ test("a restart cannot reroll a scouted trail; an old fight expires",async()=>{
  f.wait(1800000);assert.equal(await f.busy(),false);
  await assert.rejects(f.play(2),/enemy_unavailable/);
 });
+test("classic enemies grow with the hunter, keep one size per fight and pay more",async()=>{
+ const start=async level=>{
+  const f=fixture(()=>0.5);f.character.state.totalXp=50*level*(level-1);f.character.state.health=100+10*(level-1);
+  return {...f,first:await f.play(1)};
+ };
+ const novice=await start(1),grown=await start(11),strong=await start(40);
+ assert.equal(novice.first.enemyMax,35);
+ assert.ok(grown.first.enemyMax>novice.first.enemyMax&&strong.first.enemyMax>grown.first.enemyMax);
+ // A beast no longer falls in one blow and a plain attack always costs something.
+ for(const {first} of [grown,strong]){assert.equal(first.ongoing,true);assert.ok(first.rounds[0].received>=10);}
+ let r=grown.first;
+ for(let turn=2;r.ongoing;turn++){r=await grown.play(turn,r.intent==="rush"?"guard":r.intent==="open"?"power":"strike");assert.equal(r.enemyMax,grown.first.enemyMax);}
+ assert.equal(r.victory,true);assert.equal(r.xp,30);assert.equal(grown.rewards[0].gold,15);
+});
+test("a fight saved before enemies grew still finishes",async()=>{
+ const f=durable();await f.play(1);delete f.row.hunt.battle.result.enemyMax;
+ assert.equal((await f.play(2,"guard")).enemyMax,undefined);
+ const end=await f.play(3,"power");assert.equal(end.victory,true);assert.equal(end.rounds.length,3);
+});

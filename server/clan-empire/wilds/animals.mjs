@@ -55,8 +55,8 @@ export const ANIMALS=Object.freeze({
 });
 // One row per difficulty. blows: ordinary hits needed; bite: share of base health.
 export const TIERS=Object.freeze([
- {id:1,level:1,rank:0,energy:10,blows:5,bite:.13,reward:1,hunterXp:5,trophy:0},
- {id:2,level:3,rank:0,energy:12,blows:6,bite:.17,reward:1.25,hunterXp:9,trophy:.05},
+ {id:1,level:1,rank:0,energy:10,blows:5.6,bite:.13,growth:.9,reward:1,hunterXp:5,trophy:0},
+ {id:2,level:3,rank:0,energy:12,blows:6,bite:.17,growth:.35,reward:1.25,hunterXp:9,trophy:.05},
  {id:3,level:8,rank:1,energy:15,blows:7,bite:.19,reward:1.6,hunterXp:16,trophy:.35},
  {id:4,level:15,rank:2,energy:18,blows:7.5,bite:.185,reward:2.1,hunterXp:28,trophy:.6},
  {id:5,level:25,rank:4,energy:25,blows:8.5,bite:.21,reward:2.7,hunterXp:50,trophy:1}
