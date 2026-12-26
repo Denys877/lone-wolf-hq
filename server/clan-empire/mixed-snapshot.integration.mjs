@@ -30,9 +30,9 @@ const timings=[],routes=[];
 function invariant(s){
  assert.ok(s.inventory.items.length>=20&&s.inventory.items.length<=21);
  assert.equal(s.inventory.items.filter(i=>i.equipped).length,1);
- assert.ok([100,110,120,0,10,20].includes(s.wallet.gold));
+ assert.ok([100,110,115,125,0,10,15,25].includes(s.wallet.gold));
  if(s.wallet.gold<100)assert.equal(s.inventory.items.length,21,"debit and item must be visible together");
- assert.ok([10000,10020].includes(s.character.totalXp));
+ assert.ok([10000,10030].includes(s.character.totalXp));
  assert.equal(s.character.energy,s.character.totalXp===10000?10:0);
 }
 async function launch(player,index,{dropDaily=false}={}){
@@ -74,7 +74,7 @@ try{
  await assert.rejects(gameSql.begin(tx=>tx.unsafe("set local role postgres")),{code:"42501"});
  const [{id}]=await sql`select clan_empire.register_verified_identity('telegram',${String(subject)},'CI mixed','black') as id`;
  const [{otherId}]=await sql`select clan_empire.register_verified_identity('telegram',${String(subject+1)},'CI isolated','silver') as "otherId"`;
- await sql`update clan_empire.characters set total_xp=10000,energy=10,health=100,energy_at=clock_timestamp(),health_at=clock_timestamp() where account_id=${id}`;
+ await sql`update clan_empire.characters set total_xp=10000,energy=10,health=100+10*(floor((1+sqrt(1+10000/12.5))/2)::int-1),energy_at=clock_timestamp(),health_at=clock_timestamp() where account_id=${id}`;
  await sql`select clan_empire.apply_wallet_event(${id},'ci:mixed:fund',100,0)`;
  await sql`insert into clan_empire.material_stock(account_id,material_id,quantity) values(${id},'bone',4),(${id},'hide',1)`;
  await sql`insert into clan_empire.inventory_items(account_id,template_id,slot,equipped) values(${id},'weapon_common','weapon',true)`;
@@ -105,10 +105,14 @@ try{
  for(let i=0;i<5;i++)devices.push(await launch(subject,i,{dropDaily:i===4}));
  const observer=await launch(subject+1,5),foreignBefore=stable(observer.latest());
  for(const device of devices)assert.deepEqual(stable(device.latest()),stable(devices[0].latest()));
+ // Fight up to the last blow: that one settles the hunt inside the race below.
+ const fight=randomUUID();let round=await devices[1].entry.hunt.resolve("forest_beast:0:1",fight),turn=2;
+ for(;round.ongoing&&round.rounds.at(-1).enemyHealth>round.rounds.at(-1).dealt;turn++)round=await devices[1].entry.hunt.resolve("forest_beast:0:"+turn+":"+fight,randomUUID());
+ assert.equal(round.ongoing,true);
  const start=performance.now();armed=true;
  await Promise.all([
   devices[0].session.execute("purchase","weapon_common"),
-  devices[1].session.execute("hunt","forest_beast"),
+  devices[1].session.execute("hunt","forest_beast:0:"+turn+":"+fight),
   devices[2].session.execute("craft","weapon_common"),
   devices[3].session.changeEquipment(target,"equip"),
   devices[4].session.execute("daily")
@@ -140,8 +144,8 @@ try{
  assert.ok(final.inventory.items.some(i=>i.id===awarded[0]));
  assert.equal(final.inventory.items.find(i=>i.equipped).id,target);
  assert.equal(final.inventory.items.find(i=>i.id===target).upgrade,2);
- assert.equal(final.character.totalXp,10020);assert.equal(final.character.energy,0);
- assert.equal(final.wallet.gold,bought?20:120);
+ assert.equal(final.character.totalXp,10030);assert.equal(final.character.energy,0);
+ assert.equal(final.wallet.gold,bought?25:125);
  const stock=Object.fromEntries((await sql`select material_id,quantity from clan_empire.material_stock where account_id=${id}`).map(r=>[r.material_id,Number(r.quantity)]));
  assert.deepEqual(stock,crafted?{bone:1,hide:1}:{bone:5,hide:2});
  assert.equal(final.version,2);assert.equal(final.materials.bone,stock.bone);assert.equal(final.materials.hide,stock.hide);assert.equal(final.daily.lastClaim.gold,10);
