@@ -312,7 +312,11 @@ def check_alpha(browser, atomic=False):
        getTelegramProof:()=> 'hash='+'a'.repeat(64),enableTraining:true,enableDaily:true,enableBosses:true,enableAtomicSnapshot:atomic===true,enableAtomicSnapshotV2:atomic===2});
     }""", atomic)
     page.get_by_text("Ежедневная награда", exact=True).click()
-    page.get_by_text("Награда получена", exact=False).wait_for()
+    if atomic == 2:
+        # The daily calendar replaced this message in v2: the credited gold proves the claim.
+        page.wait_for_function("document.querySelector('.wallet-gold dd')?.textContent==='10'")
+    else:
+        page.get_by_text("Награда получена", exact=False).wait_for()
     page.select_option("#lang", "uk")
     page.get_by_text("Тренування · 5 енергії", exact=True).click()
     page.get_by_text("Тренування завершено", exact=False).wait_for()
