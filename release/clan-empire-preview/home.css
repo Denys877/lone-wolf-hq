@@ -88,9 +88,8 @@ body[data-view=home] #camp{position:relative;flex:1 1 0;min-height:336px;width:1
 .camp-new{animation:camp-new .9s ease-out}
 @keyframes camp-new{from{opacity:0;filter:brightness(2.2)}}
 .camp-fire{position:absolute;left:42.7%;top:62%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#ffb44a5c,#e8792b26 42%,#e8792b00 70%);mix-blend-mode:screen;pointer-events:none;animation:lair-fire 2.2s ease-in-out infinite alternate}
-.camp-wolf{position:absolute;pointer-events:none}
-.camp-wolf img{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 74%;animation:camp-breath 3.6s ease-in-out infinite alternate}
-.camp-wolf .camp-new{animation:camp-new .9s ease-out,camp-breath 3.6s ease-in-out infinite alternate}
+.camp-wolf{position:absolute;pointer-events:none;transform-origin:50% 74%;animation:camp-breath 3.6s ease-in-out infinite alternate}
+.camp-wolf img{position:absolute;inset:0;width:100%;height:100%}
 @keyframes camp-breath{to{transform:scaleY(1.012)}}
 .camp-spot{position:absolute;margin:0;padding:0;border:0;background:none;color:#ecd08f;font:inherit;-webkit-tap-highlight-color:transparent}
 .camp-plate{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;min-width:64px;min-height:max(24px,4.167cqh);padding:0 max(8px,1.5625cqh);color:#f0d49a;white-space:nowrap;text-shadow:0 1px 2px #000c}
@@ -109,7 +108,7 @@ body[data-view=home] #camp{position:relative;flex:1 1 0;min-height:336px;width:1
 .camp-spot:focus-visible{outline:none}.camp-spot:focus-visible .camp-plate{outline:2px solid #ffe1a3;outline-offset:2px}
 .camp-gift .camp-plate{animation:camp-gift 1.6s ease-in-out infinite alternate}
 @keyframes camp-gift{from{filter:drop-shadow(0 0 2px #ffc65c66)}to{filter:drop-shadow(0 0 9px #ffc65c) brightness(1.2)}}
-@media(prefers-reduced-motion:reduce){.camp-fire,.camp-wolf img,.camp-new,.camp-gift .camp-plate{animation:none}}
+@media(prefers-reduced-motion:reduce){.camp-fire,.camp-wolf,.camp-new,.camp-gift .camp-plate{animation:none}}
 
 /* One set of icons for the whole interface. */
 .game-icon{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;overflow:visible}

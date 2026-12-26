@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {access,readFile} from "node:fs/promises";
 import {LOOKS,signMarkup} from "./camp-art.mjs";
-import {SCENE,SPOTS,campFrame,campStage,wolfPath} from "./camp-scene.mjs";
+import {SCENE,SPOTS,campFrame,campStage} from "./camp-scene.mjs";
+import {wolfLayers,campWolf,portraitWolf} from "./wolf-gear.mjs";
 import {homeBadges,mountHome,showView} from "./home-scene.mjs";
 import {setupBackButton} from "./closed-alpha-bootstrap.mjs";
 test("badges point at a waiting gift, an unfinished hunt and open first steps",()=>{
@@ -43,7 +44,7 @@ test("every camp object stays inside the picture and opens a real window",async(
  }
  assert.equal(new Set(SPOTS.map(s=>s.id)).size,SPOTS.length);
 });
-test("the painting follows the den and fits any screen; the wolf follows form and level",async()=>{
+test("the painting follows the den and fits any screen; the wolf wears exactly what is equipped",async()=>{
  const den=level=>({founded:true,buildings:[{id:"den",level}]});
  assert.deepEqual([undefined,{founded:false},den(1),den(2),den(3),den(4),den(9),den(10)].map(campStage),[0,0,0,1,1,2,2,3]);
  for(const [w,h] of [[320,340],[360,520],[390,640],[430,760],[844,330],[1280,640]]){
@@ -51,7 +52,9 @@ test("the painting follows the den and fits any screen; the wolf follows form an
   assert.ok(f.top<=.01&&bottom>=h-.01,"no gap "+w+"x"+h);
   assert.ok(f.top>=-SCENE.top*f.scale-.01&&(SCENE.top+SCENE.visible)*f.scale+f.top<=h+.01,"band visible "+w+"x"+h);
  }
- for(const form of ["black","silver"])for(const level of [1,10,11,55,99,100])await access(new URL(wolfPath(form,level),import.meta.url));
+ const slots=["armor","boots","gloves","weapon"],worn=rarity=>slots.map(slot=>({slot,rarity,equipped:true}));
+ assert.deepEqual(wolfLayers([]).map(l=>l.name),["body",null,null,"hand"]);
+ assert.deepEqual(wolfLayers([...worn("rare").map(i=>({...i,equipped:false})),{slot:"weapon",rarity:"epic",equipped:true},{slot:"ring",rarity:"epic",equipped:true},{slot:"boots",rarity:"../x",equipped:true}]).map(l=>l.name),["body",null,null,"weapon_epic"]);
+ for(const form of ["black","silver"])for(const set of [[],...["common","uncommon","rare","epic","legendary"].map(worn)])for(const {name} of wolfLayers(set))if(name)for(const path of [campWolf,portraitWolf])await access(new URL(path(form,name),import.meta.url));
  for(const n of [0,1,2,3])await access(new URL("./assets/scenes/camp-"+n+".webp",import.meta.url));
- assert.equal(wolfPath("black",15),"./assets/scenes/wolf-black-11.webp");
 });

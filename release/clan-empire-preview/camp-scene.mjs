@@ -1,4 +1,4 @@
-import {STAGES,stage} from "./appearance.mjs";
+import {wolfLayers,campWolf} from "./wolf-gear.mjs";
 import {iconNode,signNode} from "./camp-art.mjs";
 // The camp: a painting per stage of the lair, the player's own wolf by the fire
 // and one button per object. Numbers are pixels of the 1024 x 1536 paintings, in
@@ -15,7 +15,7 @@ export const SPOTS=[
  {id:"clan",look:"banner",soon:true,box:[790,390,970,665],at:[864,352]},
  {id:"shop",look:"wood",box:[790,540,1024,950],at:[896,672]},
  {id:"daily",look:"wood",box:[530,855,862,980],at:[704,832]},
- {id:"rest",look:"wood",box:[435,830,595,1110],at:[512,1120]},
+ {id:"rest",look:"wood",box:[435,830,595,1110],at:[608,1088]},
  {id:"craft",look:"iron",box:[620,975,925,1240],at:[768,1216]},
  {id:"bag",look:"leather",box:[22,1062,262,1295],at:[128,1312]},
  {id:"hero",look:"iron",box:[215,785,470,1285],at:[352,1312]}
@@ -36,7 +36,6 @@ export function campFrame(width,height){
  const s=Math.min(Math.max(width/SCENE.width,height/SCENE.height),height/SCENE.visible),extra=SCENE.height*s-height;
  return {scale:s,left:(width-SCENE.width*s)/2,top:-Math.min(extra,SCENE.top*s)};
 }
-export const wolfPath=(form,level)=>"./assets/scenes/wolf-"+(form==="silver"?"silver":"black")+"-"+String(STAGES[stage(level)-1]).padStart(2,"0")+".webp";
 export function mountCamp({doc,open}){
  const root=doc.getElementById("camp");
  if(!root)return null;
@@ -44,12 +43,13 @@ export function mountCamp({doc,open}){
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
  const track=make("div","camp-track",root),back=make("div","camp-back",track);
  make("span","camp-fire",track).setAttribute("aria-hidden","true");
- const figure=make("div","camp-wolf",track);
+ const figure=make("div","camp-wolf",track),worn=new Map(wolfLayers().map(({slot})=>[slot,make("div","",figure)]));
  const pct=(n,of)=>n/of*100+"%",W=SCENE.width,H=SCENE.height;
  figure.style.left=pct(WOLF.left,W);figure.style.top=pct(WOLF.top,H);figure.style.width=pct(WOLF.width,W);figure.style.height=pct(WOLF.height,H);
  // The old picture stays until the new one is ready, then they cross-fade.
  function picture(to,path){
-  if(to.dataset.path===path)return;
+  if((to.dataset.path??null)===path)return;
+  if(!path){delete to.dataset.path;to.replaceChildren();return;}
   to.dataset.path=path;
   const img=doc.createElement("img");img.alt="";img.draggable=false;
   img.onload=()=>{if(to.dataset.path!==path)return;const old=[...to.querySelectorAll("img")];to.append(img);if(old.length)img.className="camp-new";setTimeout(()=>{for(const n of old)n.remove();},900);};
@@ -108,7 +108,7 @@ export function mountCamp({doc,open}){
    // close() stops the observer, and the same camp can be shown again later.
    if(watch&&!watching){watching=true;watch.observe(root);}
    place=campStage(snapshot.lair);picture(back,"./assets/scenes/camp-"+place+".webp");
-   try{picture(figure,wolfPath(snapshot.character.form,snapshot.character.level));}catch{/* An unknown look leaves the camp without a figure. */}
+   for(const {slot,name} of wolfLayers(snapshot.inventory?.items))picture(worn.get(slot),name&&campWolf(snapshot.character.form,name));
   },
   close(){watch?.disconnect();watching=false;root.hidden=true;}
  });

@@ -68,3 +68,14 @@ test("form changes select independent images, never animate as level advancement
  image.events.load();
  assert.equal(container.children[1].className,"appearance-frame");
 });
+
+test("a dressed portrait shows the equipped pieces and keeps the level only as a title",()=>{
+ const {doc,container}=mock(),sword={slot:"weapon",rarity:"rare",equipped:true};
+ const show=(level,id,gear)=>renderAppearance(doc,container,"silver",level,"en",{server:true,appearanceStage:id,gameId,gear});
+ const files=()=>container.children[1].children.slice(1).map(i=>i.src.split("/").pop());
+ show(10,1,[]);assert.deepEqual(files(),["body.webp","hand.webp"]);
+ const frame=container.children[1];show(10,1,[{...sword,equipped:false}]);assert.equal(container.children[1],frame);
+ show(10,1,[sword]);assert.deepEqual(files(),["body.webp","weapon_rare.webp"]);assert.doesNotMatch(container.children[0].textContent,/New/);
+ show(11,2,[sword]);assert.match(container.children[0].textContent,/New rank.*Huntress/);
+ const [missing,body]=container.children[1].children;assert.equal(missing.hidden,true);body.events.error();assert.equal(missing.hidden,false);
+});
