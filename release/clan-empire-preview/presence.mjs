@@ -1,7 +1,7 @@
 // The number of players in the game, refreshed once a minute while visible.
 const words={ru:"Сейчас в игре",uk:"Зараз у грі",en:"Playing now"};
 export const PING_MS=60000;
-export function mountPresence({doc,root,ping,ready=()=>true,language}){
+export function mountPresence({doc,root,ping,onInvite=()=>{},ready=()=>true,language}){
  if(!root||typeof ping!=="function")return Object.freeze({setLanguage(){},close(){}});
  let online=0,closed=false,busy=false,last=-Infinity;
  function draw(){root.hidden=!online;root.textContent=online?"🟢 "+(words[language]??words.ru)+": "+online:"";}
@@ -9,7 +9,7 @@ export function mountPresence({doc,root,ping,ready=()=>true,language}){
   // Coming back after a pause asks at once; quick switching does not.
   if(closed||busy||doc.hidden||!ready()||Date.now()-last<PING_MS/2)return;
   busy=true;last=Date.now();
-  try{const r=await ping();if(!closed)online=r.online;}
+  try{const r=await ping();if(!closed){online=r.online;onInvite(r.invite);}}
   catch{online=0;} // An old number would be a lie; the game itself goes on.
   finally{busy=false;if(!closed)draw();}
  }

@@ -1,5 +1,6 @@
 // Explicit, independently configured persistent alpha entry. Never installs SQL.
 // Exact Render service and private runtime login only; fail closed before listening.
+import {createAccess,inviteCode,PLAYERS_SQL} from "./access.mjs";
 import {createMemoryRateLimiter} from "./memory-rate-limiter.mjs";
 import {pathToFileURL} from "node:url";
 import {resolve} from "node:path";
@@ -37,13 +38,18 @@ export function renderRuntimeConfig(env){
   if(ids.length>MAX_TESTERS)throw Error("invalid_testers");
  }
  // Blocking wins over both lists; the player loses access at the next request.
+ const refused=new Set();
  const blocked=env.ALPHA_BLOCKED_TELEGRAM_IDS?.trim();
  if(blocked)for(const id of blocked.split(",").map(value=>value.trim())){
   if(!/^[1-9][0-9]{0,15}$/.test(id))throw Error("invalid_testers");
-  const i=ids.indexOf(id);if(i>=0)ids.splice(i,1);
+  refused.add(id);const i=ids.indexOf(id);if(i>=0)ids.splice(i,1);
  }
+ // "off" closes the invite link; any other new value replaces it.
+ const version=env.ALPHA_INVITE_VERSION?.trim()||"1";
+ if(!/^[A-Za-z0-9]{1,32}$/.test(version))throw Error("missing_runtime_config");
+ const invite=version==="off"?null:inviteCode(env.ALPHA_RATE_SECRET,version);
  const launch=prepareTestLaunch({approvedHost:new URL(RENDER_ORIGIN).hostname,appUrl:RENDER_ORIGIN+"/clan-empire-test/",botUsername,telegramIds:ids});
- return {port,launch,botToken:env.ALPHA_BOT_TOKEN,rateSecret:env.ALPHA_RATE_SECRET,
+ return {port,launch,invite,blocked:id=>refused.has(id),botToken:env.ALPHA_BOT_TOKEN,rateSecret:env.ALPHA_RATE_SECRET,
   db:{host:RENDER_DB_HOST,port:5432,database:DATABASE,username:LOGIN,password:env.ALPHA_RUNTIME_PASSWORD,ssl:"require",prepare:false,max:4,connect_timeout:10,idle_timeout:15,onnotice(){}}};
 }
 export async function verifyTestBot(token,fetchImpl=fetch){
@@ -135,7 +141,7 @@ const hash=s=>createHash("sha256").update(s).digest("hex");
 // Authenticate the rate key instead of trusting proxy/IP headers or user IDs.
 // Every underlying operation still independently verifies the current session.
 // Cache only a bounded hash->subject mapping for rate attribution, never data or auth.
-export function createRenderAlphaIngress({handle,botToken,origin,allowSubject,roleQuery,now=Date.now}){
+export function createRenderAlphaIngress({handle,botToken,origin,allowSubject,admit=async s=>await allowSubject(s)===true?null:"INVITE",roleQuery,now=Date.now}){
  const cache=new Map();let windowStarted=now(),lookups=0,inflight=0;
  const remember=(key,subject)=>{if(cache.size>=256&&!cache.has(key))cache.delete(cache.keys().next().value);cache.set(key,{subject,until:now()+300000});};
  const reply=(status,error,reason)=>new Response(JSON.stringify({error,...(reason?{reason}:{})}),{status,headers:{"Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Origin":origin,"Content-Type":"application/json",...(status===429?{"Retry-After":"60","Access-Control-Expose-Headers":"Retry-After"}:{})}});
@@ -162,13 +168,18 @@ export function createRenderAlphaIngress({handle,botToken,origin,allowSubject,ro
     lookups++;inflight++;
     try{const r=await roleQuery("clan_empire_runtime",SESSION_SQL.read,[key]);if(r?.rows?.length!==1)return reply(503,"service_unavailable");subject=r.rows[0].subject;}
     catch{return reply(503,"service_unavailable");}finally{inflight--;}
-    if(typeof subject==="string"&&allowSubject(subject)===true){
-     remember(key,subject);
+    if(typeof subject==="string"){
+     try{if(await allowSubject(subject)===true)remember(key,subject);}catch{return reply(503,"service_unavailable");}
     }
    }
   }
   // Telegram has confirmed who this is, so the player may learn why.
-  if(typeof subject!=="string"||allowSubject(subject)!==true)return reply(401,"invalid_credentials",login?"INVITE":undefined);
+  if(typeof subject!=="string")return reply(401,"invalid_credentials");
+  try{
+   // start_param is covered by the signature verified above.
+   const refusal=login?await admit(subject,new URLSearchParams(body.proof).get("start_param")):await allowSubject(subject)===true?null:"";
+   if(refusal!==null)return reply(401,"invalid_credentials",refusal||undefined);
+  }catch{return reply(503,"service_unavailable");}
   const result=await handle(request,{rateKey:"telegram:"+subject});
   if(login&&result.status===200){
    // A token issued by our trusted handler can be attributed immediately.
@@ -199,8 +210,10 @@ async function run(){
   const lairsAvailable=createLairProbe(sql);
   console.log(await lairsAvailable()?"LAIR_READY":"LAIR_MIGRATION_REQUIRED");
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
-  const handle=createClosedAlpha({enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,extended:true});
-  const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,roleQuery:driver.roleQuery});
+  const access=createAccess({listed:c.launch.allowSubject,blocked:c.blocked,invite:c.invite,limit:MAX_TESTERS,roleQuery:driver.roleQuery,
+   countPlayers:async()=>(await sql.unsafe(PLAYERS_SQL))[0]?.players});
+  const handle=createClosedAlpha({enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,extended:true});
+  const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,admit:access.admit,roleQuery:driver.roleQuery});
   const server=createRenderAlphaServer({enabled:true,origin:c.launch.origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
   await new Promise((ok,fail)=>{server.once("error",fail);server.listen(c.port,"0.0.0.0",ok);});
   console.log("RENDER_ALPHA_RUNTIME_OK: private runtime audited; dedicated test bot verified; allowlist enabled.");

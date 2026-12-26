@@ -61,7 +61,7 @@ function validReceipt(key,r,args){
   case "craft":return r.templateId===args.templateId&&r.item?.templateId===args.templateId
    &&typeof r.item.id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.item.id)&&record(r.materials)&&Object.values(r.materials).every(count);
   case "lair":return r.command===args.command&&(r.command==="found"?r.founded===true:r.command==="rest"?count(r.healed)&&r.healed>0:r.command.startsWith("recruit:")?r.hired===true:r.command==="return"?typeof r.won==="boolean"&&count(r.wounded)&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):count(r.end));
-  case "presence":return count(r.online)&&r.online>0;
+  case "presence":return count(r.online)&&r.online>0&&(r.invite===undefined||typeof r.invite==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(r.invite));
   case "daily":return typeof r.alreadyClaimed==="boolean"&&validDay(r.day)
    &&count(r.step)&&r.step>=1&&r.step<=7&&count(r.gold)&&r.gold>0;
   case "chronicle":return Array.isArray(r.items);

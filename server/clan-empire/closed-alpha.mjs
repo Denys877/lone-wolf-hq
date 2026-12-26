@@ -25,14 +25,14 @@ import {randomInt,randomUUID,createHash} from "node:crypto";
 
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
  // One adventure at a time: a wild hunt fixes health and gear until it ends.
  const classicEncounter=async a=>{if((await a.tx.readWild())?.run)throw Error("enemy_unavailable");return encounter(a);};
  const runtimeQuery=(s,p)=>roleQuery("clan_empire_runtime",s,p);
  const sessions=createTelegramSessionService({botToken,store:createTelegramSessionStore(runtimeQuery),allowSubject});
- const presence=createPresence({verifySession:sessions.verify});
+ const presence=createPresence({verifySession:sessions.verify,invite});
  const unavailable=()=>{throw Error("invalid_credentials");};
  const service=createCharacterService({store:createCharacterStore(runtimeQuery),verifyTelegram:unavailable,verifyWeb:unavailable,verifyTelegramSession:sessions.verify});
  // Each action verifies its token again under a row lock on the same connection.

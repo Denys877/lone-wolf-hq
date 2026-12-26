@@ -15,6 +15,7 @@ import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
 import {HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL} from "./snapshot-v2-service.mjs";
 import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
+import {createAccess,inviteCode,PLAYERS_SQL} from "./access.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -69,8 +70,8 @@ const config={sql:owner,runtimePassword:password,confirmed:true};
 let runtime,server;
 const extraServers=[];
 const origin="https://fixture.onrender.com",token=randomUUID(),allowedIds=["12345678901","12345678902"];
-function proof(id){
- const fields={auth_date:String(Math.floor(Date.now()/1000)),query_id:randomUUID(),user:JSON.stringify({id:Number(id),first_name:"CI"})};
+function proof(id,start){
+ const fields={...(start?{start_param:start}:{}),auth_date:String(Math.floor(Date.now()/1000)),query_id:randomUUID(),user:JSON.stringify({id:Number(id),first_name:"CI"})};
  const check=Object.keys(fields).sort().map(k=>k+"="+fields[k]).join("\n");
  const secret=createHmac("sha256","WebAppData").update(token).digest();
  return new URLSearchParams({...fields,hash:createHmac("sha256",secret).update(check).digest("hex")}).toString();
@@ -114,6 +115,36 @@ try{
  // Two devices of one player count once; another player adds one.
  assert.deepEqual([(await a.v04.online()).online,(await b.v04.online()).online,(await other.v04.online()).online],[1,1,2]);
  console.log("PASS online counter: one player on two devices counts once, another player adds one.");
+ // Not in the backup rehearsal, which expects exactly two players.
+ // The invite link on the real database: a stranger is refused, the link lets
+ // them create a wolf, and afterwards they return without it.
+ if(!upgrade){
+  const code=inviteCode("ci-secret"),blocked=new Set();let seats=50;
+  const access=()=>createAccess({listed:()=>false,blocked:x=>blocked.has(x),invite:code,limit:seats,roleQuery:driver.roleQuery,countPlayers:async()=>(await runtime.unsafe(PLAYERS_SQL))[0]?.players});
+  const open=async()=>{
+   const g=access(),handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,rateSecret:randomBytes(32).toString("hex"),extended:true,invite:code,allowSubject:g.allow});
+   const s=createRenderAlphaServer({enabled:true,origin,handle:createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:g.allow,admit:g.admit,roleQuery:driver.roleQuery}),deriveRateKey:()=>"authenticated-ingress"});
+   s.listen(0,"127.0.0.1");await once(s,"listening");extraServers.push(s);return "http://127.0.0.1:"+s.address().port;
+  };
+  const go=async(base,id,start)=>{
+   let refusal=null;
+   const e=createGameEntry({apiOrigin:origin,getTelegramProof:()=>proof(id,start),enableV04:true,enableTraining:true,enableAtomicSnapshotV2:true,onState(){},fetchImpl:async(u,o)=>{
+    const r=await fetch(base+new URL(u).pathname,{...o,headers:{...o.headers,origin}});if(r.status===401)refusal=(await r.clone().json()).reason;return r;}});
+   await e.enter();return {e,phase:e.getState().phase,refusal};
+  };
+  let base=await open();const guest="12345678955";
+  assert.equal((await go(base,guest)).refusal,"INVITE");assert.equal((await go(base,guest,"wrong")).refusal,"INVITE");
+  const g=await go(base,guest,code);assert.equal(g.phase,"new");await g.e.register("Guest CI","black");
+  assert.deepEqual(await g.e.v04.online(),{online:1,invite:code});
+  base=await open();assert.equal((await go(base,guest)).phase,"ready");
+  blocked.add(guest);assert.equal((await go(base,guest,code)).refusal,"INVITE");blocked.clear();
+  let players=0;for(let i=0;i<40&&players<3;i++){players=(await runtime.unsafe(PLAYERS_SQL))[0].players;if(players<3)await new Promise(r=>setTimeout(r,250));}
+  assert.equal(players,3);
+  seats=3;base=await open();assert.equal((await go(base,"12345678956",code)).refusal,"FULL");
+  seats=4;base=await open();assert.equal((await go(base,"12345678956",code)).phase,"new");
+  await owner.unsafe("delete from clan_empire.rate_windows");
+  console.log("PASS invite link: stranger refused, friend creates a wolf and returns without the link, block and seat limit hold.");
+ }
  const initial=await a.readSnapshot(),otherInitial=await other.readSnapshot();
  assert.equal(initial.version,2);assert.equal(initial.character.gameId,(await b.readSnapshot()).character.gameId);
  const requestId=randomUUID();

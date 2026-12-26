@@ -9,7 +9,8 @@ function entryErrorMessage(doc){
 }
 function showFailure(doc,status,code,hint,telegram){
  const messages={
-  INVITE:{ru:"Идёт закрытый тест, тебя пока нет в списке. Отправь организатору свой номер Telegram:",uk:"Триває закритий тест, тебе поки немає у списку. Надішли організатору свій номер Telegram:",en:"This is a closed test and you are not on the list yet. Send the organizer your Telegram number:"},
+  INVITE:{ru:"В игру пускают по приглашению. Попроси у друга ссылку: в игре есть кнопка «Пригласить волка». Твой номер Telegram:",uk:"До гри пускають за запрошенням. Попроси в друга посилання: у грі є кнопка «Запросити вовка». Твій номер Telegram:",en:"You need an invitation to play. Ask a friend for a link: the game has an \"Invite a wolf\" button. Your Telegram number:"},
+  FULL:{ru:"Мест в тесте пока нет. Попробуй зайти по этой ссылке позже.",uk:"Місць у тесті поки немає. Спробуй зайти за цим посиланням пізніше.",en:"The test is full right now. Try this link again later."},
   REPLAY:{ru:"Для входа нужен новый запуск через Telegram. Если игра не откроется, закройте её и нажмите Play в боте.",uk:"Дані входу вже використано. Закрийте гру й відкрийте її з бота.",en:"Sign-in data already used. Close the game and reopen it from the bot."},
   ACTIVE:{ru:"Достигнут лимит активных сеансов.",uk:"Досягнуто ліміту активних сеансів.",en:"Active session limit reached."},
   WINDOW:{ru:"Слишком много входов за 10 минут.",uk:"Забагато входів за 10 хвилин.",en:"Too many sign-ins in 10 minutes."}
@@ -94,9 +95,9 @@ export function configureGameWindow(doc,app){
 // Telegram itself asks which chat to send to; the game learns nothing about it.
 const gameLink="https://t.me/LoneWolfClanEmpireTestBot?startapp";
 const invites={
- ru:["🐺 Пригласить волка","Вступай в мою стаю в LONE WOLF: CLAN EMPIRE! 🐺 Идёт закрытый тест: открой игру, скопируй свой номер и пришли его мне."],
- uk:["🐺 Запросити вовка","Вступай до моєї зграї в LONE WOLF: CLAN EMPIRE! 🐺 Триває закритий тест: відкрий гру, скопіюй свій номер і надішли його мені."],
- en:["🐺 Invite a wolf","Join my pack in LONE WOLF: CLAN EMPIRE! 🐺 This is a closed test: open the game, copy your number and send it to me."]
+ ru:["🐺 Пригласить волка","Вступай в мою стаю в LONE WOLF: CLAN EMPIRE! 🐺 Открой ссылку и создай своего волка."],
+ uk:["🐺 Запросити вовка","Вступай до моєї зграї в LONE WOLF: CLAN EMPIRE! 🐺 Відкрий посилання та створи свого вовка."],
+ en:["🐺 Invite a wolf","Join my pack in LONE WOLF: CLAN EMPIRE! 🐺 Open the link and create your wolf."]
 };
 export function setupInvite(doc,telegram){
  const button=doc.getElementById("invite"),selector=doc.getElementById("lang");
@@ -104,7 +105,7 @@ export function setupInvite(doc,telegram){
  const words=()=>invites[selector?.value]??invites.ru;
  const draw=()=>{button.textContent=words()[0];};
  button.onclick=()=>{
-  const url="https://t.me/share/url?url="+encodeURIComponent(gameLink)+"&text="+encodeURIComponent(words()[1]);
+  const url="https://t.me/share/url?url="+encodeURIComponent(gameLink+(button.dataset?.code?"="+button.dataset.code:""))+"&text="+encodeURIComponent(words()[1]);
   if(typeof telegram?.openTelegramLink==="function"){
    try{telegram.openTelegramLink(url);return;}catch{/* Older clients open the link themselves. */}
   }
@@ -137,7 +138,7 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
      if(stage==="LOGIN"&&[401,409].includes(response.status)){
       try{
        const {reason,minutes}=await response.clone().json();
-       if(response.status===401){if(reason==="INVITE")hint={reason};return response;}
+       if(response.status===401){if(["INVITE","FULL"].includes(reason))hint={reason};return response;}
        if(reason==="REPLAY")hint={reason};
        if(["ACTIVE","WINDOW"].includes(reason)&&Number.isInteger(minutes)&&minutes>0&&minutes<=480)hint={reason,minutes};
       }catch{/* Old gateway or invalid JSON: retain the bounded HTTP code. */}

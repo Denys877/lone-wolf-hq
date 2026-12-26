@@ -221,5 +221,6 @@ test("invite opens Telegram sharing with the game link in the chosen language",(
  assert.equal(opened.length,3);
  for(const u of opened){const x=new URL(u);assert.equal(x.origin+x.pathname,"https://t.me/share/url");assert.equal(x.searchParams.get("url"),"https://t.me/LoneWolfClanEmpireTestBot?startapp");}
  assert.match(new URL(opened[0]).searchParams.get("text"),/^Вступай в мою/);assert.match(new URL(opened[1]).searchParams.get("text"),/зграї/);
+ button.dataset={code:"abc_123"};button.onclick();assert.equal(new URL(opened[3]).searchParams.get("url"),"https://t.me/LoneWolfClanEmpireTestBot?startapp=abc_123");
  assert.doesNotThrow(()=>setupInvite({getElementById:()=>null}));
 });
