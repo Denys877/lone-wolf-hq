@@ -6,12 +6,12 @@ import {iconNode,signNode} from "./camp-art.mjs";
 // centre of its sign, always on the 32-pixel grid (see SIZES.md).
 export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110});
 // The wolf sits on a log between the board and the fire, behind its own backpack.
-const WOLF={left:24,top:696,width:456,height:600},BAG={left:0,top:1040,width:288,height:272};
+const WOLF={left:16,top:664,width:480,height:640},BAG={left:0,top:1040,width:288,height:272};
 export const SPOTS=[
  {id:"lair",look:"wood",box:[345,300,790,720],at:[608,736]},
- {id:"hunt",look:"wood",box:[240,630,405,720],at:[320,672]},
+ {id:"hunt",look:"wood",box:[240,600,405,700],at:[320,640]},
  {id:"guide",look:"cloth",box:[5,320,300,580],at:[192,352]},
- {id:"quests",look:"parchment",soon:true,box:[35,575,232,900],at:[160,576]},
+ {id:"quests",look:"parchment",soon:true,box:[35,575,232,900],at:[160,544]},
  {id:"clan",look:"banner",soon:true,box:[790,390,970,665],at:[864,352]},
  {id:"shop",look:"wood",box:[790,540,1024,950],at:[896,672]},
  {id:"daily",look:"wood",box:[530,855,862,980],at:[736,832]},

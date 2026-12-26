@@ -11,10 +11,13 @@ export function wolfLayers(items){
  });
 }
 const coat=form=>form==="silver"?"silver":"black";
-// In the camp the wolf sits. Only the pieces drawn for that pose are shown there;
-// the rest stay on the hero screen until their seated pictures exist.
-const seated=new Set(["body"]);
-export const campLayers=items=>wolfLayers(items).map(({slot,name})=>({slot,name:seated.has(name)?name:slot==="armor"?"body":null}));
+// In the camp the wolf sits. The picture of the body has a version for worn boots
+// (b) and gloves (g), so bare paws never show from under them. The sword stands
+// in front of the log and is the same for both wolves.
+export function campLayers(items){
+ const on=Object.fromEntries(wolfLayers(items).map(({slot,name})=>[slot,name])),worn=(on.boots?"b":"")+(on.gloves?"g":"");
+ return [{slot:"armor",name:on.armor+(worn&&"-"+worn)},{slot:"boots",name:on.boots},{slot:"gloves",name:on.gloves},{slot:"weapon",name:on.weapon===bare.weapon?null:on.weapon}];
+}
 export const campBag=stage=>"./assets/scenes/wolf/bag-"+stage+".webp";
-export const campWolf=(form,name)=>"./assets/scenes/wolf/"+coat(form)+"-"+name+".webp";
+export const campWolf=(form,name)=>"./assets/scenes/wolf/"+(name.startsWith("weapon")?"":coat(form)+"-")+name+".webp";
 export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+coat(form)+"/"+name+".webp";
