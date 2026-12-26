@@ -229,3 +229,7 @@ body.closed-alpha{min-height:100vh;min-height:100dvh;min-height:var(--tg-viewpor
 .lair-hint{text-align:center;color:#a99f8c!important}
 .lair-detail{display:grid;gap:10px;scroll-margin:12px}
 .game-tools>.lair-panel{margin-top:14px}
+.army-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border:1px solid #645748;border-radius:12px;background:#12130e}
+.lair-panel .army-tabs button{min-width:0;margin:0;padding:6px 2px;border-color:transparent;background:none;font-size:clamp(.78rem,3.6vw,.95rem)}
+.army-leads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lair-panel .army-tabs button[aria-pressed=true],.lair-panel .army-leads button[aria-pressed=true]{border-color:#e5c582;background:#4a381c;color:#ffe4a0}

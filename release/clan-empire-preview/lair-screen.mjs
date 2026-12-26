@@ -23,7 +23,7 @@ export function renderLair(root,options){
   if(levels.barracks)add("span","👥 "+a.used+" / "+a.capacity,"",top);
  }
  const scene=add("div",undefined,"lair-scene");
- scene.append(sceneNode(root,levels,Math.min(6,ready)));
+ scene.append(sceneNode(root,levels,Math.min(6,ready),(a?.leaders??[]).filter(x=>x.hired&&a.raid?.lead!==x.id).map(x=>x.id)));
  add("span",undefined,"lair-fire",scene).setAttribute("aria-hidden","true");
  if(!l.founded){add("p",t.intro);button(t.found,"found",false);done();return;}
  const buildings=[...l.buildings,...(a?[a.barracks]:[])];
@@ -51,7 +51,7 @@ export function renderLair(root,options){
  }
  if(!open){add("p",t.tap,"lair-hint");done();return;}
  const detail=add("div",undefined,"lair-detail"),b=buildings.find(x=>x.id===open),inner=kit.into(detail);
- if(open==="barracks")renderArmy(inner,options);
+ if(open==="barracks")renderArmy(inner,root,options,()=>renderLair(root,options));
  else{
   if(l.build)inner.construction();
   const card=inner.building(b);

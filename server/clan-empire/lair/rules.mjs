@@ -74,7 +74,7 @@ export function buildBlock(s,id,heroLevel){
  if(cost.den?s.levels.den<cost.den:id!=="den"&&s.levels[id]>=s.levels.den)return "den";
  return null;
 }
-export function lairView(raw,now,heroLevel,stats){
+export function lairView(raw,now,heroLevel,stats,wins){
  const saved=cleanLair(raw);
  if(!saved)return {founded:false};
  const s=settleLair(saved,now);
@@ -88,5 +88,5 @@ export function lairView(raw,now,heroLevel,stats){
   rest:{percent:REST_PERCENT[s.levels.den-1],readyAt:s.restAt},
   build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end}:null,
   // Kept apart from "buildings": pages opened before the barracks expect three.
-  buildings:BUILDINGS.map(building),army:{barracks:building("barracks"),...armyView(s.army,s.levels.barracks,stats)}};
+  buildings:BUILDINGS.map(building),army:{barracks:building("barracks"),...armyView(s.army,s.levels.barracks,stats,wins)}};
 }

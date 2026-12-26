@@ -3,13 +3,13 @@ import {materialName} from "./materials.mjs";
 // Shows the lair the server reported. Prices, times and effects come with the
 // snapshot; only the countdown and freshly sawn wood are advanced for display.
 export const all=["den","sawmill","store","barracks"];
-const ids=all.slice(0,3),units=["scout","guard","fang"],raids=["grove","pass","ruins"],blocks=["max","busy","hero","den"],stock=["hide","bone","fang","ore","essence"];
+const ids=all.slice(0,3),units=["scout","guard","fang"],raids=["grove","pass","ruins"],leaders=["wind","granite","snarl","sage"],blocks=["max","busy","hero","den"],stock=["hide","bone","fang","ore","essence"];
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const int=n=>Number.isSafeInteger(n)&&n>=0;
 const need=ok=>{if(!ok)throw Error("invalid_response");};
 const level=n=>int(n)&&n>=1&&n<=5;
 function freeze(v){if(v&&typeof v==="object"){Object.values(v).forEach(freeze);Object.freeze(v);}return v;}
-const goods=m=>plain(m)&&Object.entries(m).every(([id,n])=>(stock.includes(id)||id==="meat")&&int(n));
+const goods=m=>plain(m)&&Object.entries(m).every(([id,n])=>(stock.includes(id)||["meat","claw","trophy"].includes(id))&&int(n));
 function building(b,id,min){
  need(plain(b)&&b.id===id&&int(b.level)&&b.level>=min&&b.level<=5&&int(b.effect)&&(b.block===null||blocks.includes(b.block)));
  if(b.next===null)return need(b.block==="max");
@@ -20,8 +20,11 @@ function army(a){
  building(a.barracks,"barracks",0);need(a.barracks.next===null||int(a.barracks.next.den));
  need(Array.isArray(a.units)&&a.units.length===units.length&&a.units.every((u,i)=>plain(u)&&u.id===units[i]&&[u.ready,u.hurt,u.attack,u.defense,u.carry,u.gold,u.wood,u.ms,u.opens].every(int)&&u.gold>0&&u.wood>0&&goods(u.materials)));
  need(Array.isArray(a.raids)&&a.raids.length===raids.length&&a.raids.every((r,i)=>plain(r)&&r.id===raids[i]&&[r.ms,r.chance,r.loot?.gold,r.loot?.wood].every(int)&&r.chance<=100&&goods(r.loot.materials)));
+ if(a.leaders!==undefined)need(Array.isArray(a.leaders)&&a.leaders.length===leaders.length&&a.leaders.every((c,i)=>plain(c)&&c.id===leaders[i]&&typeof c.hired==="boolean"&&
+  [c.xp,c.level,c.nextXp,c.effect,c.best,c.gold,c.wood,c.barracks].every(int)&&goods(c.materials)&&[null,"hired","barracks","boss"].includes(c.block)&&(c.boss===null||typeof c.boss==="string"))&&
+  a.raids.every(r=>plain(r.led)&&Object.entries(r.led).every(([id,o])=>leaders.includes(id)&&plain(o)&&int(o.ms)&&int(o.chance)&&o.chance<=100)));
  need(a.train===null||plain(a.train)&&units.includes(a.train.unit)&&[a.train.n,a.train.start,a.train.end].every(int)&&a.train.end>=a.train.start);
- need(a.raid===null||plain(a.raid)&&raids.includes(a.raid.id)&&[a.raid.n,a.raid.chance,a.raid.start,a.raid.end].every(int)&&a.raid.end>=a.raid.start);
+ need(a.raid===null||plain(a.raid)&&raids.includes(a.raid.id)&&[a.raid.n,a.raid.chance,a.raid.start,a.raid.end].every(int)&&a.raid.end>=a.raid.start&&(a.raid.lead===undefined||leaders.includes(a.raid.lead)));
 }
 export function validateLair(l){
  need(plain(l)&&typeof l.founded==="boolean");
@@ -79,12 +82,12 @@ export function lairKit(root,{snapshot,session,state,now,language="ru",onError=(
  const bar=(label,value,max,cls)=>{const p=add("progress",undefined,"boss-health "+cls);p.max=Math.max(1,max);p.value=Math.max(0,Math.min(value,max));p.setAttribute("aria-label",label);};
  const wood=!l.founded?0:l.wood>=l.cap?l.wood:Math.min(l.cap,l.wood+Math.max(0,Math.floor((now-c.serverTime)*l.rate/3600000)));
  const plainName=name=>name.replace(/^\S*\p{Extended_Pictographic}\S*\s/u,"");
- const have=price=>[["💰 "+t.gold,price.gold,snapshot.wallet.gold],["🪵 "+t.wood,price.wood,wood],...Object.entries(price.materials).map(([id,n])=>[materialName(id,language),n,snapshot.materials[id]??0])];
+ const have=price=>[["💰 "+t.gold,price.gold,snapshot.wallet.gold],...(price.wood?[["🪵 "+t.wood,price.wood,wood]]:[]),...Object.entries(price.materials).map(([id,n])=>[materialName(id,language),n,snapshot.materials[id]??0])];
  // Price tags; returns what is missing, or an empty string.
  function price(cost,to){
   const row=add("p",undefined,"wild-tags",to),parts=have(cost),lacks=parts.filter(([,n,own])=>own<n);
   for(const [name,n,own] of parts)add("span",name+" "+(own<n?own+" / ":"")+n,own<n?"lair-short":"",row);
-  add("span","⏳ "+duration(cost.ms,t),"",row);
+  if(cost.ms)add("span","⏳ "+duration(cost.ms,t),"",row);
   return lacks.length?t.need+": "+lacks.map(([name])=>plainName(name)).join(", "):"";
  }
  function building(b){

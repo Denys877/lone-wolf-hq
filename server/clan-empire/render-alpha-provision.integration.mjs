@@ -369,6 +369,25 @@ try{
  await assert.rejects(b.v04.lair("return",randomUUID()),/lair_unavailable/);
  const settled=await b.readSnapshot();
  assert.deepEqual([settled.wallet.gold-atHome.wallet.gold,settled.lair.wood-atHome.lair.wood,settled.lair.army.used,settled.lair.army.raid],[back.loot.gold,back.loot.wood,5,null]);
+ // A commander needs a real victory from this player's own receipts.
+ await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:leader:gold',900,0)",[account.account_id]);
+ await owner.unsafe("insert into clan_empire.material_stock(account_id,material_id,quantity) values($1,'claw',10),($1,'meat',10),($1,'fang',15) on conflict(account_id,material_id) do update set quantity=excluded.quantity",[account.account_id]);
+ await unthrottle();
+ const known=await a.readSnapshot(),granite=known.lair.army.leaders[1],hasWin=known.bosses.forest_guardian>0;
+ assert.equal(granite.block,hasWin?null:"boss");
+ await assert.rejects(a.v04.lair("recruit:snarl",randomUUID()),/lair_unavailable/);
+ if(hasWin)await a.v04.lair("recruit:granite",randomUUID());else await assert.rejects(a.v04.lair("recruit:granite",randomUUID()),/lair_unavailable/);
+ await owner.unsafe("insert into clan_empire.hunt_receipts(account_id,request_id,enemy_id,result) values($1,$2::uuid,'blood_fang','{\"enemyId\":\"blood_fang\",\"victory\":false}'::jsonb)",[account.account_id,randomUUID()]);
+ await assert.rejects(a.v04.lair("recruit:snarl",randomUUID()),/lair_unavailable/);
+ await unthrottle();
+ await Promise.allSettled([a.v04.lair("recruit:wind",randomUUID()),b.v04.lair("recruit:wind",randomUUID())]);
+ const guided=await a.readSnapshot();
+ assert.equal(guided.lair.army.leaders[0].hired,true);assert.equal(known.wallet.gold-guided.wallet.gold,300+(hasWin?600:0));assert.equal(guided.materials.meat,0);
+ await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(lair_state,'{army,hurt}','[]'),'{army,units,scout}','5') where account_id=$1",[account.account_id]);
+ await a.v04.lair("raid:grove:wind",randomUUID());await done("army,raid");
+ const led=await a.v04.lair("return",randomUUID());assert.deepEqual([led.lead,led.xp],["wind",1]);
+ assert.equal((await b.readSnapshot()).lair.army.leaders[0].xp,1);
+ console.log("PASS commanders without a migration: own boss victory required, one payment across devices, experience saved, boss victory known: "+hasWin+".");
  assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  await unthrottle();
  console.log("PASS barracks without a migration: one hire across devices, one raid settlement, loot credited, runtime audit.");

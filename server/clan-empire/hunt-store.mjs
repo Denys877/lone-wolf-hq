@@ -20,6 +20,7 @@ export const HUNT_SQL=Object.freeze({
  saveWild:`update clan_empire.characters set wild_state=$2::jsonb where account_id=$1 returning account_id`,
  lair:`select lair_state from clan_empire.characters where account_id=$1`,
  saveLair:`update clan_empire.characters set lair_state=$2::jsonb where account_id=$1 returning account_id`,
+ beaten:`select exists(select 1 from clan_empire.hunt_receipts where account_id=$1 and enemy_id=$2 and result->>'victory'='true') as won`,
  stock:`select material_id,quantity from clan_empire.material_stock where account_id=$1`,
  spendMaterial:`update clan_empire.material_stock set quantity=quantity-$3 where account_id=$1 and material_id=$2 and quantity>=$3 returning quantity`,
  time:`select floor(extract(epoch from clock_timestamp())*1000)::bigint as now_ms`,
@@ -48,6 +49,7 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
    async readLair(){return (await one(HUNT_SQL.lair,[requireAccount()])).lair_state??null;},
    async saveLair(value){await one(HUNT_SQL.saveLair,[requireAccount(),value]);},
    async debitGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,-int(n),0]);},
+   async hasBeaten(boss){return (await one(HUNT_SQL.beaten,[requireAccount(),boss])).won===true;},
    async creditGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,int(n),0]);},
    async gainMaterial(id,n){await one(HUNT_SQL.materialCredit,[requireAccount(),id,int(n)]);}
   }:{};

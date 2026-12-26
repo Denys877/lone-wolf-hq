@@ -1,11 +1,13 @@
 import {restoreHealth} from "../health.mjs";
 import {progression,restoreEnergy} from "../rules.mjs";
 import {combatStats} from "../combat-stats.mjs";
-import {UNITS,UNIT,RAIDS,MIN_SQUAD,HEAL,MAX_ORDER,total,capacity,headcount,heroBonus,raidOffer,finishRaid} from "./army.mjs";
+import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,raidOffer,finishRaid} from "./army.mjs";
+import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
 import {ALL_BUILDINGS,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,nextCost,buildBlock} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
-// "found" | "rest" | "build:BUILDING:LEVEL" | "train:UNIT:COUNT" | "raid:PLACE" | "return". The character row stays locked, so
+// "found" | "rest" | "build:BUILDING:LEVEL" | "train:UNIT:COUNT" |
+// "raid:PLACE" | "raid:PLACE:COMMANDER" | "return" | "recruit:COMMANDER". The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
 export function createLairService({verifySession,store,random,classicActive=async()=>false}){
  if(typeof verifySession!=="function"||typeof store?.transaction!=="function"||typeof random!=="function")throw Error("invalid_configuration");
@@ -15,7 +17,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const known=command==="found"||command==="rest"||command==="return"||
    build&&ALL_BUILDINGS.includes(id)&&(id==="barracks"?/^[1-5]$/:/^[2-5]$/).test(level??"")&&command===`build:${id}:${level}`||
    action==="train"&&UNITS.includes(id)&&/^[1-9]\d{0,2}$/.test(level??"")&&Number(level)<=MAX_ORDER&&command===`train:${id}:${level}`||
-   action==="raid"&&Object.hasOwn(RAIDS,id??"")&&command==="raid:"+id;
+   action==="raid"&&Object.hasOwn(RAIDS,id??"")&&(level===undefined?command==="raid:"+id:LEADERS.includes(level)&&command===`raid:${id}:${level}`)||
+   action==="recruit"&&LEADERS.includes(id)&&command==="recruit:"+id;
   if(!uuid.test(requestId??"")||!known)throw Error("invalid_request");
   const identity=await verifySession(proof);
   if(identity?.provider!=="telegram"||typeof identity.subject!=="string")throw Error("invalid_credentials");
@@ -59,17 +62,28 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    if(action==="raid"){
     if(army.raid||total(army.units)<MIN_SQUAD)unavailable();
     // The offer is fixed at departure: later gear changes cannot move it.
-    const end=now+RAIDS[id].ms,units=army.units;
-    return finish({...s,army:{...army,units:Object.fromEntries(UNITS.map(k=>[k,0])),raid:{id,units,start:now,end,...raidOffer(id,units,await lead())}}},{end});
+    if(level!==undefined&&!Object.hasOwn(army.leaders,level))unavailable();
+    const units=army.units,{ms,chance,loot}=raidOffer(id,units,await lead(),leadership(level,army.leaders[level])),end=now+ms;
+    return finish({...s,army:{...army,units:Object.fromEntries(UNITS.map(k=>[k,0])),raid:{id,units,start:now,end,chance,loot,...(level?{lead:level}:{})}}},{end});
+   }
+   if(action==="recruit"){
+    const c=LEADER[id],beaten=!c.boss||await tx.hasBeaten(c.boss);
+    if(leaderBlock(id,{leaders:army.leaders,barracks,beaten}))unavailable();
+    const wood=await pay(c);
+    return finish({...s,wood,army:{...army,leaders:{...army.leaders,[id]:0}}},{hired:true});
    }
    if(action==="return"){
     if(!army.raid||army.raid.end>now)unavailable();
-    const {won,wounded,healthy,loot}=finishRaid(army.raid,random()),hurt=total(wounded);
+    const {id:place,lead:guide}=army.raid,xp=army.leaders[guide],led=leadership(guide,xp);
+    const {won,wounded,healthy,loot}=finishRaid(army.raid,random(),led.fewerHurt),hurt=total(wounded);
+    const grown=guide?xp+raidXp(RAIDS[place].ms,won):0;
     if(loot.gold)await tx.creditGold("lair:"+requestId,loot.gold);
     for(const [k,n] of Object.entries(loot.materials))await tx.gainMaterial(k,n);
     const units=Object.fromEntries(UNITS.map(k=>[k,army.units[k]+healthy[k]]));
     // Loot is never lost to a full storehouse; the saws just wait.
-    return finish({...s,wood:s.wood+loot.wood,army:{...army,units,raid:null,hurt:hurt?[...army.hurt,{units:wounded,until:now+HEAL}]:army.hurt}},{won,wounded:hurt,loot});
+    return finish({...s,wood:s.wood+loot.wood,army:{...army,units,raid:null,leaders:guide?{...army.leaders,[guide]:grown}:army.leaders,
+     hurt:hurt?[...army.hurt,{units:wounded,until:now+led.heal}]:army.hurt}},
+     {won,wounded:hurt,loot,...(guide?{lead:guide,xp:grown-xp,level:leaderLevel(grown),promoted:leaderLevel(grown)>leaderLevel(xp)}:{})});
    }
    if(build){
     // The level in the request makes a stale or doubled press harmless.

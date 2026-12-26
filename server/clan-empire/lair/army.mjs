@@ -1,3 +1,4 @@
+import {cleanLeaders,leadership,leadersView} from "./leaders.mjs";
 // Pure rules of the barracks. The squad lives inside the lair state, so no
 // migration is needed. Time comes from the server and is settled when read.
 export const UNITS=Object.freeze(["scout","guard","fang"]);
@@ -9,7 +10,7 @@ export const UNIT=Object.freeze({
 });
 // Index 0 is an unbuilt barracks.
 export const CAPACITY=Object.freeze([0,10,20,35,60,100]);
-export const MIN_SQUAD=3,HEAL=3*hour,MAX_ORDER=200;
+export const MIN_SQUAD=3,MAX_ORDER=200;
 // A fixed find keeps small squads worthwhile; then gold and wood per carried load; materials: one piece for that many loads.
 export const RAIDS=Object.freeze({
  grove:{ms:hour,need:40,base:{gold:5,wood:10},gold:.2,wood:.4,materials:{hide:25,bone:30}},
@@ -22,15 +23,16 @@ const each=fn=>Object.fromEntries(UNITS.map(id=>[id,fn(id)]));
 const isSquad=u=>plain(u)&&Object.keys(u).length===UNITS.length&&UNITS.every(id=>whole(u[id]));
 export const total=u=>UNITS.reduce((n,id)=>n+u[id],0);
 const join=(a,b)=>each(id=>a[id]+b[id]);
-export const emptyArmy=()=>({units:each(()=>0),train:null,raid:null,hurt:[]});
+export const emptyArmy=()=>({units:each(()=>0),train:null,raid:null,hurt:[],leaders:{}});
 export function cleanArmy(a){
  if(a===undefined)return emptyArmy();
+ const leaders=cleanLeaders(a?.leaders);
  const span=x=>whole(x.start)&&whole(x.end)&&x.end>=x.start;
  if(!plain(a)||!isSquad(a.units)||!Array.isArray(a.hurt)||a.hurt.length>20||!a.hurt.every(h=>plain(h)&&isSquad(h.units)&&whole(h.until))||
   a.train!==null&&(!plain(a.train)||!UNITS.includes(a.train.unit)||!whole(a.train.n)||!span(a.train))||
   a.raid!==null&&(!plain(a.raid)||!Object.hasOwn(RAIDS,a.raid.id)||!isSquad(a.raid.units)||!span(a.raid)||!whole(a.raid.chance)||a.raid.chance>95||
-   !plain(a.raid.loot)||!whole(a.raid.loot.gold)||!whole(a.raid.loot.wood)||!plain(a.raid.loot.materials)||!Object.values(a.raid.loot.materials).every(whole)))throw Error("invalid_lair_state");
- return a;
+   !plain(a.raid.loot)||!whole(a.raid.loot.gold)||!whole(a.raid.loot.wood)||!plain(a.raid.loot.materials)||!Object.values(a.raid.loot.materials).every(whole)||a.raid.lead!==undefined&&!Object.hasOwn(leaders,a.raid.lead)))throw Error("invalid_lair_state");
+ return {...a,leaders};
 }
 export function settleArmy(a,now){
  let units=a.units,train=a.train;
@@ -47,16 +49,16 @@ export function squadPower(units,bonus){
  return {attack:Math.floor(sum("attack")*(100+bonus.attack)/100),defense:Math.floor(sum("defense")*(100+bonus.defense)/100),carry:sum("carry")};
 }
 // The weaker side counts twice, so a mixed squad beats a one-sided one.
-export function raidOffer(id,units,bonus){
- const r=RAIDS[id],p=squadPower(units,bonus),a=Math.min(1.5,p.attack/r.need),d=Math.min(1.5,p.defense/r.need);
+export function raidOffer(id,units,bonus,lead=leadership()){
+ const r=RAIDS[id],p=squadPower(units,{attack:bonus.attack+lead.attack,defense:bonus.defense+lead.defense}),a=Math.min(1.5,p.attack/r.need),d=Math.min(1.5,p.defense/r.need);
  const chance=Math.max(5,Math.min(95,Math.round((Math.min(a,d)*2+Math.max(a,d))/3*80)));
  const materials=Object.fromEntries(Object.entries(r.materials).map(([k,n])=>[k,Math.floor(p.carry/n)]).filter(([,n])=>n));
- return {chance,loot:{gold:r.base.gold+Math.floor(p.carry*r.gold),wood:r.base.wood+Math.floor(p.carry*r.wood),materials}};
+ return {ms:Math.round(r.ms*(100-lead.faster)/100),chance,loot:{gold:r.base.gold+Math.floor(p.carry*r.gold),wood:r.base.wood+Math.floor(p.carry*r.wood),materials}};
 }
 // Nobody dies: a defeat wounds two in five and leaves a quarter of the loot.
-export function finishRaid(raid,roll){
+export function finishRaid(raid,roll,fewerHurt=0){
  const won=roll*100<raid.chance,count=total(raid.units);
- let left=Math.max(won?0:1,Math.floor(count*(won?.05:.4)));
+ let left=Math.max(won?0:1,Math.floor(count*(won?.05:.4)*(100-fewerHurt)/100));
  const wounded=each(id=>Math.floor(left*raid.units[id]/count));
  left-=total(wounded);
  for(const id of UNITS){const n=Math.min(left,raid.units[id]-wounded[id]);wounded[id]+=n;left-=n;}
@@ -64,13 +66,15 @@ export function finishRaid(raid,roll){
  return {won,wounded,healthy:each(id=>raid.units[id]-wounded[id]),
   loot:{gold:part(raid.loot.gold),wood:part(raid.loot.wood),materials:Object.fromEntries(Object.entries(raid.loot.materials).map(([k,n])=>[k,part(n)]).filter(([,n])=>n))}};
 }
-export function armyView(a,level,stats){
+export function armyView(a,level,stats,wins){
  const bonus=heroBonus(stats),hurt=a.hurt.reduce((u,h)=>join(u,h.units),each(()=>0));
  return {capacity:capacity(level,bonus),used:headcount(a),bonus,power:squadPower(a.units,bonus),
   units:UNITS.map(id=>({id,ready:a.units[id],hurt:hurt[id],attack:UNIT[id].attack,defense:UNIT[id].defense,carry:UNIT[id].carry,
    gold:UNIT[id].gold,wood:UNIT[id].wood,materials:{...UNIT[id].materials},ms:UNIT[id].ms,opens:UNIT[id].opens})),
   train:a.train?{unit:a.train.unit,n:a.train.n,start:a.train.start,end:a.train.end}:null,
   healAt:a.hurt.length?Math.min(...a.hurt.map(h=>h.until)):0,
-  raid:a.raid?{id:a.raid.id,n:total(a.raid.units),chance:a.raid.chance,start:a.raid.start,end:a.raid.end}:null,
-  minSquad:MIN_SQUAD,raids:Object.keys(RAIDS).map(id=>({id,ms:RAIDS[id].ms,...raidOffer(id,a.units,bonus)}))};
+  raid:a.raid?{id:a.raid.id,n:total(a.raid.units),chance:a.raid.chance,start:a.raid.start,end:a.raid.end,...(a.raid.lead?{lead:a.raid.lead}:{})}:null,
+  minSquad:MIN_SQUAD,raids:Object.keys(RAIDS).map(id=>({id,...raidOffer(id,a.units,bonus),
+   led:Object.fromEntries(Object.keys(a.leaders).map(k=>{const o=raidOffer(id,a.units,bonus,leadership(k,a.leaders[k]));return [k,{ms:o.ms,chance:o.chance}];}))})),
+  leaders:leadersView(a.leaders,level,wins)};
 }

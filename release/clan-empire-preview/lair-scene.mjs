@@ -51,8 +51,14 @@ function plot(x,y){
  for(const a of [-40,-14,14,40])s+=L(x+a,y-(Math.abs(a)>30?2:12),x+a,y-(Math.abs(a)>30?16:26),'#5a3b22',3);
  return s+C(x,y-8,13,'#201a11','stroke="#c9a562" stroke-width="1.6"')+L(x-7,y-8,x+7,y-8,'#e5c582',2.4)+L(x,y-15,x,y-1,'#e5c582',2.4);
 }
+// Commanders wait by the campfire, each in a cloak of their own.
+const cloaks={wind:["#4f7ea6","#cfd9e2",158,386],granite:["#6f6c63","#8f8a80",236,386],snarl:["#93291e","#6d4a3a",170,408],sage:["#58793a","#e4e0d4",224,408]};
+function leader(id){
+ const [cloak,fur,x,y]=cloaks[id];
+ return shadow(x,y+1,10)+P(`M${x-9} ${y}l2 -20q7 -7 14 0l2 20Z`,cloak,'stroke="#c9a562" stroke-width="1"')+P(`M${x-2} ${y}v-17h4v17Z`,'#1a130d','opacity=".5"')+C(x,y-17,1.8,'#e5c582')+`<g transform="translate(${x} ${y-27}) scale(.6)">${wolf(fur)}</g>`;
+}
 // ready: warriors at home, drawn as up to six figures.
-export function sceneMarkup(levels,ready=0){
+export function sceneMarkup(levels,ready=0,leaders=[]){
  seed=11;
  let s=`<defs><linearGradient id="lair-sky" x2="0" y2="1"><stop stop-color="#0b1018"/><stop offset=".55" stop-color="#1d2b3a"/><stop offset="1" stop-color="#34424a"/></linearGradient><linearGradient id="lair-gr" x2="0" y2="1"><stop stop-color="#222b22"/><stop offset=".5" stop-color="#1b2119"/><stop offset="1" stop-color="#0f110d"/></linearGradient><linearGradient id="lair-rock" x2="1" y2="1"><stop stop-color="#6d7076"/><stop offset=".6" stop-color="#3e4044"/><stop offset="1" stop-color="#222326"/></linearGradient><radialGradient id="lair-cave" cy=".9" r=".9"><stop stop-color="#ffb84e"/><stop offset=".4" stop-color="#a34f18"/><stop offset="1" stop-color="#1a0c05"/></radialGradient><radialGradient id="lair-fire"><stop stop-color="#ffb44a" stop-opacity=".75"/><stop offset=".5" stop-color="#e8792b" stop-opacity=".22"/><stop offset="1" stop-color="#e8792b" stop-opacity="0"/></radialGradient><radialGradient id="lair-mn"><stop stop-color="#dfe8f0" stop-opacity=".5"/><stop offset="1" stop-color="#dfe8f0" stop-opacity="0"/></radialGradient></defs>`;
  s+=R(0,0,W,H,'url(#lair-sky)');for(let i=0;i<45;i++)s+=C(rnd()*W,rnd()*130,rnd()*1.1+.3,'#fff',`opacity="${.3+rnd()*.6}"`);
@@ -62,16 +68,16 @@ export function sceneMarkup(levels,ready=0){
  s+=P(`M0 236Q100 218 195 226T390 232V${H}H0Z`,'url(#lair-gr)');
  for(let i=0;i<110;i++){const x=rnd()*W,y=262+rnd()*320;s+=P(`M${x} ${y}l-2 -6l3 4l2 -6l1 8Z`,'#33402a',`opacity="${.35+rnd()*.5}"`);}
  s+=P('M178 262Q190 330 150 370Q120 398 84 404L88 418Q150 410 182 384Q196 420 186 470L214 470Q216 410 208 384Q250 408 304 414L306 400Q250 392 224 360Q206 330 214 262Z','#4a3c2a','opacity=".75"');
- s+=den(levels.den)+pine(14,318,92,'#16231c','#263a2c')+pine(376,314,98,'#16231c','#263a2c')+sawmill(levels.sawmill)+store(levels.store)+fire(196,378,1.05)+barracks(levels.barracks,ready);
+ s+=den(levels.den)+pine(14,318,92,'#16231c','#263a2c')+pine(376,314,98,'#16231c','#263a2c')+sawmill(levels.sawmill)+store(levels.store)+fire(196,378,1.05)+leaders.filter(id=>Object.hasOwn(cloaks,id)).map(leader).join("")+barracks(levels.barracks,ready);
  s+=pine(28,560,112,'#101812','#1c2a1e')+pine(-4,590,130,'#0d140f','#18241a')+pine(366,566,116,'#101812','#1c2a1e')+pine(396,592,130,'#0d140f','#18241a');
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">${s}</svg>`;
 }
 // Parsed once per picture: redraws every few seconds reuse the same node.
 const drawn=new WeakMap();
-export function sceneNode(root,levels,ready){
- const key=JSON.stringify([levels,ready]),saved=drawn.get(root);
+export function sceneNode(root,levels,ready,leaders=[]){
+ const key=JSON.stringify([levels,ready,leaders]),saved=drawn.get(root);
  if(saved?.key===key)return saved.node;
- const doc=root.ownerDocument,parsed=new doc.defaultView.DOMParser().parseFromString(sceneMarkup(levels,ready),"image/svg+xml");
+ const doc=root.ownerDocument,parsed=new doc.defaultView.DOMParser().parseFromString(sceneMarkup(levels,ready,leaders),"image/svg+xml");
  const node=doc.importNode(parsed.documentElement,true);
  drawn.set(root,{key,node});
  return node;

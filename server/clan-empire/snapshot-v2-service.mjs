@@ -82,19 +82,22 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
    snapshot={...snapshot,wilds:hunterView(state.rows[0].state,snapshot.materials)};
   }
+  // Victories come first: they also decide which commanders may join.
+  if(await bossesAvailable()){
+   const wins=await query(HUNT_WINS_SQL,[hash,identity.subject]);
+   if(wins?.rows?.length!==1)throw Error("invalid_database_response");
+   if(wins.rows[0].wins===null)throw Error("invalid_credentials");
+   snapshot={...snapshot,bosses:bossTrophies(wins.rows[0].wins)};
+  }
   if(await lairsAvailable()){
    const state=await query(LAIR_STATE_SQL,[hash,identity.subject]);
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
    // A damaged lair must never keep a player out of the rest of the game.
-   try{snapshot={...snapshot,lair:lairView(state.rows[0].state,snapshot.character.serverTime,snapshot.character.level,snapshot.inventory.stats)};}
+   try{snapshot={...snapshot,lair:lairView(state.rows[0].state,snapshot.character.serverTime,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses)};}
    catch{console.error("LAIR_STATE_INVALID");}
   }
-  if(!await bossesAvailable())return snapshot;
-  const wins=await query(HUNT_WINS_SQL,[hash,identity.subject]);
-  if(wins?.rows?.length!==1)throw Error("invalid_database_response");
-  if(wins.rows[0].wins===null)throw Error("invalid_credentials");
-  return {...snapshot,bosses:bossTrophies(wins.rows[0].wins)};
+  return snapshot;
  };
 }
 

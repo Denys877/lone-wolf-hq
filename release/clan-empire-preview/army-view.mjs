@@ -1,22 +1,32 @@
 import {duration} from "./lair-view.mjs";
 import {materialDescription} from "./materials.mjs";
+import {names as bossNames} from "./boss-names.mjs";
 // The barracks, the squad and its raids, exactly as the server reported them.
 const words={
- ru:{title:"Казармы и отряд",intro:"Построй казармы, чтобы нанимать воинов. Они ходят в вылазки за деревом и добычей, пока ты охотишься.",
+ ru:{tabs:{raids:"Вылазки",hire:"Воины",leaders:"Командиры"},who:"Кто поведёт отряд",alone:"Без командира",
+  leaders:{wind:["🌬","Ветер","Разведчик. Молодой и дерзкий.","Вылазка быстрее на N%"],granite:["🗿","Гранит","Защитник. Молчаливый и надёжный.","Защита +N%, раненых меньше на N%"],snarl:["🩸","Рык","Боец. Вспыльчивый, бьёт первым.","Атака отряда +N%"],sage:["🌿","Седая","Знахарка. Старая и мудрая.","Раненые встают через N"]},
+  recruit:"Позвать в отряд",joined:"теперь в твоём отряде.",needBarracks:"Нужны казармы ур.",needBoss:"Победи босса",xp:"Опыт",level:"Ур.",best:"на 5 уровне",top:"Максимальный уровень",leads:"ведёт",onRoad:"В пути",promoted:"новый уровень",grow:"Командиры получают опыт за вылазки: час пути даёт 1, при неудаче вдвое меньше.",
+  title:"Казармы и отряд",intro:"Построй казармы, чтобы нанимать воинов. Они ходят в вылазки за деревом и добычей, пока ты охотишься.",
   units:{scout:["🐾","Следопыт"],guard:["🛡","Страж"],fang:["⚔️","Клык"]},raids:{grove:["🌲","Ближний лес"],pass:["⛰","Горный перевал"],ruins:["🏚","Старые руины"]},
   attack:"Атака",defense:"Защита",carry:"Добыча",places:"Мест занято",hero:"Герой усиливает отряд",room:"мест",ready:"готовы",hurt:"ранены",
   train:"Нанять",opens:"Нужны казармы ур.",noRoom:"Нет свободных мест",training:"Идёт обучение",left:"осталось",done:"Готово! Обнови данные",
   squad:"Отряд в логове",power:"Сила отряда",raid:"Вылазка",chance:"Шанс успеха",loot:"При победе",send:"Отправить всех",need:"Нужно воинов",
   back:"Отряд вернулся! Забрать добычу",road:"Отряд в пути",heal:"Первые раненые вернутся через",hint:"Воины не погибают: раненые выздоравливают за 3 часа. При неудаче добыча вчетверо меньше.",
   trained:"Обучение началось. Можно выйти из игры, оно продолжится.",sent:"Отряд вышел в путь.",won:"Победа! Отряд вернулся с добычей.",lost:"Отряд отступил.",wounded:"Ранено",gold:"Золото",wood:"Дерево",built:"Стройка началась. Можно выйти из игры, она продолжится."},
- uk:{title:"Казарми й загін",intro:"Збудуй казарми, щоб наймати воїнів. Вони ходять у вилазки по деревину та здобич, поки ти полюєш.",
+ uk:{tabs:{raids:"Вилазки",hire:"Воїни",leaders:"Командири"},who:"Хто поведе загін",alone:"Без командира",
+  leaders:{wind:["🌬","Вітер","Розвідник. Молодий і зухвалий.","Вилазка швидша на N%"],granite:["🗿","Граніт","Захисник. Мовчазний і надійний.","Захист +N%, поранених менше на N%"],snarl:["🩸","Рик","Боєць. Запальний, б’є першим.","Атака загону +N%"],sage:["🌿","Сива","Знахарка. Стара й мудра.","Поранені встають через N"]},
+  recruit:"Покликати в загін",joined:"тепер у твоєму загоні.",needBarracks:"Потрібні казарми рів.",needBoss:"Переможи боса",xp:"Досвід",level:"Рів.",best:"на 5 рівні",top:"Максимальний рівень",leads:"веде",onRoad:"У дорозі",promoted:"новий рівень",grow:"Командири отримують досвід за вилазки: година шляху дає 1, за невдачі вдвічі менше.",
+  title:"Казарми й загін",intro:"Збудуй казарми, щоб наймати воїнів. Вони ходять у вилазки по деревину та здобич, поки ти полюєш.",
   units:{scout:["🐾","Слідопит"],guard:["🛡","Вартовий"],fang:["⚔️","Ікло"]},raids:{grove:["🌲","Ближній ліс"],pass:["⛰","Гірський перевал"],ruins:["🏚","Старі руїни"]},
   attack:"Атака",defense:"Захист",carry:"Здобич",places:"Місць зайнято",hero:"Герой підсилює загін",room:"місць",ready:"готові",hurt:"поранені",
   train:"Найняти",opens:"Потрібні казарми рів.",noRoom:"Немає вільних місць",training:"Триває навчання",left:"залишилось",done:"Готово! Онови дані",
   squad:"Загін у лігві",power:"Сила загону",raid:"Вилазка",chance:"Шанс успіху",loot:"За перемоги",send:"Відправити всіх",need:"Потрібно воїнів",
   back:"Загін повернувся! Забрати здобич",road:"Загін у дорозі",heal:"Перші поранені повернуться через",hint:"Воїни не гинуть: поранені одужують за 3 години. За невдачі здобич учетверо менша.",
   trained:"Навчання почалося. Можна вийти з гри, воно триватиме.",sent:"Загін вирушив у дорогу.",won:"Перемога! Загін повернувся зі здобиччю.",lost:"Загін відступив.",wounded:"Поранено",gold:"Золото",wood:"Деревина",built:"Будівництво почалося. Можна вийти з гри, воно триватиме."},
- en:{title:"Barracks and squad",intro:"Build the barracks to hire warriors. They raid for wood and loot while you hunt.",
+ en:{tabs:{raids:"Raids",hire:"Warriors",leaders:"Commanders"},who:"Who leads the squad",alone:"No commander",
+  leaders:{wind:["🌬","Wind","Scout. Young and bold.","Raids are N% faster"],granite:["🗿","Granite","Defender. Silent and steady.","Defense +N%, N% fewer wounded"],snarl:["🩸","Snarl","Fighter. Hot-tempered, strikes first.","Squad attack +N%"],sage:["🌿","Grey","Healer. Old and wise.","The wounded recover in N"]},
+  recruit:"Invite to the squad",joined:"has joined your squad.",needBarracks:"Requires barracks Lv.",needBoss:"Defeat the boss",xp:"Experience",level:"Lv.",best:"at level 5",top:"Maximum level",leads:"leads",onRoad:"On the road",promoted:"new level",grow:"Commanders gain experience from raids: 1 per hour of the route, half for a defeat.",
+  title:"Barracks and squad",intro:"Build the barracks to hire warriors. They raid for wood and loot while you hunt.",
   units:{scout:["🐾","Pathfinder"],guard:["🛡","Guard"],fang:["⚔️","Fang"]},raids:{grove:["🌲","Near forest"],pass:["⛰","Mountain pass"],ruins:["🏚","Old ruins"]},
   attack:"Attack",defense:"Defense",carry:"Loot",places:"Places taken",hero:"Your hero strengthens the squad",room:"places",ready:"ready",hurt:"wounded",
   train:"Hire",opens:"Requires barracks Lv.",noRoom:"No free places",training:"In training",left:"left",done:"Done! Refresh your data",
@@ -24,25 +34,30 @@ const words={
   back:"The squad is back! Collect the loot",road:"The squad is away",heal:"First wounded return in",hint:"Warriors never die: the wounded recover in 3 hours. A defeat brings a quarter of the loot.",
   trained:"Training has begun. It continues even if you close the game.",sent:"The squad has set out.",won:"Victory! The squad returned with loot.",lost:"The squad retreated.",wounded:"Wounded",gold:"Gold",wood:"Wood",built:"Building has begun. It continues even if you close the game."}
 };
+const bosses=["forest_guardian","blood_fang","cursed_werewolf","ancient_alpha","dark_lord"];
 const wordsFor=language=>words[language]??words.ru;
 // What the last barracks command brought, or an empty string.
 export function armyMessage(r,language){
  const w=wordsFor(language),command=r?.command??"";
+ if(command.startsWith("recruit:")){const [icon,name]=w.leaders[command.slice(8)];return icon+" "+name+" "+w.joined;}
+ const lead=r?.lead?" · "+w.leaders[r.lead][1]+": "+w.xp+" +"+r.xp+(r.promoted?", "+w.promoted+" "+r.level+"!":""):"";
  return command.startsWith("build:barracks")?w.built:command.startsWith("train")?w.trained:command.startsWith("raid")?w.sent:
-  command==="return"?(r.won?w.won:w.lost)+" "+lootText(r.loot,language)+(r.wounded?" · "+w.wounded+": "+r.wounded:""):"";
+  command==="return"?(r.won?w.won:w.lost)+" "+lootText(r.loot,language)+(r.wounded?" · "+w.wounded+": "+r.wounded:"")+lead:"";
 }
 function lootText(l,language){
  const w=wordsFor(language);
  return ["💰 "+w.gold+" +"+l.gold,"🪵 "+w.wood+" +"+l.wood,materialDescription(l.materials,language)].filter(Boolean).join(" · ");
 }
 // The barracks card with the squad, hiring and raids, below the scene.
-export function renderArmy(kit,{snapshot,now,language}){
+const views=new WeakMap();
+export function renderArmy(kit,root,{snapshot,now,language},redraw){
+ const view=views.get(root)??{};views.set(root,view);
  const a=snapshot.lair.army,w=wordsFor(language),{t,add,button,status,bar}=kit,loot=l=>lootText(l,language);
  if(!a.barracks.level)add("p",w.intro);
  else{
   if(a.raid){
    const left=a.raid.end-now,[icon,name]=w.raids[a.raid.id];
-   status(icon+" "+name+" · "+a.raid.n+" · "+w.chance+" "+a.raid.chance+"%"+(left>0?" · "+w.left+" "+duration(left,t):""));
+   status(icon+" "+name+" · "+a.raid.n+" · "+w.chance+" "+a.raid.chance+"%"+(a.raid.lead?" · "+w.leads+" "+w.leaders[a.raid.lead][1]:"")+(left>0?" · "+w.left+" "+duration(left,t):""));
    bar(w.road,now-a.raid.start,a.raid.end-a.raid.start,"wild-you");
    button(left>0?w.road:w.back,"return",left>0);
   }
@@ -55,7 +70,10 @@ export function renderArmy(kit,{snapshot,now,language}){
   add("p","👥 "+w.places+": "+a.used+" / "+a.capacity);
   add("p","🐺 "+w.hero+": "+w.attack+" +"+a.bonus.attack+"%, "+w.defense+" +"+a.bonus.defense+"%, "+w.room+" +"+a.bonus.places);
   const ready=a.units.reduce((n,u)=>n+u.ready,0);
-  // A squad that can leave comes first; otherwise hiring does.
+  // One tab at a time keeps the card short. A squad that can leave comes first.
+  const choice=(label,value,on,pick,to)=>{const b=add("button",label,"",to);b.type="button";b.dataset.key="view:"+value;b.setAttribute("aria-pressed",String(on));b.onclick=()=>{pick(value);redraw();};};
+  const tab=view.tab??(a.raid||ready>=a.minSquad?"raids":"hire"),tabs=add("div",undefined,"army-tabs");
+  for(const id of ["raids","hire",...(a.leaders?["leaders"]:[])])choice(w.tabs[id],id,tab===id,v=>{view.tab=v;},tabs);
   const hire=()=>{
   for(const u of a.units){
    const card=add("article",undefined,"lair-card");
@@ -72,16 +90,42 @@ export function renderArmy(kit,{snapshot,now,language}){
   const raids=()=>{
   if(a.healAt)add("p","🩹 "+w.heal+" "+duration(Math.max(0,a.healAt-now),t));
   add("p","🏕 "+w.squad+": "+ready+" · "+w.power+": "+w.attack+" "+a.power.attack+", "+w.defense+" "+a.power.defense);
-  if(!a.raid)for(const o of a.raids){
+  const free=(a.leaders??[]).filter(c=>c.hired),lead=free.some(c=>c.id===view.lead)?view.lead:"";
+  if(!a.raid&&free.length){
+   add("p","👑 "+w.who);
+   const row=add("div",undefined,"army-leads");
+   for(const c of free)choice(w.leaders[c.id][0]+" "+w.leaders[c.id][1]+" · "+c.level,c.id,lead===c.id,v=>{view.lead=v;},row);
+   choice(w.alone,"alone",!lead,()=>{view.lead="";},row);
+  }
+  if(!a.raid)for(const r of a.raids){
+   const o=lead?{...r,...r.led[lead]}:r;
    const card=add("article",undefined,"lair-card"),[icon,name]=w.raids[o.id];
    add("h3",icon+" "+w.raid+": "+name+" · "+duration(o.ms,t),"",card);
    const few=ready<a.minSquad;
    if(!few)add("p",w.chance+": "+o.chance+"% · "+w.loot+": "+loot(o.loot),"",card);
-   button(few?w.need+": "+a.minSquad:w.send+" · "+o.chance+"%","raid:"+o.id,few,card);
+   button(few?w.need+": "+a.minSquad:w.send+" · "+o.chance+"%","raid:"+o.id+(lead?":"+lead:""),few,card);
   }
   add("p",w.hint);
   };
-  for(const part of !a.raid&&ready>=a.minSquad?[raids,hire]:[hire,raids])part();
+  const leaders=()=>{
+   for(const c of a.leaders){
+    const [icon,name,line,effect]=w.leaders[c.id],card=add("article",undefined,"lair-card"),amount=n=>effect.replaceAll("N",c.id==="sage"?duration(n*60000,t):n);
+    add("h3",icon+" "+name+(c.hired?" · "+w.level+" "+c.level:""),"",card);
+    add("p",line,"",card);
+    add("p",amount(c.effect)+(c.effect===c.best?"":" ("+w.best+": "+(c.id==="sage"?duration(c.best*60000,t):c.best+"%")+")"),"",card);
+    if(c.hired){
+     add("p",a.raid?.lead===c.id?"🐾 "+w.onRoad:c.nextXp?w.xp+": "+c.xp+" / "+c.nextXp:w.top,"",card);
+     if(c.nextXp){const p=add("progress",undefined,"boss-health wild-rank",card);p.max=c.nextXp;p.value=c.xp;p.setAttribute("aria-label",w.xp);}
+     continue;
+    }
+    const missing=kit.price(c,card),boss=bossNames[language]??bossNames.ru;
+    const reason=c.block==="barracks"?w.needBarracks+" "+c.barracks:c.block==="boss"?w.needBoss+": "+(boss[bosses.indexOf(c.boss)+1]??c.boss):missing;
+    button(reason||w.recruit,"recruit:"+c.id,!!reason,card);
+   }
+   add("p",w.grow);
+  };
+  ({raids,hire,leaders})[tab]();
+  if(tab==="leaders")return;
  }
  kit.building(a.barracks);
 }

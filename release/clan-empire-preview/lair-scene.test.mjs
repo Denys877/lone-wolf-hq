@@ -13,6 +13,9 @@ test("every combination of levels draws a clean, repeatable scene",()=>{
   assert.equal((s.match(/<g[ >]/g)??[]).length,(s.match(/<\/g>/g)??[]).length);
  }
  assert.equal(seen.size,30);
+ const camp=sceneMarkup({den:3,sawmill:3,store:3,barracks:3},3,["wind","granite","snarl","sage"]);
+ assert.doesNotMatch(camp,/NaN|undefined/);assert.notEqual(camp,sceneMarkup({den:3,sawmill:3,store:3,barracks:3},3));
+ assert.equal(sceneMarkup({den:1,sawmill:1,store:1,barracks:1},0,["toString"]),sceneMarkup({den:1,sawmill:1,store:1,barracks:1},0));
 });
 test("a redraw reuses the parsed picture until a level changes",()=>{
  let parsed=0;
@@ -29,6 +32,7 @@ test("every module the lair needs is served and the old section is gone",()=>{
 test("barracks results are described in every language",()=>{
  for(const l of ["ru","uk","en"]){
   assert.match(armyMessage({command:"return",won:true,wounded:2,loot:{gold:5,wood:7,materials:{hide:1}}},l),/\+5.*\+7.*\+1.*2/);
+  assert.doesNotMatch(armyMessage({command:"return",won:true,wounded:0,loot:{gold:5,wood:7,materials:{}},lead:"wind",xp:4,level:2,promoted:true},l)+armyMessage({command:"recruit:sage",hired:true},l),/undefined/);
   assert.equal(armyMessage({command:"rest",healed:3},l),"");assert.equal(armyMessage(null,l),"");
  }
 });
