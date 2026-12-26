@@ -29,7 +29,7 @@ export const COSTS=Object.freeze({
   {gold:3000,wood:700,materials:{fang:20},ms:6*HOUR}],
  // Index 0 founds the barracks; "den" is the den level each step needs.
  barracks:[
-  {gold:200,wood:60,materials:{bone:5},ms:15*minute,den:2},
+  {gold:200,wood:30,materials:{bone:5},ms:15*minute,den:2},
   {gold:400,wood:150,materials:{hide:10},ms:45*minute,den:2},
   {gold:1000,wood:300,materials:{ore:10},ms:2*HOUR,den:3},
   {gold:2500,wood:600,materials:{fang:20},ms:5*HOUR,den:4},

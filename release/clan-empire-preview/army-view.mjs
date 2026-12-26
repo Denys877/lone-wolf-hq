@@ -30,7 +30,7 @@ export function renderArmy(root,options){
  root.hidden=!a;
  if(!a){root.replaceChildren();return;}
  const w=words[language]??words.ru,kit=lairKit(root,"army",w.title,options),{t,add,button,status,bar}=kit,r=state.result,command=r?.command??"";
- const loot=l=>["🪙 "+w.gold+" +"+l.gold,"🪵 "+w.wood+" +"+l.wood,materialDescription(l.materials,language)].filter(Boolean).join(" · ");
+ const loot=l=>["💰 "+w.gold+" +"+l.gold,"🪵 "+w.wood+" +"+l.wood,materialDescription(l.materials,language)].filter(Boolean).join(" · ");
  const done=command.startsWith("build:barracks")?w.built:command.startsWith("train")?w.trained:command.startsWith("raid")?w.sent:
   command==="return"?(r.won?w.won:w.lost)+" "+loot(r.loot)+(r.wounded?" · "+w.wounded+": "+r.wounded:""):"";
  if(kit.error||done)status(kit.error||done);

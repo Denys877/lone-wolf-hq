@@ -80,7 +80,7 @@ export function lairKit(root,name,title,{snapshot,session,state,now,language="ru
  const bar=(label,value,max,cls)=>{const p=add("progress",undefined,"boss-health "+cls);p.max=Math.max(1,max);p.value=Math.max(0,Math.min(value,max));p.setAttribute("aria-label",label);};
  const wood=!l.founded?0:l.wood>=l.cap?l.wood:Math.min(l.cap,l.wood+Math.max(0,Math.floor((now-c.serverTime)*l.rate/3600000)));
  const plainName=name=>name.replace(/^\S*\p{Extended_Pictographic}\S*\s/u,"");
- const have=price=>[["🪙 "+t.gold,price.gold,snapshot.wallet.gold],["🪵 "+t.wood,price.wood,wood],...Object.entries(price.materials).map(([id,n])=>[materialName(id,language),n,snapshot.materials[id]??0])];
+ const have=price=>[["💰 "+t.gold,price.gold,snapshot.wallet.gold],["🪵 "+t.wood,price.wood,wood],...Object.entries(price.materials).map(([id,n])=>[materialName(id,language),n,snapshot.materials[id]??0])];
  // Price tags; returns what is missing, or an empty string.
  function price(cost,to){
   const row=add("p",undefined,"wild-tags",to),parts=have(cost),lacks=parts.filter(([,n,own])=>own<n);
