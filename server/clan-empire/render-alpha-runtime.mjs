@@ -1,5 +1,6 @@
 // Explicit, independently configured persistent alpha entry. Never installs SQL.
 // Exact Render service and private runtime login only; fail closed before listening.
+import {createMemoryRateLimiter} from "./memory-rate-limiter.mjs";
 import {pathToFileURL} from "node:url";
 import {resolve} from "node:path";
 import {createHash} from "node:crypto";
@@ -17,6 +18,7 @@ const secretPattern=/^[A-Za-z0-9_-]{32,128}$/;
 const botPattern=/^[1-9][0-9]{5,15}:[A-Za-z0-9_-]{30,100}$/;
 const forbidden=["ALPHA_OWNER_INTERNAL_URL","ALPHA_PROVISION_CONFIRM","ALPHA_POTIONS_UPGRADE_CONFIRM","DATABASE_URL","SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","SUPABASE_DB_URL","BOT_TOKEN","TELEGRAM_BOT_TOKEN"];
 const roles=["clan_empire_runtime","clan_empire_snapshot_runtime","clan_empire_snapshot_v2_runtime","clan_empire_shop_runtime","render_alpha_hunt","render_alpha_inventory","render_alpha_craft","render_alpha_daily","render_alpha_training","render_alpha_potion"];
+export const MAX_TESTERS=50;
 export function renderRuntimeConfig(env){
  const port=validateRenderService(env);
  if(forbidden.some(name=>Object.hasOwn(env,name)))throw Error("unexpected_privileged_config");
@@ -24,7 +26,7 @@ export function renderRuntimeConfig(env){
     !secretPattern.test(env.ALPHA_RATE_SECRET??"")||env.ALPHA_RUNTIME_PASSWORD===env.ALPHA_RATE_SECRET||
     !botPattern.test(env.ALPHA_BOT_TOKEN??""))throw Error("missing_runtime_config");
  const ids=(env.ALPHA_ALLOWED_TELEGRAM_IDS??"").split(",").map(s=>s.trim());
- if(ids.length>10||new Set(ids).size!==ids.length)throw Error("invalid_testers");
+ if(ids.length>MAX_TESTERS||new Set(ids).size!==ids.length)throw Error("invalid_testers");
  // Additional testers are managed separately so operators can extend a
  // redacted primary list without reading or replacing its existing values.
  const additional=env.ALPHA_ADDITIONAL_TELEGRAM_IDS?.trim();
@@ -32,7 +34,13 @@ export function renderRuntimeConfig(env){
   for(const id of additional.split(",").map(value=>value.trim())){
    if(!ids.includes(id))ids.push(id);
   }
-  if(ids.length>10)throw Error("invalid_testers");
+  if(ids.length>MAX_TESTERS)throw Error("invalid_testers");
+ }
+ // Blocking wins over both lists; the player loses access at the next request.
+ const blocked=env.ALPHA_BLOCKED_TELEGRAM_IDS?.trim();
+ if(blocked)for(const id of blocked.split(",").map(value=>value.trim())){
+  if(!/^[1-9][0-9]{0,15}$/.test(id))throw Error("invalid_testers");
+  const i=ids.indexOf(id);if(i>=0)ids.splice(i,1);
  }
  const launch=prepareTestLaunch({approvedHost:new URL(RENDER_ORIGIN).hostname,appUrl:RENDER_ORIGIN+"/clan-empire-test/",botUsername,telegramIds:ids});
  return {port,launch,botToken:env.ALPHA_BOT_TOKEN,rateSecret:env.ALPHA_RATE_SECRET,
@@ -129,8 +137,8 @@ const hash=s=>createHash("sha256").update(s).digest("hex");
 // Cache only a bounded hash->subject mapping for rate attribution, never data or auth.
 export function createRenderAlphaIngress({handle,botToken,origin,allowSubject,roleQuery,now=Date.now}){
  const cache=new Map();let windowStarted=now(),lookups=0,inflight=0;
- const remember=(key,subject)=>{if(cache.size>=64&&!cache.has(key))cache.delete(cache.keys().next().value);cache.set(key,{subject,until:now()+300000});};
- const reply=(status,error)=>new Response(JSON.stringify({error}),{status,headers:{"Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Origin":origin,"Content-Type":"application/json",...(status===429?{"Retry-After":"60","Access-Control-Expose-Headers":"Retry-After"}:{})}});
+ const remember=(key,subject)=>{if(cache.size>=256&&!cache.has(key))cache.delete(cache.keys().next().value);cache.set(key,{subject,until:now()+300000});};
+ const reply=(status,error,reason)=>new Response(JSON.stringify({error,...(reason?{reason}:{})}),{status,headers:{"Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Origin":origin,"Content-Type":"application/json",...(status===429?{"Retry-After":"60","Access-Control-Expose-Headers":"Retry-After"}:{})}});
  return async request=>{
   if(request.headers.get("origin")!==origin)return reply(403,"origin_denied");
   if(request.method==="OPTIONS")return handle(request,{rateKey:"preflight"});
@@ -150,7 +158,7 @@ export function createRenderAlphaIngress({handle,botToken,origin,allowSubject,ro
    else{
     cache.delete(key);
     if(time-windowStarted>=60000){windowStarted=time;lookups=0;}
-    if(lookups>=120||inflight>=4)return reply(429,"rate_limited");
+    if(lookups>=600||inflight>=64)return reply(429,"rate_limited");
     lookups++;inflight++;
     try{const r=await roleQuery("clan_empire_runtime",SESSION_SQL.read,[key]);if(r?.rows?.length!==1)return reply(503,"service_unavailable");subject=r.rows[0].subject;}
     catch{return reply(503,"service_unavailable");}finally{inflight--;}
@@ -159,7 +167,8 @@ export function createRenderAlphaIngress({handle,botToken,origin,allowSubject,ro
     }
    }
   }
-  if(typeof subject!=="string"||allowSubject(subject)!==true)return reply(401,"invalid_credentials");
+  // Telegram has confirmed who this is, so the player may learn why.
+  if(typeof subject!=="string"||allowSubject(subject)!==true)return reply(401,"invalid_credentials",login?"INVITE":undefined);
   const result=await handle(request,{rateKey:"telegram:"+subject});
   if(login&&result.status===200){
    // A token issued by our trusted handler can be attributed immediately.
@@ -190,7 +199,7 @@ async function run(){
   const lairsAvailable=createLairProbe(sql);
   console.log(await lairsAvailable()?"LAIR_READY":"LAIR_MIGRATION_REQUIRED");
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
-  const handle=createClosedAlpha({enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,rateSecret:c.rateSecret,...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,extended:true});
+  const handle=createClosedAlpha({enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,extended:true});
   const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:c.launch.allowSubject,roleQuery:driver.roleQuery});
   const server=createRenderAlphaServer({enabled:true,origin:c.launch.origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
   await new Promise((ok,fail)=>{server.once("error",fail);server.listen(c.port,"0.0.0.0",ok);});

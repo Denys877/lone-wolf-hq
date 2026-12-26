@@ -25,7 +25,7 @@ import {randomInt,randomUUID,createHash} from "node:crypto";
 
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
  // One adventure at a time: a wild hunt fixes health and gear until it ends.
@@ -52,7 +52,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
  };
  const shop=(method,proof,...args)=>action("shop",proof,(verify,driver,query)=>createSessionShop({sessions:{verify},query})[method](proof,...args));
  return createCharacterApi({service,presenceService:extended===true?presence.ping:undefined,
-  sessionService:{login:sessions.login,logout:async proof=>{await sessions.logout(proof);presence.leave(proof);}},allowedOrigins:[origin],rateLimit:createRateLimiter(runtimeQuery,rateSecret),
+  sessionService:{login:sessions.login,logout:async proof=>{await sessions.logout(proof);presence.leave(proof);}},allowedOrigins:[origin],rateLimit:rateLimit??createRateLimiter(runtimeQuery,rateSecret),
   snapshotService:createSnapshotService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
   snapshotV2Service:extended===true?createSnapshotV2Service({bossesAvailable,wildsAvailable,lairsAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},

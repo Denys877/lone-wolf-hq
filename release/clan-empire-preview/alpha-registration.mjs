@@ -15,7 +15,7 @@ export function renderAlphaRegistration(root,{session,language="ru",onReady=()=>
  let busy=false;
  form.addEventListener("submit",async e=>{
   e.preventDefault();if(busy)return;busy=true;submit.disabled=name.disabled=select.disabled=true;status.textContent="";
-  try{const state=await session.register(name.value,select.value);if(state.phase==="ready"){root.hidden=true;root.replaceChildren();onReady(state);}else status.textContent=t[5];}
+  try{const state=await session.register(name.value,select.value);if(state.phase==="ready"){root.hidden=true;root.replaceChildren();onReady(state);}else status.textContent=state.error==="invalid_nickname"?({ru:"Это имя нельзя использовать. Выбери другое.",uk:"Це ім’я не можна використати. Обери інше.",en:"This name is not allowed. Pick another."})[language]??t[5]:t[5];}
   catch{status.textContent=t[5];}
   finally{busy=false;submit.disabled=name.disabled=select.disabled=false;}
  });

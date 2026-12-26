@@ -12,11 +12,15 @@ function proof(id){
  const check=Object.keys(fields).sort().map(k=>k+"="+fields[k]).join("\n");
  return new URLSearchParams({...fields,hash:createHmac("sha256",createHmac("sha256","WebAppData").update(token).digest()).update(check).digest("hex")}).toString();
 }
-test("runtime is explicitly enabled, exact service, dedicated non-owner DB, maximum ten IDs and separate secrets",()=>{
+test("runtime is explicitly enabled, exact service, dedicated non-owner DB, maximum fifty IDs and separate secrets",()=>{
  const c=renderRuntimeConfig(env);
  assert.equal(c.db.host,RENDER_DB_HOST);assert.equal(c.db.username,"render_alpha_login");assert.equal(c.db.database,"empire_alpha_test");assert.equal(c.db.ssl,"require");
  assert.equal(c.launch.allowSubject(ids[0]),true);assert.equal(c.launch.allowSubject("12345678903"),false);
- for(const bad of [{ALPHA_OWNER_INTERNAL_URL:""},{ALPHA_PROVISION_CONFIRM:""},{ALPHA_POTIONS_UPGRADE_CONFIRM:""},{DATABASE_URL:""},{SUPABASE_URL:""},{BOT_TOKEN:""},{ALPHA_ENABLE_GAME:""},{ALPHA_RATE_SECRET:env.ALPHA_RUNTIME_PASSWORD},{ALPHA_ALLOWED_TELEGRAM_IDS:""},{ALPHA_ALLOWED_TELEGRAM_IDS:ids[0]+","+ids[0]},{ALPHA_ALLOWED_TELEGRAM_IDS:"4503599627370496"},{ALPHA_ALLOWED_TELEGRAM_IDS:Array.from({length:11},(_,i)=>String(i+1)).join(",")},{ALPHA_BOT_TOKEN:"wrong"},{RENDER_GIT_BRANCH:"main"},{RENDER_SERVICE_ID:"wrong"}])assert.throws(()=>renderRuntimeConfig({...env,...bad}));
+ const fifty=Array.from({length:50},(_,i)=>String(i+1));
+ const wide=renderRuntimeConfig({...env,ALPHA_ALLOWED_TELEGRAM_IDS:fifty.join(","),ALPHA_BLOCKED_TELEGRAM_IDS:"7, 99"});
+ assert.deepEqual(["1","7","50","99"].map(wide.launch.allowSubject),[true,false,true,false]);
+ assert.throws(()=>renderRuntimeConfig({...env,ALPHA_BLOCKED_TELEGRAM_IDS:"7;8"}),/invalid_testers/);
+ for(const bad of [{ALPHA_OWNER_INTERNAL_URL:""},{ALPHA_PROVISION_CONFIRM:""},{ALPHA_POTIONS_UPGRADE_CONFIRM:""},{DATABASE_URL:""},{SUPABASE_URL:""},{BOT_TOKEN:""},{ALPHA_ENABLE_GAME:""},{ALPHA_RATE_SECRET:env.ALPHA_RUNTIME_PASSWORD},{ALPHA_ALLOWED_TELEGRAM_IDS:""},{ALPHA_ALLOWED_TELEGRAM_IDS:ids[0]+","+ids[0]},{ALPHA_ALLOWED_TELEGRAM_IDS:"4503599627370496"},{ALPHA_ALLOWED_TELEGRAM_IDS:Array.from({length:51},(_,i)=>String(i+1)).join(",")},{ALPHA_BOT_TOKEN:"wrong"},{RENDER_GIT_BRANCH:"main"},{RENDER_SERVICE_ID:"wrong"}])assert.throws(()=>renderRuntimeConfig({...env,...bad}));
 });
 test("bot identity confirmed through fixed Telegram endpoint; wrong bot and network errors redacted",async()=>{
  const good={ok:true,result:{is_bot:true,id:123456789,username:"LoneWolfClanEmpireTestBot"}};
@@ -37,7 +41,9 @@ const req=(path,proof,headers={})=>new Request(origin+"/v1/"+path,{method:"POST"
 test("forged/outside proofs never reach DB/handler, login and separate sessions attribute only verified subjects",async()=>{
  const keys=[],lookups=[];let revoked=false;
  const ingress=createRenderAlphaIngress({origin,botToken:token,allowSubject:s=>ids.includes(s),roleQuery:async(role,sql,p)=>{assert.equal(role,"clan_empire_runtime");assert.equal(sql,SESSION_SQL.read);lookups.push(p[0]);return {rows:[{subject:p[0]===digest(second)?ids[1]:null}]};},handle:async(r,c)=>{keys.push(c.rateKey);const p=await r.json();return r.url.endsWith("/login")?Response.json({session:{token:session}}):p.proof===session&&revoked?Response.json({}, {status:401}):Response.json({ok:true});}});
- assert.equal((await ingress(req("session/login",proof("12345678903")))).status,401);
+ const outside=await ingress(req("session/login",proof("12345678903")));
+ assert.equal(outside.status,401);assert.deepEqual(await outside.json(),{error:"invalid_credentials",reason:"INVITE"});
+ assert.equal((await (await ingress(req("session/login",proof("12345678903")+"x"))).json()).reason,undefined);
  assert.equal((await ingress(req("session/login",proof(ids[0])+"x"))).status,401);
  assert.equal((await ingress(req("snapshot/read-v2","invalid"))).status,401);
  assert.equal(keys.length,0);assert.equal(lookups.length,0);
@@ -54,9 +60,9 @@ test("forged/outside proofs never reach DB/handler, login and separate sessions 
 test("unknown-token floods are bounded; verified logins and newly issued sessions still work",async()=>{
  let n=0,calls=0,time=0;
  const ingress=createRenderAlphaIngress({origin,botToken:token,allowSubject:s=>ids.includes(s),now:()=>time,roleQuery:async()=>{n++;return {rows:[{subject:null}]};},handle:async()=>{calls++;return Response.json({session:{token:session}});}});
- for(let i=0;i<120;i++)assert.equal((await ingress(req("snapshot/read-v2",i.toString(36).padStart(43,"a")))).status,401);
- assert.equal((await ingress(req("snapshot/read-v2",second))).status,429);assert.equal(n,120);assert.equal(calls,0);
+ for(let i=0;i<600;i++)assert.equal((await ingress(req("snapshot/read-v2",i.toString(36).padStart(43,"a")))).status,401);
+ assert.equal((await ingress(req("snapshot/read-v2",second))).status,429);assert.equal(n,600);assert.equal(calls,0);
  assert.equal((await ingress(req("session/login",proof(ids[0])))).status,200);
  assert.equal((await ingress(req("snapshot/read-v2",session))).status,200);
- time=60000;assert.equal((await ingress(req("snapshot/read-v2",second))).status,401);assert.equal(n,121);
+ time=60000;assert.equal((await ingress(req("snapshot/read-v2",second))).status,401);assert.equal(n,601);
 });

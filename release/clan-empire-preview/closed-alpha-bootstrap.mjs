@@ -9,6 +9,7 @@ function entryErrorMessage(doc){
 }
 function showFailure(doc,status,code,hint,telegram){
  const messages={
+  INVITE:{ru:"Идёт закрытый тест, тебя пока нет в списке. Отправь организатору свой номер Telegram:",uk:"Триває закритий тест, тебе поки немає у списку. Надішли організатору свій номер Telegram:",en:"This is a closed test and you are not on the list yet. Send the organizer your Telegram number:"},
   REPLAY:{ru:"Для входа нужен новый запуск через Telegram. Если игра не откроется, закройте её и нажмите Play в боте.",uk:"Дані входу вже використано. Закрийте гру й відкрийте її з бота.",en:"Sign-in data already used. Close the game and reopen it from the bot."},
   ACTIVE:{ru:"Достигнут лимит активных сеансов.",uk:"Досягнуто ліміту активних сеансів.",en:"Active session limit reached."},
   WINDOW:{ru:"Слишком много входов за 10 минут.",uk:"Забагато входів за 10 хвилин.",en:"Too many sign-ins in 10 minutes."}
@@ -21,6 +22,16 @@ function showFailure(doc,status,code,hint,telegram){
    const wait={ru:"Откройте игру из бота через",uk:"Відкрийте гру з бота через",en:"Reopen from the bot in"};
    const unit={ru:"мин.",uk:"хв.",en:"min."};
    status.textContent=messages[hint.reason][lang]+(hint.minutes?" "+wait[lang]+" "+hint.minutes+" "+unit[lang]:"")+" "+code+"-"+hint.reason;
+   const id=telegram?.initDataUnsafe?.user?.id;
+   if(hint.reason==="INVITE"&&Number.isSafeInteger(id)&&id>0&&doc.createElement&&status.append){
+    status.textContent=messages.INVITE[lang]+" "+id;
+    const copy=doc.createElement("button");
+    copy.type="button";
+    copy.textContent={ru:"Скопировать номер",uk:"Скопіювати номер",en:"Copy number"}[lang];
+    copy.onclick=()=>doc.defaultView?.navigator?.clipboard?.writeText(String(id)).then(()=>{copy.textContent="✓ "+id;},()=>{});
+    status.append(copy);
+    return;
+   }
    if(hint.reason==="REPLAY"&&doc.createElement&&status.append){
     const launch="https://t.me/LoneWolfClanEmpireTestBot?startapp";
     const reopen=doc.createElement("button");
@@ -101,9 +112,10 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
     try{
      const response=await fetchImpl(url,{...options,keepalive:new URL(url).pathname==="/v1/session/logout",credentials:"omit",redirect:"error",cache:"no-store"});
      if(stage&&diagnosing)lastCode=stage+"-"+(Number.isInteger(response.status)&&response.status>=100&&response.status<=599?response.status:"UNKNOWN");
-     if(stage==="LOGIN"&&response.status===409){
+     if(stage==="LOGIN"&&[401,409].includes(response.status)){
       try{
        const {reason,minutes}=await response.clone().json();
+       if(response.status===401){if(reason==="INVITE")hint={reason};return response;}
        if(reason==="REPLAY")hint={reason};
        if(["ACTIVE","WINDOW"].includes(reason)&&Number.isInteger(minutes)&&minutes>0&&minutes<=480)hint={reason,minutes};
       }catch{/* Old gateway or invalid JSON: retain the bounded HTTP code. */}
