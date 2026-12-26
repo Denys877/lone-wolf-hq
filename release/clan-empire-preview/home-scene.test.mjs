@@ -45,7 +45,7 @@ test("every camp object stays inside the picture and opens a real window",async(
 });
 test("the painting follows the den and fits any screen; the wolf follows form and level",async()=>{
  const den=level=>({founded:true,buildings:[{id:"den",level}]});
- assert.deepEqual([undefined,{founded:false},den(1),den(3),den(4),den(9),den(10)].map(campStage),[0,0,1,1,2,2,3]);
+ assert.deepEqual([undefined,{founded:false},den(1),den(2),den(3),den(4),den(9),den(10)].map(campStage),[0,0,0,1,1,2,2,3]);
  for(const [w,h] of [[320,340],[360,520],[390,640],[430,760],[844,330],[1280,640]]){
   const f=campFrame(w,h),bottom=f.top+SCENE.height*f.scale;
   assert.ok(f.top<=.01&&bottom>=h-.01,"no gap "+w+"x"+h);

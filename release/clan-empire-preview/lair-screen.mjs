@@ -15,7 +15,7 @@ export function renderLair(root,options){
  const done=()=>{kit.finish();const sheet=root.querySelector?.(".lair-detail");if(sheet&&at)sheet.scrollTop=at;if(focused)[...root.querySelectorAll("[data-key]")].find(n=>n.dataset.key===focused)?.focus({preventScroll:true});};
  const text=r?.command==="found"?t.founded:r?.command==="rest"?t.healed+" +"+r.healed:r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(typeof r?.command==="string"?t.started:"");
  if(kit.error||text)status(kit.error||text);
- const levels=l.founded?{...Object.fromEntries(l.buildings.map(b=>[b.id,b.level])),barracks:a?.barracks.level??0}:{den:1,sawmill:0,store:0,barracks:0};
+ const levels=l.founded?{...Object.fromEntries(l.buildings.map(b=>[b.id,b.level])),barracks:a?.barracks.level??0}:{den:0,sawmill:0,store:0,barracks:0};
  const ready=a?a.units.reduce((n,u)=>n+u.ready,0):0;
  if(l.founded){
   const top=add("p",undefined,"lair-stock");

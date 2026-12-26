@@ -5,14 +5,14 @@ import {sceneMarkup,sceneNode} from "./lair-scene.mjs";
 import {armyMessage} from "./army-view.mjs";
 test("every combination of levels draws a clean, repeatable scene",()=>{
  const seen=new Set();
- for(let den=1;den<=10;den++)for(let other=0;other<=5;other++){
+ for(let den=0;den<=10;den++)for(let other=0;other<=5;other++){
   const levels={den,sawmill:other,store:other,barracks:other},s=sceneMarkup(levels,other);
   assert.equal(s,sceneMarkup(levels,other));seen.add(s);
   assert.doesNotMatch(s,/NaN|undefined|style=|<script|<style|on\w+=/);
   for(const [,id] of s.matchAll(/url\(#([^)]+)\)/g))assert.ok(s.includes(`id="${id}"`),id);
   assert.equal((s.match(/<g[ >]/g)??[]).length,(s.match(/<\/g>/g)??[]).length);
  }
- assert.equal(seen.size,60);
+ assert.equal(seen.size,66);
  const camp=sceneMarkup({den:3,sawmill:3,store:3,barracks:3},3,["wind","granite","snarl","sage"]);
  assert.doesNotMatch(camp,/NaN|undefined/);assert.notEqual(camp,sceneMarkup({den:3,sawmill:3,store:3,barracks:3},3));
  assert.equal(sceneMarkup({den:1,sawmill:1,store:1,barracks:1},0,["toString"]),sceneMarkup({den:1,sawmill:1,store:1,barracks:1},0));
