@@ -87,17 +87,29 @@ body[data-view=home] #camp{position:relative;flex:1 1 0;min-height:340px;width:1
 .camp-track>img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
 .camp-fire{position:absolute;left:47.3%;top:70%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#ffb44a66,#e8792b2b 42%,#e8792b00 70%);mix-blend-mode:screen;pointer-events:none;animation:lair-fire 2.2s ease-in-out infinite alternate}
 .camp-spot{position:absolute;margin:0;padding:0;border:0;background:none;color:#ecd08f;font:inherit;-webkit-tap-highlight-color:transparent}
-.camp-plate{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:1.2cqh;min-width:max-content;padding:0 1.6cqh 0 1cqh;border:max(1px,.25cqh) solid #c08a3a;border-radius:1.8cqh;background:#15100b;box-shadow:0 0 1.2cqh #e8973044;text-align:left;white-space:nowrap}
-.camp-plate i{display:grid;place-items:center;width:5.4cqh;height:5.4cqh;border-radius:50%;background:#2a1f12;font-style:normal;font-size:max(15px,3.1cqh)}
-.camp-plate b{display:block;font:700 max(12px,2.75cqh)/1.15 Georgia,serif}
-.camp-plate small{display:block;font:max(9.5px,1.8cqh)/1.25 Georgia,serif;color:#b9a27c}
-.camp-plate .home-badge{top:-13px;right:-11px}
+.camp-plate{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:1.1cqh;min-width:max-content;padding:0 2.2cqh 0 2cqh;color:#f0d49a;text-align:left;white-space:nowrap;text-shadow:0 1px 2px #000c}
+.camp-sign{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.camp-plate>:not(.camp-sign){position:relative}
+.camp-plate i{display:grid;place-items:center;width:max(19px,4.3cqh);height:max(19px,4.3cqh);color:#e8b95e}
+.camp-plate .game-icon{width:100%;height:100%}
+.camp-plate b{display:block;font:700 max(12px,2.75cqh)/1.15 Georgia,serif;letter-spacing:.02em}
+.camp-plate small{display:block;font:max(9.5px,1.8cqh)/1.25 Georgia,serif;color:#cdb78f}
+.camp-iron{color:#e9e2d2}.camp-iron i{color:#e0b463}.camp-iron small{color:#bdb8ac}
+.camp-cloth,.camp-parchment{color:#2f1d0e;text-shadow:0 1px 0 #ffffff40}:is(.camp-cloth,.camp-parchment) i{color:#6e2a18}:is(.camp-cloth,.camp-parchment) small{color:#523a20}
+.camp-plate .home-badge{position:absolute;top:-13px;right:-11px;text-shadow:none}
 @container (max-height:430px){.camp-plate small{display:none}}
-.camp-spot[aria-disabled=true] .camp-plate{color:#9b8d74;border-color:#6d5836;box-shadow:none}
-.camp-spot:active .camp-plate{background:#4a381c}
+.camp-spot[aria-disabled=true] .camp-plate{filter:saturate(.55) brightness(.78)}
+.camp-spot:not([aria-disabled]):active .camp-plate{filter:brightness(1.35)}
 .camp-spot:focus-visible{outline:none}.camp-spot:focus-visible .camp-plate{outline:2px solid #ffe1a3;outline-offset:2px}
-.camp-gift .camp-plate{border-color:#ffe1a3;animation:camp-gift 1.6s ease-in-out infinite alternate}
-@keyframes camp-gift{to{box-shadow:0 0 3cqh #ffc65ccc}}
+.camp-gift .camp-plate{animation:camp-gift 1.6s ease-in-out infinite alternate}
+@keyframes camp-gift{from{filter:drop-shadow(0 0 2px #ffc65c66)}to{filter:drop-shadow(0 0 9px #ffc65c) brightness(1.2)}}
 .camp-arrow{position:absolute;z-index:1;top:45%;display:grid;place-items:center;width:44px;height:56px;margin:0;padding:0;border:0;background:none;color:#ffe1a3;font:700 2rem/1 Georgia,serif;text-shadow:0 0 6px #000,0 0 12px #000}
 .camp-arrow[hidden]{display:none}.camp-prev{left:0}.camp-next{right:0}
 @media(prefers-reduced-motion:reduce){.camp-fire,.camp-gift .camp-plate{animation:none}}
+
+/* One set of icons for the whole interface. */
+.game-icon{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;overflow:visible}
+.home-icon{color:#c9a562;line-height:1}#home-dock .home-icon .game-icon{display:block;width:26px;height:26px;margin:1px 0 2px}#home-rail .home-icon .game-icon{display:block;width:25px;height:25px}
+#home-dock [aria-current] .home-icon{color:#ffe4a0}
+.home-badge .game-icon{width:17px;height:17px;color:#ffd77a}
+.icon-health{color:#cf5145}.icon-energy{color:#e5b84c}.icon-gold{color:#e5b84c}.home-who .icon-hero,#view-bar h2 .game-icon{color:#c9a562}

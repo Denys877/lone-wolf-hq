@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {ICONS,LOOKS,signMarkup} from "./camp-art.mjs";
 import {homeBadges,mountHome,showView} from "./home-scene.mjs";
 import {setupBackButton} from "./closed-alpha-bootstrap.mjs";
 test("badges point at a waiting gift, an unfinished hunt and open first steps",()=>{
@@ -30,7 +31,10 @@ test("every camp object stays inside the picture and opens a real window",async(
  const {SPOTS}=await import("./camp-scene.mjs"),{readFile}=await import("node:fs/promises"),source=await readFile(new URL("./home-scene.mjs",import.meta.url),"utf8");
  for(const s of SPOTS){
   for(const [l,t,r,b] of [s.box,s.plate])assert.ok(l>=0&&t>=0&&l<r&&t<b&&r<=1280&&b<=720,s.id);
-  if(!s.soon)assert.match(source,new RegExp("[{,]"+s.id+":\\S+\""),s.id);
+  if(!s.soon)assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
+  assert.ok(ICONS.includes(s.id)&&LOOKS.includes(s.look),s.id);
+  const [w,h]=[s.plate[2]-s.plate[0],s.plate[3]-s.plate[1]],sign=signMarkup(s.id,s.look,w,h);
+  assert.equal(sign,signMarkup(s.id,s.look,w,h));assert.doesNotMatch(sign,/NaN|undefined/);
  }
  assert.equal(new Set(SPOTS.map(s=>s.id)).size,SPOTS.length);
 });

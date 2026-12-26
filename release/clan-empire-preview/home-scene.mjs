@@ -1,3 +1,4 @@
+import {iconNode} from "./camp-art.mjs";
 import {mountCamp} from "./camp-scene.mjs";
 // The home screen: the camp picture with buttons around it. Every section the
 // game already had opens as a window of its own; nothing here talks to the server.
@@ -6,12 +7,12 @@ const titles={
  uk:{home:"Табір",lair:"Ратуша",bag:"Рюкзак",hero:"Вовк",hunt:"Полювання",craft:"Крафт",shop:"Магазин",daily:"Нагорода",guide:"Допомога",pack:"Зграя",settings:"Опції",back:"Назад",gift:"є подарунок",news:"є нове",level:"Рів.",health:"Здоров’я",energy:"Енергія",gold:"Золото",menu:"Розділи гри",retry:"Повторити",refresh:"Оновити"},
  en:{home:"Camp",lair:"Hall",bag:"Backpack",hero:"Wolf",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"}
 };
-const icons={home:"🏕️",lair:"🏰",bag:"🎒",hero:"🐺",hunt:"⚔️",craft:"🔨",shop:"🛒",daily:"📅",guide:"❓",pack:"👥",settings:"⚙️"};
+const views=["home","lair","bag","hero","hunt","craft","shop","daily","guide","pack","settings"];
 const dock=["home","lair","hero","hunt","craft","shop"],rail=["daily","pack","settings"];
 // A window with one main section shows it unfolded right away.
 const unfold={hero:"backpack",bag:"backpack",craft:"craft",shop:"shop",guide:"guide"};
 export function showView(doc,view){
- if(!doc.body?.dataset?.view||!Object.hasOwn(icons,view))return;
+ if(!doc.body?.dataset?.view||!views.includes(view))return;
  const changed=doc.body.dataset.view!==view;
  doc.body.dataset.view=view;
  const section=unfold[view]&&doc.querySelector('.game-tools [data-section="'+unfold[view]+'"],.guide-panel [data-section="'+unfold[view]+'"]');
@@ -33,7 +34,7 @@ export function mountHome({doc}){
   root.replaceChildren();
   for(const id of ids){
    const b=make("button","",root);b.type="button";b.dataset.open=id;b.onclick=()=>showView(doc,id);
-   const icon=make("span","home-icon",b);icon.textContent=icons[id];icon.setAttribute("aria-hidden","true");
+   const icon=make("span","home-icon",b);icon.append(iconNode(doc,id));
    const label=make("span","home-label",b),badge=make("span","home-badge",b);badge.hidden=true;badge.setAttribute("aria-hidden","true");
    buttons.set(id,{b,label,badge});
   }
@@ -42,10 +43,10 @@ export function mountHome({doc}){
  const back=make("button","",bar),title=make("h2","",bar);back.type="button";back.onclick=()=>showView(doc,"home");
  function mark(){
   const view=doc.body.dataset.view??"home";
-  title.textContent=(icons[view]??"")+" "+(t[view]??"");back.textContent="‹ "+t.back;
+  title.replaceChildren(iconNode(doc,views.includes(view)?view:"home")," "+(t[view]??""));back.textContent="‹ "+t.back;
   for(const [id,{b,label,badge}] of buttons){
    const value=badges[id]??"";
-   label.textContent=t[id];badge.textContent=value;badge.hidden=!value;
+   label.textContent=t[id];if(value==="🎁")badge.replaceChildren(iconNode(doc,"gift"));else badge.textContent=value;badge.hidden=!value;
    badge.className="home-badge"+(value==="🎁"?" home-gift":"");
    b.setAttribute("aria-label",t[id]+(value==="🎁"?", "+t.gift:value==="!"?", "+t.news:value?": "+value:""));
    // The picture has its own log; the corner only announces a gift.
@@ -69,12 +70,12 @@ export function mountHome({doc}){
    badges={...homeBadges({snapshot,state,claimed,steps,now}),pack:online};
    mark();
    if(on){
-    const who=make("button","home-who",info);who.type="button";who.textContent="🐺 "+c.nickname+" · "+t.level+" "+c.level;who.onclick=()=>showView(doc,"hero");
-    for(const [key,icon,value,max] of [["health","❤️",c.health,c.maxHealth],["energy","⚡",c.energy,c.maxEnergy]]){
+    const who=make("button","home-who",info);who.type="button";who.append(iconNode(doc,"hero")," "+c.nickname+" · "+t.level+" "+c.level);who.onclick=()=>showView(doc,"hero");
+    for(const [key,value,max] of [["health",c.health,c.maxHealth],["energy",c.energy,c.maxEnergy]]){
      const box=make("div","home-meter home-"+key,info),text=make("span","",box),p=make("progress","",box);
-     text.textContent=icon+" "+value+" / "+max;p.max=Math.max(1,max);p.value=value;p.setAttribute("aria-label",t[key]);
+     text.append(iconNode(doc,key)," "+value+" / "+max);p.max=Math.max(1,max);p.value=value;p.setAttribute("aria-label",t[key]);
     }
-    make("span","home-gold",info).textContent="💰 "+snapshot.wallet.gold;
+    make("span","home-gold",info).append(iconNode(doc,"gold")," "+snapshot.wallet.gold);
    }
    // The hunt window shows this itself; elsewhere a stuck action must be visible too.
    const stuck=on&&!state.busy&&(state.pending||state.refreshRequired||state.error);
