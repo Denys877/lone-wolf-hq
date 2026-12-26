@@ -26,7 +26,8 @@ const banner=(x,y,h,k=1)=>L(x,y,x,y-h,'#2a1c11',3)+P(`M${x+1} ${y-h+2}h${15*k}v$
 const wolf=f=>P('M-13 -14L-6 -7Q0 -10 6 -7L13 -14L12 0Q9 7 4 10L0 15L-4 10Q-9 7 -12 0Z',f)+P('M-7 -1L-2 2L-6 3ZM7 -1L2 2L6 3Z','#3a0f0c');
 const crate=(x,y,s=12)=>R(x,y-s,s,s,'#6b4a2c','stroke="#2e1e12" stroke-width="1.2"')+L(x+1,y-1,x+s-1,y-s+1,'#2e1e12',1.4)+P(`M${x+s} ${y}l5 -2v${-s}l-5 2Z`,'#432c1a')+P(`M${x} ${y-s}l5 -2h${s}l-5 2Z`,'#8a643f');
 const barrel=(x,y)=>P(`M${x} ${y}q-3 -8 0 -16h11q3 8 0 16Z`,'#5e3d22')+L(x-1,y-4,x+12,y-4,'#8f8a80',1.3)+L(x-1,y-12,x+12,y-12,'#8f8a80',1.3)+E(x+5.5,y-16,5.5,1.8,'#8a643f');
-function den(l){const x=195,y=262,k=.78+l*.055;let s=`<g transform="translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})">`+shadow(x,y+3,95);
+function den(l){const x=195,y=262,k=.78+Math.min(l,5)*.055+Math.max(0,l-5)*.012;let s=`<g transform="translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})">`+shadow(x,y+3,95);
+ if(l>=10)s+=R(x-22,y-168,44,74,'#5a5751')+[0,1,2,3].map(i=>R(x-25+i*14,y-177,8,10,'#66635c')).join('')+R(x-25,y-168,50,5,'#66635c')+[-10,10].map(a=>glow(x+a,y-143,12,.6)+R(x+a-3,y-149,6,11,'#ffc866')).join('')+banner(x,y-168,40,1.1);
  s+=P(`M${x-92} ${y}L${x-84} ${y-34}L${x-62} ${y-52}L${x-55} ${y-84}L${x-26} ${y-100}L${x-8} ${y-122}L${x+22} ${y-106}L${x+48} ${y-88}L${x+60} ${y-56}L${x+84} ${y-38}L${x+92} ${y}Z`,'url(#lair-rock)');
  s+=P(`M${x-8} ${y-122}L${x+22} ${y-106}L${x+48} ${y-88}L${x+60} ${y-56}L${x+84} ${y-38}L${x+92} ${y}L${x+48} ${y}L${x+38} ${y-52}L${x+14} ${y-82}Z`,'#1e1f22','opacity=".75"')+P(`M${x-8} ${y-122}L${x-26} ${y-100}L${x-55} ${y-84}L${x-30} ${y-86}L${x-10} ${y-106}Z`,'#8d9096','opacity=".5"')+P(`M${x-84} ${y-34}L${x-62} ${y-52}L${x-40} ${y-48}L${x-60} ${y-36}Z`,'#80838a','opacity=".45"');
  s+=P(`M${x-34} ${y}Q${x-38} ${y-52} ${x} ${y-62}Q${x+38} ${y-52} ${x+34} ${y}Z`,'#0b0806')+P(`M${x-28} ${y}Q${x-31} ${y-44} ${x} ${y-54}Q${x+31} ${y-44} ${x+28} ${y}Z`,'url(#lair-cave)');
@@ -36,6 +37,14 @@ function den(l){const x=195,y=262,k=.78+l*.055;let s=`<g transform="translate(${
  if(l>=3)s+=`<g transform="translate(${x} ${y-84}) scale(1.35)">${wolf('#c9a562')}</g>`;
  if(l>=4)s+=[-1,1].map(q=>P(`M${x+q*64} ${y}v-66h${q*16}v66Z`,'#4c4a47')+P(`M${x+q*60} ${y-66}h${q*24}l${-q*12} -20Z`,'#2d2a27')+R(x+q*72-3,y-52,6,10,'#ffc866')).join('');
  if(l>=5)s+=banner(x-78,y-60,44,1.25)+banner(x+70,y-60,44,1.25)+P(`M${x-15} ${y-103}l-3 -14l9 6l9 -12l9 12l9 -6l-3 14Z`,'#e5c582');
+ // Six to ten: palisade, braziers, stone walls, corner towers, the keep.
+ for(const q of l>=6?[-1,1]:[]){
+  const at=n=>x+q*n;
+  if(l<8)for(let i=0;i<5;i++)s+=P(`M${at(96+i*9)-4} ${y+2}v${-34+i%2*3}l4 -8l4 8v${34-i%2*3}Z`,i%2?'#4a301c':'#5b3c23');
+  else{const a=Math.min(at(90),at(140));s+=R(a,y-38,50,40,'#4c4a47')+[0,1,2,3].map(i=>R(a+1+i*13,y-46,8,9,'#57544f')).join('')+[12,24].map((v,i)=>L(a,y-v,a+50,y-v,'#33312d',1.2)+L(a+14+i*12,y-v,a+14+i*12,y-v-12,'#33312d',1.2)).join('');}
+  if(l>=7)s+=glow(at(112),y+2,24,.8)+P(`M${at(112)-7} ${y+4}h14l-3 8h-8Z`,'#2a2b2e')+P(`M${at(112)-5} ${y+4}q-2 -9 5 -16q7 7 5 16Z`,'#f09a3a');
+  if(l>=9)s+=R(at(140)-11,y-84,22,86,'#55524c')+R(at(140)-14,y-92,28,9,'#605d56')+P(`M${at(140)-15} ${y-92}h30l-15 -26Z`,'#5a1f1a')+glow(at(140),y-64,14,.6)+R(at(140)-3,y-70,6,11,'#ffc866');
+ }
  return s+'</g>';}
 function sawmill(l){if(!l)return plot(84,384);const x=24,y=384;let s='';const w=30+l*2,h=20+l*2,d=34+l*5;s+=house(x,y,w,h,d,{win:l>=4?2:1,stone:l>=4});
  const bx=x+w+d+4,by=y+6;if(l>=3)s+=`<g transform="translate(${x+w+d*.75} ${y-3})">${C(0,0,17,'#4a3018')}${C(0,0,13,'#1a2226')}${[...Array(8)].map((_,i)=>L(0,0,16*Math.cos(i*.785),16*Math.sin(i*.785),'#7d5530',3)).join('')}${C(0,0,3,'#c9a562')}</g>`;

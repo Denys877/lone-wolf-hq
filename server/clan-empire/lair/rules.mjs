@@ -4,10 +4,11 @@ import {cleanArmy,settleArmy,armyView,CAPACITY} from "./army.mjs";
 export const BUILDINGS=Object.freeze(["den","sawmill","store"]);
 // Barracks start unbuilt, so lairs saved before them simply read as level zero.
 export const ALL_BUILDINGS=Object.freeze([...BUILDINGS,"barracks"]);
-export const MAX_LEVEL=5,HOUR=3600000,REST_COOLDOWN=6*HOUR,START_WOOD=50;
+// The den is the long road to the fortress; everything else stops at five.
+export const MAX_LEVEL=5,DEN_LEVEL=10,HOUR=3600000,REST_COOLDOWN=6*HOUR,START_WOOD=50;
 export const WOOD_RATE=Object.freeze([6,12,20,30,45]);
 export const WOOD_CAP=Object.freeze([100,250,600,1200,2500]);
-export const REST_PERCENT=Object.freeze([25,30,35,40,50]);
+export const REST_PERCENT=Object.freeze([25,30,35,40,50,52,54,56,58,60]);
 const minute=60000;
 // Index 0 is the price of level two. The den gates both other buildings and
 // needs an experienced hunter; the storehouse must be able to hold each price.
@@ -16,7 +17,12 @@ export const COSTS=Object.freeze({
   {gold:150,wood:40,materials:{hide:5},ms:10*minute,hero:3},
   {gold:500,wood:150,materials:{hide:15,bone:10},ms:HOUR,hero:8},
   {gold:1500,wood:400,materials:{fang:15,ore:10},ms:4*HOUR,hero:15},
-  {gold:5000,wood:1000,materials:{ore:40,essence:5},ms:12*HOUR,hero:25}],
+  {gold:5000,wood:1000,materials:{ore:40,essence:5},ms:12*HOUR,hero:25},
+  {gold:10000,wood:1300,materials:{ore:60,essence:10},ms:18*HOUR,hero:35},
+  {gold:18000,wood:1600,materials:{fang:60,essence:20},ms:24*HOUR,hero:45},
+  {gold:30000,wood:1900,materials:{ore:100,essence:30},ms:36*HOUR,hero:55},
+  {gold:50000,wood:2200,materials:{fang:100,essence:45},ms:48*HOUR,hero:65},
+  {gold:80000,wood:2500,materials:{ore:150,essence:70},ms:72*HOUR,hero:80}],
  sawmill:[
   {gold:80,wood:30,materials:{bone:3},ms:5*minute},
   {gold:300,wood:100,materials:{bone:10},ms:30*minute},
@@ -43,9 +49,9 @@ export function newLair(now){
 // null means "not founded yet". Damaged state is refused, never replaced.
 export function cleanLair(raw){
  if(raw===null||raw===undefined||plain(raw)&&!Object.keys(raw).length)return null;
- const b=raw.build,barracks=raw.levels?.barracks??0,level=n=>Number.isInteger(n)&&n>=1&&n<=MAX_LEVEL;
- if(!plain(raw)||raw.v!==1||!plain(raw.levels)||!BUILDINGS.every(id=>level(raw.levels[id]))||!(barracks===0||level(barracks))||![raw.wood,raw.at,raw.restAt].every(whole)||
-    b!==null&&(!plain(b)||!ALL_BUILDINGS.includes(b.id)||b.to!==(raw.levels[b.id]??0)+1||!level(b.to)||!whole(b.start)||!whole(b.end)||b.end<b.start))throw Error("invalid_lair_state");
+ const b=raw.build,barracks=raw.levels?.barracks??0,level=(n,id)=>Number.isInteger(n)&&n>=1&&n<=(id==="den"?DEN_LEVEL:MAX_LEVEL);
+ if(!plain(raw)||raw.v!==1||!plain(raw.levels)||!BUILDINGS.every(id=>level(raw.levels[id],id))||!(barracks===0||level(barracks))||![raw.wood,raw.at,raw.restAt].every(whole)||
+    b!==null&&(!plain(b)||!ALL_BUILDINGS.includes(b.id)||b.to!==(raw.levels[b.id]??0)+1||!level(b.to,b.id)||!whole(b.start)||!whole(b.end)||b.end<b.start))throw Error("invalid_lair_state");
  return {...raw,levels:{...raw.levels,barracks},army:cleanArmy(raw.army)};
 }
 function gather(s,until){

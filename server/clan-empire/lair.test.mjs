@@ -23,12 +23,14 @@ test("a building finished offline counts only from its own completion",()=>{
  assert.equal(storeDone.wood,WOOD_CAP[0]+WOOD_RATE[0]);
 });
 test("every price fits the storehouse available at that step",()=>{
- for(const id of BUILDINGS)for(const [i,c] of COSTS[id].entries())assert.ok(c.wood<=WOOD_CAP[i],id+i);
+ for(const id of BUILDINGS)for(const [i,c] of COSTS[id].entries())assert.ok(c.wood<=WOOD_CAP[Math.min(i,4)],id+i);
+ for(const k of ["gold","wood","ms","hero"])COSTS.den.reduce((a,c)=>{assert.ok(c[k]>a,k);return c[k];},0);
+ assert.equal(COSTS.den.length,9);
 });
 test("damaged state is refused and the client accepts every real view",()=>{
- for(const bad of [[],{v:2},{...newLair(T),wood:-1},{...newLair(T),levels:{den:6,sawmill:1,store:1}},{...newLair(T),build:{id:"den",to:3,start:T,end:T}}])assert.throws(()=>cleanLair(bad),/invalid_lair_state/);
+ for(const bad of [[],{v:2},{...newLair(T),wood:-1},{...newLair(T),levels:{den:11,sawmill:1,store:1}},{...newLair(T),levels:{den:10,sawmill:6,store:1}},{...newLair(T),build:{id:"den",to:3,start:T,end:T}}])assert.throws(()=>cleanLair(bad),/invalid_lair_state/);
  assert.deepEqual(validateLair(lairView({},T,1)),{founded:false});
- for(let den=1;den<=5;den++)for(const build of [null,...(den<5?[{id:"den",to:den+1,start:T,end:T+HOUR}]:[])])validateLair(lairView({...newLair(T),levels:{den,sawmill:den,store:1},build},T,100));
+ for(let den=1;den<=10;den++)for(const build of [null,...(den<10?[{id:"den",to:den+1,start:T,end:T+HOUR}]:[])])validateLair(lairView({...newLair(T),levels:{den,sawmill:Math.min(den,5),store:1},build},T,100));
  assert.throws(()=>validateLair({...lairView(newLair(T),T,1),wood:-1}),/invalid_response/);
  const u={d:"д",h:"ч",m:"мин"};
  assert.deepEqual([1,3600000,5*60000+1,26*HOUR].map(n=>duration(n,u)),["1 мин","1 ч","6 мин","1 д 2 ч"]);
@@ -67,7 +69,17 @@ test("missing gold, wood, materials, hero level or den level change nothing",asy
   const w=world(options);await w.act("found");const before=JSON.stringify([w.lair,w.gold,w.stock]);
   await assert.rejects(w.act(command),new RegExp(error));assert.equal(JSON.stringify([w.lair,w.gold,w.stock]),before);
  }
- for(const command of ["build:den:1","build:den:6","build:tower:2","rest:1","build:den:2:3",""])await assert.rejects(world().act(command),/invalid_request/);
+ for(const command of ["build:den:1","build:den:11","build:den:06","build:sawmill:6","build:store:10","build:tower:2","rest:1","build:den:2:3",""])await assert.rejects(world().act(command),/invalid_request/);
+});
+test("the den climbs to the fortress at ten while the other buildings stop at five",async()=>{
+ const w=world({gold:1e6,xp:1e6,stock:{hide:999,bone:999,fang:999,ore:999,essence:999}});await w.act("found");
+ w.lair.levels={den:5,sawmill:5,store:5};
+ for(let to=6;to<=10;to++){w.lair.wood=2500;const before=w.gold;await w.act("build:den:"+to);assert.equal(before-w.gold,COSTS.den[to-2].gold);w.now+=COSTS.den[to-2].ms;}
+ const view=validateLair(lairView(w.lair,w.now,100));
+ assert.deepEqual([view.buildings[0].level,view.buildings[0].block,view.buildings[1].block],[10,"max","max"]);
+ await assert.rejects(w.act("build:den:11"),/invalid_request/);
+ const low=world({gold:1e6,xp:30000});await low.act("found");low.lair.levels={den:5,sawmill:5,store:5};low.lair.wood=2500;
+ await assert.rejects(low.act("build:den:6"),/lair_unavailable/);
 });
 test("rest heals once per cooldown and never during a hunt",async()=>{
  const w=world();await w.act("found");

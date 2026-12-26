@@ -25,10 +25,10 @@ const words={
  uk:{lair:"Ратуша",found:"Збудувати",hunt:"Полювання",guide:"Як грати",quests:"Завдання",clan:"Клан",shop:"Магазин",daily:"Нагорода",rest:"Відпочинок",craft:"Крафт",bag:"Рюкзак",hero:"Герой",soon:"скоро",gift:"є подарунок",news:"є нове"},
  en:{lair:"Hall",found:"Build",hunt:"Hunt",guide:"How to play",quests:"Quests",clan:"Clan",shop:"Shop",daily:"Reward",rest:"Rest",craft:"Craft",bag:"Backpack",hero:"Hero",soon:"soon",gift:"a gift is waiting",news:"something new"}
 };
-// Field, hut, hall with a palisade, fortress.
+// Field, hut (1-3), hall with a palisade (4-9), fortress (10).
 export function campStage(lair){
  const level=lair?.founded?lair.buildings?.find(b=>b.id==="den")?.level??1:0;
- return level<1?0:level<3?1:level<5?2:3;
+ return level<1?0:level<4?1:level<10?2:3;
 }
 // Fills the screen and cuts only sky first. A very wide or low screen gets the
 // whole camp with darkness on both sides instead of a slice of it.

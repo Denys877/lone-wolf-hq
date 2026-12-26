@@ -15,7 +15,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const [action,id,level]=String(command).split(":");
   const build=action==="build";
   const known=command==="found"||command==="rest"||command==="return"||
-   build&&ALL_BUILDINGS.includes(id)&&(id==="barracks"?/^[1-5]$/:/^[2-5]$/).test(level??"")&&command===`build:${id}:${level}`||
+   build&&ALL_BUILDINGS.includes(id)&&(id==="barracks"?/^[1-5]$/:id==="den"?/^([2-9]|10)$/:/^[2-5]$/).test(level??"")&&command===`build:${id}:${level}`||
    action==="train"&&UNITS.includes(id)&&/^[1-9]\d{0,2}$/.test(level??"")&&Number(level)<=MAX_ORDER&&command===`train:${id}:${level}`||
    action==="raid"&&Object.hasOwn(RAIDS,id??"")&&(level===undefined?command==="raid:"+id:LEADERS.includes(level)&&command===`raid:${id}:${level}`)||
    action==="recruit"&&LEADERS.includes(id)&&command==="recruit:"+id;

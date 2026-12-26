@@ -7,13 +7,13 @@ const ids=all.slice(0,3),units=["scout","guard","fang"],raids=["grove","pass","r
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const int=n=>Number.isSafeInteger(n)&&n>=0;
 const need=ok=>{if(!ok)throw Error("invalid_response");};
-const level=n=>int(n)&&n>=1&&n<=5;
+const top=id=>id==="den"?10:5,level=(n,id)=>int(n)&&n>=1&&n<=top(id);
 function freeze(v){if(v&&typeof v==="object"){Object.values(v).forEach(freeze);Object.freeze(v);}return v;}
 const goods=m=>plain(m)&&Object.entries(m).every(([id,n])=>(stock.includes(id)||["meat","claw","trophy"].includes(id))&&int(n));
 function building(b,id,min){
- need(plain(b)&&b.id===id&&int(b.level)&&b.level>=min&&b.level<=5&&int(b.effect)&&(b.block===null||blocks.includes(b.block)));
+ need(plain(b)&&b.id===id&&int(b.level)&&b.level>=min&&b.level<=top(id)&&int(b.effect)&&(b.block===null||blocks.includes(b.block)));
  if(b.next===null)return need(b.block==="max");
- need(plain(b.next)&&b.next.to===b.level+1&&level(b.next.to)&&[b.next.gold,b.next.wood,b.next.ms,b.next.hero,b.next.effect].every(int)&&goods(b.next.materials));
+ need(plain(b.next)&&b.next.to===b.level+1&&level(b.next.to,id)&&[b.next.gold,b.next.wood,b.next.ms,b.next.hero,b.next.effect].every(int)&&goods(b.next.materials));
 }
 function army(a){
  need(plain(a)&&[a.capacity,a.used,a.healAt,a.minSquad,a.bonus?.attack,a.bonus?.defense,a.bonus?.places,a.power?.attack,a.power?.defense,a.power?.carry].every(int));
@@ -30,7 +30,7 @@ export function validateLair(l){
  need(plain(l)&&typeof l.founded==="boolean");
  if(!l.founded)return freeze(l);
  need([l.wood,l.cap,l.rate,l.rest?.percent,l.rest?.readyAt].every(int)&&l.rate>0&&Array.isArray(l.buildings)&&l.buildings.length===ids.length);
- need(l.build===null||plain(l.build)&&all.includes(l.build.id)&&level(l.build.to)&&int(l.build.start)&&int(l.build.end)&&l.build.end>=l.build.start);
+ need(l.build===null||plain(l.build)&&all.includes(l.build.id)&&level(l.build.to,l.build.id)&&int(l.build.start)&&int(l.build.end)&&l.build.end>=l.build.start);
  l.buildings.forEach((b,i)=>building(b,ids[i],1));
  if(l.army!==undefined)army(l.army);
  return freeze(l);
