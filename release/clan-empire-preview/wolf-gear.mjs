@@ -1,7 +1,7 @@
 // The wolf wears what the player has equipped. Every piece is its own picture on
 // the same canvas, so they are simply laid over each other from the skin outwards.
 // Armour already contains the body under it; a weapon already contains the fist.
-export const GEAR=Object.freeze(["armor","boots","gloves","weapon","helmet","shield"]);
+export const GEAR=Object.freeze(["armor","amulet","boots","gloves","weapon","helmet","shield"]);
 const rarities=["common","uncommon","rare","epic","legendary"],bare={armor:"body",weapon:"hand"};
 // Under a helmet the body has no head of its own (h), so the helmet can be the size
 // of the head and no ears or cheeks look out from behind it.
@@ -21,7 +21,7 @@ const coat=form=>form==="silver"?"silver":"black";
 // on the hero screen: here the face stays open and a shield of true size has no room.
 export function campLayers(items){
  const on=Object.fromEntries(equipped(items).map(({slot,name})=>[slot,name])),worn=(on.boots?"b":"")+(on.gloves?"g":"");
- return [{slot:"armor",name:on.armor+(worn&&"-"+worn)},{slot:"boots",name:on.boots},{slot:"gloves",name:on.gloves},{slot:"weapon",name:on.weapon===bare.weapon?null:on.weapon}];
+ return [{slot:"armor",name:on.armor+(worn&&"-"+worn)},{slot:"amulet",name:on.amulet},{slot:"boots",name:on.boots},{slot:"gloves",name:on.gloves},{slot:"weapon",name:on.weapon===bare.weapon?null:on.weapon}];
 }
 export const campBag=stage=>"./assets/scenes/wolf/bag-"+stage+".webp";
 export const campWolf=(form,name)=>"./assets/scenes/wolf/"+(name.startsWith("weapon")?"":coat(form)+"-")+name+".webp";
