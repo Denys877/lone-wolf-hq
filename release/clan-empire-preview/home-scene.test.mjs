@@ -35,6 +35,7 @@ test("every camp object stays inside the picture and opens a real window",async(
   const [l,t,r,b]=s.box,[x,y]=s.at;
   assert.ok(l>=0&&t>=0&&l<r&&t<b&&r<=SCENE.width&&b<=SCENE.height,s.id);
   // Low screens show only this band of the painting: every sign must be in it.
+  assert.ok(x%32===0&&y%32===0,s.id+" is on the grid");
   assert.ok(x>0&&x<SCENE.width&&y-30>=SCENE.top&&y+30<=SCENE.top+SCENE.visible,s.id);
   if(!s.soon&&s.id!=="rest")assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
   const sign=signMarkup(s.id,s.look,140,56);

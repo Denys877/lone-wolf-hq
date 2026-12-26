@@ -3,22 +3,22 @@ import {iconNode,signNode} from "./camp-art.mjs";
 // The camp: a painting per stage of the lair, the player's own wolf by the fire
 // and one button per object. Numbers are pixels of the 1024 x 1536 paintings, in
 // which every object keeps its place: box = [left, top, right, bottom], at = the
-// centre of its sign.
+// centre of its sign, always on the 32-pixel grid (see SIZES.md).
 export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110});
 // The wolves are pictures lit by this fire, with their shadow already in them.
 const WOLF={left:70,top:765,width:520,height:700};
 export const SPOTS=[
- {id:"lair",look:"wood",box:[345,300,790,720],at:[588,750]},
- {id:"hunt",look:"wood",box:[240,630,405,800],at:[330,678]},
- {id:"guide",look:"cloth",box:[5,320,300,580],at:[205,352]},
- {id:"quests",look:"parchment",soon:true,box:[35,575,232,900],at:[140,590]},
- {id:"clan",look:"banner",soon:true,box:[790,390,970,665],at:[872,366]},
- {id:"shop",look:"wood",box:[790,540,1024,950],at:[925,688]},
- {id:"daily",look:"wood",box:[530,855,862,980],at:[694,836]},
- {id:"rest",look:"wood",box:[435,830,595,1110],at:[520,1128]},
- {id:"craft",look:"iron",box:[620,975,925,1240],at:[775,1226]},
- {id:"bag",look:"leather",box:[22,1062,262,1295],at:[140,1312]},
- {id:"hero",look:"iron",box:[215,785,470,1285],at:[350,1322]}
+ {id:"lair",look:"wood",box:[345,300,790,720],at:[576,736]},
+ {id:"hunt",look:"wood",box:[240,630,405,800],at:[320,672]},
+ {id:"guide",look:"cloth",box:[5,320,300,580],at:[192,352]},
+ {id:"quests",look:"parchment",soon:true,box:[35,575,232,900],at:[160,576]},
+ {id:"clan",look:"banner",soon:true,box:[790,390,970,665],at:[864,352]},
+ {id:"shop",look:"wood",box:[790,540,1024,950],at:[896,672]},
+ {id:"daily",look:"wood",box:[530,855,862,980],at:[704,832]},
+ {id:"rest",look:"wood",box:[435,830,595,1110],at:[512,1120]},
+ {id:"craft",look:"iron",box:[620,975,925,1240],at:[768,1216]},
+ {id:"bag",look:"leather",box:[22,1062,262,1295],at:[128,1312]},
+ {id:"hero",look:"iron",box:[215,785,470,1285],at:[352,1312]}
 ];
 const words={
  ru:{lair:"Ратуша",found:"Построить",hunt:"Охота",guide:"Как играть",quests:"Задания",clan:"Клан",shop:"Магазин",daily:"Награда",rest:"Отдых",craft:"Крафт",bag:"Рюкзак",hero:"Герой",soon:"скоро",gift:"есть подарок",news:"есть новое"},
@@ -73,8 +73,11 @@ export function mountCamp({doc,open}){
   track.style.width=px(W*f.scale);track.style.height=px(H*f.scale);track.style.left=px(f.left);track.style.top=px(f.top);
   track.classList.toggle("camp-narrow",f.left>1);
   for(const v of spots.values()){
-   const w=v.plate.offsetWidth,h=v.plate.offsetHeight,size=w+"x"+h;
+   // Widths go in steps of 8, so signs of a similar word come out equal.
+   v.plate.style.width="";
+   const w=Math.ceil(v.plate.offsetWidth/8)*8,h=v.plate.offsetHeight,size=w+"x"+h;
    if(!w||!h)continue;
+   v.plate.style.width=w+"px";
    // The sign is cut to the length of its word, so nails and corners stay round.
    if(v.size!==size){v.size=size;v.sign?.remove();v.sign=signNode(doc,v.s.id,v.s.look,Math.round(w/h*56),56);v.plate.prepend(v.sign);}
    const x=Math.min(width-w/2-9,Math.max(w/2+9,v.s.at[0]*f.scale+f.left));
