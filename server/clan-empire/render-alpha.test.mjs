@@ -19,6 +19,8 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
  const calls=[];
  return withServer({enabled:true,origin,deriveRateKey:()=>"trusted-fixture",handle:async(r,c)=>{calls.push([r,c,await r.json()]);return new Response(JSON.stringify({fixture:true}),{status:200,headers:{"set-cookie":"unexpected=1"}});}},async base=>{
   const page=await fetch(base+"/clan-empire-test/");assert.equal(page.status,200);const html=await page.text();assert.match(html,/closed-alpha-bootstrap\.mjs/);
+  assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/camp.webp")).headers.get("content-type"),"image/webp");
+  assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/other.webp")).status,404);
   // Invite links arrive with the parameter Telegram appends; nothing else is accepted.
   const invited=await fetch(base+"/clan-empire-test/?tgWebAppStartParam=Abc_123-xyzABCDE");assert.equal(invited.status,200);assert.equal(await invited.text(),html);
   for(const q of ["?x=1","?tgWebAppStartParam=a&x=1","?tgWebAppStartParam=%2e","config.json?tgWebAppStartParam=a"])assert.equal((await fetch(base+"/clan-empire-test/"+q)).status,404,q);

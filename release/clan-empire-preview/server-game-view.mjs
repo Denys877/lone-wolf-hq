@@ -113,7 +113,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onError:report});
   drawLair(display);
   renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...bossActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed&&!home)]:[]});
-  home?.render({snapshot,state:display,language,claimed:!snapshot?.daily||dailyProgress(snapshot.daily).claimed,steps:snapshot?guideSteps(snapshot):[],
+  home?.render({snapshot,state:display,language,claimed:!snapshot?.daily||dailyProgress(snapshot.daily).claimed,steps:snapshot?guideSteps(snapshot):[],now:snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0,
    message:actionRoot.querySelector('[role="status"]')?.textContent??"",onRetry:()=>session.retry().catch(report),onRefresh:()=>manualRefresh().catch(report)});
  }
  async function claimDaily(){try{await session.execute("daily");}catch(e){report(e);draw();}}
