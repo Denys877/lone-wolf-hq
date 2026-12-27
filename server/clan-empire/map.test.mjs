@@ -87,11 +87,11 @@ test("bad orders are refused before anything changes",async()=>{
 });
 test("a mine pays for every warrior, whoever is sent",async()=>{
  const left=leftToday(null,T),mine=level=>POINTS.find(p=>p.kind==="mine"&&p.level===level),gold=(level,n,l=left)=>marchOffer(mine(level),0,{attack:0,defense:0,carry:n},l,n).loot.gold;
- assert.deepEqual([1,2,3].map(l=>headGold(mine(l))),[10,12,16]);assert.deepEqual([gold(1,3),gold(1,20),gold(2,20),gold(3,20)],[30,200,240,320]);
- assert.deepEqual([gold(1,60),gold(1,20,{...left,gold:70})],[500,70]);assert.equal(headGold(find("wood")),0);
+ assert.deepEqual([1,2,3].map(l=>headGold(mine(l))),[3,4,5]);assert.deepEqual([gold(1,3),gold(1,20),gold(2,20),gold(3,20)],[9,60,80,100]);
+ assert.deepEqual([gold(1,200),gold(1,20,{...left,gold:40})],[500,40]);assert.equal(headGold(find("wood")),0);
  const w=world(),[a]=w.players;await a.start({scout:4,guard:6});const p=mine(1);
- await a.act(`march:${p.id}:2.5.0`);assert.equal(a.lair.army.march.loot.gold,70);
- w.now=a.lair.army.march.end;const back=await a.act("collect");assert.equal(back.loot.gold,70);assert.equal(back.won,true);
+ await a.act(`march:${p.id}:2.5.0`);assert.equal(a.lair.army.march.loot.gold,21);
+ w.now=a.lair.army.march.end;const back=await a.act("collect");assert.equal(back.loot.gold,21);assert.equal(back.won,true);
 });
 test("the daily limit of the map holds and returns the next day",()=>{
  const power={attack:9999,defense:9999,carry:9999},left=leftToday(null,T);
