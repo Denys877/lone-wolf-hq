@@ -135,7 +135,10 @@ header select{max-width:100%;min-height:44px;margin:4px 2px;font-size:16px}heade
 
 /* Native controls and the device cutout occupy separate safe areas. */
 html,body.closed-alpha{background-color:#0e0e0e}
-body.closed-alpha{min-height:100vh;min-height:100dvh;min-height:var(--tg-viewport-stable-height,100dvh)}
+body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
+/* Telegram may report a height larger than the window; never trust it beyond the window. */
+:root{--view:var(--tg-viewport-stable-height,100vh)}
+@supports (height:1dvh){:root{--view:min(var(--tg-viewport-stable-height,100dvh),100dvh)}}
 #game-fullscreen{font:inherit;background:#211d16;color:#e5c582;border:1px solid #8b713c;border-radius:8px;min-height:44px;padding:8px 12px}
 #game-fullscreen[hidden]{display:none}
 .game-fullscreen .closed-alpha main{
