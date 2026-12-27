@@ -4,7 +4,7 @@ import {readFile} from "node:fs/promises";
 // The size grid of the interface, described in SIZES.md. A new size must come
 // from here; if the design really needs another step, change the grid first.
 const space=[0,1,2,4,8,12,16,24,48],radius=[4,8,12,16,99],font=[12,14,16,20,24,32],control=[44,48,64];
-const files=["character.css","inventory.css","shop.css","home.css"];
+const files=["character.css","inventory.css","shop.css","home.css","skin.css"];
 const plain=v=>{let depth=0,out="";for(const c of v){if(c==="(")depth++;if(!depth)out+=c;if(c===")")depth--;}return out;};
 const sizes=v=>[...plain(v).matchAll(/(?<![\w.#])-?(\d*\.?\d+)(px|rem)\b/g)].map(m=>Number(m[1])*(m[2]==="rem"?16:1));
 test("every spacing, radius, font and control size is on the grid",async()=>{

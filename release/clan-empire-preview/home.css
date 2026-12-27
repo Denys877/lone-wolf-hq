@@ -1,5 +1,5 @@
 /* Home scene and windows. Everything is scoped to body[data-view], which exists
-   only while a character is loaded: sign-in and registration look as before. */
+   only while a character is loaded:sign-in and registration look as before. */
 #home-hud[hidden],#home-alert[hidden],#view-bar[hidden],#home-rail[hidden],#home-dock[hidden]{display:none}
 body[data-view]{--dock:calc(64px + max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px))}
 body[data-view] main{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:calc(var(--dock) + 16px)!important}
@@ -48,44 +48,44 @@ body[data-view] :is(#alpha-status,#demo,#notice):empty{display:none}
 #home-alert{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:8px 12px;border:1px solid #a5553f;border-radius:12px;background:#2a1712}
 body[data-view=map] #home-alert.home-threat{display:none}
 #home-alert p{margin:0;flex:1 1 180px}
-#home-alert button{min-height:44px;padding:8px 16px;border:1px solid #967747;border-radius:12px;background:#2b2115;color:#f3e6c8;font:inherit}
+#home-alert button{min-height:44px;padding:8px 16px;border:1px solid #8a7aa8;border-radius:12px;background:#1b1524;color:#f3e6c8;font:inherit}
 #view-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 #view-bar button{flex:none;width:96px;height:48px;padding:0;border:0;background:url(./assets/ui/back.webp) center/100% 100% no-repeat;color:#f1e6cf;font:1rem Georgia,serif;white-space:nowrap}
 #view-bar h2{display:flex;align-items:flex-end;justify-content:center;gap:8px;flex:0 1 232px;min-width:0;height:64px;margin:0 auto;padding:0 0 8px;background:url(./assets/ui/plate.webp) center/100% 100% no-repeat;color:#ecd9b0;font:700 1.25rem/1.2 Georgia,serif;white-space:nowrap}
 
-/* The scene is the page itself: no frame, heading or duplicate gold. */
+/* The scene is the page itself:no frame, heading or duplicate gold. */
 #home-stage{position:relative;width:max(300px,min(100%,calc((100dvh - 300px)*.619)));max-width:100%;margin:0 auto}
 body[data-view] #home-stage .lair-panel{margin:0;padding:0;border:0;background:none;box-shadow:none}
 body[data-view] .lair-panel .section-disclosure-heading,body[data-view] .lair-gold{display:none}
 body[data-view] .lair-panel .section-disclosure-content{padding:0}
 .lair-stock span{white-space:nowrap}
-body[data-view] .lair-stock span{padding:2px 8px;border-radius:99px;background:#14120dcc}
+body[data-view] .lair-stock span{padding:2px 8px;border-radius:99px;background:#0e0c11cc}
 #home-rail{position:absolute;z-index:1;right:12px;top:8px;display:flex;gap:4px}
 #home-rail button{position:relative;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;background:url(./assets/ui/key.webp) center/100% 100% no-repeat;color:#e0cba2;font:inherit}
 #home-rail button[hidden],#home-rail .home-label{display:none}
 #home-rail .home-icon{font-size:1.25rem;line-height:1}
-.home-badge{position:absolute;top:-8px;right:-4px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border:1px solid #ffe1a3;border-radius:99px;background:#a8322a;color:#fff;font:700 .75rem system-ui,sans-serif}
+.home-badge{position:absolute;top:-8px;right:-4px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border:1px solid #b58cf2;border-radius:99px;background:#a8322a;color:#fff;font:700 .75rem system-ui,sans-serif}
 .home-badge[hidden]{display:none}
-.home-badge.home-gift{min-width:24px;height:24px;padding:0;background:#4a381c;font-size:1rem;animation:home-gift 1.8s ease-in-out infinite}
+.home-badge.home-gift{min-width:24px;height:24px;padding:0;background:#2b1e3d;font-size:1rem;animation:home-gift 1.8s ease-in-out infinite}
 @keyframes home-gift{0%,60%,100%{transform:none}70%{transform:scale(1.2) rotate(-10deg)}85%{transform:scale(1.2) rotate(10deg)}}
 @media(prefers-reduced-motion:reduce){.home-badge.home-gift{animation:none}}
 
 /* The first step stays in reach however tall the scene is. */
-body[data-view] .lair-panel [data-key=found]{position:sticky;z-index:2;bottom:calc(var(--dock) + 8px);min-height:48px;border-color:#ffe1a3;background:#d6b66e;color:#17130d;font-weight:700}
+body[data-view] .lair-panel [data-key=found]{position:sticky;z-index:2;bottom:calc(var(--dock) + 8px);min-height:48px;border-color:#b58cf2;background:linear-gradient(#6a3fb0,#35195f);color:#fff0c9;font-weight:700}
 body[data-view] #action-panel>[data-section=craft]{border-top:0;margin-top:0}
 
 /* A building opens as a sheet over the scene. */
-body[data-view] .lair-detail{position:fixed;z-index:4;left:0;right:0;bottom:var(--dock);max-width:560px;max-height:min(62vh,calc(100dvh - var(--dock) - 90px));margin:0 auto;padding:12px 12px 16px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #c9a562;border-bottom:0;border-radius:16px 16px 0 0;background:#15130e;box-shadow:0 -12px 30px #000a}
+body[data-view] .lair-detail{position:fixed;z-index:4;left:0;right:0;bottom:var(--dock);max-width:560px;max-height:min(62vh,calc(100dvh - var(--dock) - 90px));margin:0 auto;padding:12px 12px 16px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #8a7aa8;border-bottom:0;border-radius:16px 16px 0 0;background:#0f0d12;box-shadow:0 -12px 30px #000a}
 .lair-panel .lair-close{display:none}
-body[data-view] .lair-panel .lair-close{display:grid;place-items:center;position:sticky;z-index:1;top:0;justify-self:end;width:44px;min-width:44px;min-height:44px;margin:0 0 -24px;padding:0;border:1px solid #645748;border-radius:50%;background:#211d16;color:#f0d9a6;font:700 1rem system-ui,sans-serif}
+body[data-view] .lair-panel .lair-close{display:grid;place-items:center;position:sticky;z-index:1;top:0;justify-self:end;width:44px;min-width:44px;min-height:44px;margin:0 0 -24px;padding:0;border:1px solid #5d5472;border-radius:50%;background:#18151c;color:#f0d9a6;font:700 1rem system-ui,sans-serif}
 
 #home-dock{position:fixed;z-index:5;left:0;right:0;bottom:0;display:grid;justify-content:center;max-width:560px;height:var(--dock);margin:0 auto;padding:8px 8px calc(var(--dock) - 56px);border-top:1px solid #3f3850;background:#0e0d10}
 #home-dock button{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:12px;width:224px;height:48px;margin:0;padding:0 24px;border:0;background:none;color:#f3e3bd;font:inherit}
 #home-dock button::before{content:"";position:absolute;z-index:-1;inset:-12px 0;background:url(./assets/ui/dock.webp) center/100% 100% no-repeat}
 #home-dock button[aria-current]{color:#d6c8a8}
 #home-dock .home-label{font:1.25rem/1.2 Georgia,serif;white-space:nowrap}
-:is(#home-dock,#home-rail,#home-hud,#view-bar,#home-alert) button:focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}
-.daily-claim{display:block;width:100%;min-height:48px;margin:12px 0;border:1px solid #e5c582;border-radius:12px;background:#d6b66e;color:#17130d;font:700 1rem Georgia,serif}
+:is(#home-dock,#home-rail,#home-hud,#view-bar,#home-alert) button:focus-visible{outline:2px solid #b58cf2;outline-offset:2px}
+.daily-claim{display:block;width:100%;min-height:48px;margin:12px 0;border:1px solid #b58cf2;border-radius:12px;background:linear-gradient(#6a3fb0,#35195f);color:#fff0c9;font:700 1rem Georgia,serif}
 .daily-claim:disabled{opacity:.55}
 
 /* The camp fills the space between the top panel and the dock; camp-scene.mjs
@@ -102,7 +102,7 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .camp-moon.camp-lit{filter:brightness(1.35) drop-shadow(0 0 8px #ffe0a0)}
 .camp-moon.camp-hello{animation:camp-hello-own .9s ease-in-out both}
 .world-card.camp-card{z-index:3;bottom:16px;max-height:calc(100% - 24px)}
-/* Tracks of the night guest: dark prints with a cold light in them. */
+/* Tracks of the night guest:dark prints with a cold light in them. */
 .camp-trail{position:absolute;overflow:visible;pointer-events:none}
 .camp-trail[hidden]{display:none}
 .camp-trail svg{animation:camp-trail 3.2s ease-in-out infinite}
@@ -135,14 +135,14 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 :is(.camp-wolf,.camp-pack).camp-hello{animation:camp-hello-own .9s ease-in-out both}
 @keyframes camp-hello{0%,100%{opacity:0}45%{opacity:.8}}
 @keyframes camp-hello-own{0%,100%{filter:none}45%{filter:brightness(1.2) drop-shadow(0 0 6px #ffc65c)}}
-/* Beasts watch from the wood: this is where the hunt begins. */
+/* Beasts watch from the wood:this is where the hunt begins. */
 .camp-eyes{position:absolute;pointer-events:none;animation:camp-blink 5.2s linear infinite}
 @keyframes camp-blink{0%,46%,52%,88%,94%,100%{opacity:1}48%,50%,90%,92%{opacity:0}}
 .camp-mark{top:auto;right:auto;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 8px #000a}
 .camp-mark:not(.home-gift){animation:camp-mark 1.6s ease-in-out infinite alternate}
 .camp-mark.home-gift{translate:-50% -50%;transform:none}
 @keyframes camp-mark{to{transform:translate(-50%,-50%) scale(1.2)}}
-.camp-hint{position:absolute;z-index:2;left:50%;bottom:16px;transform:translateX(-50%);margin:0;padding:8px 16px;border:1px solid #c9a562;border-radius:99px;background:#15130ef0;color:#f0d9a6;font-size:1rem;white-space:nowrap}
+.camp-hint{position:absolute;z-index:2;left:50%;bottom:16px;transform:translateX(-50%);margin:0;padding:8px 16px;border:1px solid #8a7aa8;border-radius:99px;background:#0f0d12f0;color:#f0d9a6;font-size:1rem;white-space:nowrap}
 .camp-hint[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.camp-trail svg,.camp-fire,.camp-wolf,.camp-new,.camp-eyes,.camp-mark,:is(.camp-glow,.camp-wolf,.camp-pack,.camp-moon).camp-hello{animation:none}}
 
@@ -153,49 +153,49 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .home-badge .game-icon{width:16px;height:16px;color:#ffd77a}
 .icon-health{color:#cf5145}.icon-energy{color:#e5b84c}.icon-gold{color:#e5b84c}#view-bar h2 .game-icon{color:#e0cba2}
 
-/* The world map: a canvas between the top panel and the dock, cards over it. */
+/* The world map:a canvas between the top panel and the dock, cards over it. */
 .world-land{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .world-log{position:absolute;top:8px;left:8px;right:64px;display:grid;justify-items:start;gap:4px;pointer-events:none}
 #world .world-alarm{border-color:#a5553f;background:#2a1712f0;color:#ffd9c9}
-.world-log-line{display:block;padding:4px 0;border-top:1px solid #3c342a;font-size:.875rem}
-.world-news{margin:0;padding:8px 12px;border:1px solid #c9a562;border-radius:12px;background:#15130ef0;color:#f0d9a6;font-size:.875rem}
-.world-march{min-height:44px;margin:0;padding:8px 12px;border:1px solid #70582e;border-radius:12px;background:#15130ee6;color:#f3e6c8;font:inherit;font-size:.875rem;text-align:left;pointer-events:auto}
-.world-march.world-done{border-color:#ffe1a3;background:#d6b66e;color:#17130d;font-size:1rem;font-weight:700}
-.world-home{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid #967747;border-radius:12px;background:#211d16;color:#f0d9a6}
+.world-log-line{display:block;padding:4px 0;border-top:1px solid #3b3549;font-size:.875rem}
+.world-news{margin:0;padding:8px 12px;border:1px solid #8a7aa8;border-radius:12px;background:#0f0d12f0;color:#f0d9a6;font-size:.875rem}
+.world-march{min-height:44px;margin:0;padding:8px 12px;border:1px solid #5d5472;border-radius:12px;background:#0f0d12e6;color:#f3e6c8;font:inherit;font-size:.875rem;text-align:left;pointer-events:auto}
+.world-march.world-done{border-color:#b58cf2;background:linear-gradient(#6a3fb0,#35195f);color:#fff0c9;font-size:1rem;font-weight:700}
+.world-home{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid #8a7aa8;border-radius:12px;background:#18151c;color:#f0d9a6}
 .world-home .game-icon{width:24px;height:24px}
-.world-card{position:absolute;left:8px;right:8px;bottom:8px;max-width:560px;max-height:calc(100% - 16px);margin:0 auto;padding:12px 12px 8px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #c9a562;border-radius:16px;background:#15130e;box-shadow:0 8px 24px #000a}
+.world-card{position:absolute;left:8px;right:8px;bottom:8px;max-width:560px;max-height:calc(100% - 16px);margin:0 auto;padding:12px 12px 8px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #8a7aa8;border-radius:16px;background:#0f0d12;box-shadow:0 8px 24px #000a}
 .world-card h2{margin:0 48px 4px 0;color:#e5c582;font:700 1.25rem/1.2 Georgia,serif}
 .world-card p{margin:0 0 8px}
 .world-card h2+p{margin-right:48px}
 .world-card button+p{margin-top:12px}
 .world-card .world-facts{color:#ddd5c5;font-size:.875rem}
-.world-card button{display:block;width:100%;min-height:48px;margin:8px 0 0;padding:8px 16px;border:1px solid #967747;border-radius:12px;background:#2b2115;color:#f3e6c8;font:inherit}
-.world-card .world-send{position:sticky;bottom:0;border-color:#ffe1a3;background:#d6b66e;color:#17130d;font-weight:700}
+.world-card button{display:block;width:100%;min-height:48px;margin:8px 0 0;padding:8px 16px;border:1px solid #8a7aa8;border-radius:12px;background:#1b1524;color:#f3e6c8;font:inherit}
+.world-card .world-send{position:sticky;bottom:0;border-color:#b58cf2;background:linear-gradient(#6a3fb0,#35195f);color:#fff0c9;font-weight:700}
 .world-card button:disabled,.world-march:disabled{opacity:.55}
-.world-card .world-close{position:absolute;top:8px;right:8px;width:44px;min-height:44px;margin:0;padding:0;border-color:#645748;border-radius:50%;background:#211d16;color:#f0d9a6}
+.world-card .world-close{position:absolute;top:8px;right:8px;width:44px;min-height:44px;margin:0;padding:0;border-color:#5d5472;border-radius:50%;background:#18151c;color:#f0d9a6}
 .world-health{display:block;width:100%;height:12px;margin:0 0 8px;overflow:hidden;appearance:none;border:0;border-radius:4px;background:#3c2420}
 .world-health::-webkit-progress-bar{background:#3c2420}
 .world-health::-webkit-progress-value{background:#b8453a}
 .world-health::-moz-progress-bar{background:#b8453a}
 .world-unit{display:grid;grid-template-columns:minmax(0,11rem) 1fr;align-items:center;gap:12px;min-height:44px;font-size:.875rem}
-.world-unit input{width:100%;height:44px;margin:0;accent-color:#d6b66e}
-#world button:focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}
+.world-unit input{width:100%;height:44px;margin:0;accent-color:#9a63e0}
+#world button:focus-visible{outline:2px solid #b58cf2;outline-offset:2px}
 :is(.world-alarm,.world-news,.world-march,.world-card)[hidden]{display:none}
 
 /* The clan window. */
 #clan-panel[hidden],#invite-panel[hidden]{display:none}
 .clan-panel{display:grid;gap:12px;padding:12px}
 .clan-panel p{margin:0;color:#ddd5c5;line-height:1.4}
-.clan-card{display:grid;gap:8px;padding:12px;border:1px solid #645748;border-radius:12px;background:#1a1812}
-.clan-card.clan-hot{border-color:#e5c582}
+.clan-card{display:grid;gap:8px;padding:12px;border:1px solid #5d5472;border-radius:12px;background:#131116}
+.clan-card.clan-hot{border-color:#b58cf2}
 .clan-card h3{margin:0;color:#e5c582;font:700 1.25rem/1.2 Georgia,serif;overflow-wrap:anywhere}
 .clan-crest{display:block;flex:none;width:44px;height:44px}
-.clan-top{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;border-color:#c9a562}
+.clan-top{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;border-color:#8a7aa8}
 .clan-top .clan-crest{width:64px;height:64px}
-.clan-panel button{min-height:44px;margin:0;padding:8px 12px;border:1px solid #967747;border-radius:12px;background:#2b2115;color:#f3e6c8;font:inherit}
+.clan-panel button{min-height:44px;margin:0;padding:8px 12px;border:1px solid #8a7aa8;border-radius:12px;background:#1b1524;color:#f3e6c8;font:inherit}
 .clan-panel button:disabled{opacity:.55}
-.clan-panel button:focus-visible,.clan-panel :is(input,select):focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}
-.clan-panel .clan-main{min-height:48px;border-color:#ffe1a3;background:#d6b66e;color:#17130d;font-weight:700}
+.clan-panel button:focus-visible,.clan-panel :is(input,select):focus-visible{outline:2px solid #b58cf2;outline-offset:2px}
+.clan-panel .clan-main{min-height:48px;border-color:#b58cf2;background:linear-gradient(#6a3fb0,#35195f);color:#fff0c9;font-weight:700}
 .clan-panel .clan-danger{border-color:#a5553f;background:#2a1712;color:#ffd9c9}
 .clan-sign{display:flex;align-items:center;gap:8px;min-width:0}
 .clan-sign p{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
@@ -203,20 +203,20 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .clan-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
 .clan-panel .clan-row button{min-height:48px}
 .clan-field{display:grid;gap:4px;font-size:.875rem;color:#ddd5c5}
-:is(.clan-field input,.clan-field select){width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px solid #967747;border-radius:8px;background:#0f0e0a;color:#f3e6c8;font:1rem system-ui,sans-serif}
+:is(.clan-field input,.clan-field select){width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px solid #8a7aa8;border-radius:8px;background:#0b0a0d;color:#f3e6c8;font:1rem system-ui,sans-serif}
 .clan-crests{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.clan-panel .clan-crests button{display:grid;place-items:center;padding:8px 4px;border-color:#645748}
-.clan-panel .clan-crests button[aria-pressed=true]{border-color:#ffe1a3;background:#4a381c}
+.clan-panel .clan-crests button{display:grid;place-items:center;padding:8px 4px;border-color:#5d5472}
+.clan-panel .clan-crests button[aria-pressed=true]{border-color:#b58cf2;background:#2b1e3d}
 .clan-panel .clan-label{color:#b9b09b;font-size:.875rem}
 .clan-label[hidden]{display:none}
 .clan-sum{color:#e5c582!important;font-weight:700}
-.clan-note{padding:8px 12px;border-left:3px solid #c9a562;background:#12130e;color:#ffe1a3!important}
-.clan-wolf{display:block;width:100%;padding:8px 12px;border:1px solid #3c342a;border-radius:12px;text-align:left;overflow-wrap:anywhere}
-.clan-panel button.clan-wolf{border-color:#645748;background:#211d16}
+.clan-note{padding:8px 12px;border-left:3px solid #8a7aa8;background:#0e0d11;color:#ffe1a3!important}
+.clan-wolf{display:block;width:100%;padding:8px 12px;border:1px solid #3b3549;border-radius:12px;text-align:left;overflow-wrap:anywhere}
+.clan-panel button.clan-wolf{border-color:#5d5472;background:#18151c}
 .clan-wolf b{color:#f0d9a6}
 .clan-acts{display:grid;gap:8px;padding:0 0 8px 12px}
 .world-clan{display:flex;align-items:center;gap:8px}.world-clan .clan-crest{width:24px;height:24px}
-/* The arrow on the road: gold laid into the ground, breathing slowly. */
+/* The arrow on the road:gold laid into the ground, breathing slowly. */
 .camp-road{position:absolute;pointer-events:none;mix-blend-mode:screen;transition:filter .16s ease-out}
 .camp-road[hidden]{display:none}
 .camp-road-light{fill:#ffb43c;stroke:#ffb43c;stroke-width:14;stroke-linejoin:round;filter:blur(12px);animation:camp-road 2.4s ease-in-out infinite}
@@ -224,7 +224,7 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .camp-road.camp-lit{filter:brightness(1.3)}
 .camp-road.camp-hello{animation:camp-hello-own .9s ease-in-out both}
 @keyframes camp-road{0%,100%{opacity:.35}50%{opacity:.8}}
-/* Other players: the strip at the bottom of the camp and the list in "Pack". */
+/* Other players:the strip at the bottom of the camp and the list in "Pack". */
 :is(#home-players,#players-panel,.pl-tabs,.pl-find,.pl-card)[hidden]{display:none}
 body[data-view]:not([data-view=home]) #home-players,body[data-view=home][data-players] #home-dock,body[data-view]:not([data-view=pack]) #players-panel{display:none}
 body[data-view=home][data-players]{--dock:calc(var(--pl-face) + 72px + max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px))}
@@ -263,7 +263,7 @@ body{--pl-face:64px}
 .pl-about .clan-crest{width:24px;height:24px}
 .pl-why{color:#ffb3a1}
 .pl-acts{display:flex;gap:8px}
-.pl-acts button,.world-card .pl-acts button{flex:1;min-width:0;min-height:48px;margin:0;padding:8px;border:1px solid #967747;border-radius:12px;background:#2b2115;color:#f3e6c8;font:inherit}
+.pl-acts button,.world-card .pl-acts button{flex:1;min-width:0;min-height:48px;margin:0;padding:8px;border:1px solid #8a7aa8;border-radius:12px;background:#1b1524;color:#f3e6c8;font:inherit}
 .pl-acts .pl-main,.world-card .pl-acts .pl-main{border-color:#9a63e0;background:linear-gradient(#4a2b7a,#28154a)}
 .players-panel{padding:12px}
 .pl-head{display:grid;gap:8px;margin-bottom:12px}

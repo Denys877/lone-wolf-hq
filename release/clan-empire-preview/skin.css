@@ -1,0 +1,40 @@
+/* The drawn look of the closed alpha, loaded last: windows, sheets, cards, buttons and
+   bars wear the frames of assets/ui (sizes in SIZES.md). #skin matches nothing; inside
+   :is() it only lends its weight, so a frame wins over the plain rule of its element.
+   The border stays 1px and transparent: some phones draw no frame without a border. */
+
+/* Windows, with a gem above and below. */
+body[data-view] :is(#daily-calendar,#invite-panel,#players-panel,#clan-panel,#guide-panel,#character-panel,#inventory-panel,#shop-panel,#action-panel),.closed-alpha #registration-panel{position:relative;margin:8px 0 12px;padding:24px 16px;border:1px solid transparent;border-image:url(./assets/ui/window.webp) 182 181 167 180 fill/51px 51px 47px 50px stretch;border-radius:0;background:none;box-shadow:none}
+body[data-view] :is(#daily-calendar,#invite-panel,#players-panel,#clan-panel,#guide-panel,#character-panel,#inventory-panel,#shop-panel,#action-panel)::before,.closed-alpha #registration-panel::before{content:"";position:absolute;inset:-4px 0 -6px;background:url(./assets/ui/window-top.webp) top/44px auto no-repeat,url(./assets/ui/window-gem.webp) bottom/70px auto no-repeat;pointer-events:none}
+/* Sheets over a scene scroll inside, so they go without gems;
+   the border is as wide as the frame, and nothing scrolls over it. */
+:is(#skin,.lair-detail,.world-card,.sale-confirm){padding:0 4px;border:16px solid transparent;border-image:url(./assets/ui/window.webp) 182 181 167 180 fill/51px 51px 47px 50px stretch;border-radius:0;background:none;box-shadow:none}
+/* Cards inside a window. */
+:is(#skin,.lair-card,.clan-card,.hunt-story,.shop-item,.inventory-effective-stats,.clan-wolf,.pl-line){border:1px solid transparent;border-image:url(./assets/ui/card.webp) 60 62 60 62 fill/15px stretch;border-radius:0;background:none}
+/* Pictures: the same frame laid over the edge. */
+.closed-alpha :is(.appearance-frame,.hunt-artwork,.boss-artwork,.lair-scene){position:relative;border:0;border-radius:0;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px)}
+.closed-alpha :is(.appearance-frame,.hunt-artwork,.boss-artwork,.lair-scene)::after{content:"";position:absolute;z-index:1;inset:0;border:1px solid transparent;border-image:url(./assets/ui/rim.webp) 60 62 60 62/18px stretch;pointer-events:none}
+.closed-alpha .wolf-slot:not([data-rarity]){border:1px solid transparent;border-image:url(./assets/ui/shelf.webp) 40 fill/12px stretch;border-radius:0;background:none}
+
+.lair-panel .army-tabs{padding:0;border:0;background:none}
+
+.closed-alpha :is(#stats .stat,.wallet-preview .stat,.inventory-cell:not([data-rarity])){border:1px solid transparent;border-image:url(./assets/ui/shelf.webp) 40 fill/12px stretch;border-radius:0;background:none}
+.inventory-effective-stats{display:block}
+.closed-alpha #daily-calendar li:not(.checked,.today,:last-child){border:1px solid transparent;border-image:url(./assets/ui/shelf.webp) 40 fill/8px stretch;border-radius:0;background:none}
+
+/* Buttons: calm, main (violet) and dangerous (red). */
+:is(#skin,.panel button,.lair-detail button,.world-card button,.sale-confirm button,.world-march,.pack-line button,#home-alert button,#alpha-status button,#game-fullscreen):not(.lair-spot,.lair-close,.world-close,.pl-line,.clan-wolf,.inventory-cell,.wolf-slot,.pl-cell,.pl-arrow,.pl-tabs button){border:1px solid transparent;border-image:url(./assets/ui/make.webp) 30 36 fill/10px 12px stretch;border-radius:0;background:none;box-shadow:none}
+:is(#skin,.clan-main,.world-send,.world-done,.daily-claim,.quest-claim,.pl-main,.event-choice,.lair-panel [data-key=found],#registration-panel button,.sale-confirm button:last-child,.craft-ready button,.panel button[aria-pressed=true]):not(:disabled,.lair-spot,.pl-tabs button){border-image-source:url(./assets/ui/make-on.webp)!important;color:#fff0c9}
+:is(#skin,.clan-panel .clan-danger,.world-card .clan-danger){border-image-source:url(./assets/ui/make-bad.webp)!important}
+/* Small square keys. */
+:is(#skin,body[data-view] .lair-panel .lair-close,.world-card .world-close,.world-home){border:0;border-radius:0;background:url(./assets/ui/key.webp) center/100% 100% no-repeat}
+.world-card .world-close{top:0;right:0}
+.world-card .world-send{bottom:-4px}
+
+/* Bars. */
+:is(#skin,.meter progress,.wild-you,.wild-beast,.wild-rank,.hunt-story progress,.world-health,.lair-panel progress:not(.lair-timer progress)){height:12px;border:solid;border-width:4px 8px;border-image:url(./assets/ui/bar.webp) 11 18 fill/4px 8px stretch;border-radius:0;background:none}
+:is(.meter progress,.wild-you,.wild-beast,.wild-rank,.hunt-story progress,.world-health,.lair-panel progress)::-webkit-progress-bar{background:none}
+.closed-alpha .meter progress{display:block;width:100%;appearance:none;-webkit-appearance:none;overflow:hidden}
+.meter progress::-webkit-progress-value{background:#8f5ad6}.meter progress::-moz-progress-bar{background:#8f5ad6}
+.meter.health progress::-webkit-progress-value{background:#b3453a}.meter.health progress::-moz-progress-bar{background:#b3453a}
+.meter.energy progress::-webkit-progress-value{background:#c9a562}.meter.energy progress::-moz-progress-bar{background:#c9a562}

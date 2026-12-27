@@ -23,7 +23,7 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/silver-armor_epic-bg.webp")).headers.get("content-type"),"image/webp");
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/tracks.webp")).status,200);
   // Every drawn frame of the interface that the styles ask for is really served.
-  const drawn=new Set((await Promise.all(["home.css","character.css"].map(f=>readFile(new URL("../../release/clan-empire-preview/"+f,import.meta.url),"utf8")))).join("").match(/assets\/ui\/[a-z-]+\.webp/g));assert.equal(drawn.size,22);
+  const drawn=new Set((await Promise.all(["home.css","character.css","skin.css"].map(f=>readFile(new URL("../../release/clan-empire-preview/"+f,import.meta.url),"utf8")))).join("").match(/assets\/ui\/[a-z-]+\.webp/g));assert.equal(drawn.size,25);
   for(const href of drawn)assert.equal((await fetch(base+"/clan-empire-test/"+href)).status,200,href);
   assert.equal((await fetch(base+"/clan-empire-test/assets/ui/other.webp")).status,404);
   for(const [name,status] of [["frame",200],["frame-on",200],["arrow",200],["wolves",200],["other",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/players/"+name+".webp")).status,status);
@@ -41,7 +41,7 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
   assert.equal(music.status,206);assert.equal(music.headers.get("content-type"),"audio/mpeg");
   assert.equal((await music.arrayBuffer()).byteLength,2);
   assert.equal((await fetch(base+"/clan-empire-test/unknown.mp3")).status,404);
-  for(const css of ["character.css","inventory.css","shop.css","home.css"]){assert.ok(html.includes(`href="${css}"`));const asset=await fetch(base+"/clan-empire-test/"+css);assert.equal(asset.status,200,css);assert.match(asset.headers.get("content-type"),/^text\/css/);assert.equal(asset.headers.get("cache-control"),"no-store");assert.ok((await asset.text()).length>0);}
+  for(const css of ["character.css","inventory.css","shop.css","home.css","skin.css"]){assert.ok(html.includes(`href="${css}"`));const asset=await fetch(base+"/clan-empire-test/"+css);assert.equal(asset.status,200,css);assert.match(asset.headers.get("content-type"),/^text\/css/);assert.equal(asset.headers.get("cache-control"),"no-store");assert.ok((await asset.text()).length>0);}
   assert.equal((await fetch(base+"/clan-empire-test/unknown.css")).status,404);assert.match(page.headers.get("content-security-policy"),/connect-src 'self'/);
   assert.deepEqual(await (await fetch(base+"/clan-empire-test/config.json")).json(),{enabled:true,apiOrigin:origin});
   assert.match((await fetch(base+"/clan-empire-test/closed-alpha-bootstrap.mjs")).headers.get("content-type"),/javascript/);
