@@ -379,11 +379,27 @@ try{
   for(const x of ["t2a","wgold","mgold"])await assert.rejects(a.hunt.resolve("wild:flame:"+x,randomUUID()),/hunt_unavailable/);
   const after=await b.readSnapshot(),was=seen(before),now=seen(after);
   assert.equal(now.gold-was.gold,TALES[0][0].gold);assert.equal(now[f.wish]-was[f.wish],wishes(f.next-1)[f.wish][f.wish]);
-  assert.deepEqual(after.wilds.flame,{tale:null,wish:null,moon:false,bless:blessed.bless,next:f.next});
+  assert.deepEqual(after.wilds.flame,{tale:null,wish:null,moon:false,bless:blessed.bless,food:{left:3,pot:null,stock:{},full:false},next:f.next});
   assert.deepEqual(after.wilds.guest,{story:null,next:null});assert.equal((await other.readSnapshot()).wilds.flame.tale,1);
   guestPay.gold+=TALES[0][0].gold;
+  // Food: two devices put the pot on, one pays. The clock is moved instead of waiting.
+  await owner.unsafe("update clan_empire.material_stock set quantity=20 where account_id=$1 and material_id='meat'",[account.account_id]);
+  await owner.unsafe("update clan_empire.characters set energy=40,energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
+  const full=await a.readSnapshot(),pots=await Promise.allSettled([a.hunt.resolve("wild:flame:cstew",randomUUID()),b.hunt.resolve("wild:flame:cstew",randomUUID())]);
+  assert.equal(pots.filter(x=>x.status==="fulfilled").length,1);
+  await assert.rejects(a.hunt.resolve("wild:flame:take",randomUUID()),/hunt_unavailable/);
+  await owner.unsafe("update clan_empire.characters set wild_state=jsonb_set(wild_state,'{flame,pot,ready}','1') where account_id=$1",[account.account_id]);
+  await unthrottle();
+  const took=await Promise.allSettled([a.hunt.resolve("wild:flame:take",randomUUID()),b.hunt.resolve("wild:flame:take",randomUUID())]);assert.equal(took.filter(x=>x.status==="fulfilled").length,1);
+  const ate=await Promise.allSettled([a.hunt.resolve("wild:flame:estew",randomUUID()),b.hunt.resolve("wild:flame:estew",randomUUID())]);assert.equal(ate.filter(x=>x.status==="fulfilled").length,1);
+  const fedUp=await b.readSnapshot();assert.equal(fedUp.materials.meat,16);assert.equal(full.wallet.gold-fedUp.wallet.gold,25);assert.equal(fedUp.character.energy,60);
+  assert.deepEqual(fedUp.wilds.flame.food,{left:2,pot:null,stock:{},full:false});
+  // The kitchen leaves everything as the later steps expect it.
+  await owner.unsafe("update clan_empire.material_stock set quantity=$2 where account_id=$1 and material_id='meat'",[account.account_id,after.materials.meat]);
+  await owner.unsafe("update clan_empire.characters set energy=100,energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
+  guestPay.gold-=25;await unthrottle();
  }
- console.log("PASS camp fire: tale, wish and blessing once a day across devices.");
+ console.log("PASS camp fire: tale, wish and blessing once a day, one pot, one dish and one meal across devices.");
  console.log("PASS wild hunt migration: rows unchanged, hidden before, one step per press across devices, one settlement, camp idempotent, runtime audit.");
  // Personal lair: exactly the step the deployed alpha will take.
  assert.equal((await a.readSnapshot()).lair,undefined);

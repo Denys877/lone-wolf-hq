@@ -156,7 +156,7 @@ export function mountCamp({doc,open,act=()=>{}}){
    if(!on){calm();plain();fire.hide();wind.hide();moon.hide();guest.hide();hearth.hide();return;}
    // close() stops the observer, and the same camp can be shown again later.
    if(watch&&!watching){watching=true;watch.observe(root);}
-   place=campStage(snapshot.lair);clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){const stage=place;wind.picture("s",null);picture(back,scene,img=>wind.picture("s",img),()=>moon.picture(stage));}moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag(place));fire.show(place);offers.show(snapshot.wilds?.flame,now,state,language);hearth.show(place,language);wind.show(place);
+   place=campStage(snapshot.lair);clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){const stage=place;wind.picture("s",null);picture(back,scene,img=>wind.picture("s",img),()=>moon.picture(stage));}moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag(place));fire.show(place);offers.show(snapshot.wilds?.flame,now,state,language,{meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(place,language);wind.show(place);
    for(const [id,n] of glows){
     const name=id==="lair"||id==="shop"?id+"-"+place:id,box=id==="eyes"?EYES:GLOWS[name];
     if(box){put(n,box);picture(n,campGlow(name));}

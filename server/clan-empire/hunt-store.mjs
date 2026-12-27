@@ -54,13 +54,13 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
    async saveWild(value){await one(HUNT_SQL.saveWild,[requireAccount(),value]);},
    async gainMaterial(id,n){await one(HUNT_SQL.materialCredit,[requireAccount(),id,int(n)]);},
    async recordLevel(source,id,to){await recordLevelChange({query,accountId:requireAccount(),source,id,from:lockedLevel,to,enableChronicle:true,enableAchievements:true});},
+   async debitGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,-int(n),0]);},
    async readStock(){return Object.fromEntries((await query(HUNT_SQL.stock,[requireAccount()])).map(r=>[r.material_id,int(r.quantity)]));},
    async spendMaterial(id,n){await one(HUNT_SQL.spendMaterial,[requireAccount(),id,int(n)]);}
   }:{};
   const lairs=persistLairs?{
    async readLair(){return (await one(HUNT_SQL.lair,[requireAccount()])).lair_state??null;},
    async saveLair(value){await one(HUNT_SQL.saveLair,[requireAccount(),value]);},
-   async debitGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,-int(n),0]);},
    async debitCrystals(key,n){
     const [w]=await query(HUNT_SQL.crystals,[requireAccount()]);
     if(int(w?.crystals??0)<int(n))throw Error("insufficient_crystals");

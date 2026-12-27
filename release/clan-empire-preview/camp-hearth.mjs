@@ -14,9 +14,9 @@ export function nextChange(now,until){
  return day&&burning(now,until)?Math.min(until,d.getTime()):d.getTime();
 }
 const words={
- ru:{title:"У костра",coals:"Под пеплом ещё живёт тепло. Достаточно одной искры.",fire:"Пламя освещает лагерь. Лес хранит свои тайны.",light:"Разжечь огонь",free:"Бесплатно, на 5 минут",left:"Огонь погаснет через",m:"мин",soon:"Скоро здесь: еда на костре.",close:"Закрыть"},
- uk:{title:"Біля багаття",coals:"Під попелом ще живе тепло. Досить однієї іскри.",fire:"Полум’я освітлює табір. Ліс береже свої таємниці.",light:"Розпалити вогонь",free:"Безкоштовно, на 5 хвилин",left:"Вогонь згасне через",m:"хв",soon:"Незабаром тут: їжа на багатті.",close:"Закрити"},
- en:{title:"By the fire",coals:"Warmth still lives under the ash. One spark is enough.",fire:"The flames light the camp. The forest keeps its secrets.",light:"Light the fire",free:"Free, for 5 minutes",left:"The fire will fade in",m:"min",soon:"Coming soon: food cooked on the fire.",close:"Close"}
+ ru:{title:"У костра",coals:"Под пеплом ещё живёт тепло. Достаточно одной искры.",fire:"Пламя освещает лагерь. Лес хранит свои тайны.",light:"Разжечь огонь",free:"Бесплатно, на 5 минут",left:"Огонь погаснет через",m:"мин",close:"Закрыть"},
+ uk:{title:"Біля багаття",coals:"Під попелом ще живе тепло. Досить однієї іскри.",fire:"Полум’я освітлює табір. Ліс береже свої таємниці.",light:"Розпалити вогонь",free:"Безкоштовно, на 5 хвилин",left:"Вогонь згасне через",m:"хв",close:"Закрити"},
+ en:{title:"By the fire",coals:"Warmth still lives under the ash. One spark is enough.",fire:"The flames light the camp. The forest keeps its secrets.",light:"Light the fire",free:"Free, for 5 minutes",left:"The fire will fade in",m:"min",close:"Close"}
 };
 export const hearthWords=language=>words[language]??words.ru;
 export function mountHearth({doc,track,cold,card,flame,offers=null,clock=Date.now}){
@@ -69,7 +69,6 @@ export function mountHearth({doc,track,cold,card,flame,offers=null,clock=Date.no
   if(state==="coals"){const b=add("button",t.light,"clan-main");b.type="button";b.onclick=light;add("p",t.free,"world-facts");}
   if(state==="lit")add("p",t.left+" "+minutes+" "+t.m,"world-facts");
   offers?.list(add);
-  add("p",t.soon,"world-facts");
  }
  function picture(value){
   if(stage===value)return;

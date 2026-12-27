@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {TALES,COMMON,WISH,BLESS,PICKS,wishes,blessing,flameView,flameChoice,flameGift,isFlameView,isFlameResult} from "./flame.mjs";
+import {DISHES,KITCHEN,TALES,COMMON,WISH,BLESS,PICKS,wishes,blessing,flameView,flameChoice,flameGift,isFlameView,isFlameResult} from "./flame.mjs";
 import {flameText} from "./flame-text.mjs";
 import {guestText} from "./guest-text.mjs";
 import {flameLeft,flameGiftLine,mountFlame} from "./camp-flame.mjs";
@@ -53,7 +53,7 @@ test("a blessing lasts its time, never twice a day and never two at once",()=>{
  assert.match(flameGiftLine({gold:3},"uk"),/принесло: Золото \+3/);
 });
 test("damaged requests and answers are refused",()=>{
- for(const bad of ["","t0a","t15a","t1d","t01a","w","wfang","wtoString","m","mall","x","mgold "])assert.equal(flameChoice(undefined,bad,DAY),null,bad);
+ for(const bad of ["","t0a","t15a","t1d","t01a","w","wfang","wtoString","m","mall","x","mgold ","cook","cfish","take","ebaked","etoString"])assert.equal(flameChoice(undefined,bad,DAY),null,bad);
  for(const bad of [{flame:"tale",tale:15,pick:"a",gift:{gold:1}},{flame:"wish",gift:{crystals:5}},{flame:"wish",gift:{gold:1,xp:1}},{flame:"moon",bless:{id:"all",until:1}},{flame:"x"}])assert.equal(isFlameResult(bad),false);
 });
 test("the answer is shown even though the page forgets the last one while it waits",()=>{
@@ -68,4 +68,21 @@ test("the answer is shown even though the page forgets the last one while it wai
  f.show(used,DAY,{result:{flame:"wish",gift:{gold:15}}},"ru");
  press(t.back);assert.equal(f.inside(),false);press(t.moon);assert.equal(f.inside(),true);
  f.show({...used,moon:false},DAY,{},"ru");assert.equal(f.inside(),false,"used on another phone");
+});
+test("the kitchen: three dishes a day, a full shelf waits, the card shows prices and the pot",()=>{
+ assert.deepEqual(Object.values(DISHES).map(d=>d.energy),[10,20,30]);
+ for(const l of ["ru","uk","en"])assert.deepEqual(Object.keys(flameText(l).ui.dishes),Object.keys(DISHES));
+ assert.equal(flameChoice({food:{roast:KITCHEN.shelf}},"croast",DAY),null);
+ const made=flameChoice(undefined,"cbaked",DAY-1);assert.equal(flameView(made.saved,DAY).food.left,3);assert.equal(flameChoice(made.saved,"croast",DAY),null,"one pot, also over midnight");
+ let log=[];const sent=[],node=(tag,text)=>{const n={tag,text,setAttribute(){}};log.push(n);return n;};
+ const f=mountFlame({act:c=>sent.push(c),flash:()=>assert.fail("food does not flash"),redraw:()=>{}}),t=flameText("ru").ui,text=()=>{log=[];(f.inside()?f.draw:f.list)(node);return log.map(n=>n.text).filter(Boolean).join(" | ");};
+ const button=label=>{text();const i=log.findIndex(n=>n.text===label);return log[i].onclick?log[i]:log[i-1];};
+ f.show(flameView(undefined,DAY),DAY,{},"ru",{meat:5,gold:10,room:15});button(t.food).onclick();
+ assert.match(text(),/Жаркое охотника \| Мясо 4 · 10 мин · \+10 энергии \| Лесная похлёбка \| Мясо 4 · Золото 25 · 30 мин · \+20 энергии · не хватает/);
+ assert.equal(button(t.dishes.stew).disabled,true);button(t.dishes.roast).onclick();button(t.cookYes).onclick();assert.deepEqual(sent,["wild:flame:croast"]);
+ const pot=flameChoice(undefined,"croast",DAY);f.show(flameView(pot.saved,DAY),DAY,{result:pot.result},"ru",{meat:1,gold:10,room:15});assert.match(text(),/Готовится: ещё 10 мин/);
+ button(t.back).onclick();assert.match(text(),/Готовится: Жаркое охотника, ещё 10 мин/);
+ f.show(flameView(pot.saved,DAY+600000),DAY+600000,{},"ru",{room:15});button(t.take).onclick();assert.equal(sent.at(-1),"wild:flame:take");
+ f.reset();f.show(flameView({food:{baked:2}},DAY),DAY,{},"ru",{room:15});button(t.food).onclick();assert.match(text(),/Съесть: Запечённое мясо × 2 \| \+15 энергии/);
+ f.show(flameView({food:{baked:2}},DAY),DAY,{},"ru",{room:0});assert.equal(button("Съесть: Запечённое мясо × 2").disabled,true);
 });

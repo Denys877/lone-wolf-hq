@@ -108,11 +108,19 @@ export function createWildService({verifySession,store,random,classicActive=asyn
    // repeated request reads the first answer; a second device finds the story told.
    async function daily(kind){
     if(saved[kind]?.last?.id===requestId)return saved[kind].last.result;
-    const made=(kind==="guest"?guestChoice:flameChoice)(saved[kind],arg,await tx.serverTime());
+    const now=await tx.serverTime(),made=(kind==="guest"?guestChoice:flameChoice)(saved[kind],arg,now);
     if(!made)unavailable();
     const {gold,xp,...materials}=made.gift,result={wild:true,...(made.result??{guest:made.story,pick:made.pick,gift:made.gift})};
     if(gold)await tx.creditReward(kind+":"+requestId,{gold,crystals:0});
     for(const [id,n] of Object.entries(materials))await tx.gainMaterial(id,n);
+    if(made.cost){await spend("meat",made.cost.meat);if(made.cost.gold)await tx.debitGold("cook:"+requestId,made.cost.gold);}
+    if(made.energy){
+     // A meal never lifts energy above the usual limit, and is not wasted on a full wolf.
+     const had=restoreEnergy(character.state,now,rules);
+     result.energy=Math.min(rules.maxEnergy-had.energy,made.energy);
+     if(result.energy<1)throw Error("already_full");
+     await tx.saveState({...character.state,...had,energy:had.energy+result.energy});
+    }
     if(xp){
      const progress=grantExperience(character.state.totalXp,xp,rules);
      await tx.saveState({...character.state,totalXp:progress.totalXp});

@@ -149,7 +149,7 @@ function fixture({random=()=>.5,state={},wild=null,stock={},classicActive,moonAt
   readStock:async()=>({...db.stock}),spendMaterial:async(id,n)=>{assert.ok(db.stock[id]>=n);db.stock[id]-=n;},
   readReceipt:async id=>db.receipts.get(id)??null,readLoot:async()=>null,serverTime:async()=>db.now??1000,
   readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),saveState:async s=>{db.character.state=s;},
-  creditReward:async(_,r)=>{db.gold+=r.gold;},creditMaterials:async(_,m)=>{for(const k in m)db.stock[k]=(db.stock[k]??0)+m[k];},
+  creditReward:async(_,r)=>{db.gold+=r.gold;},debitGold:async(_,n)=>{if(db.gold<n)throw Error("insufficient_gold");db.gold-=n;},creditMaterials:async(_,m)=>{for(const k in m)db.stock[k]=(db.stock[k]??0)+m[k];},
   insertReceipt:async(id,r)=>{assert.ok(!db.receipts.has(id));db.receipts.set(id,structuredClone(r));},
   gainMaterial:async(id,n)=>{db.stock[id]=(db.stock[id]??0)+n;},recordLevel:async(...a)=>db.log.push(a[0]+a[2]),
   recordHuntChronicle:async()=>db.log.push("chronicle"),recordAchievement:async()=>db.log.push("achievement"),awardLoot:async()=>null};
@@ -299,7 +299,7 @@ test("night guest: the gift is given once, during a hunt too, and survives it",a
 });
 test("camp fire: each gift once, a blessed victory brings more, a hunt under way survives",async()=>{
  const f=fixture({moonAt:()=>"fog"});f.db.now=86400000*4;
- const v=validateHunter(structuredClone(hunterView(f.db.wild,{},f.db.now)));assert.deepEqual(v.flame,{tale:1,wish:"hide",moon:true,bless:null,next:86400000*5});
+ const v=validateHunter(structuredClone(hunterView(f.db.wild,{},f.db.now)));assert.deepEqual(v.flame,{tale:1,wish:"hide",moon:true,bless:null,food:{left:3,pot:null,stock:{},full:false},next:86400000*5});
  const run=await f.act("start","1"),id=f.newId(),r=validateWild(structuredClone(await f.act("flame","t1a",{requestId:id})));
  assert.deepEqual(r,{wild:true,flame:"tale",tale:1,pick:"a",gift:{gold:15}});assert.equal(f.db.gold,15);
  assert.deepEqual(await f.act("flame","t1a",{requestId:id}),r);assert.equal(f.db.gold,15);
@@ -318,4 +318,22 @@ test("camp fire: each gift once, a blessed victory brings more, a hunt under way
  f.db.now+=7200000;let y;do{f.db.character.state={...f.db.character.state,health:390,healthAt:f.db.now,energy:100,energyAt:f.db.now};y=await f.act("start","1");while(y.ongoing)y=await f.act(...(y.phase==="fight"?["move","strike"]:["choose","0"]),{step:y.step,run:y.run});}while(!y.victory);
  assert.equal(y.bless,undefined);
  assert.deepEqual(parseWildCommand("wild:flame:t14c"),{action:"flame",arg:"t14c"});
+});
+test("food: paid once, waits for the fire, collected once, never above full energy",async()=>{
+ const f=fixture({stock:{meat:20},state:{energy:85}}),now=f.db.now=86400000*4,food=()=>validateHunter(structuredClone(hunterView(f.db.wild,{},f.db.now))).flame.food;
+ f.db.character.state.energyAt=now;f.db.gold=30;
+ const id=f.newId(),r=validateWild(structuredClone(await f.act("flame","cstew",{requestId:id})));
+ assert.deepEqual(r,{wild:true,flame:"cook",dish:"stew",ready:now+1800000});assert.deepEqual([f.db.stock.meat,f.db.gold],[16,5]);
+ assert.deepEqual(await f.act("flame","cstew",{requestId:id}),r);assert.deepEqual([f.db.stock.meat,f.db.gold],[16,5]);
+ for(const arg of ["croast","take","estew"])await assert.rejects(f.act("flame",arg),/enemy_unavailable/);
+ f.db.now+=1800000;validateWild(await f.act("flame","take"));await assert.rejects(f.act("flame","take"),/enemy_unavailable/);assert.deepEqual(food(),{left:2,pot:null,stock:{stew:1},full:false});
+ // One point comes back every five minutes while the stew cooks.
+ const had=85+6,ate=validateWild(await f.act("flame","estew"));assert.equal(ate.energy,100-had);assert.equal(f.db.character.state.energy,100);
+ await assert.rejects(f.act("flame","estew"),/enemy_unavailable/);assert.deepEqual(food().stock,{});
+ await assert.rejects(f.act("flame","cstew"),/insufficient_gold/);
+ for(const left of [1,0]){await f.act("flame","croast");f.db.now+=600000;await f.act("flame","take");assert.equal(food().left,left);}
+ await assert.rejects(f.act("flame","croast"),/enemy_unavailable/);
+ f.db.character.state.energy=100;await assert.rejects(f.act("flame","eroast"),/already_full/);assert.deepEqual(food().stock,{roast:2},"a full wolf keeps the dish");
+ f.db.now+=86400000;f.db.stock.meat=3;assert.equal(food().left,3);await assert.rejects(f.act("flame","croast"),/insufficient_materials/);
+ assert.equal(food().pot,null);
 });

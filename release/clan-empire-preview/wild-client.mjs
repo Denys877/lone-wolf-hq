@@ -74,7 +74,7 @@ export function createWildClient({apiOrigin,getCredentials,fetchImpl=fetch}){
   if(r.status===429)throw Error("rate_limited");
   let d;try{d=await r.json();}catch{throw Error(r.ok?"invalid_response":"service_unavailable");}
   // Only refusals made before the commit may discard a pending request.
-  if(r.status===409&&["enemy_unavailable","character_recovering","insufficient_energy","insufficient_materials","already_full","character_not_found"].includes(d?.error))throw Error("hunt_unavailable");
+  if(r.status===409&&["enemy_unavailable","character_recovering","insufficient_energy","insufficient_materials","insufficient_gold","already_full","character_not_found"].includes(d?.error))throw Error("hunt_unavailable");
   if(!r.ok)throw Error("service_unavailable");
   return validateWild(d?.wild);
  }});

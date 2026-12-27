@@ -111,6 +111,7 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .world-card .guest-pick{padding:8px 12px;text-align:left}
 .guest-pick span,.guest-pick small{display:block}
 .guest-pick small{color:#c9b98f;font-size:.875rem}
+.world-card h3{margin:16px 0 0;color:#e5c582;font:700 1rem/1.2 Georgia,serif}
 .world-card .guest-gift{color:#ffe1a3;font-weight:700}
 .camp-narrow :is(.camp-back,.camp-wind){-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}
 .camp-track img{user-select:none;-webkit-user-drag:none;pointer-events:none}
