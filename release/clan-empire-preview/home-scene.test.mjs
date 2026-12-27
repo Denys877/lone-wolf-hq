@@ -43,7 +43,7 @@ test("every camp object stays inside the picture and opens a real window",async(
    const [x,y]=s.at;assert.ok(x%32===0&&y%32===0,s.id+" is on the grid");
    assert.ok(x>0&&x<SCENE.width&&y-30>=SCENE.top&&y+30<=SCENE.top+SCENE.visible,s.id);
   }
-  if(!s.soon&&s.id!=="rest")assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
+  if(!s.soon&&s.id!=="fire")assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
   if(!["hero","bag","map"].includes(s.id))for(const name of ["lair","shop"].includes(s.id)?[0,1,2,3].map(n=>s.id+"-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
  }
  await access(new URL(campGlow("eyes"),import.meta.url));

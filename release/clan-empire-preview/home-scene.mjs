@@ -30,12 +30,7 @@ export function homeBadges({snapshot,state,claimed,steps,now=0,raided=false,clan
 export function mountHome({doc,act}){
  const hud=doc.getElementById("home-hud"),info=doc.getElementById("home-info"),nav=doc.getElementById("home-dock"),corner=doc.getElementById("home-rail"),bar=doc.getElementById("view-bar"),alert=doc.getElementById("home-alert");
  if(!hud||!info||!nav||!corner||!bar||!alert)return null;
- // Resting belongs to the den: the fire opens the hall right at it.
- const openSpot=id=>{
-  showView(doc,id==="rest"?"lair":id);
-  if(id==="rest")doc.querySelector('.lair-spot-den[aria-expanded="false"]')?.click();
- };
- const camp=mountCamp({doc,open:openSpot,act}),buttons=new Map();let t=titles.ru,badges={},world=false,players=false;
+ const camp=mountCamp({doc,open:id=>showView(doc,id),act}),buttons=new Map();let t=titles.ru,badges={},world=false,players=false;
  const leads=id=>id==="home"&&world&&(doc.body.dataset.view??"home")==="home"?"map":id;
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
  // Built once, so a redraw never replaces a button under a finger.

@@ -2,9 +2,9 @@
 // Without WebGL, when the player asks for less motion, or until the pictures
 // are ready, the canvas stays hidden and the painting below is seen as it is.
 // The shader gets: t = time in seconds, g = stage of the camp, on = seconds
-// since the movement began, p = place in the canvas (0..1, downwards).
+// since the movement began, w = strength from 0 to 1 (a fire burns down with it), p = place in the canvas (0..1, downwards).
 export const noise=`precision highp float;
-varying vec2 p;uniform float t,g,on;
+varying vec2 p;uniform float t,g,on,w;
 float h(vec2 v){v=fract(v*vec2(.1031,.1130));v+=dot(v,v.yx+33.33);return fract((v.x+v.y)*v.x*7.13);}
 float n(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 `;
@@ -13,7 +13,7 @@ const FRAME=33;
 // pictures: {sampler name: address, or null for one given later by picture()}
 export function mountMotion({canvas,doc,fragment,pictures}){
  const win=doc.defaultView,still=win.matchMedia?.("(prefers-reduced-motion: reduce)"),names=Object.keys(pictures),images={};
- let gl=null,asked=false,put=null,fill=null,frame=0,last=0,since=0,on=false,stage=0,seen=true;
+ let gl=null,asked=false,put=null,fill=null,frame=0,last=0,since=0,on=false,stage=0,seen=true,heat=1;
  const ready=()=>!!put&&names.every(name=>images[name]);
  function build(){
   put=fill=null;
@@ -33,8 +33,8 @@ export function mountMotion({canvas,doc,fragment,pictures}){
   });
   fill=name=>{gl.activeTexture(gl.TEXTURE0+names.indexOf(name));gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,images[name]);};
   for(const name of names)if(images[name])fill(name);
-  const [time,ground,age]=["t","g","on"].map(name=>gl.getUniformLocation(program,name));
-  put=(seconds,begun)=>{gl.uniform1f(time,seconds);gl.uniform1f(ground,stage);gl.uniform1f(age,begun);gl.drawArrays(gl.TRIANGLES,0,3);};
+  const [time,ground,age,warmth]=["t","g","on","w"].map(name=>gl.getUniformLocation(program,name));
+  put=(seconds,begun)=>{gl.uniform1f(time,seconds);gl.uniform1f(ground,stage);gl.uniform1f(age,begun);gl.uniform1f(warmth,heat);gl.drawArrays(gl.TRIANGLES,0,3);};
  }
  function picture(name,img){images[name]=img;since=0;if(img)fill?.(name);run();}
  // About 30 pictures a second: enough for the eye and easy on the battery. The
@@ -57,7 +57,7 @@ export function mountMotion({canvas,doc,fragment,pictures}){
  // Another section covers the camp: nothing is drawn until it is seen again.
  // The parent is watched, because the canvas itself is hidden without WebGL.
  if(win.IntersectionObserver)new win.IntersectionObserver(l=>{seen=l.at(-1).isIntersecting;run();}).observe(canvas.parentNode);
- return Object.freeze({picture,hide(){on=false;since=0;run();},
+ return Object.freeze({picture,warm(value){heat=value;},hide(){on=false;since=0;run();},
   show(place){
    stage=place;on=true;
    if(!asked){
