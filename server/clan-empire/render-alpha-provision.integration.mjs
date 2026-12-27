@@ -167,7 +167,7 @@ try{
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
  if(combined){
   // The exact one-command upgrade used on Render, from the deployed schema.
-  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories"],before=await fingerprint(owner);
+  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories","looks"],before=await fingerprint(owner);
   await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async(tx,applied)=>{assert.deepEqual(applied,names);throw Error("stop_before_commit");}}),/stop_before_commit/);
   assert.deepEqual(await fingerprint(owner),before);
   assert.equal(await previousRuntime.auditRenderRuntime(runtime,{requireTls:false}),true);
@@ -182,7 +182,7 @@ try{
   assert.equal(now.character.gameId,initial.character.gameId);assert.equal(now.character.totalXp,after.character.totalXp);
   assert.equal(now.wilds.run,null);assert.deepEqual(now.lair,{founded:false,clans:true});assert.deepEqual((await other.readSnapshot()).character.gameId,otherInitial.character.gameId);
   assert.equal((await a.v04.potion("health","buy",randomUUID())).stock,1);
-  console.log("PASS one-command upgrade from the deployed schema: rollback leaves the old server working, fifteen migrations commit together, repeat changes nothing, players keep their progress.");
+  console.log("PASS one-command upgrade from the deployed schema: rollback leaves the old server working, sixteen migrations commit together, repeat changes nothing, players keep their progress.");
   await runtime.end({timeout:5});await owner.end({timeout:5});server.closeAllConnections();server.close();process.exit(0);
  }
  if(upgrade){
@@ -613,7 +613,7 @@ try{
  const clan=(e,c)=>e.v04.lair("clan-"+c,randomUUID()),refused=(e,c,why=/lair_unavailable/)=>assert.rejects(clan(e,c),why),page=e=>e.v04.clan();
  assert.equal((await a.readSnapshot()).lair.clans,undefined);await refused(a,"found:1:3:Ночная стая");await assert.rejects(page(a));await assert.rejects(a.v04.fire());assert.equal((await a.readSnapshot()).wilds.fire,undefined);await assert.rejects(a.v04.players(),/players_unavailable/);
  const beforeClans=await owner.unsafe(mapRows);
- assert.deepEqual(await applyAlphaUpgrade(owner),["clans","friends","referrals","inviter","hero","memories"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
+ assert.deepEqual(await applyAlphaUpgrade(owner),["clans","friends","referrals","inviter","hero","memories","looks"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
  assert.deepEqual(await owner.unsafe(mapRows),beforeClans);assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  for(const q of ["read_clanmates_v1($1::uuid)","change_clan_v1($1::uuid,'leave','{}'::jsonb)"]){await assert.rejects(runtime.unsafe("select clan_empire."+q,[account.account_id]),{code:"42501"});await assert.rejects(asHunter(randomUUID(),"select clan_empire."+q,[account.account_id]),{code:"42501"});}
  await assert.rejects(asHunter(account.account_id,"select * from clan_empire.clans",[]),{code:"42501"});
@@ -634,7 +634,7 @@ try{
  await Promise.all([hero(a,"n2.Седой: <b>",nameId),hero(b,"n2.Седой: <b>",nameId)]);assert.equal(await gems(a),25);assert.equal((await b.readSnapshot()).character.nickname,"Седой: <b>");
  for(const arg of ["n2.хуйня","n2.a\u202eb"])await assert.rejects(hero(a,arg),/name_rejected/);for(const arg of ["n2.Седой: <b>","n1.Другой","f2."+was.form])await assert.rejects(hero(a,arg),/hunt_unavailable/,arg);
  await unthrottle();assert.equal(await gems(a),25);
- for(const form of [was.form==="black"?"silver":"black",was.form]){await hero(a,"f2."+form);assert.equal((await b.readSnapshot()).character.form,form);}
+ await set(account.account_id,27);for(const form of ["black","silver","shadow"].filter(f=>f!==was.form).concat(was.form)){await hero(a,"f2."+form);assert.equal((await b.readSnapshot()).character.form,form);}
  assert.equal(await gems(a),21);await set(account.account_id,1);await assert.rejects(hero(a,"n2.Нищий"),/hunt_unavailable/);const poor=await a.readSnapshot();assert.deepEqual([poor.wallet.crystals,poor.character.nickname],[1,"Седой: <b>"]);await set(account.account_id,21);await unthrottle();
  assert.deepEqual(await rest(),same,"level, energy, gear and lair are untouched");
  assert.ok((await third.v04.map()).players.some(p=>p.name==="Седой: <b>"));assert.ok((await page(a)).mine.members.some(m=>m.name==="Седой: <b>"));
@@ -651,7 +651,7 @@ try{
  const calm=(await winner.readSnapshot()).lair.map.calm;assert.ok(calm>Date.now()+7*3600000);await assert.rejects(winner.v04.lair("strike:"+free[1]+":0.0.5",randomUUID()),/lair_unavailable/);
  assert.deepEqual(await owner.unsafe("select account_id,lair_state-'map'-'last' as rest from clan_empire.characters order by account_id"),before,"buildings, wood and warriors stay");
  const kinds=(await owner.unsafe("select split_part(event_key,':',1) k,count(*)::int n,sum(crystals_delta)::int c from clan_empire.wallet_events where event_key ~ '^(name|form|clan|move):' group by 1 order by 1")).map(r=>[r.k,r.n,r.c]);
- assert.deepEqual(kinds,[["clan",2,-6],["form",2,-4],["move",2,-10],["name",2,-4]]);
+ assert.deepEqual(kinds,[["clan",2,-6],["form",3,-6],["move",2,-10],["name",2,-4]]);
  for(const x of [account.account_id,otherAccount])await owner.unsafe("update clan_empire.characters set lair_state=lair_state #- '{map,calm}' where account_id=$1",[x]);await unthrottle();
  console.log("PASS four services for crystals: paid once across devices, free refusals, one winner for a cell, nothing else changes, journal by kind, other accounts out of reach.");
  }
@@ -753,7 +753,7 @@ try{
   const id="2234567890"+i;allowedIds.push(id);await unthrottle();
   // The first link wins: a later one from somebody else changes nothing.
   const peek=await fetch(local+"/v1/session/login",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({proof:proof(id,link)})});assert.equal(peek.status,200);
-  guests.push({id,e:await launch(id,"Guest "+"ABCDE"[i],"black",(await other.v04.invites()).link)});
+  guests.push({id,e:await launch(id,"Guest "+"ABCDE"[i],i?"black":"shadow",(await other.v04.invites()).link)});
  }
  assert.equal((await other.v04.invites()).count,0);
  let page=await a.v04.invites();assert.deepEqual([page.count,page.grown,page.today,page.total],[5,0,0,0]);assert.equal(page.friends[0].name,"Guest E");

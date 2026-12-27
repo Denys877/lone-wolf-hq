@@ -363,8 +363,8 @@ test("another name and look: paid once, checked by the server, everything else s
  for(const arg of ["n3.Клык","n0.Клык","f1.silver"])await assert.rejects(f.act("hero",arg),/enemy_unavailable/,arg);
  for(const arg of ["Клык","x2.Клык","n2"])await assert.rejects(f.act("hero",arg),/invalid_request/,arg);
  assert.equal(f.db.crystals,7);
- for(const form of ["silver","black"]){validateWild(structuredClone(await f.act("hero","f2."+form)));assert.equal(hero.form,form);}
- assert.equal(f.db.crystals,3);assert.equal(JSON.stringify(f.db.character),state);
+ for(const form of ["silver","shadow","black"]){validateWild(structuredClone(await f.act("hero","f2."+form)));assert.equal(hero.form,form);}
+ assert.equal(f.db.crystals,1);assert.equal(JSON.stringify(f.db.character),state);
  f.db.crystals=1;await assert.rejects(f.act("hero","n2.Клык"),/insufficient_crystals/);assert.deepEqual([hero.name,f.db.crystals],["Серый: волк.",1]);
  assert.deepEqual(parseWildCommand("wild:hero:n2.Серый: волк."),{action:"hero",arg:"n2.Серый: волк."});
  for(const c of ["wild:hero:","wild:hero:x2.a","wild:hero:n2","wild:hero:n2."+"a".repeat(80)])assert.throws(()=>parseWildCommand(c),/invalid_request/);

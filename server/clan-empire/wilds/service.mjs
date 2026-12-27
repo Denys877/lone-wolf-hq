@@ -1,3 +1,4 @@
+import {isForm} from "../../../release/clan-empire-preview/appearance.mjs";
 import {combatStats} from "../combat-stats.mjs";
 import {restoreHealth} from "../health.mjs";
 import {progression,grantExperience,spendEnergy,restoreEnergy} from "../rules.mjs";
@@ -142,7 +143,7 @@ export function createWildService({verifySession,store,random,classicActive=asyn
     const [,sign,price,text]=/^([nf])(\d{1,4})\.(.*)$/su.exec(arg)??[],kind=sign==="n"?"name":"form",value=text?.trim();
     if(!sign)invalid();
     if(typeof tx.changeHero!=="function"||Number(price)!==PRICES[kind])unavailable();
-    if(kind==="name"?!allowedNickname(value):!["black","silver"].includes(value))throw Error("name_rejected");
+    if(kind==="name"?!allowedNickname(value):!isForm(value))throw Error("name_rejected");
     await tx.debitCrystals(kind+":"+requestId,PRICES[kind]);
     if(!await tx.changeHero(kind==="name"?value:null,kind==="form"?value:null))unavailable();
     const result={wild:true,hero:kind,value};

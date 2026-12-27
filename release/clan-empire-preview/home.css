@@ -268,7 +268,7 @@ body{--pl-face:64px}
 .pl-face{position:relative;display:grid;place-items:center;width:var(--pl-face);height:var(--pl-face)}
 .pl-face::after{content:"";position:absolute;inset:-9%;background:url(./assets/players/frame.webp) center/100% 100% no-repeat;pointer-events:none}
 .pl-on .pl-face::after{background-image:url(./assets/players/frame-on.webp)}
-.pl-wolf{position:absolute;inset:6%;border-radius:8px;background:url(./assets/players/wolves.webp) 0 0/600% 200% no-repeat,radial-gradient(circle at 55% 40%,#33264a,#0b0a10 72%)}
+.pl-wolf{position:absolute;inset:6%;border-radius:8px;background:url(./assets/players/wolves.webp) 0 0/600% 300% no-repeat,radial-gradient(circle at 55% 40%,#33264a,#0b0a10 72%)}
 .pl-on .pl-wolf{background-color:#241239}
 .pl-face .game-icon{width:56%;height:56%}
 .pl-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#4fc95a;box-shadow:0 0 4px #4fc95a}

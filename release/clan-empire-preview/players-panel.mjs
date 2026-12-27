@@ -45,7 +45,7 @@ export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=(
  const view=()=>doc.body?.dataset?.view,shown=()=>!closed&&(view()==="home"||view()==="pack");
  const wolf=key=>page?.players.find(p=>p.key===key)??null;
  function face(p,to){
-  const n=make("span","pl-face",to),[x,y]=portrait(p),img=make("span","pl-wolf",n);img.style.backgroundPosition=x*20+"% "+y*100+"%";
+  const n=make("span","pl-face",to),[x,y]=portrait(p),img=make("span","pl-wolf",n);img.style.backgroundPosition=x*20+"% "+y*50+"%";
   if(p.online)make("i","pl-dot",n);
   return n;
  }

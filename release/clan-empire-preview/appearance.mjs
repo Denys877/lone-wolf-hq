@@ -1,7 +1,9 @@
 import {wolfLayers,portraitWolf} from "./wolf-gear.mjs";
 // Server and client share the same visual-only progression. Existing form IDs
 // select distinct versioned art sets without changing server state or stats.
-export const FORMS=Object.freeze(["black","silver"]);
+export const FORMS=Object.freeze(["black","silver","shadow"]);
+// Looks with a painting for every rank. A later look is only drawn in its clothes.
+export const PAINTED=Object.freeze(["black","silver"]);
 export const STAGES=Object.freeze([1,11,21,31,41,51,61,71,81,91,100]);
 export const RARITIES=Object.freeze(["Common","Uncommon","Uncommon","Rare","Rare","Epic","Epic","Legendary","Legendary","Mythic","Eternal"]);
 export const isForm=f=>FORMS.includes(f);
@@ -10,7 +12,7 @@ export function stage(level){
  return STAGES.filter(n=>level>=n).length;
 }
 export function stageImagePath(id,size=724,form="black"){
- if(!Number.isSafeInteger(id)||id<1||id>STAGES.length||![724,512,256].includes(size)||!isForm(form))throw Error("invalid_appearance");
+ if(!Number.isSafeInteger(id)||id<1||id>STAGES.length||![724,512,256].includes(size)||!PAINTED.includes(form))throw Error("invalid_appearance");
  const start=String(STAGES[id-1]).padStart(2,"0");
  return "./assets/characters/wolf/evolution/v2/"+form+"/wolf_level_"+start+(size===724?"":"_"+size)+".webp";
 }
@@ -19,9 +21,9 @@ export function imagePath(form,level,size=724){
  return stageImagePath(stage(level),size,form);
 }
 const names={
- ru:{black:"Чёрный волк",silver:"Серебряная волчица",choose:"Выбери форму",missing:"Портрет пока недоступен",fallback:"Резервный портрет",unlocked:"Новый облик открыт",risen:"Новое звание",stages:["Одинокий волк","Охотник","Воин","Ветеран","Альфа","Вожак клана","Волчий лорд","Повелитель земель","Живая легенда","Волчий император","Вечный Альфа"]},
- uk:{black:"Чорний вовк",silver:"Срібна вовчиця",choose:"Обери форму",missing:"Портрет поки недоступний",fallback:"Резервний портрет",unlocked:"Новий вигляд відкрито",risen:"Нове звання",stages:["Самотній вовк","Мисливець","Воїн","Ветеран","Альфа","Ватажок клану","Вовчий лорд","Володар земель","Жива легенда","Вовчий імператор","Вічний Альфа"]},
- en:{black:"Black wolf",silver:"Silver she-wolf",choose:"Choose a form",missing:"Portrait not yet available",fallback:"Fallback portrait",unlocked:"New appearance unlocked",risen:"New rank",stages:["Lone Wolf","Hunter","Warrior","Veteran","Alpha","Clan Leader","Wolf Lord","Land Sovereign","Living Legend","Wolf Emperor","Eternal Alpha"]}
+ ru:{black:"Чёрный волк",silver:"Серебряная волчица",shadow:"Чёрная волчица",choose:"Выбери форму",missing:"Портрет пока недоступен",fallback:"Резервный портрет",unlocked:"Новый облик открыт",risen:"Новое звание",stages:["Одинокий волк","Охотник","Воин","Ветеран","Альфа","Вожак клана","Волчий лорд","Повелитель земель","Живая легенда","Волчий император","Вечный Альфа"]},
+ uk:{black:"Чорний вовк",silver:"Срібна вовчиця",shadow:"Чорна вовчиця",choose:"Обери форму",missing:"Портрет поки недоступний",fallback:"Резервний портрет",unlocked:"Новий вигляд відкрито",risen:"Нове звання",stages:["Самотній вовк","Мисливець","Воїн","Ветеран","Альфа","Ватажок клану","Вовчий лорд","Володар земель","Жива легенда","Вовчий імператор","Вічний Альфа"]},
+ en:{black:"Black wolf",silver:"Silver she-wolf",shadow:"Black she-wolf",choose:"Choose a form",missing:"Portrait not yet available",fallback:"Fallback portrait",unlocked:"New appearance unlocked",risen:"New rank",stages:["Lone Wolf","Hunter","Warrior","Veteran","Alpha","Clan Leader","Wolf Lord","Land Sovereign","Living Legend","Wolf Emperor","Eternal Alpha"]}
 };
 export const labels=lang=>names[lang]??names.ru;
 const femaleStages={
@@ -30,7 +32,7 @@ const femaleStages={
  en:["Lone She-Wolf","Huntress","Warrior","Veteran","Alpha","Clan Leader","Wolf Lady","Land Sovereign","Living Legend","Wolf Empress","Eternal Alpha"]
 };
 export function stageName(form,id,lang){
- return (form==="silver"?(femaleStages[lang]??femaleStages.ru):labels(lang).stages)[id-1];
+ return (form!=="black"?(femaleStages[lang]??femaleStages.ru):labels(lang).stages)[id-1];
 }
 const rendered=new WeakMap();
 function setSource(img,id,form){
@@ -67,7 +69,7 @@ export function renderAppearance(doc,container,form,level,lang,{server=false,app
   rendered.delete(container);container.replaceChildren();return;
  }
  const id=server?appearanceStage:stage(level),t=labels(lang);
- if(gear)return renderDressed(doc,container,form,id,lang,gear,server?gameId:undefined);
+ if(gear||!PAINTED.includes(form))return renderDressed(doc,container,form,id,lang,gear??[],server?gameId:undefined);
  const previous=rendered.get(container),key=[gameId,form,id,lang,server].join(":");
  if(previous?.key===key&&container.childNodes?.length===2){
   previous.level=level;maybePreload(doc,previous,level);return;

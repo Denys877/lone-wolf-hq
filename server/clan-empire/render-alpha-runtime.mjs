@@ -322,6 +322,8 @@ async function run(){
   console.log(await heroAvailable()?"HERO_READY":"HERO_MIGRATION_REQUIRED");
   const fireAvailable=createFireProbe(sql);
   console.log(await fireAvailable()?"MEMORIES_READY":"MEMORIES_MIGRATION_REQUIRED");
+  // Without it the third look is refused and nothing is paid.
+  console.log((await sql.unsafe("select exists(select 1 from pg_catalog.pg_constraint where conrelid='clan_empire.characters'::regclass and conname='characters_form_check' and pg_catalog.pg_get_constraintdef(oid) like '%shadow%') as ready"))[0]?.ready===true?"LOOKS_READY":"LOOKS_MIGRATION_REQUIRED");
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
   const access=createAccess({listed:c.launch.allowSubject,blocked:c.blocked,invite:c.invite,limit:MAX_TESTERS,roleQuery:driver.roleQuery,
    countPlayers:async()=>(await sql.unsafe(PLAYERS_SQL))[0]?.players});

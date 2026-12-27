@@ -1,5 +1,5 @@
 import {sectionDisclosure} from "./inventory-view.mjs";
-import {labels} from "./appearance.mjs";
+import {FORMS,labels} from "./appearance.mjs";
 import {wolfLayers,portraitWolf} from "./wolf-gear.mjs";
 import {duration} from "./lair-view.mjs";
 // Services paid with crystals: another place for the lair, another name, another
@@ -45,7 +45,8 @@ export function confirmPay(doc,{title,lines=[],price,extra="",crystals,language,
 }
 function portrait(doc,form,items,to){
  const frame=maker(doc)("span","hero-face",null,to);
- for(const l of wolfLayers(items).filter(l=>l.name)){const img=maker(doc)("img","",null,frame);img.alt="";img.src=portraitWolf(form,l.name);img.onerror=()=>{img.hidden=true;};}
+ // A helmet would hide the very face that is being chosen.
+ for(const l of wolfLayers(items.filter(i=>i.slot!=="helmet")).filter(l=>l.name)){const img=maker(doc)("img","",null,frame);img.alt="";img.src=portraitWolf(form,l.name);img.onerror=()=>{img.hidden=true;};}
  return frame;
 }
 // The one form for the name and the look, opened from the profile and the shop.
@@ -53,7 +54,7 @@ function portrait(doc,form,items,to){
 export function openHeroForm(doc,{kind,snapshot,language,run}){
  const prices=snapshot?.wilds?.hero;if(!prices||doc.querySelector(".hero-form"))return;
  const t=serviceWords(language),el=maker(doc),dialog=openDialog(doc,"hero-form"),price=prices[kind],crystals=snapshot.wallet.crystals,{nickname,form}=snapshot.character,looks=labels(language),poor=crystals<price;
- let value=kind==="name"?"":form==="black"?"silver":"black",busy=false;
+ let value=kind==="name"?"":FORMS.find(id=>id!==form),busy=false;
  dialog.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
  const buttons=(noText,no,yesText,yes)=>{const a=el("button","",noText,dialog),b=el("button","",yesText,dialog);a.type=b.type="button";a.onclick=no;b.onclick=()=>{if(!b.disabled)yes(a,b);};return b;};
  const sum=()=>el("p","pay-sum",t.cost+": "+price+" 💎 · "+t.have+": "+crystals+" 💎",dialog);
@@ -70,9 +71,10 @@ export function openHeroForm(doc,{kind,snapshot,language,run}){
   }else{
    el("p","",t.formText,dialog);
    const row=el("div","hero-looks",null,dialog);
-   for(const id of ["black","silver"]){
+   for(const id of FORMS){
     const b=el("button","hero-look",null,row);b.type="button";b.disabled=id===form;b.setAttribute("aria-pressed",String(id===value));
-    portrait(doc,id,snapshot.inventory.items,b);el("span","",looks[id]+(id===form?" · "+t.now:""),b);
+    b.onclick=()=>{value=id;for(const x of row.children)x.setAttribute("aria-pressed",String(x===b));};
+    portrait(doc,id,snapshot.inventory.items,b);el("span","",looks[id]+(id===form?"\n"+t.now:""),b);
    }
   }
   sum();
@@ -117,7 +119,7 @@ export function renderServices(root,{snapshot,state,language="ru",run,onMove}){
   const map=snapshot.lair.map,gift=!!map&&map.moved!==true,poor=!gift&&crystals<price;
   card("move",t.move,snapshot.lair.founded?t.moveText:t.moveText+" "+t.hut,gift?t.free:price+" 💎",to=>{const img=el("img","",null,to);img.alt="";img.loading="lazy";img.src=new URL("./assets/scenes/move.webp",import.meta.url).href;},poor?t.lack:t.pick,!map||poor,onMove);
  }
- const other=snapshot.character.form==="black"?"silver":"black",items=snapshot.inventory.items;
+ const other=snapshot.character.form==="shadow"?"silver":"shadow",items=snapshot.inventory.items;
  for(const [kind,label,about,face] of hero?[["name",t.changeName,t.nameText,snapshot.character.form],["form",t.changeForm,t.formText,other]]:[])
   card(kind,label,about,hero[kind]+" 💎",to=>portrait(doc,face,items,to),crystals<hero[kind]?t.lack:label,crystals<hero[kind],()=>openHeroForm(doc,{kind,snapshot,language,run}));
 }
