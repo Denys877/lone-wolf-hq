@@ -25,21 +25,33 @@ body[data-view] #character-panel{position:static;max-height:none}
 body[data-view] .guide-panel .section-disclosure-heading,body[data-view=craft] #action-panel>[data-section=craft]>.section-disclosure-heading{display:none}
 body[data-view] :is(#alpha-status,#demo,#notice):empty{display:none}
 
-#home-hud{position:relative;margin-bottom:8px;padding:4px 12px 8px;border:1px solid #70582e;border-radius:12px;background:#171510}
-#home-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:2px 12px;align-items:center}
-#home-info .home-who{grid-column:1/-1;min-width:0;min-height:44px;margin:0 calc(44px*3 + 16px) 0 0;padding:0;border:0;background:none;color:#f0d9a6;font:700 1rem Georgia,serif;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.home-gold{font-weight:700;color:#e5c582;white-space:nowrap}
-.home-meter{display:grid;gap:4px;font-size:.875rem;color:#ddd5c5}
-.home-meter progress{display:block;width:100%;height:4px;appearance:none;-webkit-appearance:none;border:0;border-radius:4px;overflow:hidden;background:#2b2a22}
-.home-meter progress::-webkit-progress-bar{background:#2b2a22}
+/* Drawn frames live in assets/ui: corners are slices, the wolf and the gem lie on top,
+   so a frame takes any width. Its numbers are the picture's own pixels times .3. */
+#home-hud{position:relative;margin-bottom:8px;padding:8px 16px 16px;border:0;background:none}
+/* A short phone gives every point to the camp. */
+@media(max-height:620px){#home-hud{margin-bottom:4px;padding:4px 16px 8px}#home-rail{top:4px!important}}
+#home-hud::before{content:"";position:absolute;inset:0;border-style:solid;border-width:50px 88px 40px 84px;border-image:url(./assets/ui/hud.webp) 168 293 134 281 fill/50px 88px 40px 84px stretch;pointer-events:none}
+#home-hud::after{content:"";position:absolute;inset:-6px 0 -4px;background:url(./assets/ui/hud-wolf.webp) top/122px auto no-repeat,url(./assets/ui/hud-gem.webp) bottom/116px auto no-repeat;pointer-events:none}
+#home-info{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:2px 16px;align-items:center}
+#home-info .home-who{display:flex;align-items:center;gap:8px;grid-column:1/-1;min-width:0;min-height:44px;margin:0 calc(44px*3 + 12px) 0 0;padding:0;border:0;background:none;color:#f1e6cf;font:700 1rem Georgia,serif;text-align:left}
+#home-hud:has([data-open=daily][hidden]) .home-who{margin-right:calc(44px*2 + 8px)}
+.home-who .icon-hero{display:none}
+.home-who::before{content:"";flex:none;width:36px;height:36px;background:url(./assets/ui/crest.webp) center/contain no-repeat}
+@media(max-width:350px){#home-info .home-who{gap:4px}.home-who::before{width:28px}}
+.home-who span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-gold{font:700 1rem Georgia,serif;color:#f1e6cf;white-space:nowrap}
+.home-meter{display:grid;gap:2px;font:.875rem Georgia,serif;color:#f1e6cf}
+.home-meter progress{display:block;width:100%;height:12px;appearance:none;-webkit-appearance:none;border:solid;border-width:4px 8px;border-image:url(./assets/ui/bar.webp) 11 18 fill/4px 8px stretch;overflow:hidden;background:none}
+.home-meter progress::-webkit-progress-bar{background:none}
 .home-health progress::-webkit-progress-value{background:#b3453a}.home-health progress::-moz-progress-bar{background:#b3453a}
 .home-energy progress::-webkit-progress-value{background:#c9a562}.home-energy progress::-moz-progress-bar{background:#c9a562}
 #home-alert{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:8px 12px;border:1px solid #a5553f;border-radius:12px;background:#2a1712}
 body[data-view=map] #home-alert.home-threat{display:none}
 #home-alert p{margin:0;flex:1 1 180px}
-:is(#home-alert,#view-bar) button{min-height:44px;padding:8px 16px;border:1px solid #967747;border-radius:12px;background:#2b2115;color:#f3e6c8;font:inherit}
-#view-bar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
-#view-bar h2{margin:0;color:#e5c582;font:700 1.25rem Georgia,serif}
+#home-alert button{min-height:44px;padding:8px 16px;border:1px solid #967747;border-radius:12px;background:#2b2115;color:#f3e6c8;font:inherit}
+#view-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+#view-bar button{flex:none;width:96px;height:48px;padding:0;border:0;background:url(./assets/ui/back.webp) center/100% 100% no-repeat;color:#f1e6cf;font:1rem Georgia,serif;white-space:nowrap}
+#view-bar h2{display:flex;align-items:flex-end;justify-content:center;gap:8px;flex:0 1 232px;min-width:0;height:64px;margin:0 auto;padding:0 0 8px;background:url(./assets/ui/plate.webp) center/100% 100% no-repeat;color:#ecd9b0;font:700 1.25rem/1.2 Georgia,serif;white-space:nowrap}
 
 /* The scene is the page itself: no frame, heading or duplicate gold. */
 #home-stage{position:relative;width:max(300px,min(100%,calc((100dvh - 300px)*.619)));max-width:100%;margin:0 auto}
@@ -48,8 +60,8 @@ body[data-view] .lair-panel .section-disclosure-heading,body[data-view] .lair-go
 body[data-view] .lair-panel .section-disclosure-content{padding:0}
 .lair-stock span{white-space:nowrap}
 body[data-view] .lair-stock span{padding:2px 8px;border-radius:99px;background:#14120dcc}
-#home-rail{position:absolute;right:8px;top:4px;display:flex;gap:4px}
-#home-rail button{position:relative;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid #645748;border-radius:12px;background:#211d16;color:#f0d9a6;font:inherit}
+#home-rail{position:absolute;z-index:1;right:12px;top:8px;display:flex;gap:4px}
+#home-rail button{position:relative;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;background:url(./assets/ui/key.webp) center/100% 100% no-repeat;color:#e0cba2;font:inherit}
 #home-rail button[hidden],#home-rail .home-label{display:none}
 #home-rail .home-icon{font-size:1.25rem;line-height:1}
 .home-badge{position:absolute;top:-8px;right:-4px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border:1px solid #ffe1a3;border-radius:99px;background:#a8322a;color:#fff;font:700 .75rem system-ui,sans-serif}
@@ -67,10 +79,11 @@ body[data-view] .lair-detail{position:fixed;z-index:4;left:0;right:0;bottom:var(
 .lair-panel .lair-close{display:none}
 body[data-view] .lair-panel .lair-close{display:grid;place-items:center;position:sticky;z-index:1;top:0;justify-self:end;width:44px;min-width:44px;min-height:44px;margin:0 0 -24px;padding:0;border:1px solid #645748;border-radius:50%;background:#211d16;color:#f0d9a6;font:700 1rem system-ui,sans-serif}
 
-#home-dock{position:fixed;z-index:5;left:0;right:0;bottom:0;display:grid;justify-content:center;max-width:560px;height:var(--dock);margin:0 auto;padding:8px 8px calc(var(--dock) - 56px);border-top:1px solid #70582e;background:#0e0d0a}
-#home-dock button{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;width:208px;height:48px;margin:0;padding:0 16px;border:1px solid #c9a562;border-radius:99px;background:#3a2c16;color:#ffe4a0;font:inherit}
-#home-dock button[aria-current]{border-color:#70582e;background:#211d12;color:#d3c08f}
-#home-dock .home-label{font-size:1.25rem;line-height:1.2;white-space:nowrap}
+#home-dock{position:fixed;z-index:5;left:0;right:0;bottom:0;display:grid;justify-content:center;max-width:560px;height:var(--dock);margin:0 auto;padding:8px 8px calc(var(--dock) - 56px);border-top:1px solid #3f3850;background:#0e0d10}
+#home-dock button{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:12px;width:224px;height:48px;margin:0;padding:0 24px;border:0;background:none;color:#f3e3bd;font:inherit}
+#home-dock button::before{content:"";position:absolute;z-index:-1;inset:-12px 0;background:url(./assets/ui/dock.webp) center/100% 100% no-repeat}
+#home-dock button[aria-current]{color:#d6c8a8}
+#home-dock .home-label{font:1.25rem/1.2 Georgia,serif;white-space:nowrap}
 :is(#home-dock,#home-rail,#home-hud,#view-bar,#home-alert) button:focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}
 .daily-claim{display:block;width:100%;min-height:48px;margin:12px 0;border:1px solid #e5c582;border-radius:12px;background:#d6b66e;color:#17130d;font:700 1rem Georgia,serif}
 .daily-claim:disabled{opacity:.55}
@@ -136,9 +149,9 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 /* One set of icons for the whole interface. */
 .game-icon{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;overflow:visible}
 .home-icon{color:#c9a562;line-height:1}#home-dock .home-icon .game-icon{display:block;width:24px;height:24px}#home-rail .home-icon .game-icon{display:block;width:24px;height:24px}
-#home-dock [aria-current] .home-icon{color:#d3c08f}#home-dock .home-icon{color:#ffe4a0}
+#home-dock [aria-current] .home-icon{color:#d3c08f}#home-dock .home-icon{color:#f3e3bd}
 .home-badge .game-icon{width:16px;height:16px;color:#ffd77a}
-.icon-health{color:#cf5145}.icon-energy{color:#e5b84c}.icon-gold{color:#e5b84c}.home-who .icon-hero,#view-bar h2 .game-icon{color:#c9a562}
+.icon-health{color:#cf5145}.icon-energy{color:#e5b84c}.icon-gold{color:#e5b84c}#view-bar h2 .game-icon{color:#e0cba2}
 
 /* The world map: a canvas between the top panel and the dock, cards over it. */
 .world-land{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}

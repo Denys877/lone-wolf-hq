@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
 import {once} from "node:events";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
 const origin="https://lone-wolf-test.onrender.com";
@@ -21,6 +22,10 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
   const page=await fetch(base+"/clan-empire-test/");assert.equal(page.status,200);const html=await page.text();assert.match(html,/closed-alpha-bootstrap\.mjs/);
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/silver-armor_epic-bg.webp")).headers.get("content-type"),"image/webp");
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/tracks.webp")).status,200);
+  // Every drawn frame of the interface that the styles ask for is really served.
+  const drawn=new Set((await Promise.all(["home.css","character.css"].map(f=>readFile(new URL("../../release/clan-empire-preview/"+f,import.meta.url),"utf8")))).join("").match(/assets\/ui\/[a-z-]+\.webp/g));assert.equal(drawn.size,22);
+  for(const href of drawn)assert.equal((await fetch(base+"/clan-empire-test/"+href)).status,200,href);
+  assert.equal((await fetch(base+"/clan-empire-test/assets/ui/other.webp")).status,404);
   for(const [name,status] of [["frame",200],["frame-on",200],["arrow",200],["wolves",200],["other",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/players/"+name+".webp")).status,status);
   for(const good of ["silver/armor_epic-h","black/body-h","black/helmet_rare","silver/shield_common"])assert.equal((await fetch(base+"/clan-empire-test/assets/characters/wolf/gear/"+good+".webp")).status,200);
   for(const [name,status] of [["shop-1",200],["shop",404],["lair-3",200],["lair-4",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/glow/"+name+".webp")).status,status);

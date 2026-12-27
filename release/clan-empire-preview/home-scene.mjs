@@ -87,7 +87,7 @@ export function mountHome({doc,act}){
    badges={...homeBadges({snapshot,state,claimed,steps,now,raided,clan}),pack:pack?"!":online};
    mark();
    if(on){
-    const who=make("button","home-who",info);who.type="button";who.append(iconNode(doc,"hero")," "+c.nickname+" · "+t.level+" "+c.level);who.onclick=()=>showView(doc,"hero");
+    const who=make("button","home-who",info);who.type="button";who.append(iconNode(doc,"hero"));make("span","",who).textContent=c.nickname+" · "+t.level+" "+c.level;who.onclick=()=>showView(doc,"hero");
     for(const [key,value,max] of [["health",c.health,c.maxHealth],["energy",c.energy,c.maxEnergy]]){
      const box=make("div","home-meter home-"+key,info),text=make("span","",box),p=make("progress","",box);
      text.append(iconNode(doc,key)," "+value+" / "+max);p.max=Math.max(1,max);p.value=value;p.setAttribute("aria-label",t[key]);

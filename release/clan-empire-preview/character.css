@@ -250,21 +250,30 @@ body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
 .lead-card>.lead-face{grid-column:1;grid-row:1/span 4;width:80px;height:80px;border-radius:12px}
 .lead-card .lead-away{filter:grayscale(1) brightness(.7)}
 #action-panel [data-section=craft] .section-disclosure-content{grid-template-columns:minmax(0,1fr)}
-.craft-stock,.craft-parts{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0;align-items:center}
-.craft-stock b{padding:4px 8px;border:1px solid #645748;border-radius:99px;background:#1a1812;color:#e5c582;font-size:.875rem;white-space:nowrap}
-.craft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr));gap:8px}
-.craft-card{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:8px;border:1px solid #645748;border-radius:12px;background:#1a1812;text-align:center}
-.craft-ready{border-color:#c9a562;background:#241d12}
-.craft-card .item-artwork{width:96px;border:0;background:none}
-.craft-card:not(.craft-ready) .item-artwork{opacity:.6}
-.craft-card h3{margin:0;color:#e5c582;font:700 1rem Georgia,serif}
-.craft-bonus{margin:0;color:#9ecb85;font-size:.875rem}
-.craft-parts{justify-content:center;font-size:.75rem}
-.craft-parts span{padding:2px 8px;border:1px solid #5d7f3b;border-radius:99px;color:#cfe3b4;white-space:nowrap}
-.craft-parts .craft-short{border-color:#a5553f;color:#f3b09d}
-#action-panel .craft-card button{width:100%;margin-top:auto;padding:8px;font-size:.875rem}
-#action-panel .craft-ready button:not(:disabled){border-color:#ffe1a3;background:#d6b66e;color:#17130d}
+/* The forge window in its drawn frame (assets/ui); the action panel is its box. */
+body[data-view=craft] #action-panel{position:relative;margin:8px 0 12px;padding:16px 16px 24px;border-style:solid;border-width:0;border-image:url(./assets/ui/window.webp) 182 181 167 180 fill/51px 51px 47px 50px stretch;border-radius:0;background:none;box-shadow:none}
+body[data-view=craft] #action-panel::before{content:"";position:absolute;inset:-4px 0 -6px;background:url(./assets/ui/window-top.webp) top/44px auto no-repeat,url(./assets/ui/window-gem.webp) bottom/70px auto no-repeat;pointer-events:none}
+.craft-stock{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:0;align-items:center;color:#c9c2b8;font:.875rem Georgia,serif}
+.craft-stock::after{content:"";flex:0 0 100%;height:16px;background:url(./assets/ui/divide.webp) center/100% 100% no-repeat}
+.craft-stock b{padding:4px 12px;background:url(./assets/ui/stock.webp) center/100% 100% no-repeat;color:#ecd9b0;white-space:nowrap}
+@media(max-width:350px){.craft-stock>span{flex:0 0 100%;text-align:center}}
+.craft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr));gap:12px 8px}
+.craft-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:8px 8px 12px;border-style:solid;border-width:0;border-image:url(./assets/ui/card.webp) 60 62 60 62 fill/18px 19px stretch;text-align:center}
+.craft-card::before{content:"";position:absolute;z-index:1;inset:-6px 0 -4px;background:url(./assets/ui/card-top.webp) top/40px auto no-repeat,url(./assets/ui/card-gem.webp) bottom/40px auto no-repeat;pointer-events:none}
+.craft-card .item-artwork{grid-template:minmax(0,1fr)/minmax(0,1fr);width:112px;aspect-ratio:6/5;padding:4px;border:0;border-radius:0;background:url(./assets/ui/shelf.webp) center/100% 100% no-repeat}
+.craft-card .item-artwork img{height:100%;object-fit:contain;mix-blend-mode:lighten}
+.craft-card h3{margin:0;color:#ecd9b0;font:700 1rem/1.2 Georgia,serif}
+.craft-bonus{display:grid;gap:4px;margin:0;color:#d2ccc3;font:.875rem Georgia,serif}
+.craft-parts{display:grid;gap:4px;width:100%;margin:0;font:.875rem Georgia,serif}
+:is(.craft-bonus,.craft-parts) span{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+:is(.craft-bonus,.craft-parts) span::before{content:"";flex:none;width:16px;height:16px;background:url(./assets/ui/signs.webp) 0 0/600% 100% no-repeat}
+.craft-parts span{padding:4px 8px;background:url(./assets/ui/have.webp) center/100% 100% no-repeat;color:#e8ecc8}
+.craft-parts .craft-short{background-image:url(./assets/ui/lack.webp);color:#f0cfc0}
+.craft-parts .sign-bone::before{background-position-x:20%}.craft-parts .sign-fang::before{background-position-x:40%}
+.craft-bonus .sign-defense::before{background-position-x:60%}.craft-bonus .sign-strength::before{background-position-x:80%}.craft-bonus .sign-endurance::before{background-position-x:100%}
+#action-panel .craft-card button{width:100%;margin-top:auto;padding:4px 8px;border:0;border-radius:0;background:url(./assets/ui/make.webp) center/100% 100% no-repeat;color:#c3bdcb;font-size:.875rem;line-height:1.2}
+#action-panel .craft-ready button:not(:disabled){background:linear-gradient(#a45cff66,#6a2cc466) center/calc(100% - 12px) calc(100% - 12px) no-repeat,url(./assets/ui/make.webp) center/100% 100% no-repeat;color:#fff0c9}
 .craft-done{margin:0;color:#cfe3b4;font-size:.75rem}
 .craft-hint{margin:0;color:#a99f8c;font-size:.875rem;text-align:center}
-.craft-made{padding:12px;border-left:3px solid #86a561;background:#1a1812;color:#e5d6b2}
+.craft-made{padding:12px;border-left:3px solid #8f5ad6;background:#1a1424;color:#e5d6b2}
 body:not([data-view=craft])[data-view] .craft-made{display:none}

@@ -40,9 +40,10 @@ export function renderCraftCards(root,actions,{language="ru",locked=false,made,r
   card.append(itemArtwork(doc,id,""));
   add("h3",name,"",card);
   const bonuses=ITEM_CATALOG.find(i=>i.id===id)?.bonuses??{};
-  add("p",["strength","defense","endurance"].flatMap((k,i)=>bonuses[k]?[t.stats[i]+" +"+bonuses[k]]:[]).join(", "),"craft-bonus",card);
+  const gives=add("p",undefined,"craft-bonus",card);
+  for(const [i,k] of ["strength","defense","endurance"].entries())if(bonuses[k])add("span",t.stats[i]+" +"+bonuses[k],"sign-"+k,gives);
   const row=add("p",undefined,"craft-parts",card);
-  for(const p of parts)add("span",p.name+" "+p.have+"/"+p.need,p.have<p.need?"craft-short":"",row);
+  for(const p of parts)add("span",p.name+" "+p.have+"/"+p.need,"sign-"+p.id+(p.have<p.need?" craft-short":""),row);
   if(made===id)add("p","✅ "+t.bag,"craft-done",card);
   const lacks=parts.filter(p=>p.have<p.need),b=add("button",full?t.full:lacks.length?t.need:t.make,"",card);
   b.type="button";b.disabled=!!(locked||action.disabled);b.setAttribute("aria-label",b.textContent+" · "+name);
