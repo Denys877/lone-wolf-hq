@@ -8,6 +8,9 @@ import {hunterView} from "./wilds/view.mjs";
 import {DEFAULT_RULES,xpThreshold,progression} from "./rules.mjs";
 import {MATERIALS} from "./materials.mjs";
 import {loadText} from "../../release/clan-empire-preview/wilds/text.mjs";
+import {GIFTS,STORIES,FOLLOWS,PICKS,guestView,guestChoice,isGuestView} from "../../release/clan-empire-preview/guest.mjs";
+import {guestText} from "../../release/clan-empire-preview/guest-text.mjs";
+import {guestStart} from "../../release/clan-empire-preview/camp-guest.mjs";
 import {validateWild,validateHunter,parseWildCommand} from "../../release/clan-empire-preview/wild-client.mjs";
 
 function rng(seed){return()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;};}
@@ -144,10 +147,11 @@ function fixture({random=()=>.5,state={},wild=null,stock={},classicActive,moonAt
  const db={character:{rules:DEFAULT_RULES,state:{totalXp:xpThreshold(30),health:390,healthAt:1000,energy:100,energyAt:1000,...state}},wild,stock,receipts:new Map(),gold:0,log:[]};
  const tx={lockCharacter:async()=>structuredClone(db.character),readWild:async()=>structuredClone(db.wild),saveWild:async v=>{db.wild=structuredClone(v);},
   readStock:async()=>({...db.stock}),spendMaterial:async(id,n)=>{assert.ok(db.stock[id]>=n);db.stock[id]-=n;},
-  readReceipt:async id=>db.receipts.get(id)??null,readLoot:async()=>null,serverTime:async()=>1000,
+  readReceipt:async id=>db.receipts.get(id)??null,readLoot:async()=>null,serverTime:async()=>db.now??1000,
   readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),saveState:async s=>{db.character.state=s;},
   creditReward:async(_,r)=>{db.gold+=r.gold;},creditMaterials:async(_,m)=>{for(const k in m)db.stock[k]=(db.stock[k]??0)+m[k];},
   insertReceipt:async(id,r)=>{assert.ok(!db.receipts.has(id));db.receipts.set(id,structuredClone(r));},
+  gainMaterial:async(id,n)=>{db.stock[id]=(db.stock[id]??0)+n;},recordLevel:async(...a)=>db.log.push(a[0]+a[2]),
   recordHuntChronicle:async()=>db.log.push("chronicle"),recordAchievement:async()=>db.log.push("achievement"),awardLoot:async()=>null};
  const act=createWildService({random,classicActive,moonAt,verifySession:async()=>({provider:"telegram",subject:"1"}),store:{transaction:(_,fn)=>fn(tx)}});
  let n=0;const newId=()=>"00000000-0000-4000-8000-"+String(++n).padStart(12,"0");
@@ -247,4 +251,49 @@ test("ranks and commands",()=>{
  assert.deepEqual(parseWildCommand(longest),{action:"move",arg:"retreat",step:99,run:id});
  for(const bad of ["wild:start:1:0","wild:move:strike","wild:choose:0:0:x","wild:hack:1"])assert.throws(()=>parseWildCommand(bad),/invalid_request/);
  assert.equal(sceneOf({phase:"fight"}),null);
+});
+
+test("night guest: fourteen stories, whole in three languages, fair and for any wolf",()=>{
+ assert.equal(STORIES,14);
+ for(const lang of ["ru","uk","en"]){
+  const t=guestText(lang);assert.equal(t.stories.length,STORIES);assert.deepEqual(Object.keys(t.ui),Object.keys(guestText("ru").ui));
+  for(const [i,s] of t.stories.entries()){
+   const where=lang+(i+1),starts=typeof s.start==="string"?[s.start]:Object.values(s.start);
+   assert.deepEqual(typeof s.start==="string"?null:Object.keys(s.start),FOLLOWS[i+1]?["a","b","c"]:null,where);
+   assert.ok(s.title.length<=34&&s.picks.length===3&&starts.every(x=>x.length>60&&x.length<=300),where);
+   for(const [label,end] of s.picks)assert.ok(label.length<=34&&end.length>30&&end.length<=170,where+" "+label+" "+label.length+" "+end.length);
+   // "You" never carries a gender in Russian or Ukrainian.
+   assert.doesNotMatch(JSON.stringify(s),/(^|[^а-яёіїє])ти?ы? [а-яёіїє]+(л|ла|лся|лась|в|вся)(?![а-яёіїє])/iu,where);
+  }
+ }
+ for(const list of GIFTS){assert.equal(new Set(list.map(g=>Object.keys(g)[0])).size,3);for(const g of list)assert.equal(Object.keys(g).length,1);}
+ assert.equal(new Set(guestText("ru").stories.map(s=>s.title)).size,14);
+});
+test("night guest: one story a day in order, later stories remember, a missed day loses nothing",()=>{
+ const day=86400000;let saved,now=5*day+7;const starts=[];
+ for(let n=1;n<=STORIES;n++){
+  const v=guestView(saved,now);assert.ok(isGuestView(v));assert.equal(v.story,n);starts.push(guestStart(v,guestText("ru").stories[n-1]));
+  const pick=PICKS[n%3];assert.equal(guestChoice(saved,(n%14+1)+"a",now),null);
+  const made=guestChoice(saved,n+pick,now);assert.deepEqual(made.gift,GIFTS[n-1][n%3]);saved=made.saved;
+  assert.equal(guestChoice(saved,(n+1)+"a",now),null);
+  assert.deepEqual(guestView(saved,now),{story:null,next:n<STORIES?(Math.floor(now/day)+1)*day:null});
+  now+=day*(n%4===0?9:1);
+ }
+ assert.ok(starts.every(x=>typeof x==="string"));assert.deepEqual(saved.picks,{1:"b",6:"a",9:"a"});
+ for(const bad of ["0a","15a","1d","a1","1a ","01a",""])assert.equal(guestChoice(null,bad,now),null);
+ for(const bad of [{story:4,after:null},{story:1,after:"a"},{story:15,after:null},{story:null}])assert.equal(isGuestView(bad),false);
+});
+test("night guest: the gift is given once, during a hunt too, and survives it",async()=>{
+ const f=fixture(),run=await f.act("start","1");f.db.now=86400000*3;
+ const v=validateHunter(structuredClone(hunterView(f.db.wild,{},f.db.now)));assert.deepEqual(v.guest,{story:1,after:null});
+ const id=f.newId(),xp=f.db.character.state.totalXp,r=validateWild(structuredClone(await f.act("guest","1b",{requestId:id})));
+ assert.deepEqual(r,{wild:true,guest:1,pick:"b",gift:{xp:25}});assert.equal(f.db.character.state.totalXp,xp+25);
+ assert.deepEqual(await f.act("guest","1b",{requestId:id}),r);assert.equal(f.db.character.state.totalXp,xp+25);
+ await assert.rejects(f.act("guest","1a"),/enemy_unavailable/);await assert.rejects(f.act("guest","2a"),/enemy_unavailable/);
+ let x=run;while(x.ongoing)x=await f.act(...(x.phase==="fight"?["move","strike"]:["choose","0"]),{step:x.step,run:x.run});
+ assert.equal(f.db.wild.guest.n,1);f.db.now+=86400000;
+ const meat=f.db.stock.meat??0;await f.act("guest","2b");assert.equal(f.db.stock.meat,meat+3);
+ f.db.now+=86400000;const gold=f.db.gold;await f.act("guest","3b");assert.equal(f.db.gold,gold+20);
+ assert.deepEqual(parseWildCommand("wild:guest:14c"),{action:"guest",arg:"14c"});
+ assert.throws(()=>validateWild({wild:true,guest:1,pick:"b",gift:{crystals:5}}),/invalid_response/);
 });

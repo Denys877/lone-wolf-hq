@@ -26,7 +26,7 @@ export function homeBadges({snapshot,state,claimed,steps,now=0,raided=false,clan
  const lair=snapshot?.lair,back=lair?.army?.raid?.end<=now;
  return {clan:clan?"!":"",lair:lair&&(!lair.founded||back)?"!":"",daily:snapshot?.daily&&!claimed?"🎁":"",guide:steps.includes(false)?"!":"",map:raided||lair?.army?.march?.end<=now||lair?.army?.strike?.end<=now||lair?.army?.boss?.end<=now||lair?.map?.boss?.reward?"!":"",hunt:snapshot?.wilds?.run||state?.result?.ongoing?"!":""};
 }
-export function mountHome({doc}){
+export function mountHome({doc,act}){
  const hud=doc.getElementById("home-hud"),info=doc.getElementById("home-info"),nav=doc.getElementById("home-dock"),corner=doc.getElementById("home-rail"),bar=doc.getElementById("view-bar"),alert=doc.getElementById("home-alert");
  if(!hud||!info||!nav||!corner||!bar||!alert)return null;
  // Resting belongs to the den: the fire opens the hall right at it.
@@ -34,7 +34,7 @@ export function mountHome({doc}){
   showView(doc,id==="rest"?"lair":id);
   if(id==="rest")doc.querySelector('.lair-spot-den[aria-expanded="false"]')?.click();
  };
- const camp=mountCamp({doc,open:openSpot}),buttons=new Map();let t=titles.ru,badges={},world=false;
+ const camp=mountCamp({doc,open:openSpot,act}),buttons=new Map();let t=titles.ru,badges={},world=false;
  const leads=id=>id==="home"&&world&&(doc.body.dataset.view??"home")==="home"?"map":id;
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
  // Built once, so a redraw never replaces a button under a finger.
@@ -78,7 +78,7 @@ export function mountHome({doc}){
    if(on)doc.body.dataset.view??="home";else delete doc.body.dataset.view;
    world=!!snapshot?.lair?.map;
    if(on&&(!world&&doc.body.dataset.view==="map"||!snapshot?.lair?.clans&&doc.body.dataset.view==="clan"))doc.body.dataset.view="home";
-   camp?.show(on,language,snapshot,now);
+   camp?.show(on,language,snapshot,now,state);
    info.replaceChildren();alert.replaceChildren();
    badges={...homeBadges({snapshot,state,claimed,steps,now,raided,clan}),pack:online};
    mark();

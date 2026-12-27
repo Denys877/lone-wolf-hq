@@ -1,5 +1,5 @@
 import {recordChronicle} from "./chronicle-store.mjs";
-import {recordAchievementEvent} from "./achievement-store.mjs";
+import {recordAchievementEvent,recordLevelChange} from "./achievement-store.mjs";
 import {changeMaterials} from "./materials.mjs";
 import {forgeBonuses} from "./forge.mjs";
 import {int,rules} from "./db-rules.mjs";
@@ -51,6 +51,8 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
   const wilds=persistWilds?{
    async readWild(){return (await one(HUNT_SQL.wild,[requireAccount()])).wild_state??null;},
    async saveWild(value){await one(HUNT_SQL.saveWild,[requireAccount(),value]);},
+   async gainMaterial(id,n){await one(HUNT_SQL.materialCredit,[requireAccount(),id,int(n)]);},
+   async recordLevel(source,id,to){await recordLevelChange({query,accountId:requireAccount(),source,id,from:lockedLevel,to,enableChronicle:true,enableAchievements:true});},
    async readStock(){return Object.fromEntries((await query(HUNT_SQL.stock,[requireAccount()])).map(r=>[r.material_id,int(r.quantity)]));},
    async spendMaterial(id,n){await one(HUNT_SQL.spendMaterial,[requireAccount(),id,int(n)]);}
   }:{};

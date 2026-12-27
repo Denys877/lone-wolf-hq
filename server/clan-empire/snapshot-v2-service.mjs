@@ -81,7 +81,7 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    const state=await query(WILD_STATE_SQL,[hash,identity.subject]);
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
-   snapshot={...snapshot,wilds:hunterView(state.rows[0].state,snapshot.materials)};
+   snapshot={...snapshot,wilds:hunterView(state.rows[0].state,snapshot.materials,snapshot.character.serverTime)};
   }
   // Victories come first: they also decide which commanders may join.
   if(await bossesAvailable()){

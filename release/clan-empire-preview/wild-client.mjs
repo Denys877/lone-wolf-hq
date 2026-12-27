@@ -1,7 +1,8 @@
 import {apiBase} from "./api-base.mjs";
 import {isMoonGift} from "./moon.mjs";
+import {isGuestResult,isGuestView} from "./guest.mjs";
 // Wild hunts travel through the hunt journal as one short string:
-//  wild:start:TIER | wild:choose:0b:STEP:RUN | wild:move:strike:STEP:RUN | wild:leave:x:STEP:RUN | wild:camp:cook
+//  wild:start:TIER | wild:choose:0b:STEP:RUN | wild:move:strike:STEP:RUN | wild:leave:x:STEP:RUN | wild:camp:cook | wild:guest:3b
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const word=/^[a-z][a-z_]{0,39}$/;
 const outcomes=["win","loss","timeout","lost","retreat","spared","left"];
@@ -23,6 +24,7 @@ export function validateWild(r){
   need(r.camp==="cook"?int(r.healed):r.camp==="trade"&&int(r.gold));
   return freeze(r);
  }
+ if(r.guest!==undefined){need(isGuestResult(r));return freeze(r);}
  need(uuid.test(r.run)&&int(r.step)&&name(r.quest)&&name(r.place)&&name(r.weather)&&int(r.health)&&int(r.maxHealth)&&r.health<=r.maxHealth);
  need([r.tier,r.danger].every(n=>int(n)&&n>=1&&n<=5)&&(r.animal===null||name(r.animal))&&(r.condition===null||name(r.condition)));
  if(r.last!==null){
@@ -47,13 +49,14 @@ export function validateHunter(h){
  need(plain(h)&&[h.xp,h.rank,h.from,h.species,h.speciesTotal].every(int)&&(h.next===null||int(h.next))&&Array.isArray(h.tiers)&&h.tiers.length<=9);
  need(h.tiers.every(t=>plain(t)&&[t.id,t.level,t.rank,t.energy].every(int)));
  if(h.book!==undefined)need(Array.isArray(h.book)&&h.book.length<=99&&h.book.every(b=>plain(b)&&name(b.id)&&int(b.kills)&&b.kills>0));
+ need(h.guest===undefined||isGuestView(h.guest));
  if(h.run!==null)validateWild(h.run);
  return freeze(h);
 }
 export function parseWildCommand(command){
  const [,action,arg,step,run,...tail]=String(command).split(":");
  const inRun=["choose","move","leave"].includes(action);
- if(tail.length||typeof arg!=="string"||!/^[a-z0-9]{1,16}$/.test(arg)||!inRun&&(!["start","camp"].includes(action)||step!==undefined)||
+ if(tail.length||typeof arg!=="string"||!/^[a-z0-9]{1,16}$/.test(arg)||!inRun&&(!["start","camp","guest"].includes(action)||step!==undefined)||
     inRun&&(!/^\d{1,2}$/.test(step??"")||!uuid.test(run??"")))throw Error("invalid_request");
  return {action,arg,...(inRun?{step:Number(step),run}:{})};
 }

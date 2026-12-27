@@ -1,9 +1,10 @@
 import {ANIMALS,INTENTS,TIERS,WEATHER} from "./animals.mjs";
 import {QUESTS} from "./quests.mjs";
+import {guestView} from "../../../release/clan-empire-preview/guest.mjs";
 import {sceneOf,danger,hunterRank,rankXp,MAX_RANK,TRAP_CLAWS} from "./engine.mjs";
 // The only place that decides what a hunter can see. Never add raw state here.
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
-export const cleanState=raw=>({xp:raw?.xp??0,kills:raw?.kills??{},recent:raw?.recent??[],run:raw?.run??null,camp:raw?.camp??null});
+export const cleanState=raw=>({xp:raw?.xp??0,kills:raw?.kills??{},recent:raw?.recent??[],run:raw?.run??null,camp:raw?.camp??null,...(raw?.guest?{guest:raw.guest}:{})});
 export function runView(run,{health,rank}){
  const f=run.fight,a=ANIMALS[run.animal],scene=sceneOf(run);
  const hidden=!!QUESTS[run.quest].rules.hidden&&!run.seen&&!run.outcome;
@@ -20,10 +21,11 @@ export function runView(run,{health,rank}){
  }
  return view;
 }
-export function hunterView(raw,stock){
+export function hunterView(raw,stock,now){
  const s=cleanState(raw),rank=hunterRank(s.xp);
  return {xp:s.xp,rank,next:rank<MAX_RANK?rankXp(rank+1):null,from:rankXp(rank),
   species:Object.keys(s.kills).length,speciesTotal:Object.keys(ANIMALS).length,
+  ...(now===undefined?{}:{guest:guestView(s.guest,now)}),
   // The hunter's book: whom and how many times.
   book:Object.keys(ANIMALS).filter(id=>s.kills[id]).map(id=>({id,kills:s.kills[id]})),
   tiers:TIERS.map(t=>({id:t.id,level:t.level,rank:t.rank,energy:t.energy})),

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {access,readFile} from "node:fs/promises";
 import {SCENE,SPOTS,GLOWS,campFrame,campGlow,campStage} from "./camp-scene.mjs";
+import {TRAIL} from "./camp-guest.mjs";
 import {wolfLayers,campLayers,campWolf,campBag,portraitWolf} from "./wolf-gear.mjs";
 import {homeBadges,mountHome,showView} from "./home-scene.mjs";
 import {setupBackButton} from "./closed-alpha-bootstrap.mjs";
@@ -76,4 +77,11 @@ test("the click flash of ordinary buttons never frames an object of the camp",as
  const code=await readFile(new URL("./closed-alpha-bootstrap.mjs",import.meta.url),"utf8");
  assert.match(code,/if\(!control\.matches\("\.camp-spot"\)\)control\.animate/);
  assert.equal(code.split("control.animate").length,2);
+});
+
+test("the tracks of the night guest lie on free ground every phone shows",()=>{
+ const [l,t,r,b]=TRAIL.box,least=44/campFrame(320,348).scale;
+ assert.ok(r-l>=least&&b-t>=least&&b<=SCENE.top+SCENE.visible);
+ for(const s of SPOTS)assert.ok(s.box[2]<=l||s.box[0]>=r||s.box[3]<=t||s.box[1]>=b,"clear of "+s.id);
+ assert.ok(TRAIL.at.every(n=>n%32===0));
 });

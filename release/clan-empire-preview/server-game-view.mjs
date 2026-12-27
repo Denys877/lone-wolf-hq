@@ -68,7 +68,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  const shopRoot=doc.getElementById("shop-panel");
  const guideRoot=doc.getElementById("guide-panel");
  const lairRoot=doc.getElementById("lair-panel");
- const home=mountHome({doc});
+ const home=mountHome({doc,act:command=>session.execute("hunt",command).catch(report)});
  // A refused clan command changes nothing, so the game stays on the screen:
  // fresh data are read at once and the window only tells the reason.
  async function order(command){

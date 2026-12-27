@@ -15,6 +15,7 @@ import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
 import {HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL} from "./snapshot-v2-service.mjs";
 import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
+import {STORIES,GIFTS,PICKS} from "../../release/clan-empire-preview/guest.mjs";
 import {WORLD_SQL} from "./lair/map.mjs";
 import {POINTS,bossRound as roundAt} from "../../release/clan-empire-preview/map-world.mjs";
 import {createAccess,inviteCode,PLAYERS_SQL} from "./access.mjs";
@@ -349,6 +350,22 @@ try{
  await assert.rejects(a.hunt.resolve("wild:camp:cook",randomUUID()),/hunt_unavailable/);
  await owner.unsafe("update clan_empire.characters set total_xp=$2,health=100 where account_id=$1",[account.account_id,after.character.totalXp]);
  await unthrottle();
+ // The night guest needs no migration. The day is moved back instead of waiting.
+ const guestPay={gold:0,xp:0};
+ for(let n=1;n<=STORIES;n++){
+  await unthrottle();
+  const before=await a.readSnapshot();assert.equal(before.wilds.guest.story,n);
+  const pick=PICKS[(n+1)%3],command="wild:guest:"+n+pick,id=randomUUID(),[id0,amount]=Object.entries(GIFTS[n-1][(n+1)%3])[0];
+  // Two devices choose at the same moment: one story, one gift.
+  const both=await Promise.allSettled([a.hunt.resolve(command,id),b.hunt.resolve("wild:guest:"+n+"a",randomUUID())]);
+  assert.equal(both.filter(x=>x.status==="fulfilled").length,1);
+  const won=both[0].status==="fulfilled",after=await b.readSnapshot();assert.equal(after.wilds.guest.story,null);
+  if(won){assert.deepEqual(await a.hunt.resolve(command,id),both[0].value);
+   const seen=s=>id0==="gold"?s.wallet.gold:id0==="xp"?s.character.totalXp:s.materials[id0];assert.equal(seen(after)-seen(before),amount);guestPay[id0]=(guestPay[id0]??0)+amount;}
+  await owner.unsafe("update clan_empire.characters set wild_state=jsonb_set(wild_state,'{guest,day}','1') where wild_state#>'{guest,day}' is not null");
+ }
+ assert.deepEqual((await a.readSnapshot()).wilds.guest,{story:null,next:null});assert.equal((await other.readSnapshot()).wilds.guest.story,1);
+ console.log("PASS night guest: fourteen stories in order, one gift across devices, nothing after the last.");
  console.log("PASS wild hunt migration: rows unchanged, hidden before, one step per press across devices, one settlement, camp idempotent, runtime audit.");
  // Personal lair: exactly the step the deployed alpha will take.
  assert.equal((await a.readSnapshot()).lair,undefined);

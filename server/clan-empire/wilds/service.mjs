@@ -4,9 +4,10 @@ import {progression,grantExperience,spendEnergy,restoreEnergy} from "../rules.mj
 import {TIERS} from "./animals.mjs";
 import {findQuest,choose,fight,settle,sceneOf,tierOpen,hunterRank,trapCost,MOVES,SKIP_ENERGY} from "./engine.mjs";
 import {moonOf,moonFury,moonGift} from "../../../release/clan-empire-preview/moon.mjs";
+import {guestChoice} from "../../../release/clan-empire-preview/guest.mjs";
 import {cleanState,runView} from "./view.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-export const WILD_ACTIONS=Object.freeze(["start","choose","move","leave","camp"]);
+export const WILD_ACTIONS=Object.freeze(["start","choose","move","leave","camp","guest"]);
 export const CAMP=Object.freeze({cook:{meat:5},trade:{trophy:1}});
 const invalid=()=>{throw Error("invalid_request");},unavailable=()=>{throw Error("enemy_unavailable");};
 // Transaction contract is the hunt store's: the character row stays locked, and
@@ -28,6 +29,7 @@ export function createWildService({verifySession,store,random,classicActive=asyn
    const show=run=>({...runView(run,{health:run.health,rank:run.player.rank}),ongoing:true,stock:{meat:stock.meat??0,claw:stock.claw??0,trophy:stock.trophy??0}});
    const spend=async(id,n)=>{if((stock[id]??0)<n)throw Error("insufficient_materials");await tx.spendMaterial(id,n);stock[id]-=n;};
    if(action==="camp")return camp();
+   if(action==="guest")return guest();
    const id=inRun?runId:requestId;
    const receipt=await tx.readReceipt(id);
    if(receipt){if(!receipt.wild)unavailable();return {...receipt,lootItemId:await tx.readLoot(id)};}
@@ -99,6 +101,23 @@ export function createWildService({verifySession,store,random,classicActive=asyn
     await tx.recordHuntChronicle(id,result,rules);
     await tx.recordAchievement(id,result,rules,true);
     return {...result,lootItemId:await tx.awardLoot(id,level)};
+   }
+   // The night guest: the choice, its gift and the day are saved together. A
+   // repeated request reads the first answer; a second device finds the story told.
+   async function guest(){
+    if(saved.guest?.last?.id===requestId)return saved.guest.last.result;
+    const made=guestChoice(saved.guest,arg,await tx.serverTime());
+    if(!made)unavailable();
+    const {gold,xp,...materials}=made.gift,result={wild:true,guest:made.story,pick:made.pick,gift:made.gift};
+    if(gold)await tx.creditReward("guest:"+requestId,{gold,crystals:0});
+    for(const [id,n] of Object.entries(materials))await tx.gainMaterial(id,n);
+    if(xp){
+     const progress=grantExperience(character.state.totalXp,xp,rules);
+     await tx.saveState({...character.state,totalXp:progress.totalXp});
+     await tx.recordLevel("guest",requestId,progress.level);
+    }
+    await tx.saveWild({...saved,guest:{...made.saved,last:{id:requestId,result}}});
+    return result;
    }
    // Two campfire deals keep meat and trophies useful outside a hunt.
    async function camp(){
