@@ -205,7 +205,7 @@ body.closed-alpha{min-height:100vh;min-height:100dvh;min-height:var(--tg-viewpor
 .lair-stock .lair-full{color:#f3b09d}
 .lair-scene{position:relative;aspect-ratio:1045/1400;overflow:hidden;border:1px solid #70582e;border-radius:12px;background:#121a20}
 .lair-scene svg{display:block;width:100%;height:100%}
-.lair-fire{position:absolute;left:49.8%;top:54%;width:40%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#ffb44a55,#e8792b1f 45%,#e8792b00 70%);pointer-events:none;animation:lair-fire 2.6s ease-in-out infinite alternate}
+.lair-fire{position:absolute;left:49.8%;top:54%;width:28%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#ffb44a55,#e8792b1f 45%,#e8792b00 70%);pointer-events:none;animation:lair-fire 2.6s ease-in-out infinite alternate}
 @keyframes lair-fire{0%{opacity:.35}40%{opacity:.85}65%{opacity:.55}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.lair-fire{animation:none}}
 .lair-panel .lair-spot{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;margin:0;padding:0;min-height:44px;border:0;border-radius:12px;background:none;box-shadow:none;color:#f0d9a6;font:700 .75rem Georgia,serif;touch-action:manipulation;-webkit-tap-highlight-color:#c9a56233}
@@ -236,3 +236,10 @@ body.closed-alpha{min-height:100vh;min-height:100dvh;min-height:var(--tg-viewpor
 .online{margin:0 0 8px;text-align:center;color:#c9d6b4;font-size:1rem}.online[hidden]{display:none}
 .guide-panel{padding-block:8px}.guide-steps{margin:0 0 12px;padding-left:24px;display:grid;gap:8px}.guide-steps p{margin:4px 0 0}.guide-done{opacity:.6}.guide-now b{color:#ffe4a0}.guide-tip{margin:8px 0;font-size:.875rem;color:#cbbfa9}#alpha-status button{display:block;padding:8px 16px;border:1px solid #967747;border-radius:12px;background:#2b2115;color:#f3e6c8;min-height:44px;margin-top:12px;font:inherit}
 .pack-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 16px;margin-bottom:8px}.pack-line .online{margin:0}.pack-line button{min-height:44px;padding:8px 16px;border:1px solid #967747;border-radius:12px;background:#2b2115;color:#f3e6c8;font:inherit;font-size:1rem}.pack-line button[hidden]{display:none}
+.lead-face{display:block;flex:none;width:32px;height:32px;border:1px solid #70582e;border-radius:50%;background:#211d16;object-fit:cover}
+.army-leads button{display:flex;align-items:center;justify-content:center;gap:8px}
+.lair-panel .lead-card{display:grid;grid-template-columns:80px minmax(0,1fr);column-gap:12px}
+.lead-card>*{grid-column:2}
+.lead-card>:is(button,progress){grid-column:1/-1}
+.lead-card>.lead-face{grid-column:1;grid-row:1/span 4;width:80px;height:80px;border-radius:12px}
+.lead-card .lead-away{filter:grayscale(1) brightness(.7)}

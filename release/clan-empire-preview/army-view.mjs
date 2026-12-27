@@ -72,9 +72,10 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
   const free=Math.max(0,a.capacity-a.used);
   add("p","👥 "+w.places+": "+a.used+" / "+a.capacity);
   add("p","🐺 "+w.hero+": "+w.attack+" +"+a.bonus.attack+"%, "+w.defense+" +"+a.bonus.defense+"%, "+w.room+" +"+a.bonus.places);
+  const face=(id,to,cls)=>{const i=to.ownerDocument.createElement("img");i.src="./assets/hall/"+id+"-face.webp";i.alt="";i.className=cls;i.width=i.height=216;to.prepend(i);};
   const ready=a.units.reduce((n,u)=>n+u.ready,0);
   // One tab at a time keeps the card short. A squad that can leave comes first.
-  const choice=(label,value,on,pick,to)=>{const b=add("button",label,"",to);b.type="button";b.dataset.key="view:"+value;b.setAttribute("aria-pressed",String(on));b.onclick=()=>{pick(value);redraw();};};
+  const choice=(label,value,on,pick,to)=>{const b=add("button",label,"",to);b.type="button";b.dataset.key="view:"+value;b.setAttribute("aria-pressed",String(on));b.onclick=()=>{pick(value);redraw();};return b;};
   const tab=view.tab??(a.raid||ready>=a.minSquad?"raids":"hire"),tabs=add("div",undefined,"army-tabs");
   for(const id of ["raids","hire",...(a.leaders?["leaders"]:[])])choice(w.tabs[id],id,tab===id,v=>{view.tab=v;},tabs);
   const hire=()=>{
@@ -97,7 +98,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
   if(!a.raid&&free.length){
    add("p","👑 "+w.who);
    const row=add("div",undefined,"army-leads");
-   for(const c of free)choice(w.leaders[c.id][0]+" "+w.leaders[c.id][1]+" · "+c.level,c.id,lead===c.id,v=>{view.lead=v;},row);
+   for(const c of free)face(c.id,choice(w.leaders[c.id][1]+" · "+c.level,c.id,lead===c.id,v=>{view.lead=v;},row),"lead-face");
    choice(w.alone,"alone",!lead,()=>{view.lead="";},row);
   }
   if(!a.raid)for(const r of a.raids){
@@ -112,10 +113,11 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
   };
   const leaders=()=>{
    for(const c of a.leaders){
-    const [icon,name,line,effect]=w.leaders[c.id],card=add("article",undefined,"lair-card"),amount=n=>effect.replaceAll("N",c.id==="sage"?duration(n*60000,t):n);
-    add("h3",icon+" "+name+(c.hired?" · "+w.level+" "+c.level:""),"",card);
+    const [,name,line,effect]=w.leaders[c.id],card=add("article",undefined,"lair-card lead-card"),amount=n=>effect.replaceAll("N",c.id==="sage"?duration(n*60000,t):n);
+    add("h3",name+(c.hired?" · "+w.level+" "+c.level:""),"",card);
     add("p",line,"",card);
     add("p",amount(c.effect)+(c.effect===c.best?"":" ("+w.best+": "+(c.id==="sage"?duration(c.best*60000,t):c.best+"%")+")"),"",card);
+    face(c.id,card,"lead-face"+(c.hired?"":" lead-away"));
     if(c.hired){
      add("p",a.raid?.lead===c.id?"🐾 "+w.onRoad:c.nextXp?w.xp+": "+c.xp+" / "+c.nextXp:w.top,"",card);
      if(c.nextXp){const p=add("progress",undefined,"boss-health wild-rank",card);p.max=c.nextXp;p.value=c.xp;p.setAttribute("aria-label",w.xp);}

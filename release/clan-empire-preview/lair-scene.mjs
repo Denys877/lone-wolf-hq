@@ -6,7 +6,10 @@ export const SCENE={width:1045,height:1400};
 export const PLACES=Object.freeze({den:[525,570],sawmill:[167,858],store:[875,858],barracks:[527,1190]});
 // Width and height of every picture.
 export const ART=Object.freeze({den0:[300,294],den1:[420,325],den2:[520,406],den3:[560,529],saw1:[230,183],saw2:[290,226],saw3:[330,302],
- store1:[207,190],store2:[290,237],store3:[330,325],bar0:[340,187],bar1:[350,201],bar2:[360,269],bar3:[370,373],down0:[150,180]});
+ store1:[207,190],store2:[290,237],store3:[330,325],bar0:[340,187],bar1:[350,201],bar2:[360,269],bar3:[370,373],down0:[150,180],
+ wind:[94,160],granite:[154,162],snarl:[144,156],sage:[103,158]});
+// Hired commanders: the scout and the healer by the fire, the fighters by the barracks.
+export const LEADERS=Object.freeze({wind:[392,822],sage:[652,822],snarl:[118,1120],granite:[262,1160]});
 const third=l=>l<3?1:l<5?2:3;
 // The den keeps the look it has in the camp and on the world map.
 export const artOf=(id,level)=>id==="barracks"?"bar"+(level?third(level):0):!level?null:
@@ -16,16 +19,18 @@ const picture=(name,x,bottom)=>{
  return `<image href="./assets/${folder}/${name}.webp" x="${x-w/2}" y="${bottom-h}" width="${w}" height="${h}"/>`;
 };
 // ready: warriors at home; they stand beside the barracks.
-export function sceneMarkup(levels,ready=0){
+// leaders: hired commanders who are not on a raid.
+export function sceneMarkup(levels,ready=0,leaders=[]){
  let s=`<image href="./assets/hall/ground.webp" width="${SCENE.width}" height="${SCENE.height}"/>`;
- for(const [id,[x,y]] of Object.entries(PLACES)){const name=artOf(id,levels[id]);if(name)s+=picture(name,x,y);}
+ const camp=()=>Object.entries(LEADERS).filter(([id])=>leaders.includes(id)).map(([id,[x,y]])=>`<ellipse cx="${x}" cy="${y-4}" rx="${ART[id][0]*.45}" ry="9" fill="#000" opacity=".4"/>`+picture(id,x,y)).join("");
+ for(const [id,[x,y]] of Object.entries(PLACES)){if(id==="barracks")s+=camp();const name=artOf(id,levels[id]);if(name)s+=picture(name,x,y);}
  if(levels.barracks&&ready>0)s+=picture("down0",800,1165);
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SCENE.width} ${SCENE.height}" aria-hidden="true" focusable="false">${s}</svg>`;
 }
 // Parsed once per picture: redraws every few seconds reuse the same node.
 const drawn=new WeakMap();
-export function sceneNode(root,levels,ready){
- const key=sceneMarkup(levels,ready),saved=drawn.get(root);
+export function sceneNode(root,levels,ready,leaders){
+ const key=sceneMarkup(levels,ready,leaders),saved=drawn.get(root);
  if(saved?.key===key)return saved.node;
  const doc=root.ownerDocument,parsed=new doc.defaultView.DOMParser().parseFromString(key,"image/svg+xml");
  const node=doc.importNode(parsed.documentElement,true);
