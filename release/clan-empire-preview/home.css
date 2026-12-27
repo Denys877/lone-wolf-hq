@@ -130,7 +130,16 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .camp-wish{position:absolute;left:54%;top:67%;width:100%;aspect-ratio:1;transform:translate(-50%,-50%);opacity:0;pointer-events:none;background:radial-gradient(closest-side,#fff2c8b0,#d9b8ff66 35%,#a77bff00);mix-blend-mode:screen}
 .camp-wish.camp-lit{animation:camp-wish 1.4s ease-out}
 @keyframes camp-wish{20%{opacity:1}100%{opacity:0}}
-.camp-cold .camp-glow-fire{clip-path:inset(46% 0 0)}
+/* A bought fire pit: its ground hides the painted flame, the lit picture follows the fire. */
+:is(.camp-pit,.camp-pitground,.camp-pitflame){position:absolute;display:none;pointer-events:none}
+.camp-ownpit :is(.camp-pit,.camp-pitground){display:block}
+.camp-pit img{position:absolute;inset:0;width:100%;height:100%}
+.camp-pit .camp-pit-lit{opacity:var(--fire,1)}
+:is(.camp-pitground,.camp-pitflame){background-size:500% 100%;background-repeat:no-repeat}
+.camp-pitground{-webkit-mask-image:radial-gradient(closest-side,#000 82%,#0000);mask-image:radial-gradient(closest-side,#000 82%,#0000)}
+/* Without WebGL or with less motion the flame is a still picture. */
+.camp-ownpit .camp-flame[hidden]~.camp-pitflame{display:block;opacity:var(--fire,1)}
+.camp-cold:not(.camp-ownpit) .camp-glow-fire{clip-path:inset(46% 0 0)}
 .camp-wolf{position:absolute;pointer-events:none;transform-origin:50% 92%;animation:camp-breath 3.6s ease-in-out infinite alternate}
 :is(.camp-wolf,.camp-pack) img{position:absolute;inset:0;width:100%;height:100%}
 @keyframes camp-breath{to{transform:scaleY(1.008)}}

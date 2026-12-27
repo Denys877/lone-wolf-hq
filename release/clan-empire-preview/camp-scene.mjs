@@ -4,6 +4,7 @@ import {FIRE,mountFire} from "./camp-fire.mjs";
 import {WIND,mountWind} from "./camp-wind.mjs";
 import {HEARTH,mountHearth} from "./camp-hearth.mjs";
 import {mountFlame} from "./camp-flame.mjs";
+import {PITS,RAISE} from "./camp-pits.mjs";
 import {SKY,mountMoon} from "./camp-moon.mjs";
 import {TRAIL,mountGuest} from "./camp-guest.mjs";
 // The camp: a painting per stage of the lair and the player's own wolf by the
@@ -57,9 +58,9 @@ export function mountCamp({doc,open,act=()=>{}}){
  if(!root)return null;
  root.replaceChildren();
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
- const track=make("div","camp-track",root),back=make("div","camp-back",track),cold=make("div","camp-coldground",track);
+ const track=make("div","camp-track",root),back=make("div","camp-back",track),under=make("div","camp-pitground",track),cold=make("div","camp-coldground",track),pit=make("div","camp-pit",track);
  const sheet=(cls,width,height)=>{const n=make("canvas",cls,track);n.width=width;n.height=height;n.setAttribute("aria-hidden","true");return n;};
- const air=sheet("camp-wind",1024,528),flame=sheet("camp-flame",384,448),wind=mountWind({canvas:air,doc}),fire=mountFire({canvas:flame,doc});
+ const air=sheet("camp-wind",1024,528),flame=sheet("camp-flame",384,448),wind=mountWind({canvas:air,doc}),fire=mountFire({canvas:flame,doc}),still=make("div","camp-pitflame",track);
  const moonSpot=make("button","camp-spot",track),moonCard=make("section","world-card camp-card",root),moon=mountMoon({doc,track,card:moonCard,spot:moonSpot});
  moonSpot.type="button";moonSpot.dataset.spot="moon";
  const guestSpot=make("button","camp-spot",track),guestMark=make("span","home-badge camp-mark",track),guestCard=make("section","world-card camp-card",root),guest=mountGuest({doc,track,card:guestCard,spot:guestSpot,mark:guestMark,act});
@@ -86,7 +87,7 @@ export function mountCamp({doc,open,act=()=>{}}){
  for(const [n,at] of [[figure,WOLF],[pack,BAG],[sword,WOLF]])put(n,[at.left,at.top,at.left+at.width,at.top+at.height]);
  for(const n of track.querySelectorAll(".camp-sky,.camp-moon"))put(n,SKY.box);
  put(guest.trail,TRAIL.art);put(guestSpot,TRAIL.box);guestMark.style.left=pct(TRAIL.at[0],W);guestMark.style.top=pct(TRAIL.at[1],H);
- put(air,WIND.box);put(flame,FIRE.box);put(cold,HEARTH.box);put(coals,HEARTH.coals);glows.get("fire").classList.add("camp-glow-fire");
+ put(air,WIND.box);put(flame,FIRE.box);put(cold,HEARTH.box);put(under,FIRE.box);put(coals,HEARTH.coals);glows.get("fire").classList.add("camp-glow-fire");
  // The old picture stays until the new one is ready, then they cross-fade.
  function picture(to,path,done,seen){
   if((to.dataset.path??null)===path)return;
@@ -97,6 +98,25 @@ export function mountCamp({doc,open,act=()=>{}}){
   img.onerror=()=>{if(to.dataset.path===path)delete to.dataset.path;};
   img.src=new URL(path,import.meta.url).href;
  }
+ // The pit under the fire. The painted one stays until both pictures of a
+ // bought pit are here; the flame, the smoke and the coals go on above it.
+ let pitOn="common",asked=null;
+ for(const n of [under,pit,still])n.setAttribute("aria-hidden","true");
+ function lay(id){
+  pitOn=id;const {art}=PITS[id],own=!!art,[l,top,r,bottom]=FIRE.box;
+  track.classList.toggle("camp-ownpit",own);fire.alone(own);if(own)put(pit,art);else pit.replaceChildren();
+  for(const n of [flame,still])put(n,own?[l,top-RAISE,r,bottom-RAISE]:FIRE.box);
+  if(own&&!still.style.backgroundImage)for(const n of [under,still])n.style.backgroundImage='url("'+new URL("./assets/scenes/fire.webp",import.meta.url).href+'")';
+ }
+ function choosePit(id){
+  if(asked===id)return;
+  asked=id;
+  if(!PITS[id]?.art){lay("common");shine();return;}
+  const parts=[id,id+"-lit"].map((name,i)=>{const img=doc.createElement("img");img.alt="";img.draggable=false;if(i)img.className="camp-pit-lit";return {img,src:new URL("./assets/scenes/pit/"+name+".webp",import.meta.url).href};});
+  let left=2;
+  for(const {img,src} of parts){img.onload=()=>{if(asked!==id||--left)return;pit.replaceChildren(...parts.map(x=>x.img));lay(id);shine();};img.onerror=()=>{if(asked===id)asked=null;};img.src=src;}
+ }
+ function shine(){const n=glows.get("fire"),{art}=PITS[pitOn];put(n,art??GLOWS.fire);picture(n,campGlow(art?"pit-"+pitOn:"fire"));}
  const spots=new Map(),hint=make("p","camp-hint",root);hint.hidden=true;hint.setAttribute("role","status");
  let t=words.ru,clans=false,world=false,badges={},place=0,timer=0,greeted=false;
  // What lights up for an object: the wolf and the backpack are pictures of their
@@ -156,8 +176,9 @@ export function mountCamp({doc,open,act=()=>{}}){
    if(!on){calm();plain();fire.hide();wind.hide();moon.hide();guest.hide();hearth.hide();return;}
    // close() stops the observer, and the same camp can be shown again later.
    if(watch&&!watching){watching=true;watch.observe(root);}
-   place=campStage(snapshot.lair);clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){const stage=place;wind.picture("s",null);picture(back,scene,img=>wind.picture("s",img),()=>moon.picture(stage));}moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag(place));fire.show(place);offers.show(snapshot.wilds?.flame,now,state,language,{meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(place,language);wind.show(place);
+   place=campStage(snapshot.lair);clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){const stage=place;wind.picture("s",null);picture(back,scene,img=>wind.picture("s",img),()=>moon.picture(stage));}moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag(place));under.style.backgroundPosition=(place+1)*25+"% 0";choosePit(snapshot.wilds?.pits?.on??"common");fire.show(place);offers.show(snapshot.wilds?.flame,now,state,language,{meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(place,language);wind.show(place);
    for(const [id,n] of glows){
+    if(id==="fire"){shine();continue;}
     const name=id==="lair"||id==="shop"?id+"-"+place:id,box=id==="eyes"?EYES:GLOWS[name];
     if(box){put(n,box);picture(n,campGlow(name));}
    }

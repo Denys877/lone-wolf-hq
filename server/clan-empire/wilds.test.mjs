@@ -149,7 +149,7 @@ function fixture({random=()=>.5,state={},wild=null,stock={},classicActive,moonAt
   readStock:async()=>({...db.stock}),spendMaterial:async(id,n)=>{assert.ok(db.stock[id]>=n);db.stock[id]-=n;},
   readReceipt:async id=>db.receipts.get(id)??null,readLoot:async()=>null,serverTime:async()=>db.now??1000,
   readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),saveState:async s=>{db.character.state=s;},
-  creditReward:async(_,r)=>{db.gold+=r.gold;},debitGold:async(_,n)=>{if(db.gold<n)throw Error("insufficient_gold");db.gold-=n;},creditMaterials:async(_,m)=>{for(const k in m)db.stock[k]=(db.stock[k]??0)+m[k];},
+  creditReward:async(_,r)=>{db.gold+=r.gold;},debitCrystals:async(_,n)=>{if((db.crystals??0)<n)throw Error("insufficient_crystals");db.crystals-=n;},debitGold:async(_,n)=>{if(db.gold<n)throw Error("insufficient_gold");db.gold-=n;},creditMaterials:async(_,m)=>{for(const k in m)db.stock[k]=(db.stock[k]??0)+m[k];},
   insertReceipt:async(id,r)=>{assert.ok(!db.receipts.has(id));db.receipts.set(id,structuredClone(r));},
   gainMaterial:async(id,n)=>{db.stock[id]=(db.stock[id]??0)+n;},recordLevel:async(...a)=>db.log.push(a[0]+a[2]),
   recordHuntChronicle:async()=>db.log.push("chronicle"),recordAchievement:async()=>db.log.push("achievement"),awardLoot:async()=>null};
@@ -336,4 +336,19 @@ test("food: paid once, waits for the fire, collected once, never above full ener
  f.db.character.state.energy=100;await assert.rejects(f.act("flame","eroast"),/already_full/);assert.deepEqual(food().stock,{roast:2},"a full wolf keeps the dish");
  f.db.now+=86400000;f.db.stock.meat=3;assert.equal(food().left,3);await assert.rejects(f.act("flame","croast"),/insufficient_materials/);
  assert.equal(food().pot,null);
+});
+test("fire pits: crystals are taken once by the server, a refused purchase takes nothing",async()=>{
+ const f=fixture({});f.db.now=86400000*4;const pits=()=>validateHunter(structuredClone(hunterView(f.db.wild,{},f.db.now))).pits;
+ assert.deepEqual(pits(),{own:["common"],on:"common"});f.db.crystals=4;
+ await assert.rejects(f.act("pit","bmoon"),/insufficient_crystals/);assert.equal(f.db.crystals,4);assert.deepEqual(pits().own,["common"]);
+ await assert.rejects(f.act("pit","selders"),/enemy_unavailable/);
+ const id=f.newId(),r=validateWild(structuredClone(await f.act("pit","belders",{requestId:id})));
+ assert.deepEqual(r,{wild:true,pit:"bought",id:"elders"});assert.equal(f.db.crystals,1);
+ assert.deepEqual(await f.act("pit","belders",{requestId:id}),r);assert.equal(f.db.crystals,1);
+ f.db.crystals=9;await assert.rejects(f.act("pit","belders"),/enemy_unavailable/);assert.equal(f.db.crystals,9);
+ for(const arg of ["selders","scommon","selders"])validateWild(structuredClone(await f.act("pit",arg)));
+ assert.equal(f.db.crystals,9);assert.deepEqual(pits(),{own:["common","elders"],on:"elders"});
+ // The look stays through a hunt and other choices at the fire.
+ await f.act("flame","t1a");await f.act("start","1");assert.equal(pits().on,"elders");
+ assert.deepEqual(parseWildCommand("wild:pit:bmoon"),{action:"pit",arg:"bmoon"});
 });

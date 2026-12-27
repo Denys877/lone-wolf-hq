@@ -200,7 +200,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   root.replaceChildren(fragment);
   return;
  }
- if(r?.wild&&!r.ongoing&&!r.guest&&!r.flame)renderWildResult(doc,fragment,{result:r,language});
+ if(r?.wild&&!r.ongoing&&!r.guest&&!r.flame&&!r.pit)renderWildResult(doc,fragment,{result:r,language});
  if(active&&!state.busy&&!state.pending&&!state.refreshRequired){
   encounterPanel(doc,fragment,active,r,language,session,onError,()=>{
    dismissed.add(r);

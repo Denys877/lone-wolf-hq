@@ -399,6 +399,22 @@ try{
   await owner.unsafe("update clan_empire.characters set energy=100,energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
   guestPay.gold-=25;await unthrottle();
  }
+ {
+  // Fire pits: two devices buy one, crystals go once; the look is set for free and survives a new session.
+  const [{crystals:had}]=await owner.unsafe("select crystals::int from clan_empire.wallets where account_id=$1",[account.account_id]);
+  const gems=async n=>{
+   const [{crystals}]=await owner.unsafe("select crystals::int from clan_empire.wallets where account_id=$1",[account.account_id]);
+   if(n!==crystals)await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,$2,0,$3::bigint)",[account.account_id,"ci:pit:"+randomUUID(),n-crystals]);
+  };
+  await gems(2);await assert.rejects(a.hunt.resolve("wild:pit:belders",randomUUID()),/hunt_unavailable/);
+  let now=await a.readSnapshot();assert.equal(now.wallet.crystals,2);assert.deepEqual(now.wilds.pits,{own:["common"],on:"common"});
+  await gems(8);const id=randomUUID(),buys=await Promise.allSettled([a.hunt.resolve("wild:pit:belders",id),b.hunt.resolve("wild:pit:belders",randomUUID())]);
+  assert.equal(buys.filter(x=>x.status==="fulfilled").length,1);
+  await a.hunt.resolve("wild:pit:selders",randomUUID());await assert.rejects(b.hunt.resolve("wild:pit:belders",randomUUID()),/hunt_unavailable/);
+  now=await b.readSnapshot();assert.equal(now.wallet.crystals,5);assert.deepEqual(now.wilds.pits,{own:["common","elders"],on:"elders"});
+  await gems(had);await unthrottle();
+ }
+ console.log("PASS fire pits: bought once across devices, set for free, nothing taken on refusal.");
  console.log("PASS camp fire: tale, wish and blessing once a day, one pot, one dish and one meal across devices.");
  console.log("PASS wild hunt migration: rows unchanged, hidden before, one step per press across devices, one settlement, camp idempotent, runtime audit.");
  // Personal lair: exactly the step the deployed alpha will take.

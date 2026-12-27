@@ -24,6 +24,8 @@ void main(){
  // Light spreads from the flame outwards, so the edge of the canvas is never seen.
  float near=smoothstep(1.,.45,length((p-vec2(.47,.62))/vec2(.5,.56)));
  float lit=smoothstep(.02,.4,w)*mix(near,1.,smoothstep(.55,.95,w));
+ // A bought pit lies under the canvas together with its own ground.
+ lit*=1.-own;
  vec3 c=mix(cell(1.+g,p).rgb*lit,f.rgb,f.a);
  float cover=lit+f.a*(1.-lit);
  // Thin smoke over the coals.

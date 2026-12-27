@@ -5,11 +5,14 @@ import {TIERS} from "./animals.mjs";
 import {findQuest,choose,fight,settle,sceneOf,tierOpen,hunterRank,trapCost,MOVES,SKIP_ENERGY} from "./engine.mjs";
 import {moonOf,moonFury,moonGift} from "../../../release/clan-empire-preview/moon.mjs";
 import {guestChoice} from "../../../release/clan-empire-preview/guest.mjs";
+import {pitChoice} from "../../../release/clan-empire-preview/camp-pits.mjs";
 import {flameChoice,flameGift,blessing} from "../../../release/clan-empire-preview/flame.mjs";
 import {cleanState,runView} from "./view.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-export const WILD_ACTIONS=Object.freeze(["start","choose","move","leave","camp","guest","flame"]);
+export const WILD_ACTIONS=Object.freeze(["start","choose","move","leave","camp","guest","flame","pit"]);
 export const CAMP=Object.freeze({cook:{meat:5},trade:{trophy:1}});
+// What is chosen in the camp itself, outside a hunt.
+const OFFERS=Object.freeze({guest:guestChoice,flame:flameChoice,pit:pitChoice});
 const invalid=()=>{throw Error("invalid_request");},unavailable=()=>{throw Error("enemy_unavailable");};
 // Transaction contract is the hunt store's: the character row stays locked, and
 // the run, its rewards and its receipt commit together. A run is one JSON value
@@ -30,7 +33,7 @@ export function createWildService({verifySession,store,random,classicActive=asyn
    const show=run=>({...runView(run,{health:run.health,rank:run.player.rank}),ongoing:true,stock:{meat:stock.meat??0,claw:stock.claw??0,trophy:stock.trophy??0}});
    const spend=async(id,n)=>{if((stock[id]??0)<n)throw Error("insufficient_materials");await tx.spendMaterial(id,n);stock[id]-=n;};
    if(action==="camp")return camp();
-   if(action==="guest"||action==="flame")return daily(action);
+   if(Object.hasOwn(OFFERS,action))return daily(action);
    const id=inRun?runId:requestId;
    const receipt=await tx.readReceipt(id);
    if(receipt){if(!receipt.wild)unavailable();return {...receipt,lootItemId:await tx.readLoot(id)};}
@@ -104,16 +107,16 @@ export function createWildService({verifySession,store,random,classicActive=asyn
     await tx.recordAchievement(id,result,rules,true);
     return {...result,lootItemId:await tx.awardLoot(id,level)};
    }
-   // The night guest and the camp fire: the choice, its gift and the day are saved together. A
+   // The night guest, the camp fire and its pits: the choice, its gift and the day are saved together. A
    // repeated request reads the first answer; a second device finds the story told.
    async function daily(kind){
     if(saved[kind]?.last?.id===requestId)return saved[kind].last.result;
-    const now=await tx.serverTime(),made=(kind==="guest"?guestChoice:flameChoice)(saved[kind],arg,now);
+    const now=await tx.serverTime(),made=OFFERS[kind](saved[kind],arg,now);
     if(!made)unavailable();
     const {gold,xp,...materials}=made.gift,result={wild:true,...(made.result??{guest:made.story,pick:made.pick,gift:made.gift})};
     if(gold)await tx.creditReward(kind+":"+requestId,{gold,crystals:0});
     for(const [id,n] of Object.entries(materials))await tx.gainMaterial(id,n);
-    if(made.cost){await spend("meat",made.cost.meat);if(made.cost.gold)await tx.debitGold("cook:"+requestId,made.cost.gold);}
+    if(made.cost){if(made.cost.crystals)await tx.debitCrystals("pit:"+requestId,made.cost.crystals);if(made.cost.meat)await spend("meat",made.cost.meat);if(made.cost.gold)await tx.debitGold("cook:"+requestId,made.cost.gold);}
     if(made.energy){
      // A meal never lifts energy above the usual limit, and is not wasted on a full wolf.
      const had=restoreEnergy(character.state,now,rules);
