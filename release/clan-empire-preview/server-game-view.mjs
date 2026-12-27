@@ -144,7 +144,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
    disabled:!!(display.busy||display.pending||display.refreshRequired)}:null);
   renderServerCharacter(doc,snapshot,language);
   renderHeroServices(doc.getElementById("hero-services"),{snapshot,state:display,language,run:heroOrder});
-  renderServerInventory(inventoryRoot,snapshot,language,{catalog,
+  renderServerInventory(inventoryRoot,snapshot,language,{catalog,now:clock(),
    busy:!snapshot||display.busy||!!display.pending||display.refreshRequired,
    onChange:(id,action)=>session.changeEquipment(id,action).catch(report),
    onPotion:(id,action)=>session.execute("potion",id,action),onError:report,potionBusy:!!(display.result?.ongoing||snapshot?.wilds?.run)

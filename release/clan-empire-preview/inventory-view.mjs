@@ -37,7 +37,7 @@ export function sectionDisclosure(root,key,title,container=root,open=false){
 }
 export function usesSectionDisclosures(root){return root.ownerDocument?.body?.classList?.contains("closed-alpha")===true;}
 export function filterBag(items,slot="all",rarity="all"){return items.filter(i=>!i.equipped&&(slot==="all"||i.slot===slot)&&(rarity==="all"||i.rarity===rarity));}
-export function renderInventory(root,{inventory,language="ru",busy=false,onChange,onSell,salePrice,collapsible=usesSectionDisclosures(root)}){
+export function renderInventory(root,{inventory,language="ru",busy=false,onChange,onSell,salePrice,resources,collapsible=usesSectionDisclosures(root)}){
  const w=words[language]??words.ru;
  const doc=root.ownerDocument;
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -68,6 +68,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  const bagTitle=w[10]+" "+bag.length+"/20";
  const bagRoot=collapsible?sectionDisclosure(root,"backpack",bagTitle):root;
  if(!collapsible)root.append(el("h3","inventory-title",bagTitle));
+ resources?.(bagRoot);
  const grid=el("div","inventory-bag");
  const filter=filters.get(root)??{slot:"all",rarity:"all"};filters.set(root,filter);
  const t=({ru:["Все","Тип предмета","Редкость","Нет подходящих предметов"],uk:["Усі","Тип предмета","Рідкість","Немає відповідних предметів"],en:["All","Item type","Rarity","No matching items"]})[language]??["All","Item type","Rarity","No matching items"];

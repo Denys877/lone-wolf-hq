@@ -73,3 +73,15 @@
 }
 .wolf-slot:has(.item-artwork img:not(.artwork-pending):not([hidden])) svg,
 .wolf-slot .item-artwork:not(:has(img:not(.artwork-pending):not([hidden]))) {display:none}
+
+/* Resources at the top of the backpack: five in a row, one line about the chosen one. */
+.resource-title{font:700 1rem Georgia,serif;color:#e5c582;margin:4px 0 8px}
+.resource-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.closed-alpha #inventory-panel .resource-tile{position:relative;min-width:0;min-height:64px;margin:0;padding:4px 2px;display:grid;justify-items:center;align-content:start;gap:2px;border:1px solid #5d5472;border-image:none;border-radius:8px;background:radial-gradient(ellipse at top,#241d2e,#100e12);color:#d9c9a4;font:12px/1.2 Georgia,serif;cursor:pointer;touch-action:manipulation}
+.closed-alpha #inventory-panel .resource-tile[aria-pressed=true]{outline:2px solid #b58cf2;outline-offset:-2px;background:radial-gradient(ellipse at top,#3a2856,#16111d)}
+.resource-tile svg{width:36px;height:36px;display:block}
+.resource-count{font-size:.875rem;color:#ffe8b4;font-variant-numeric:tabular-nums}
+.resource-name{max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+.resource-none svg{opacity:.4;filter:grayscale(.7)}.resource-none .resource-count{color:#9b8fa8}
+.resource-info{min-height:48px;margin:8px 0 12px;font:.875rem/1.35 Georgia,serif;color:#d9c9a4}.resource-info strong{color:#ffe8b4}
+@media(max-width:350px){.resource-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

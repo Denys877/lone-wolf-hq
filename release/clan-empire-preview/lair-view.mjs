@@ -81,6 +81,8 @@ export function duration(ms,t){
 }
 // Building blocks shared by the lair screen and the barracks. now: the server clock advanced by the
 // time since the snapshot arrived.
+// The sawmill works between two reads: the same count everywhere on the screen.
+export function woodNow({lair:l,character:c},now){return !l?.founded?0:l.wood>=l.cap?l.wood:Math.min(l.cap,l.wood+Math.max(0,Math.floor((now-c.serverTime)*l.rate/3600000)));}
 export function lairKit(root,{snapshot,session,state,now,language="ru",onError=()=>{}}){
  const l=snapshot.lair,t=words[language]??words.ru,doc=root.ownerDocument,c=snapshot.character;
  const waiting=!!(state.busy||state.pending||state.refreshRequired);
@@ -93,7 +95,7 @@ export function lairKit(root,{snapshot,session,state,now,language="ru",onError=(
  }
  const status=text=>add("p",text,"trail-event").setAttribute("role","status");
  const bar=(label,value,max,cls)=>{const p=add("progress",undefined,"boss-health "+cls);p.max=Math.max(1,max);p.value=Math.max(0,Math.min(value,max));p.setAttribute("aria-label",label);};
- const wood=!l.founded?0:l.wood>=l.cap?l.wood:Math.min(l.cap,l.wood+Math.max(0,Math.floor((now-c.serverTime)*l.rate/3600000)));
+ const wood=woodNow(snapshot,now);
  const plainName=name=>name.replace(/^\S*\p{Extended_Pictographic}\S*\s/u,"");
  const have=price=>[["💰 "+t.gold,price.gold,snapshot.wallet.gold],...(price.wood?[["🪵 "+t.wood,price.wood,wood]]:[]),...Object.entries(price.materials).map(([id,n])=>[materialName(id,language),n,snapshot.materials[id]??0])];
  // Price tags; returns what is missing, or an empty string.
