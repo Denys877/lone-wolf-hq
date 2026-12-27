@@ -2,7 +2,7 @@ import {isForm} from "../../release/clan-empire-preview/appearance.mjs";
 // Fetch-compatible private API handler. No live endpoint is deployed.
 // The host must supply a trusted rate-limit key, not X-Forwarded-For from the client.
 // Rate limiting must be shared across production instances.
-const paths=new Set(["/v1/snapshot/read","/v1/snapshot/read-v2","/v1/training/resolve","/v1/potion/change","/v1/forge/upgrade","/v1/craft/create","/v1/lair/act","/v1/map/read","/v1/clan/read","/v1/players/read","/v1/players/friend","/v1/invites/read","/v1/presence/ping","/v1/daily/claim","/v1/boss/resolve","/v1/chronicle/list","/v1/hunt/resolve","/v1/wild/act","/v1/character/read","/v1/character/register","/v1/session/login","/v1/session/logout","/v1/quests/list","/v1/quests/claim","/v1/wallet/read","/v1/inventory/change","/v1/inventory/list","/v1/shop/catalog","/v1/shop/purchase"]);
+const paths=new Set(["/v1/snapshot/read","/v1/snapshot/read-v2","/v1/training/resolve","/v1/potion/change","/v1/forge/upgrade","/v1/craft/create","/v1/lair/act","/v1/map/read","/v1/clan/read","/v1/players/read","/v1/players/friend","/v1/invites/read","/v1/invites/answer","/v1/presence/ping","/v1/daily/claim","/v1/boss/resolve","/v1/chronicle/list","/v1/hunt/resolve","/v1/wild/act","/v1/character/read","/v1/character/register","/v1/session/login","/v1/session/logout","/v1/quests/list","/v1/quests/claim","/v1/wallet/read","/v1/inventory/change","/v1/inventory/list","/v1/shop/catalog","/v1/shop/purchase"]);
 const maxBody=65536;
 const authErrors=new Set(["invalid_telegram_credentials","invalid_web_credentials","invalid_credentials"]);
 async function parseBody(request){
@@ -25,7 +25,7 @@ async function parseBody(request){
   }catch(e){if(e?.message==="body_too_large")throw e;throw new Error("invalid_request");}
   finally{reader.releaseLock();}
 }
-export function createCharacterApi({service,allowedOrigins,rateLimit,sessionService,questService,walletService,inventoryService,shopService,huntService,wildService,chronicleService,bossService,potionService,lairService,mapService,clanService,playersService,friendService,inviteService,presenceService,forgeService,craftingService,dailyLoginService,trainingService,snapshotService,snapshotV2Service}){
+export function createCharacterApi({service,allowedOrigins,rateLimit,sessionService,questService,walletService,inventoryService,shopService,huntService,wildService,chronicleService,bossService,potionService,lairService,mapService,clanService,playersService,friendService,inviteService,answerService,presenceService,forgeService,craftingService,dailyLoginService,trainingService,snapshotService,snapshotV2Service}){
   if(typeof service?.get!=="function"||typeof service?.register!=="function"||typeof rateLimit!=="function"||!Array.isArray(allowedOrigins)||!allowedOrigins.length)throw new Error("invalid_server_configuration");
   if(sessionService&&(typeof sessionService.login!=="function"||typeof sessionService.logout!=="function"))throw new Error("invalid_server_configuration");
   if(questService&&(typeof questService.list!=="function"||typeof questService.claim!=="function"))throw Error("invalid_server_configuration");
@@ -48,6 +48,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
     ["/v1/players/read",{service:playersService,keys:[],result:"players"}],
     ["/v1/players/friend",{service:friendService,keys:["key","on"],result:"friend"}],
     ["/v1/invites/read",{service:inviteService,keys:[],result:"invites"}],
+    ["/v1/invites/answer",{service:answerService,keys:["key"],result:"answer"}],
     ["/v1/presence/ping",{service:presenceService,keys:[],result:"presence"}],
     ["/v1/daily/claim",{service:dailyLoginService,keys:[],result:"daily"}]
   ]);
@@ -161,7 +162,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       if(["invalid_purchase","invalid_request_id"].includes(e?.message))return respond(400,{error:e.message});
       if(["request_conflict","item_unavailable","insufficient_gold"].includes(e?.message))return respond(409,{error:e.message});
       if(["invalid_item_id","invalid_action","unknown_item"].includes(e?.message))return respond(400,{error:e.message});
-      if(["bag_full","invalid_equipment","upgrade_unavailable","potion_limit","potion_unavailable","potion_in_battle","already_full","craft_unavailable","insufficient_materials","insufficient_crystals","lair_unavailable","clan_name_taken","clan_name_rude","clan_full","players_unavailable","player_unavailable","friends_full","invites_unavailable","reward_limit"].includes(e?.message))return respond(409,{error:e.message});
+      if(["bag_full","invalid_equipment","upgrade_unavailable","potion_limit","potion_unavailable","potion_in_battle","already_full","craft_unavailable","insufficient_materials","insufficient_crystals","lair_unavailable","clan_name_taken","clan_name_rude","clan_full","players_unavailable","player_unavailable","friends_full","invites_unavailable","reward_limit","answer_unavailable"].includes(e?.message))return respond(409,{error:e.message});
       if(e?.message==="unknown_quest")return respond(400,{error:"unknown_quest"});
       if(e?.message==="quest_incomplete"||e?.message==="unknown_character")return respond(409,{error:e.message});
       if(e?.message==="session_unavailable"){

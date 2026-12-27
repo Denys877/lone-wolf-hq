@@ -181,7 +181,7 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .clan-top .clan-crest{width:64px;height:64px}
 .clan-panel button{min-height:44px;margin:0;padding:8px 12px;border:1px solid #967747;border-radius:12px;background:#2b2115;color:#f3e6c8;font:inherit}
 .clan-panel button:disabled{opacity:.55}
-.clan-panel button:focus-visible,.clan-panel input:focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}
+.clan-panel button:focus-visible,.clan-panel :is(input,select):focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}
 .clan-panel .clan-main{min-height:48px;border-color:#ffe1a3;background:#d6b66e;color:#17130d;font-weight:700}
 .clan-panel .clan-danger{border-color:#a5553f;background:#2a1712;color:#ffd9c9}
 .clan-sign{display:flex;align-items:center;gap:8px;min-width:0}
@@ -190,7 +190,7 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .clan-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
 .clan-panel .clan-row button{min-height:48px}
 .clan-field{display:grid;gap:4px;font-size:.875rem;color:#ddd5c5}
-.clan-field input{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px solid #967747;border-radius:8px;background:#0f0e0a;color:#f3e6c8;font:1rem system-ui,sans-serif}
+:is(.clan-field input,.clan-field select){width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px solid #967747;border-radius:8px;background:#0f0e0a;color:#f3e6c8;font:1rem system-ui,sans-serif}
 .clan-crests{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .clan-panel .clan-crests button{display:grid;place-items:center;padding:8px 4px;border-color:#645748}
 .clan-panel .clan-crests button[aria-pressed=true]{border-color:#ffe1a3;background:#4a381c}

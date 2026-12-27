@@ -8,7 +8,7 @@ import {SNAPSHOT_V2_SQL,HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL} from "./sna
 import {WORLD_SQL,WORLD_V2_SQL} from "./lair/map.mjs";
 import {BOSS_SQL} from "./lair/world-boss.mjs";
 import {BANNERS_SQL,CLAN_SQL} from "./lair/clan.mjs";
-import {INVITES_SQL,LEADERS_SQL,REFERRAL_SQL} from "./invites.mjs";
+import {ANSWER_SQL,INVITES_SQL,LEADERS_SQL,QUESTION_SQL,REFERRAL_SQL} from "./invites.mjs";
 import {FRIEND_SQL,PLAYERS_SQL} from "./players.mjs";
 import {LAIR_STRIKES_SQL} from "./lair/strikes.mjs";
 import {PURCHASE_SQL} from "./shop-purchase-adapter.mjs";
@@ -23,9 +23,9 @@ import {CHRONICLE_SQL} from "./chronicle-store.mjs";
 import {ACHIEVEMENT_SQL} from "./achievement-store.mjs";
 const statements=(...groups)=>new Set(groups.flatMap(g=>Object.values(g)));
 const reads=new Map([
- ["clan_empire_runtime",new Set([READ_SQL,REGISTER_SQL,RATE_SQL,FRIEND_SQL,REFERRAL_SQL,...Object.values(SESSION_SQL)])],
+ ["clan_empire_runtime",new Set([READ_SQL,REGISTER_SQL,RATE_SQL,FRIEND_SQL,REFERRAL_SQL,ANSWER_SQL,...Object.values(SESSION_SQL)])],
  ["clan_empire_snapshot_runtime",new Set([SNAPSHOT_SQL])],
- ["clan_empire_snapshot_v2_runtime",new Set([SNAPSHOT_V2_SQL,HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL,WORLD_SQL,WORLD_V2_SQL,LAIR_STRIKES_SQL,BOSS_SQL,CLAN_SQL,BANNERS_SQL,PLAYERS_SQL,INVITES_SQL,LEADERS_SQL])]
+ ["clan_empire_snapshot_v2_runtime",new Set([SNAPSHOT_V2_SQL,HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL,WORLD_SQL,WORLD_V2_SQL,LAIR_STRIKES_SQL,BOSS_SQL,CLAN_SQL,BANNERS_SQL,PLAYERS_SQL,INVITES_SQL,LEADERS_SQL,QUESTION_SQL])]
 ]);
 const progress={event:ACHIEVEMENT_SQL.event,existing:ACHIEVEMENT_SQL.existing,counts:ACHIEVEMENT_SQL.counts,unlock:ACHIEVEMENT_SQL.unlock};
 const chronicle={insert:CHRONICLE_SQL.insert,existing:CHRONICLE_SQL.existing};

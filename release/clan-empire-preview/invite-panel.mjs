@@ -5,23 +5,23 @@ import {GIFTS,LIMIT,REWARDS,dueOf,giftsOf,hasReward,left} from "./invite-world.m
 const words={
  ru:{title:"Награда за друзей",how:"Отправь другу свою ссылку кнопкой выше. Засчитывается только новый игрок, который создал волка по ней. Просто нажать кнопку мало.",at:"Друг дорос до ур.",
   came:"Пришло волков",sign:"Знак «Вожак стаи»",have:"получен",today:"Сегодня ещё наград",all:"Всего взято",none:"По твоей ссылке пока никто не пришёл.",level:"ур.",wait:"награда на ур.",done:"все награды получены",
-  take:"Забрать",hut:"Сначала построй логово: награду кладут туда.",gift:"Подарок новичку",from:"Тебя пригласил волк",first:"За твоего волка",fifth:"За 5 уровень",later:"дорасти до ур. 5",taken:"получено",
-  load:"Загружаем приглашения…",offline:"Список не загрузился. Пробую снова…",limit:"На сегодня хватит: не больше 3 наград в день и 30 всего. Остальные можно забрать завтра.",full:"Взяты все 30 наград за друзей.",errors:{reward_limit:"Лимит наград исчерпан.",lair_unavailable:"Эту награду сейчас взять нельзя."}},
+  take:"Забрать",hut:"Сначала построй логово: награду кладут туда.",gift:"Подарок новичку",ask:"Кто тебя пригласил?",askHow:"Если тебя позвал друг, выбери его волка: он получит награду. Ответить можно один раз.",until:"Ответить можно до",choose:"Выбери волка",pick:"Это мой друг",nobody:"Никто не приглашал",sure:"Тебя пригласил волк",sureNobody:"Тебя никто не приглашал?",final:"Потом изменить нельзя.",yes:"Да, верно",no:"Назад",from:"Тебя пригласил волк",first:"За твоего волка",fifth:"За 5 уровень",later:"дорасти до ур. 5",taken:"получено",
+  load:"Загружаем приглашения…",offline:"Список не загрузился. Пробую снова…",limit:"На сегодня хватит: не больше 3 наград в день и 30 всего. Остальные можно забрать завтра.",full:"Взяты все 30 наград за друзей.",errors:{reward_limit:"Лимит наград исчерпан.",lair_unavailable:"Эту награду сейчас взять нельзя.",answer_unavailable:"Ответ уже записан или выбор недоступен.",other:"Не получилось. Попробуй ещё раз."}},
  uk:{title:"Нагорода за друзів",how:"Надішли другові своє посилання кнопкою вище. Зараховується лише новий гравець, який створив за ним вовка. Просто натиснути кнопку замало.",at:"Друг доріс до рів.",
   came:"Прийшло вовків",sign:"Знак «Ватажок зграї»",have:"отримано",today:"Сьогодні ще нагород",all:"Усього взято",none:"За твоїм посиланням поки ніхто не прийшов.",level:"рів.",wait:"нагорода на рів.",done:"усі нагороди отримано",
-  take:"Забрати",hut:"Спершу збудуй лігво: нагороду кладуть туди.",gift:"Подарунок новачкові",from:"Тебе запросив вовк",first:"За твого вовка",fifth:"За 5 рівень",later:"дорости до рів. 5",taken:"отримано",
-  load:"Завантажуємо запрошення…",offline:"Список не завантажився. Пробую знову…",limit:"На сьогодні досить: не більше 3 нагород на день і 30 усього. Решту можна забрати завтра.",full:"Узято всі 30 нагород за друзів.",errors:{reward_limit:"Ліміт нагород вичерпано.",lair_unavailable:"Цю нагороду зараз узяти не можна."}},
+  take:"Забрати",hut:"Спершу збудуй лігво: нагороду кладуть туди.",gift:"Подарунок новачкові",ask:"Хто тебе запросив?",askHow:"Якщо тебе покликав друг, обери його вовка: він отримає нагороду. Відповісти можна один раз.",until:"Відповісти можна до",choose:"Обери вовка",pick:"Це мій друг",nobody:"Ніхто не запрошував",sure:"Тебе запросив вовк",sureNobody:"Тебе ніхто не запрошував?",final:"Потім змінити не можна.",yes:"Так, вірно",no:"Назад",from:"Тебе запросив вовк",first:"За твого вовка",fifth:"За 5 рівень",later:"дорости до рів. 5",taken:"отримано",
+  load:"Завантажуємо запрошення…",offline:"Список не завантажився. Пробую знову…",limit:"На сьогодні досить: не більше 3 нагород на день і 30 усього. Решту можна забрати завтра.",full:"Узято всі 30 нагород за друзів.",errors:{reward_limit:"Ліміт нагород вичерпано.",lair_unavailable:"Цю нагороду зараз узяти не можна.",answer_unavailable:"Відповідь уже записано або вибір недоступний.",other:"Не вийшло. Спробуй ще раз."}},
  en:{title:"Rewards for friends",how:"Send a friend your link with the button above. Only a new player who creates a wolf through it counts. Just tapping the button is not enough.",at:"Friend reached lv.",
   came:"Wolves that came",sign:"“Pack leader” mark",have:"yours",today:"Rewards left today",all:"Taken in total",none:"Nobody has come by your link yet.",level:"lv.",wait:"reward at lv.",done:"all rewards taken",
-  take:"Take",hut:"Build a lair first: the reward is stored there.",gift:"Newcomer's gift",from:"You were invited by",first:"For your new wolf",fifth:"For level 5",later:"reach lv. 5",taken:"taken",
-  load:"Loading invitations…",offline:"The list did not load. Trying again…",limit:"Enough for today: 3 rewards a day and 30 in total. Take the others tomorrow.",full:"All 30 rewards for friends are taken.",errors:{reward_limit:"The reward limit is reached.",lair_unavailable:"This reward cannot be taken now."}}
+  take:"Take",hut:"Build a lair first: the reward is stored there.",gift:"Newcomer's gift",ask:"Who invited you?",askHow:"If a friend called you here, choose their wolf: they will get a reward. You can answer once.",until:"You can answer until",choose:"Choose a wolf",pick:"This is my friend",nobody:"Nobody invited me",sure:"You were invited by",sureNobody:"Nobody invited you?",final:"This cannot be changed later.",yes:"Yes, that is right",no:"Back",from:"You were invited by",first:"For your new wolf",fifth:"For level 5",later:"reach lv. 5",taken:"taken",
+  load:"Loading invitations…",offline:"The list did not load. Trying again…",limit:"Enough for today: 3 rewards a day and 30 in total. Take the others tomorrow.",full:"All 30 rewards for friends are taken.",errors:{reward_limit:"The reward limit is reached.",lair_unavailable:"This reward cannot be taken now.",answer_unavailable:"The answer is already saved or not available.",other:"That did not work. Try again."}}
 };
 const RELOAD=60000,FRESH=10000;
-export function mountInvites({doc,read,act,onError=()=>{},onNews=()=>{}}){
+export function mountInvites({doc,read,answer,act,onError=()=>{},onNews=()=>{}}){
  const root=doc.getElementById("invite-panel"),share=doc.getElementById("invite");
  if(!root||typeof read!=="function")return null;
  const win=doc.defaultView;
- let page=null,ready=true,failed=false,loading=false,again=false,asked=-Infinity,closed=true,language="ru",snapshot=null,state={},why="",drawn="",timer=0;
+ let page=null,ready=true,failed=false,loading=false,again=false,asked=-Infinity,closed=true,language="ru",snapshot=null,state={},why="",picked="",sure="",sending=false,drawn="",timer=0;
  const shown=()=>doc.body?.dataset?.view==="pack";
  // Until the personal link is known a shared link would not count for anybody.
  function link(){if(!share)return;share.disabled=!closed&&ready&&!page;if(page?.link&&!closed)share.dataset.personal=page.link;else delete share.dataset.personal;}
@@ -29,13 +29,21 @@ export function mountInvites({doc,read,act,onError=()=>{},onNews=()=>{}}){
   if(closed||doc.hidden)return;
   if(loading){again=true;return;}
   loading=true;asked=Date.now();
-  try{const next=await read();if(closed)return;page=next;ready=true;failed=false;onNews(!!snapshot?.lair?.founded&&hasReward(page));}
+  try{const next=await read();if(closed)return;page=next;ready=true;failed=false;onNews(news());}
   catch(e){
    if(closed)return;
    if(e?.message==="authentication_required")onError(e);
    else if(e?.message==="invites_unavailable"){ready=false;page=null;onNews(false);}
    else{failed=true;asked=Date.now()-RELOAD+10000;}
   }finally{loading=false;if(!closed){link();draw();if(again){again=false;void load();}}}
+ }
+ const news=()=>!!page.ask||!!snapshot?.lair?.founded&&hasReward(page);
+ async function reply(key){
+  sending=true;why="";draw();
+  try{await answer(key);const {ask:_,...rest}=page??{};if(page)page=rest;}
+  catch(e){if(e?.message==="authentication_required")onError(e);else why=e?.message==="answer_unavailable"?e.message:"other";}
+  finally{sending=false;picked=sure="";}
+  if(!closed){await load();draw();}
  }
  async function take(command){
   why="";try{why=await act(command)??"";}catch(e){onError(e);}
@@ -44,13 +52,31 @@ export function mountInvites({doc,read,act,onError=()=>{},onNews=()=>{}}){
  function draw(){
   root.hidden=closed||!ready||!snapshot?.lair;if(root.hidden||!shown())return;
   const t=words[language]??words.ru,founded=!!snapshot.lair.founded,off=!!(state.busy||state.pending||state.refreshRequired);
-  const key=JSON.stringify([page,failed,language,founded,off,why]);if(key===drawn)return;drawn=key;
+  const key=JSON.stringify([page,failed,language,founded,off,why,picked,sure,sending]);if(key===drawn)return;drawn=key;
   root.replaceChildren();
   const add=(tag,text,cls,to=root)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;to.append(n);return n;};
   const claim=(command,label,pay,to)=>{const b=add("button",t.take+" · "+label+" · "+lootText(pay,language,true),"clan-main",to);b.type="button";b.disabled=off||!founded;b.onclick=()=>{if(!b.disabled){b.disabled=true;void take(command);}};};
-  if(why||failed){const p=add("p",why?t.errors[why]??t.errors.lair_unavailable:t.offline,"clan-note");p.setAttribute("role","status");}
+  if(why||failed){const p=add("p",why?t.errors[why]??t.errors.other:t.offline,"clan-note");p.setAttribute("role","status");}
   if(!page){if(!failed)add("p",t.load);return;}
   if(!founded&&hasReward(page))add("p",t.hut,"clan-note");
+  if(page.ask&&typeof answer==="function"){
+   const box=add("section",undefined,"clan-card clan-hot"),press=(text,run,cls="")=>{const b=add("button",text,cls,box);b.type="button";b.disabled=sending;b.onclick=()=>{if(!b.disabled)run();};return b;};
+   add("h3",t.ask,"",box);
+   if(sure){
+    const w=page.ask.wolves.find(x=>x.key===sure);
+    add("p",(w?t.sure+": "+w.name+" · "+t.level+" "+w.level+".":t.sureNobody)+" "+t.final,"",box);
+    press(t.yes,()=>void reply(w?w.key:"none"),"clan-main");press(t.no,()=>{sure="";draw();});
+   }else{
+    add("p",t.askHow,"",box);
+    const field=add("label",t.choose,"clan-field",box),select=add("select",undefined,"",field);add("option","—","",select).value="";
+    for(const w of page.ask.wolves)add("option",w.name+" · "+t.level+" "+w.level,"",select).value=w.key;
+    select.value=page.ask.wolves.some(w=>w.key===picked)?picked:"";
+    const go=press(t.pick,()=>{sure=select.value;draw();},"clan-main");go.disabled=!select.value;
+    select.onchange=()=>{picked=select.value;go.disabled=!picked;};
+    press(t.nobody,()=>{sure="none";draw();});
+    add("p",t.until+" "+new Date(page.ask.until).toLocaleDateString(language,{day:"numeric",month:"long"}),"clan-label",box);
+   }
+  }
   const g=page.gift;
   if(g&&g.paid.length<2){
    const box=add("section",undefined,"clan-card clan-hot");add("h3",t.gift,"",box);add("p",t.from+": "+g.name,"",box);
@@ -72,7 +98,7 @@ export function mountInvites({doc,read,act,onError=()=>{},onNews=()=>{}}){
    if(left(page))for(const n of due)claim("pack-reward:"+f.key+":"+n,t.level+" "+n,REWARDS[n],box);
   }
  }
- const enter=()=>{if(shown()){if(Date.now()-asked>=FRESH)void load();draw();}else why="";};
+ const enter=()=>{if(shown()){if(Date.now()-asked>=FRESH)void load();draw();}else why=sure="";};
  const wake=()=>{if(!doc.hidden&&Date.now()-asked>=FRESH)void load();};
  return Object.freeze({
   render(next){
@@ -82,7 +108,7 @@ export function mountInvites({doc,read,act,onError=()=>{},onNews=()=>{}}){
     closed=false;ready=true;link();doc.addEventListener("clan-view",enter);doc.addEventListener("visibilitychange",wake);
     timer=win.setInterval(()=>{if((shown()||!page&&ready)&&Date.now()-asked>=RELOAD)void load();},1000);void load();
    }
-   if(page)onNews(!!snapshot.lair?.founded&&hasReward(page));
+   if(page)onNews(news());
    draw();
   },
   close(){

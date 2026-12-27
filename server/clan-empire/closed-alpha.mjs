@@ -34,7 +34,7 @@ async function patiently(run){
 }
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
  // One adventure at a time: a wild hunt fixes health and gear until it ends.
@@ -44,7 +44,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
  const presence=createPresence({verifySession:sessions.verify,invite});
  const players=createPlayerService({verifySession:sessions.verify,read:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p),change:runtimeQuery,online:presence.subjects,leaders:invitesAvailable});
  const ready=method=>extended===true?async a=>{if(!await playersAvailable())throw Error("players_unavailable");return players[method](a);}:undefined;
- const invites=createInviteService({verifySession:sessions.verify,code:invite,read:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)});
+ const invites=createInviteService({verifySession:sessions.verify,code:invite,question:inviterAvailable,change:runtimeQuery,read:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)});
  const unavailable=()=>{throw Error("invalid_credentials");};
  const service=createCharacterService({store:createCharacterStore(runtimeQuery),verifyTelegram:unavailable,verifyWeb:unavailable,verifyTelegramSession:sessions.verify});
  // Each action verifies its token again under a row lock on the same connection.
@@ -64,7 +64,8 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
  };
  const shop=(method,proof,...args)=>action("shop",proof,(verify,driver,query)=>createSessionShop({sessions:{verify},query})[method](proof,...args));
  return createCharacterApi({service,presenceService:extended===true?presence.ping:undefined,playersService:ready("list"),friendService:ready("friend"),
-  inviteService:extended===true?async a=>{if(!await invitesAvailable())throw Error("invites_unavailable");return invites(a);}:undefined,
+  inviteService:extended===true?async a=>{if(!await invitesAvailable())throw Error("invites_unavailable");return invites.read(a);}:undefined,
+  answerService:extended===true?async a=>{if(!await inviterAvailable())throw Error("answer_unavailable");return invites.answer(a);}:undefined,
   sessionService:{login:sessions.login,logout:async proof=>{await sessions.logout(proof);presence.leave(proof);}},allowedOrigins:[origin],rateLimit:rateLimit??createRateLimiter(runtimeQuery,rateSecret),
   snapshotService:createSnapshotService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
   snapshotV2Service:extended===true?createSnapshotV2Service({bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,

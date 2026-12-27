@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {readFile} from "node:fs/promises";
-import {createInviteService,createReferral,invitePage,INVITES_SQL,REFERRAL_SQL} from "./invites.mjs";
+import {createInviteService,createReferral,invitePage,ANSWER_SQL,INVITES_SQL,QUESTION_SQL,REFERRAL_SQL} from "./invites.mjs";
 import {createAccess,inviteCode} from "./access.mjs";
 import {newLair} from "./lair/rules.mjs";
 import {createLairService} from "./lair/service.mjs";
@@ -39,8 +39,16 @@ test("the inviter is written down only for a personal link and never blocks the 
   ready=false;assert.equal(await refer({token:"t",subject:"7",start:link}),false);ready=broken=true;assert.equal(await refer({token:"t",subject:"7",start:link}),false);
  }finally{console.error=log;}
  assert.deepEqual(calls,[["clan_empire_runtime",REFERRAL_SQL,["7",key]]]);
- const read=createInviteService({verifySession:async()=>({provider:"telegram",subject:"7"}),code,read:async(q,a)=>{assert.equal(q,INVITES_SQL);assert.equal(a[1],"7");return {rows:[{invites:raw()}]};}});
- assert.equal((await read({proof:"p"})).link,link);
+ const read=createInviteService({verifySession:async()=>({provider:"telegram",subject:"7"}),code,change:async()=>{},read:async(q,a)=>{assert.equal(q,INVITES_SQL);assert.equal(a[1],"7");return {rows:[{invites:raw()}]};}});
+ assert.equal((await read.read({proof:"p"})).link,link);
+});
+test("the question is asked while it is open and answered once",async()=>{
+ const wolves=[{key:"c".repeat(32),name:"Фенрир",xp:1000,base:100,max:100}],calls=[];let on=true,ok=true;
+ const s=createInviteService({verifySession:async()=>({provider:"telegram",subject:"7"}),code,question:async()=>on,read:async q=>({rows:[q===QUESTION_SQL?{question:{until:T,wolves}}:{invites:raw()}]}),change:async(q,a)=>{calls.push([q,...a.slice(1)]);return {rows:[{answered:ok}]};}});
+ const p=await s.read({proof:"p"});assert.deepEqual(p.ask,{until:T,wolves:[{key:"c".repeat(32),name:"Фенрир",level:5}]});assert.ok(isInvitePage(p));on=false;assert.equal((await s.read({proof:"p"})).ask,undefined);
+ assert.equal(invitePage(raw(),code,{until:T,wolves:[]}).ask,undefined);
+ await s.answer({proof:"p",key});await s.answer({proof:"p",key:"none"});assert.deepEqual(calls,[[ANSWER_SQL,"7",key],[ANSWER_SQL,"7",null]]);
+ ok=false;await assert.rejects(s.answer({proof:"p",key}),/answer_unavailable/);await assert.rejects(s.answer({proof:"p",key:"x"}),/invalid_action/);
 });
 test("a reward pays once, a refusal pays nothing",async()=>{
  const p={gold:0,ore:0,answer:{claimed:true},calls:[],lair:JSON.parse(JSON.stringify(newLair(T)))};
@@ -55,6 +63,8 @@ test("a reward pays once, a refusal pays nothing",async()=>{
  p.lair=null;p.answer={claimed:true};await assert.rejects(act("pack-gift:1"),/lair_unavailable/);assert.equal(p.gold,550);
 });
 test("the migration only adds",async()=>{
+ const old=await readFile(new URL("./render-alpha-inviter.sql",import.meta.url),"utf8");
+ assert.doesNotMatch(old,/\b(drop|truncate|delete from|update clan_empire|alter table (?!clan_empire\.referral_answers))/i);
  const sql=await readFile(new URL("./render-alpha-referrals.sql",import.meta.url),"utf8");
  assert.doesNotMatch(sql,/\b(drop|truncate|delete from|alter table (?!clan_empire\.referrals))/i);assert.doesNotMatch(sql,/update clan_empire\.(?!referrals)/i);
 });

@@ -17,7 +17,8 @@ const count=n=>Number.isSafeInteger(n)&&n>=0,record=v=>v!==null&&typeof v==="obj
 const name=v=>typeof v==="string"&&v.length>0&&v.length<=64,paid=(v,levels)=>Array.isArray(v)&&v.every(x=>levels.includes(x));
 export const isInvitePage=p=>record(p)&&["count","grown","today","total"].every(k=>count(p[k]))&&(p.link===undefined||inviterOf(p.link)!==null)
  &&Array.isArray(p.friends)&&p.friends.length<=100&&p.friends.every(f=>record(f)&&isPlayerKey(f.key)&&name(f.name)&&count(f.level)&&f.level>0&&paid(f.paid,[5,15]))
- &&(p.gift===undefined||record(p.gift)&&name(p.gift.name)&&typeof p.gift.grown==="boolean"&&paid(p.gift.paid,[1,5]));
+ &&(p.gift===undefined||record(p.gift)&&name(p.gift.name)&&typeof p.gift.grown==="boolean"&&paid(p.gift.paid,[1,5]))
+ &&(p.ask===undefined||record(p.ask)&&count(p.ask.until)&&Array.isArray(p.ask.wolves)&&p.ask.wolves.length>0&&p.ask.wolves.length<=500&&p.ask.wolves.every(w=>record(w)&&isPlayerKey(w.key)&&name(w.name)&&count(w.level)&&w.level>0));
 export const left=p=>Math.max(0,Math.min(LIMIT.day-p.today,LIMIT.total-p.total));
 export const dueOf=f=>[5,15].filter(n=>f.level>=n&&!f.paid.includes(n));
 export const giftsOf=g=>g?[1,5].filter(n=>!g.paid.includes(n)&&(n===1||g.grown)):[];

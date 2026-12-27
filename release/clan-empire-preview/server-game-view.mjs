@@ -85,7 +85,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(id==="barracks")doc.querySelector('.lair-spot-barracks[aria-expanded="false"]')?.click();
  }}):null;
  const players=home?mountPlayers({doc,read:entry.v04?.players,friend:entry.v04?.friend,onError:report,open:id=>showView(doc,id),look:p=>map?.look(p),onReady:on=>home.setPlayers(on)}):null;
- const invites=home?mountInvites({doc,read:entry.v04?.invites,act:order,onError:report,onNews:news=>home.setPack(news)}):null;
+ const invites=home?mountInvites({doc,read:entry.v04?.invites,answer:entry.v04?.inviter,act:order,onError:report,onNews:news=>home.setPack(news)}):null;
  const clan=home?mountClan({doc,read:entry.v04?.clan,act:order,onError:report,onNews:news=>home.setClan(news),openLink:url=>{
   const app=doc.defaultView?.Telegram?.WebApp;
   if(typeof app?.openTelegramLink==="function")try{app.openTelegramLink(url);return;}catch{/* Older clients open the link themselves. */}

@@ -36,6 +36,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  players:()=>call("players/read","players"),
  friend:(key,on)=>call("players/friend","friend",{key,on:on?"yes":"no"}),
  invites:()=>call("invites/read","invites"),
+ inviter:key=>call("invites/answer","answer",{key}),
  online:()=>call("presence/ping","presence"),
  daily:requestId=>call("daily/claim","daily",{requestId}),
  chronicle:(limit=20,cursor=null)=>call("chronicle/list","chronicle",{limit,cursor})
@@ -46,7 +47,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
 // arbitrary response strings as local controller signals.
 const conflicts=new Set(["request_conflict","upgrade_unavailable","potion_limit","potion_unavailable","potion_in_battle",
  "already_full","craft_unavailable","bag_full","insufficient_gold","boss_unavailable",
- "character_recovering","insufficient_energy","insufficient_materials","insufficient_crystals","lair_unavailable","clan_name_taken","clan_name_rude","clan_full","players_unavailable","player_unavailable","friends_full","invites_unavailable","reward_limit"]);
+ "character_recovering","insufficient_energy","insufficient_materials","insufficient_crystals","lair_unavailable","clan_name_taken","clan_name_rude","clan_full","players_unavailable","player_unavailable","friends_full","invites_unavailable","reward_limit","answer_unavailable"]);
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 function validBattle(r){
@@ -76,6 +77,7 @@ function validReceipt(key,r,args){
   case "clan":return isClanPage(r);
   case "players":return isPlayerPage(r);
   case "invites":return isInvitePage(r);
+  case "answer":return r.key===args.key;
   case "friend":return r.key===args.key&&r.friend===(args.on==="yes");
   case "map":return count(r.now)&&(r.clan===undefined||record(r.clan)&&(r.clan.role===null||ROLES.includes(r.clan.role)))&&(r.boss===undefined||isBoss(r.boss))&&Array.isArray(r.closed)&&r.closed.every(c=>Array.isArray(c)&&pointOf(c[0])&&count(c[1]))
    &&Array.isArray(r.players)&&r.players.every(p=>record(p)&&typeof p.name==="string"&&isCell(p.home)&&Number.isInteger(p.level)&&p.level>=1&&p.level<=10
