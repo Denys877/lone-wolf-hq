@@ -5,9 +5,9 @@ import {mountMotion,noise} from "./camp-motion.mjs";
 // blue = smoke over the hut, pennants on the roofs of the later stages.
 // Buildings, posts, tent, sky and mountains do not move at all.
 export const WIND=Object.freeze({box:[0,152,1024,680]});
-const fragment=noise+`uniform sampler2D s,w;
+const fragment=noise+`uniform sampler2D s,m;
 void main(){
- vec3 k=texture2D(w,vec2((g+clamp(p.x,.001,.999))/4.,p.y)).rgb;
+ vec3 k=texture2D(m,vec2((g+clamp(p.x,.001,.999))/4.,p.y)).rgb;
  float most=max(k.r,max(k.g,k.b));
  if(most<.012){gl_FragColor=vec4(0.);return;}
  float smoke=step(g,1.5)*k.b,pennant=k.b-smoke;
@@ -31,4 +31,4 @@ void main(){
  float a=smoothstep(.012,.05,most);
  gl_FragColor=vec4(c*a,a);
 }`;
-export const mountWind=({canvas,doc})=>mountMotion({canvas,doc,fragment,pictures:{s:null,w:"./assets/scenes/wind.webp"}});
+export const mountWind=({canvas,doc})=>mountMotion({canvas,doc,fragment,pictures:{s:null,m:"./assets/scenes/wind.webp"}});

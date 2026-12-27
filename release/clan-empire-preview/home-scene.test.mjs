@@ -105,3 +105,14 @@ test("the camp board has two buttons that never share a point; the notes pay onl
  }
  renderQuestBoard(root,undefined,"ru");assert.equal(root.hidden,true);assert.equal(root.children.length,0);
 });
+test("no moving part of the camp takes a name of the shared shader head",async()=>{
+ // A clash stops the whole shader, and without an error on the screen: the wind once stood still for that reason.
+ const {noise}=await import("./camp-motion.mjs"),{readFile,readdir}=await import("node:fs/promises");
+ const shared=[...noise.matchAll(/(?:uniform|varying) \w+ ([^;]+);/g)].flatMap(m=>m[1].split(","));assert.deepEqual(shared,["p","t","g","on","w","own"]);
+ let seen=0;const here=new URL(".",import.meta.url);
+ for(const file of await readdir(here)){
+  if(!/^camp-.*\.mjs$/.test(file)||file==="camp-motion.mjs")continue;
+  for(const [,list] of (await readFile(new URL(file,here),"utf8")).matchAll(/uniform \w+ ([^;]+);/g)){seen++;for(const n of list.split(","))assert.ok(!shared.includes(n.trim()),file+": "+n);}
+ }
+ assert.equal(seen,2);
+});
