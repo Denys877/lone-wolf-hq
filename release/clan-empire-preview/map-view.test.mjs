@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {access} from "node:fs/promises";
+import {stageOf,progress,mountMap} from "./map-view.mjs";
+import {campStage} from "./camp-scene.mjs";
+import {KINDS,POINTS,ROCKS} from "./map-world.mjs";
+test("a lair looks the same age on the map and in the camp",()=>{
+ for(let level=1;level<=10;level++)assert.equal(stageOf(level),"den"+campStage({founded:true,buildings:[{id:"den",level}]}));
+});
+test("a squad walks out, stays for the work and walks home",()=>{
+ const m={start:0,there:100,leave:300,end:400};
+ assert.deepEqual([-5,0,50,100,299,350,400,999].map(now=>progress(m,now).k),[0,0,.5,1,1,.5,0,0]);
+ assert.deepEqual([50,200,350].map(now=>progress(m,now).back),[false,false,true]);
+});
+test("every place has its picture, and a page without the map markup keeps working",async()=>{
+ for(const k of new Set([...Object.keys(KINDS),...POINTS.map(p=>p.kind),...ROCKS.map(r=>r.kind),"den0","den1","den2","den3","boss","ground","up0","up1","down0","down1"]))await access(new URL("./assets/map/"+k+".webp",import.meta.url));
+ assert.equal(mountMap({doc:{getElementById:()=>null},read(){},act(){},open(){}}),null);
+});

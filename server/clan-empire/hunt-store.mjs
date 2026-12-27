@@ -20,6 +20,7 @@ export const HUNT_SQL=Object.freeze({
  saveWild:`update clan_empire.characters set wild_state=$2::jsonb where account_id=$1 returning account_id`,
  lair:`select lair_state from clan_empire.characters where account_id=$1`,
  saveLair:`update clan_empire.characters set lair_state=$2::jsonb where account_id=$1 returning account_id`,
+ world:`select clan_empire.lock_world_v1($1::uuid) as world`,
  beaten:`select exists(select 1 from clan_empire.hunt_receipts where account_id=$1 and enemy_id=$2 and result->>'victory'='true') as won`,
  stock:`select material_id,quantity from clan_empire.material_stock where account_id=$1`,
  spendMaterial:`update clan_empire.material_stock set quantity=quantity-$3 where account_id=$1 and material_id=$2 and quantity>=$3 returning quantity`,
@@ -30,7 +31,7 @@ export const HUNT_SQL=Object.freeze({
  crystals:`select crystals from clan_empire.wallets where account_id=$1 for update`,
  insert:`insert into clan_empire.hunt_receipts(account_id,request_id,enemy_id,result) values($1,$2::uuid,$3,$4::jsonb) returning request_id`
 });
-export function createHuntStore(driver,{random,enableForge=false,persistBattles=false,persistWilds=false,persistLairs=false}={}){
+export function createHuntStore(driver,{random,enableForge=false,persistBattles=false,persistWilds=false,persistLairs=false,persistMap=false}={}){
  if(typeof driver?.transaction!=="function")throw Error("invalid_driver");
  return {transaction(identity,fn){return driver.transaction(async query=>{
   let account=null,lockedLevel=null;
@@ -59,7 +60,8 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
    async creditGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,int(n),0]);},
    async gainMaterial(id,n){await one(HUNT_SQL.materialCredit,[requireAccount(),id,int(n)]);}
   }:{};
-  return fn({...battles,...wilds,...lairs,
+  const map=persistMap?{async lockWorld(){return (await one(HUNT_SQL.world,[requireAccount()])).world;}}:{};
+  return fn({...battles,...wilds,...lairs,...map,
    async lockCharacter(){if(account)throw Error("already_locked");const rows=await query(HUNT_SQL.lock,[identity.provider,identity.subject]);if(rows.length===0)return null;if(rows.length!==1)throw Error("unexpected_row_count");const r=rows[0];account=r.account_id;lockedLevel=progression(int(r.total_xp),rules(r.rules)).level;return {state:{totalXp:int(r.total_xp),health:int(r.health),energy:int(r.energy),energyAt:int(r.energy_at_ms),healthAt:int(r.health_at_ms)},rules:rules(r.rules)};},
    async readEquipmentBonuses(){const rows=await query(enableForge?HUNT_SQL.equipmentForge:HUNT_SQL.equipment,[requireAccount()]);const catalog=new Map(rows.map(r=>[enableForge?r.id:r.template_id,{slot:r.slot,rarity:r.rarity,minLevel:int(r.min_level),bonuses:enableForge?forgeBonuses(r.template_id,int(r.upgrade_rank)):{strength:int(r.strength),defense:int(r.defense),endurance:int(r.endurance)}}]));return equipmentBonuses(rows.map(r=>({id:r.id,templateId:enableForge?r.id:r.template_id,equipped:r.equipped})),catalog,lockedLevel);},
    async serverTime(){requireAccount();return int((await one(HUNT_SQL.time,[])).now_ms);},

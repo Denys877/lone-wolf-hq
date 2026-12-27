@@ -1,0 +1,69 @@
+// The world map, shared by the server and the page: the same numbers decide a
+// march and draw it. The land is fixed: changing SEED or the counts would move
+// places under the homes of players, so extend the lists instead.
+export const SIZE=30,CELL_MS=30000,DAY=86400000,HOUR=3600000,ENERGY=10,MIN_MARCH=3;
+export const DAILY=Object.freeze({gold:500,wood:800,items:20});
+const minute=60000;
+// work = time on the spot, rest = how long the place stays closed afterwards.
+// Loot: a fixed find plus a share per carried load; materials: one piece per that many loads.
+export const KINDS=Object.freeze({
+ mine:{work:40*minute,rest:HOUR,gold:[5,.1],wood:[0,0],materials:{ore:25},fight:false},
+ wood:{work:40*minute,rest:HOUR,gold:[0,0],wood:[15,.5],materials:{},fight:false},
+ beast:{work:5*minute,rest:HOUR,gold:[5,.1],wood:[0,0],materials:{meat:10,hide:15,claw:25},fight:true,energy:ENERGY},
+ ruins:{work:20*minute,rest:3*HOUR,gold:[10,.2],wood:[0,0],materials:{hide:25,bone:25},fight:true},
+ vault:{work:2*HOUR,rest:6*HOUR,gold:[25,.4],wood:[0,0],materials:{fang:30,essence:120},fight:true}
+});
+export const NEED=Object.freeze([0,25,60,140,320]),RICH=Object.freeze([0,1,1.25,1.6,2]);
+export const at=cell=>({x:cell%SIZE,y:Math.floor(cell/SIZE)});
+const ring=cell=>{const {x,y}=at(cell);return Math.min(x,y,SIZE-1-x,SIZE-1-y);};
+// Quiet edge where players live, wild belt, and the red heart of the map.
+export const zone=cell=>{const r=ring(cell);return r<8?"green":r<12?"yellow":"red";};
+export const isCell=n=>Number.isInteger(n)&&n>=0&&n<SIZE*SIZE;
+const near=(a,b)=>{const p=at(a),q=at(b);return Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));};
+// The four middle cells belong to the world boss.
+export const BOSS_CELLS=Object.freeze([434,435,464,465]);
+const land=(()=>{
+ let seed=20261227;const pick=n=>(seed=seed*48271%2147483647)%n;
+ const taken=[...BOSS_CELLS],points=[],rocks=[];
+ const place=(where,gap)=>{for(let i=0;i<4000;i++){const c=pick(SIZE*SIZE);if(zone(c)===where&&ring(c)>0&&taken.every(t=>near(t,c)>gap)){taken.push(c);return c;}}throw Error("map_full");};
+ const plan=[["red",4,{beast:2,vault:2},1],["yellow",3,{vault:4,mine:3,wood:3,beast:4,ruins:3},1],["green",0,{ruins:6,mine:12,wood:12,beast:14},1]];
+ for(const [where,level,kinds,gap] of plan)for(const [kind,n] of Object.entries(kinds))for(let i=0;i<n;i++)points.push({cell:place(where,gap),kind,level:level||1+i%2});
+ for(const [where,n] of [["red",1],["yellow",6],["green",26]])for(let i=0;i<n;i++)rocks.push({cell:place(where,1),kind:i%3===1?"lake":"mount"});
+ return {points:points.map((p,i)=>Object.freeze({id:"p"+i,...p})),rocks};
+})();
+export const POINTS=Object.freeze(land.points),ROCKS=Object.freeze(land.rocks);
+const byId=new Map(POINTS.map(p=>[p.id,p])),solid=new Set([...BOSS_CELLS,...POINTS.map(p=>p.cell),...ROCKS.map(r=>r.cell)]);
+export const pointOf=id=>byId.get(id)??null;
+// A home may stand on any open cell of the quiet edge.
+export const canLive=cell=>isCell(cell)&&zone(cell)==="green"&&!solid.has(cell);
+export function pickHome(homes,random){
+ const open=[];for(let c=0;c<SIZE*SIZE;c++)if(canLive(c)&&!homes.includes(c))open.push(c);
+ // First choice: air on every side, off the rim, three places close by. Each step gives up the least important.
+ const roomy=open.filter(c=>homes.every(h=>near(h,c)>1)),clear=roomy.filter(c=>ring(c)>0&&[...solid].every(s=>near(s,c)>1));
+ const good=clear.filter(c=>POINTS.filter(p=>near(p.cell,c)<=4).length>=3);
+ const list=[good,clear,roomy,open].find(l=>l.length)??[];
+ return list.length?list[Math.min(list.length-1,Math.floor(random()*list.length))]:null;
+}
+export function walk(a,b){const p=at(a),q=at(b);return Math.ceil(Math.hypot(p.x-q.x,p.y-q.y)*CELL_MS/1000)*1000;}
+// The weaker side counts twice, so a mixed squad beats a one-sided one.
+export function odds(power,need){
+ const a=Math.min(1.5,power.attack/need),d=Math.min(1.5,power.defense/need);
+ return Math.max(5,Math.min(95,Math.round((Math.min(a,d)*2+Math.max(a,d))/3*80)));
+}
+// The same sums as the server keeps for raids, for the warriors on the page.
+export function squadOf(units,bonus){
+ const sum=key=>units.reduce((n,u)=>n+u.n*u[key],0);
+ return {attack:Math.floor(sum("attack")*(100+bonus.attack)/100),defense:Math.floor(sum("defense")*(100+bonus.defense)/100),carry:sum("carry")};
+}
+// What is left of the daily limit of the map; raids have none of it.
+export function leftToday(day,now){
+ const same=day&&day.d===Math.floor(now/DAY);
+ return Object.fromEntries(Object.keys(DAILY).map(k=>[k,Math.max(0,DAILY[k]-(same?day[k]:0))]));
+}
+export function marchOffer(point,home,power,left){
+ const k=KINDS[point.kind],rich=RICH[point.level],find=([base,share],max)=>Math.min(max,Math.floor((base+power.carry*share)*rich));
+ let items=left.items;const materials={};
+ for(const [id,n] of Object.entries(k.materials)){const got=Math.min(items,Math.floor(power.carry*rich/n));if(got){materials[id]=got;items-=got;}}
+ return {walk:walk(home,point.cell),work:k.work,energy:k.energy??0,chance:k.fight?odds(power,NEED[point.level]):100,
+  loot:{gold:find(k.gold,left.gold),wood:find(k.wood,left.wood),materials}};
+}

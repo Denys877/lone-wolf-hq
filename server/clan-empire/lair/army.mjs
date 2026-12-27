@@ -1,4 +1,5 @@
 import {cleanLeaders,leadership,leadersView} from "./leaders.mjs";
+import {odds,pointOf} from "../../../release/clan-empire-preview/map-world.mjs";
 // Pure rules of the barracks. The squad lives inside the lair state, so no
 // migration is needed. Time comes from the server and is settled when read.
 export const UNITS=Object.freeze(["scout","guard","fang"]);
@@ -21,18 +22,20 @@ const whole=n=>Number.isSafeInteger(n)&&n>=0;
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const each=fn=>Object.fromEntries(UNITS.map(id=>[id,fn(id)]));
 const isSquad=u=>plain(u)&&Object.keys(u).length===UNITS.length&&UNITS.every(id=>whole(u[id]));
+const isLoot=l=>plain(l)&&whole(l.gold)&&whole(l.wood)&&plain(l.materials)&&Object.values(l.materials).every(whole);
 export const total=u=>UNITS.reduce((n,id)=>n+u[id],0);
 const join=(a,b)=>each(id=>a[id]+b[id]);
-export const emptyArmy=()=>({units:each(()=>0),train:null,raid:null,hurt:[],leaders:{}});
+export const emptyArmy=()=>({units:each(()=>0),train:null,raid:null,march:null,hurt:[],leaders:{}});
 export function cleanArmy(a){
  if(a===undefined)return emptyArmy();
  const leaders=cleanLeaders(a?.leaders);
  const span=x=>whole(x.start)&&whole(x.end)&&x.end>=x.start;
  if(!plain(a)||!isSquad(a.units)||!Array.isArray(a.hurt)||a.hurt.length>20||!a.hurt.every(h=>plain(h)&&isSquad(h.units)&&whole(h.until))||
+  a.march!==undefined&&a.march!==null&&(!plain(a.march)||!pointOf(a.march.p)||!isSquad(a.march.units)||!whole(a.march.there)||!whole(a.march.leave)||!span(a.march)||!whole(a.march.chance)||a.march.chance>100||!isLoot(a.march.loot))||
   a.train!==null&&(!plain(a.train)||!UNITS.includes(a.train.unit)||!whole(a.train.n)||!span(a.train))||
   a.raid!==null&&(!plain(a.raid)||!Object.hasOwn(RAIDS,a.raid.id)||!isSquad(a.raid.units)||!span(a.raid)||!whole(a.raid.chance)||a.raid.chance>95||
-   !plain(a.raid.loot)||!whole(a.raid.loot.gold)||!whole(a.raid.loot.wood)||!plain(a.raid.loot.materials)||!Object.values(a.raid.loot.materials).every(whole)||a.raid.lead!==undefined&&!Object.hasOwn(leaders,a.raid.lead)))throw Error("invalid_lair_state");
- return {...a,leaders};
+   !isLoot(a.raid.loot)||a.raid.lead!==undefined&&!Object.hasOwn(leaders,a.raid.lead)))throw Error("invalid_lair_state");
+ return {...a,march:a.march??null,leaders};
 }
 export function settleArmy(a,now){
  let units=a.units,train=a.train;
@@ -42,23 +45,27 @@ export function settleArmy(a,now){
 }
 // The hero leads the squad: strength, defense and endurance, gear included.
 export const heroBonus=s=>({attack:Math.floor((s?.strength??0)/2),defense:s?.defense??0,places:Math.floor((s?.endurance??0)/5)});
-export const headcount=a=>total(a.units)+(a.train?.n??0)+(a.raid?total(a.raid.units):0)+a.hurt.reduce((n,h)=>n+total(h.units),0);
+// Many short marches may bring wounded home; old entries join the latest one.
+export function addHurt(hurt,entry){
+ if(hurt.length<8)return [...hurt,entry];
+ const [a,b,...rest]=hurt;return [{units:join(a.units,b.units),until:Math.max(a.until,b.until)},...rest,entry];
+}
+export const headcount=a=>total(a.units)+(a.train?.n??0)+(a.raid?total(a.raid.units):0)+(a.march?total(a.march.units):0)+a.hurt.reduce((n,h)=>n+total(h.units),0);
 export const capacity=(level,bonus)=>level?CAPACITY[level]+bonus.places:0;
 export function squadPower(units,bonus){
  const sum=key=>UNITS.reduce((n,id)=>n+units[id]*UNIT[id][key],0);
  return {attack:Math.floor(sum("attack")*(100+bonus.attack)/100),defense:Math.floor(sum("defense")*(100+bonus.defense)/100),carry:sum("carry")};
 }
-// The weaker side counts twice, so a mixed squad beats a one-sided one.
 export function raidOffer(id,units,bonus,lead=leadership()){
- const r=RAIDS[id],p=squadPower(units,{attack:bonus.attack+lead.attack,defense:bonus.defense+lead.defense}),a=Math.min(1.5,p.attack/r.need),d=Math.min(1.5,p.defense/r.need);
- const chance=Math.max(5,Math.min(95,Math.round((Math.min(a,d)*2+Math.max(a,d))/3*80)));
+ const r=RAIDS[id],p=squadPower(units,{attack:bonus.attack+lead.attack,defense:bonus.defense+lead.defense}),chance=odds(p,r.need);
  const materials=Object.fromEntries(Object.entries(r.materials).map(([k,n])=>[k,Math.floor(p.carry/n)]).filter(([,n])=>n));
  return {ms:Math.round(r.ms*(100-lead.faster)/100),chance,loot:{gold:r.base.gold+Math.floor(p.carry*r.gold),wood:r.base.wood+Math.floor(p.carry*r.wood),materials}};
 }
 // Nobody dies: a defeat wounds two in five and leaves a quarter of the loot.
 export function finishRaid(raid,roll,fewerHurt=0){
  const won=roll*100<raid.chance,count=total(raid.units);
- let left=Math.max(won?0:1,Math.floor(count*(won?.05:.4)*(100-fewerHurt)/100));
+ // Gathering is safe: nobody can be hurt where there is no fight.
+ let left=raid.chance===100?0:Math.max(won?0:1,Math.floor(count*(won?.05:.4)*(100-fewerHurt)/100));
  const wounded=each(id=>Math.floor(left*raid.units[id]/count));
  left-=total(wounded);
  for(const id of UNITS){const n=Math.min(left,raid.units[id]-wounded[id]);wounded[id]+=n;left-=n;}
@@ -74,6 +81,7 @@ export function armyView(a,level,stats,wins){
   train:a.train?{unit:a.train.unit,n:a.train.n,start:a.train.start,end:a.train.end}:null,
   healAt:a.hurt.length?Math.min(...a.hurt.map(h=>h.until)):0,
   raid:a.raid?{id:a.raid.id,n:total(a.raid.units),chance:a.raid.chance,start:a.raid.start,end:a.raid.end,...(a.raid.lead?{lead:a.raid.lead}:{})}:null,
+  ...(a.march?{march:{p:a.march.p,n:total(a.march.units),chance:a.march.chance,start:a.march.start,there:a.march.there,leave:a.march.leave,end:a.march.end}}:{}),
   minSquad:MIN_SQUAD,raids:Object.keys(RAIDS).map(id=>({id,...raidOffer(id,a.units,bonus),
    led:Object.fromEntries(Object.keys(a.leaders).map(k=>{const o=raidOffer(id,a.units,bonus,leadership(k,a.leaders[k]));return [k,{ms:o.ms,chance:o.chance}];}))})),
   leaders:leadersView(a.leaders,level,wins)};

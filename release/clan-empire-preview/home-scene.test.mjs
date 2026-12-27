@@ -7,8 +7,8 @@ import {homeBadges,mountHome,showView} from "./home-scene.mjs";
 import {setupBackButton} from "./closed-alpha-bootstrap.mjs";
 test("badges point at a waiting gift, an unfinished hunt and open first steps",()=>{
  const daily={utcDay:"2026-12-26",lastClaim:null};
- assert.deepEqual(homeBadges({snapshot:{daily},state:{},claimed:false,steps:[true,false]}),{lair:"",daily:"🎁",guide:"!",hunt:""});
- assert.deepEqual(homeBadges({snapshot:{daily,wilds:{run:{}}},state:{},claimed:true,steps:[true]}),{lair:"",daily:"",guide:"",hunt:"!"});
+ assert.deepEqual(homeBadges({snapshot:{daily},state:{},claimed:false,steps:[true,false]}),{lair:"",daily:"🎁",guide:"!",map:"",hunt:""});
+ assert.deepEqual(homeBadges({snapshot:{daily,wilds:{run:{}}},state:{},claimed:true,steps:[true]}),{lair:"",daily:"",guide:"",map:"",hunt:"!"});
  assert.equal(homeBadges({snapshot:{},state:{result:{ongoing:true}},claimed:false,steps:[]}).hunt,"!");
  assert.equal(homeBadges({snapshot:{},state:{},claimed:false,steps:[]}).daily,"");
  const lair=(l,now)=>homeBadges({snapshot:{lair:l},state:{},claimed:true,steps:[],now}).lair;
@@ -45,8 +45,8 @@ test("every camp object stays inside the picture and opens a real window",async(
   if(!["hero","bag"].includes(s.id))for(const name of ["lair","shop"].includes(s.id)?[0,1,2,3].map(n=>s.id+"-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
  }
  await access(new URL(campGlow("eyes"),import.meta.url));
- // A mark may only sit on an object that shows one.
- for(const id of Object.keys(homeBadges({snapshot:{},state:{},claimed:true,steps:[]})))assert.ok(SPOTS.find(s=>s.id===id).at,id);
+ // A mark may only sit on an object that shows one; the map has its own on the bottom button.
+ for(const id of Object.keys(homeBadges({snapshot:{},state:{},claimed:true,steps:[]})))if(id!=="map")assert.ok(SPOTS.find(s=>s.id===id).at,id);
  assert.equal(new Set(SPOTS.map(s=>s.id)).size,SPOTS.length);
 });
 test("the painting follows the den and fits any screen; the wolf wears exactly what is equipped",async()=>{

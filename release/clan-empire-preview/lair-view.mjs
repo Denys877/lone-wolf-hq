@@ -1,5 +1,6 @@
 import {sectionDisclosure} from "./inventory-view.mjs";
 import {materialName} from "./materials.mjs";
+import {isCell,pointOf} from "./map-world.mjs";
 // Shows the lair the server reported. Prices, times and effects come with the
 // snapshot; only the countdown and freshly sawn wood are advanced for display.
 export const all=["den","sawmill","store","barracks"];
@@ -24,6 +25,7 @@ function army(a){
   [c.xp,c.level,c.nextXp,c.effect,c.best,c.gold,c.wood,c.barracks].every(int)&&goods(c.materials)&&[null,"hired","barracks","boss"].includes(c.block)&&(c.boss===null||typeof c.boss==="string"))&&
   a.raids.every(r=>plain(r.led)&&Object.entries(r.led).every(([id,o])=>leaders.includes(id)&&plain(o)&&int(o.ms)&&int(o.chance)&&o.chance<=100)));
  need(a.train===null||plain(a.train)&&units.includes(a.train.unit)&&[a.train.n,a.train.start,a.train.end].every(int)&&a.train.end>=a.train.start);
+ if(a.march!==undefined)need(plain(a.march)&&pointOf(a.march.p)&&[a.march.n,a.march.chance,a.march.start,a.march.there,a.march.leave,a.march.end].every(int));
  need(a.raid===null||plain(a.raid)&&raids.includes(a.raid.id)&&[a.raid.n,a.raid.chance,a.raid.start,a.raid.end].every(int)&&a.raid.end>=a.raid.start&&(a.raid.lead===undefined||leaders.includes(a.raid.lead)));
 }
 export function validateLair(l){
@@ -33,6 +35,7 @@ export function validateLair(l){
  need(l.build===null||plain(l.build)&&all.includes(l.build.id)&&level(l.build.to,l.build.id)&&int(l.build.start)&&int(l.build.end)&&l.build.end>=l.build.start&&(l.build.crystalMs===undefined||int(l.build.crystalMs)&&l.build.crystalMs>0));
  l.buildings.forEach((b,i)=>building(b,ids[i],1));
  if(l.army!==undefined)army(l.army);
+ if(l.map!==undefined)need(plain(l.map)&&(l.map.home===null||isCell(l.map.home)&&typeof l.map.moved==="boolean"&&[l.map.left?.gold,l.map.left?.wood,l.map.left?.items].every(int)));
  return freeze(l);
 }
 export const words={

@@ -11,7 +11,7 @@ const words={
   attack:"Атака",defense:"Защита",carry:"Добыча",places:"Мест занято",hero:"Герой усиливает отряд",room:"мест",ready:"готовы",hurt:"ранены",
   train:"Нанять",opens:"Нужны казармы ур.",noRoom:"Нет свободных мест",training:"Идёт обучение",left:"осталось",done:"Готово! Обнови данные",
   squad:"Отряд в логове",power:"Сила отряда",raid:"Вылазка",chance:"Шанс успеха",loot:"При победе",send:"Отправить всех",need:"Нужно воинов",
-  back:"Отряд вернулся! Забрать добычу",road:"Отряд в пути",heal:"Первые раненые вернутся через",hint:"Воины не погибают: раненые выздоравливают за 3 часа. При неудаче добыча вчетверо меньше.",
+  onMap:"На карте мира",back:"Отряд вернулся! Забрать добычу",road:"Отряд в пути",heal:"Первые раненые вернутся через",hint:"Воины не погибают: раненые выздоравливают за 3 часа. При неудаче добыча вчетверо меньше.",
   trained:"Обучение началось. Можно выйти из игры, оно продолжится.",sent:"Отряд вышел в путь.",won:"Победа! Отряд вернулся с добычей.",lost:"Отряд отступил.",wounded:"Ранено",gold:"Золото",wood:"Дерево",built:"Стройка началась. Можно выйти из игры, она продолжится."},
  uk:{tabs:{raids:"Вилазки",hire:"Воїни",leaders:"Командири"},who:"Хто поведе загін",alone:"Без командира",
   leaders:{wind:["🌬","Вітер","Розвідник. Молодий і зухвалий.","Вилазка швидша на N%"],granite:["🗿","Граніт","Захисник. Мовчазний і надійний.","Захист +N%, поранених менше на N%"],snarl:["🩸","Рик","Боєць. Запальний, б’є першим.","Атака загону +N%"],sage:["🌿","Сива","Знахарка. Стара й мудра.","Поранені встають через N"]},
@@ -21,7 +21,7 @@ const words={
   attack:"Атака",defense:"Захист",carry:"Здобич",places:"Місць зайнято",hero:"Герой підсилює загін",room:"місць",ready:"готові",hurt:"поранені",
   train:"Найняти",opens:"Потрібні казарми рів.",noRoom:"Немає вільних місць",training:"Триває навчання",left:"залишилось",done:"Готово! Онови дані",
   squad:"Загін у лігві",power:"Сила загону",raid:"Вилазка",chance:"Шанс успіху",loot:"За перемоги",send:"Відправити всіх",need:"Потрібно воїнів",
-  back:"Загін повернувся! Забрати здобич",road:"Загін у дорозі",heal:"Перші поранені повернуться через",hint:"Воїни не гинуть: поранені одужують за 3 години. За невдачі здобич учетверо менша.",
+  onMap:"На мапі світу",back:"Загін повернувся! Забрати здобич",road:"Загін у дорозі",heal:"Перші поранені повернуться через",hint:"Воїни не гинуть: поранені одужують за 3 години. За невдачі здобич учетверо менша.",
   trained:"Навчання почалося. Можна вийти з гри, воно триватиме.",sent:"Загін вирушив у дорогу.",won:"Перемога! Загін повернувся зі здобиччю.",lost:"Загін відступив.",wounded:"Поранено",gold:"Золото",wood:"Деревина",built:"Будівництво почалося. Можна вийти з гри, воно триватиме."},
  en:{tabs:{raids:"Raids",hire:"Warriors",leaders:"Commanders"},who:"Who leads the squad",alone:"No commander",
   leaders:{wind:["🌬","Wind","Scout. Young and bold.","Raids are N% faster"],granite:["🗿","Granite","Defender. Silent and steady.","Defense +N%, N% fewer wounded"],snarl:["🩸","Snarl","Fighter. Hot-tempered, strikes first.","Squad attack +N%"],sage:["🌿","Grey","Healer. Old and wise.","The wounded recover in N"]},
@@ -31,7 +31,7 @@ const words={
   attack:"Attack",defense:"Defense",carry:"Loot",places:"Places taken",hero:"Your hero strengthens the squad",room:"places",ready:"ready",hurt:"wounded",
   train:"Hire",opens:"Requires barracks Lv.",noRoom:"No free places",training:"In training",left:"left",done:"Done! Refresh your data",
   squad:"Squad at home",power:"Squad power",raid:"Raid",chance:"Chance of success",loot:"On victory",send:"Send everyone",need:"Warriors needed",
-  back:"The squad is back! Collect the loot",road:"The squad is away",heal:"First wounded return in",hint:"Warriors never die: the wounded recover in 3 hours. A defeat brings a quarter of the loot.",
+  onMap:"On the world map",back:"The squad is back! Collect the loot",road:"The squad is away",heal:"First wounded return in",hint:"Warriors never die: the wounded recover in 3 hours. A defeat brings a quarter of the loot.",
   trained:"Training has begun. It continues even if you close the game.",sent:"The squad has set out.",won:"Victory! The squad returned with loot.",lost:"The squad retreated.",wounded:"Wounded",gold:"Gold",wood:"Wood",built:"Building has begun. It continues even if you close the game."}
 };
 const bosses=["forest_guardian","blood_fang","cursed_werewolf","ancient_alpha","dark_lord"];
@@ -41,12 +41,14 @@ export function armyMessage(r,language){
  const w=wordsFor(language),command=r?.command??"";
  if(command.startsWith("recruit:")){const [icon,name]=w.leaders[command.slice(8)];return icon+" "+name+" "+w.joined;}
  const lead=r?.lead?" · "+w.leaders[r.lead][1]+": "+w.xp+" +"+r.xp+(r.promoted?", "+w.promoted+" "+r.level+"!":""):"";
- return command.startsWith("build:barracks")?w.built:command.startsWith("train")?w.trained:command.startsWith("raid")?w.sent:
-  command==="return"?(r.won?w.won:w.lost)+" "+lootText(r.loot,language)+(r.wounded?" · "+w.wounded+": "+r.wounded:"")+lead:"";
+ return command.startsWith("build:barracks")?w.built:command.startsWith("train")?w.trained:command.startsWith("raid")||command.startsWith("march")?w.sent:
+  command==="return"||command==="collect"?(r.won?w.won:w.lost)+" "+lootText(r.loot,language,command==="collect")+(r.wounded?" · "+w.wounded+": "+r.wounded:"")+lead:"";
 }
-function lootText(l,language){
+export const unitNames=language=>Object.fromEntries(Object.entries(wordsFor(language).units).map(([id,[icon,name]])=>[id,icon+" "+name]));
+// brief leaves out what the squad would not bring at all.
+export function lootText(l,language,brief=false){
  const w=wordsFor(language);
- return ["💰 "+w.gold+" +"+l.gold,"🪵 "+w.wood+" +"+l.wood,materialDescription(l.materials,language)].filter(Boolean).join(" · ");
+ return [brief&&!l.gold?"":"💰 "+w.gold+" +"+l.gold,brief&&!l.wood?"":"🪵 "+w.wood+" +"+l.wood,materialDescription(l.materials,language)].filter(Boolean).join(" · ");
 }
 // The barracks card with the squad, hiring and raids, below the scene.
 const views=new WeakMap();
@@ -55,6 +57,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
  const a=snapshot.lair.army,w=wordsFor(language),{t,add,button,status,bar}=kit,loot=l=>lootText(l,language);
  if(!a.barracks.level)add("p",w.intro);
  else{
+  if(a.march)status("🗺 "+w.onMap+": "+a.march.n);
   if(a.raid){
    const left=a.raid.end-now,[icon,name]=w.raids[a.raid.id];
    status(icon+" "+name+" · "+a.raid.n+" · "+w.chance+" "+a.raid.chance+"%"+(a.raid.lead?" · "+w.leads+" "+w.leaders[a.raid.lead][1]:"")+(left>0?" · "+w.left+" "+duration(left,t):""));

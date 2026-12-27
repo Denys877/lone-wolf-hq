@@ -10,7 +10,7 @@ import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
 import {createMemoryRateLimiter} from "./memory-rate-limiter.mjs";
-import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createRenderAlphaIngress,MAX_TESTERS} from "./render-alpha-runtime.mjs";
+import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createRenderAlphaIngress,MAX_TESTERS} from "./render-alpha-runtime.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT),seconds=Number(process.env.LOAD_SECONDS??25);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -31,7 +31,7 @@ try{
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  const start=async()=>{
   const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,rateSecret:randomBytes(32).toString("hex"),rateLimit:createMemoryRateLimiter(),extended:true,allowSubject:s=>ids.includes(s),
-   salesAvailable:async()=>true,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime)});
+   salesAvailable:async()=>true,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime)});
   const s=createRenderAlphaServer({enabled:true,origin,handle:createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:x=>ids.includes(x),roleQuery:driver.roleQuery}),deriveRateKey:()=>"authenticated-ingress"});
   s.listen(0,"127.0.0.1");await once(s,"listening");return s;
  };
@@ -48,7 +48,7 @@ try{
   const e=createGameEntry({apiOrigin:origin,getTelegramProof:()=>proof(id),enableV04:true,enableTraining:true,enableAtomicSnapshotV2:true,onState(){},fetchImpl});
   await e.enter();await e.register("Player "+(i+1),i%2?"black":"silver");
   assert.equal(e.getState().phase,"ready",JSON.stringify(e.getState()));await e.readSnapshot();
-  await e.v04.lair("found",randomUUID());return e;
+  await e.v04.lair("found",randomUUID());await e.v04.lair("settle",randomUUID());return e;
  }));
  console.log("PASS "+players.length+" simultaneous registrations.");
  // A restart empties the server's memory while every game stays open.
@@ -60,7 +60,7 @@ try{
   await wait(i*60);
   for(let n=0;Date.now()<end;n++){
    if(n<4){await p.training.train(randomUUID());trained++;}
-   await p.readSnapshot();if(n%8===0)await p.v04.online();
+   await p.readSnapshot();if(n%8===0)await p.v04.online();if(n%4===0)await p.v04.map();
    await wait(2500+Math.random()*2000);
   }
  }));
@@ -68,6 +68,7 @@ try{
  const q=(a,x)=>Math.round(a.sort((m,n)=>m-n)[Math.floor((a.length-1)*x)]);
  console.log(JSON.stringify({players:players.length,online,requestsPerMinute:Math.round(times.length*60/seconds),median:q(times,.5),p95:q(times,.95),max:q(times,1),startMax:q(setup,1),errors:Object.fromEntries(bad)}));
  assert.equal(online,ids.length);assert.equal(bad.size,0);
+ const homes=(await players[0].v04.map()).players.map(p=>p.home);assert.equal(new Set(homes).size,ids.length);
  const [row]=await owner.unsafe("select count(*)::int as n from clan_empire.training_receipts");
  assert.equal(row.n,trained);
  console.log("PASS "+trained+" rewards saved exactly once, no refused request.");

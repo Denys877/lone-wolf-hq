@@ -13,7 +13,7 @@ export function renderLair(root,options){
  const kit=lairKit(root,options),{t,c,wood,add,button,status,bar}=kit,a=l.army,r=state.result;
  const scrolled=root.querySelector?.(".lair-detail"),at=scrolled?.dataset.of===chosen.get(root)?scrolled?.scrollTop:0;
  const done=()=>{kit.finish();const sheet=root.querySelector?.(".lair-detail");if(sheet&&at)sheet.scrollTop=at;if(focused)[...root.querySelectorAll("[data-key]")].find(n=>n.dataset.key===focused)?.focus({preventScroll:true});};
- const text=r?.command==="found"?t.founded:r?.command==="rest"?t.healed+" +"+r.healed:r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(typeof r?.command==="string"?t.started:"");
+ const text=r?.command==="found"?t.founded:r?.command==="rest"?t.healed+" +"+r.healed:r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(typeof r?.command==="string"&&!/^(settle|move)/.test(r.command)?t.started:"");
  if(kit.error||text)status(kit.error||text);
  const levels=l.founded?{...Object.fromEntries(l.buildings.map(b=>[b.id,b.level])),barracks:a?.barracks.level??0}:{den:0,sawmill:0,store:0,barracks:0};
  const ready=a?a.units.reduce((n,u)=>n+u.ready,0):0;

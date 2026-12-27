@@ -2,7 +2,8 @@ import {watchProgress} from "./watch-progress.mjs";
 import {renderServerShop} from "./server-shop-view.mjs";
 import {forestActions} from "./forest-actions.mjs";
 import {guideSteps,renderGuide} from "./guide-view.mjs";
-import {mountHome} from "./home-scene.mjs";
+import {mountMap} from "./map-view.mjs";
+import {mountHome,showView} from "./home-scene.mjs";
 import {renderLair} from "./lair-screen.mjs";
 import {bossActions} from "./boss-actions.mjs";
 import {getText,loadText} from "./wilds/text.mjs";
@@ -67,6 +68,10 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  const guideRoot=doc.getElementById("guide-panel");
  const lairRoot=doc.getElementById("lair-panel");
  const home=mountHome({doc});
+ const map=home?mountMap({doc,read:entry.v04?.map,act:command=>session.execute("lair",command),onError:report,open:id=>{
+  showView(doc,id==="barracks"?"lair":id);
+  if(id==="barracks")doc.querySelector('.lair-spot-barracks[aria-expanded="false"]')?.click();
+ }}):null;
  let receivedAt=0,lairTimer=null;const dueSeen=new Set();
  const gameId=entry.getState().character.gameId;
  // Access to the Storage object itself may throw in restricted WebViews.
@@ -115,7 +120,9 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...bossActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed&&!home)]:[]});
   home?.render({snapshot,state:display,language,claimed:!snapshot?.daily||dailyProgress(snapshot.daily).claimed,steps:snapshot?guideSteps(snapshot):[],now:snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0,
    message:actionRoot.querySelector('[role="status"]')?.textContent??"",onRetry:()=>session.retry().catch(report),onRefresh:()=>manualRefresh().catch(report)});
+  map?.render({snapshot,state:display,language,now:clock});
  }
+ const clock=()=>snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0;
  async function claimDaily(){try{await session.execute("daily");}catch(e){report(e);draw();}}
  // The server clock, advanced locally between reads. Whatever has just
  // finished asks for fresh data once; everything else waits for the player.
@@ -127,7 +134,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(!live){clearInterval(lairTimer);lairTimer=null;}
  }
  function tickLair(){
-  const l=snapshot?.lair,end=[l?.build?.end,l?.army?.train?.end,l?.army?.healAt].filter(n=>n&&!dueSeen.has(n)).sort((a,b)=>a-b)[0];
+  const l=snapshot?.lair,end=[l?.build?.end,l?.army?.train?.end,l?.army?.march?.end,l?.army?.healAt].filter(n=>n&&!dueSeen.has(n)).sort((a,b)=>a-b)[0];
   if(end&&end<=snapshot.character.serverTime+Date.now()-receivedAt&&!state.pending&&!state.refreshRequired&&!remaining()&&!doc.hidden){
    dueSeen.add(end);refresh().catch(report);return;
   }
@@ -171,6 +178,6 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   refresh,
   setOnline:count=>home?.setOnline(count),
   setLanguage(value){if(!["ru","uk","en"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;home?.close();clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();home?.close();clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }

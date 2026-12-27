@@ -1,3 +1,5 @@
+import {cleanMap} from "./map.mjs";
+import {leftToday} from "../../../release/clan-empire-preview/map-world.mjs";
 import {cleanArmy,settleArmy,armyView,CAPACITY} from "./army.mjs";
 // Pure rules of the personal lair. Time always comes from the server; nothing
 // here runs in the background: wood and buildings catch up when they are read.
@@ -55,7 +57,7 @@ export function cleanLair(raw){
  const b=raw.build,barracks=raw.levels?.barracks??0,level=(n,id)=>Number.isInteger(n)&&n>=1&&n<=(id==="den"?DEN_LEVEL:MAX_LEVEL);
  if(!plain(raw)||raw.v!==1||!plain(raw.levels)||!BUILDINGS.every(id=>level(raw.levels[id],id))||!(barracks===0||level(barracks))||![raw.wood,raw.at,raw.restAt].every(whole)||
     b!==null&&(!plain(b)||!ALL_BUILDINGS.includes(b.id)||b.to!==(raw.levels[b.id]??0)+1||!level(b.to,b.id)||!whole(b.start)||!whole(b.end)||b.end<b.start))throw Error("invalid_lair_state");
- return {...raw,levels:{...raw.levels,barracks},army:cleanArmy(raw.army)};
+ return {...raw,levels:{...raw.levels,barracks},army:cleanArmy(raw.army),map:cleanMap(raw.map)};
 }
 function gather(s,until){
  const rate=WOOD_RATE[s.levels.sawmill-1],cap=WOOD_CAP[s.levels.store-1],span=HOUR/rate;
@@ -83,7 +85,7 @@ export function buildBlock(s,id,heroLevel){
  if(cost.den?s.levels.den<cost.den:id!=="den"&&s.levels[id]>=s.levels.den)return "den";
  return null;
 }
-export function lairView(raw,now,heroLevel,stats,wins){
+export function lairView(raw,now,heroLevel,stats,wins,{map=false}={}){
  const saved=cleanLair(raw);
  if(!saved)return {founded:false};
  const s=settleLair(saved,now);
@@ -96,6 +98,8 @@ export function lairView(raw,now,heroLevel,stats,wins){
  return {founded:true,wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
   rest:{percent:REST_PERCENT[s.levels.den-1],readyAt:s.restAt},
   build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end,crystalMs:CRYSTAL_MS}:null,
+  // Absent until the shared map exists in the database.
+  ...(map?{map:s.map?{home:s.map.home,moved:s.map.moved,left:leftToday(s.map.day,now)}:{home:null}}:{}),
   // Kept apart from "buildings": pages opened before the barracks expect three.
   buildings:BUILDINGS.map(building),army:{barracks:building("barracks"),...armyView(s.army,s.levels.barracks,stats,wins)}};
 }

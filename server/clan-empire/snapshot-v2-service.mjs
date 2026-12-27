@@ -64,7 +64,7 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false}){
+export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async proof=>{
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -93,8 +93,9 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    const state=await query(LAIR_STATE_SQL,[hash,identity.subject]);
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
+   const map=await mapAvailable();
    // A damaged lair must never keep a player out of the rest of the game.
-   try{snapshot={...snapshot,lair:lairView(state.rows[0].state,snapshot.character.serverTime,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses)};}
+   try{snapshot={...snapshot,lair:lairView(state.rows[0].state,snapshot.character.serverTime,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses,{map})};}
    catch{console.error("LAIR_STATE_INVALID");}
   }
   return snapshot;

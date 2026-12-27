@@ -9,14 +9,15 @@ body[data-view]:not([data-view=daily]) #daily-calendar,
 body[data-view]:not([data-view=guide]) #guide-panel,
 body[data-view]:not([data-view=lair]) #home-stage,
 body[data-view]:not([data-view=home]) #camp,
-body[data-view=home] .game-layout,
+body[data-view]:not([data-view=map]) #world,
+body:is([data-view=home],[data-view=map]) .game-layout,
 body[data-view]:not([data-view=hero]) #character-panel,
 body[data-view]:not([data-view=hero],[data-view=bag]) #inventory-panel,
 body[data-view]:not([data-view=shop]) #shop-panel,
 body[data-view]:not([data-view=hunt],[data-view=craft]) #action-panel,
 body[data-view=craft] #action-panel>.section-disclosure:not([data-section=craft]),
 body[data-view=hunt] #action-panel>[data-section=craft],
-body[data-view=home] #view-bar,
+body:is([data-view=home],[data-view=map]) #view-bar,
 body[data-view=hunt] #home-alert,body[data-view=craft] #home-alert{display:none}
 body[data-view] .game-layout{display:block}
 body[data-view] #character-panel{position:static;max-height:none}
@@ -74,11 +75,11 @@ body[data-view] .lair-panel .lair-close{display:grid;place-items:center;position
 
 /* The camp fills the space between the top panel and the dock; camp-scene.mjs
    places the painting. Sizes inside follow its height (cqh). */
-#camp[hidden]{display:none}
-body[data-view=home]{overflow-x:clip}
-body[data-view=home] main{display:flex;flex-direction:column;height:100vh;height:100dvh;height:var(--tg-viewport-stable-height,100dvh);padding-bottom:var(--dock)!important}
-body[data-view=home] main>*{flex:none}
-body[data-view=home] #camp{position:relative;flex:1 1 0;min-height:336px;width:100vw;margin-inline:calc(50% - 50vw);overflow:hidden;background:#0a0d12}
+#camp[hidden],#world[hidden]{display:none}
+body:is([data-view=home],[data-view=map]){overflow-x:clip}
+body:is([data-view=home],[data-view=map]) main{display:flex;flex-direction:column;height:100vh;height:100dvh;height:var(--tg-viewport-stable-height,100dvh);padding-bottom:var(--dock)!important}
+body:is([data-view=home],[data-view=map]) main>*{flex:none}
+body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;flex:1 1 0;min-height:336px;width:100vw;margin-inline:calc(50% - 50vw);overflow:hidden;background:#0a0d12}
 .camp-track{position:absolute;container-type:size}
 .camp-back,.camp-back img{position:absolute;inset:0;width:100%;height:100%}
 .camp-narrow .camp-back{-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}
@@ -119,3 +120,24 @@ body[data-view=home] #camp{position:relative;flex:1 1 0;min-height:336px;width:1
 #home-dock [aria-current] .home-icon{color:#d3c08f}#home-dock .home-icon{color:#ffe4a0}
 .home-badge .game-icon{width:16px;height:16px;color:#ffd77a}
 .icon-health{color:#cf5145}.icon-energy{color:#e5b84c}.icon-gold{color:#e5b84c}.home-who .icon-hero,#view-bar h2 .game-icon{color:#c9a562}
+
+/* The world map: a canvas between the top panel and the dock, cards over it. */
+.world-land{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.world-log{position:absolute;top:8px;left:8px;right:64px;display:grid;justify-items:start;gap:4px;pointer-events:none}
+.world-news{margin:0;padding:8px 12px;border:1px solid #c9a562;border-radius:12px;background:#15130ef0;color:#f0d9a6;font-size:.875rem}
+.world-march{min-height:44px;margin:0;padding:8px 12px;border:1px solid #70582e;border-radius:12px;background:#15130ee6;color:#f3e6c8;font:inherit;font-size:.875rem;text-align:left;pointer-events:auto}
+.world-march.world-done{border-color:#ffe1a3;background:#d6b66e;color:#17130d;font-size:1rem;font-weight:700}
+.world-home{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid #967747;border-radius:12px;background:#211d16;color:#f0d9a6}
+.world-home .game-icon{width:24px;height:24px}
+.world-card{position:absolute;left:8px;right:8px;bottom:8px;max-width:560px;max-height:calc(100% - 16px);margin:0 auto;padding:12px 12px 8px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #c9a562;border-radius:16px;background:#15130e;box-shadow:0 8px 24px #000a}
+.world-card h2{margin:0 48px 4px 0;color:#e5c582;font:700 1.25rem/1.2 Georgia,serif}
+.world-card p{margin:0 0 8px}
+.world-card .world-facts{color:#ddd5c5;font-size:.875rem}
+.world-card button{display:block;width:100%;min-height:48px;margin:8px 0 0;padding:8px 16px;border:1px solid #967747;border-radius:12px;background:#2b2115;color:#f3e6c8;font:inherit}
+.world-card .world-send{position:sticky;bottom:0;border-color:#ffe1a3;background:#d6b66e;color:#17130d;font-weight:700}
+.world-card button:disabled,.world-march:disabled{opacity:.55}
+.world-card .world-close{position:absolute;top:8px;right:8px;width:44px;min-height:44px;margin:0;padding:0;border-color:#645748;border-radius:50%;background:#211d16;color:#f0d9a6}
+.world-unit{display:grid;grid-template-columns:minmax(0,11rem) 1fr;align-items:center;gap:12px;min-height:44px;font-size:.875rem}
+.world-unit input{width:100%;height:44px;margin:0;accent-color:#d6b66e}
+#world button:focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}
+:is(.world-news,.world-march,.world-card)[hidden]{display:none}

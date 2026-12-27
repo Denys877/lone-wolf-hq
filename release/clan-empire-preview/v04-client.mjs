@@ -1,4 +1,5 @@
 import {apiBase} from "./api-base.mjs";
+import {isCell,pointOf} from "./map-world.mjs";
 // Private alpha transport only; never falls back to local rewards.
 export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  const base=apiBase(apiOrigin);
@@ -24,6 +25,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  forge:(itemId,requestId)=>call("forge/upgrade","forge",{itemId,requestId}),
  craft:(templateId,requestId)=>call("craft/create","craft",{templateId,requestId}),
  lair:(command,requestId)=>call("lair/act","lair",{command,requestId}),
+ map:()=>call("map/read","map"),
  online:()=>call("presence/ping","presence"),
  daily:requestId=>call("daily/claim","daily",{requestId}),
  chronicle:(limit=20,cursor=null)=>call("chronicle/list","chronicle",{limit,cursor})
@@ -60,7 +62,10 @@ function validReceipt(key,r,args){
    &&count(r.goldPaid)&&r.goldPaid>0&&count(r.goldAfter);
   case "craft":return r.templateId===args.templateId&&r.item?.templateId===args.templateId
    &&typeof r.item.id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.item.id)&&record(r.materials)&&Object.values(r.materials).every(count);
-  case "lair":return r.command===args.command&&(r.command==="found"?r.founded===true:r.command==="rest"?count(r.healed)&&r.healed>0:r.command.startsWith("recruit:")?r.hired===true:r.command.startsWith("speed:")?count(r.end)&&count(r.crystals)&&r.crystals>0:r.command==="return"?typeof r.won==="boolean"&&count(r.wounded)&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):count(r.end));
+  case "lair":return r.command===args.command&&(r.command==="found"?r.founded===true:r.command==="rest"?count(r.healed)&&r.healed>0:r.command.startsWith("recruit:")?r.hired===true:r.command.startsWith("speed:")?count(r.end)&&count(r.crystals)&&r.crystals>0:r.command==="settle"||r.command.startsWith("move:")?isCell(r.home):r.command==="return"||r.command==="collect"?typeof r.won==="boolean"&&count(r.wounded)&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):count(r.end));
+  case "map":return count(r.now)&&Array.isArray(r.closed)&&r.closed.every(c=>Array.isArray(c)&&pointOf(c[0])&&count(c[1]))
+   &&Array.isArray(r.players)&&r.players.every(p=>record(p)&&typeof p.name==="string"&&isCell(p.home)&&Number.isInteger(p.level)&&p.level>=1&&p.level<=10
+    &&(p.march===undefined||record(p.march)&&pointOf(p.march.p)&&["start","there","leave","end"].every(k=>count(p.march[k]))));
   case "presence":return count(r.online)&&r.online>0&&(r.invite===undefined||typeof r.invite==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(r.invite));
   case "daily":return typeof r.alreadyClaimed==="boolean"&&validDay(r.day)
    &&count(r.step)&&r.step>=1&&r.step<=7&&count(r.gold)&&r.gold>0;

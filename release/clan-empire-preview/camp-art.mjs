@@ -2,6 +2,7 @@
 // Nothing here takes text from a player; every value is a constant of the game.
 const icons={
  home:'<path d="M3 20 12 5l9 15ZM9 20l3-7 3 7M10.4 2.6 12 5l1.6-2.4"/>',
+ map:'<path d="M2.5 5.5 9 3l6 2.500L21.5 3v15.500L15 21l-6-2.500L2.5 21ZM9 3v15.500M15 5.500V21"/>',
  lair:'<path d="M2 11.5 12 4l10 7.5M4.5 10v10.5h15V10M9.8 20.5V15q2.2-2.6 4.4 0v5.5M12 4V1.5h3.5"/>',
  hero:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2.2 1 7.5 6.3Q12 4 16.5 6.3L21.8 1 21 11.500Q18.8 16.8 15 19L12 22.8 9 19Q5.2 16.8 3 11.500ZM6.8 10.8 10.5 13 7.5 13.800ZM17.2 10.8 13.5 13 16.5 13.800Z"/>',
  hunt:'<path d="M3.5 2.5 16.5 15.500M20.5 2.5 7.5 15.500M13.3 18.700l6-6M10.7 18.700l-6-6M17 16.300l4 4M7 16.300l-4 4"/>',

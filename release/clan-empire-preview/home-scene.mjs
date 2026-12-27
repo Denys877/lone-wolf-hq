@@ -3,12 +3,13 @@ import {mountCamp} from "./camp-scene.mjs";
 // The home screen: the camp picture with buttons around it. Every section the
 // game already had opens as a window of its own; nothing here talks to the server.
 const titles={
- ru:{home:"Лагерь",lair:"Ратуша",bag:"Рюкзак",hero:"Волк",hunt:"Охота",craft:"Крафт",shop:"Магазин",daily:"Награда",guide:"Помощь",pack:"Стая",settings:"Настройки",back:"Назад",gift:"есть подарок",news:"есть новое",level:"Ур.",health:"Здоровье",energy:"Энергия",gold:"Золото",menu:"Разделы игры",retry:"Повторить",refresh:"Обновить"},
- uk:{home:"Табір",lair:"Ратуша",bag:"Рюкзак",hero:"Вовк",hunt:"Полювання",craft:"Крафт",shop:"Магазин",daily:"Нагорода",guide:"Допомога",pack:"Зграя",settings:"Опції",back:"Назад",gift:"є подарунок",news:"є нове",level:"Рів.",health:"Здоров’я",energy:"Енергія",gold:"Золото",menu:"Розділи гри",retry:"Повторити",refresh:"Оновити"},
- en:{home:"Camp",lair:"Hall",bag:"Backpack",hero:"Wolf",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"}
+ ru:{home:"Лагерь",map:"Карта мира",lair:"Ратуша",bag:"Рюкзак",hero:"Волк",hunt:"Охота",craft:"Крафт",shop:"Магазин",daily:"Награда",guide:"Помощь",pack:"Стая",settings:"Настройки",back:"Назад",gift:"есть подарок",news:"есть новое",level:"Ур.",health:"Здоровье",energy:"Энергия",gold:"Золото",menu:"Разделы игры",retry:"Повторить",refresh:"Обновить"},
+ uk:{home:"Табір",map:"Мапа світу",lair:"Ратуша",bag:"Рюкзак",hero:"Вовк",hunt:"Полювання",craft:"Крафт",shop:"Магазин",daily:"Нагорода",guide:"Допомога",pack:"Зграя",settings:"Опції",back:"Назад",gift:"є подарунок",news:"є нове",level:"Рів.",health:"Здоров’я",energy:"Енергія",gold:"Золото",menu:"Розділи гри",retry:"Повторити",refresh:"Оновити"},
+ en:{home:"Camp",map:"World map",lair:"Hall",bag:"Backpack",hero:"Wolf",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"}
 };
-const views=["home","lair","bag","hero","hunt","craft","shop","daily","guide","pack","settings"];
-// Every section has its sign in the camp, so the bottom only leads back there.
+const views=["home","map","lair","bag","hero","hunt","craft","shop","daily","guide","pack","settings"];
+// Every section has its sign in the camp, so the bottom only leads back there;
+// from the camp itself the same button leads out to the world map.
 const dock=["home"],rail=["daily","pack","settings"];
 // A window with one main section shows it unfolded right away.
 const unfold={hero:"backpack",bag:"backpack",craft:"craft",shop:"shop",guide:"guide"};
@@ -23,7 +24,7 @@ export function showView(doc,view){
 }
 export function homeBadges({snapshot,state,claimed,steps,now=0}){
  const lair=snapshot?.lair,back=lair?.army?.raid?.end<=now;
- return {lair:lair&&(!lair.founded||back)?"!":"",daily:snapshot?.daily&&!claimed?"🎁":"",guide:steps.includes(false)?"!":"",hunt:snapshot?.wilds?.run||state?.result?.ongoing?"!":""};
+ return {lair:lair&&(!lair.founded||back)?"!":"",daily:snapshot?.daily&&!claimed?"🎁":"",guide:steps.includes(false)?"!":"",map:lair?.army?.march?.end<=now?"!":"",hunt:snapshot?.wilds?.run||state?.result?.ongoing?"!":""};
 }
 export function mountHome({doc}){
  const hud=doc.getElementById("home-hud"),info=doc.getElementById("home-info"),nav=doc.getElementById("home-dock"),corner=doc.getElementById("home-rail"),bar=doc.getElementById("view-bar"),alert=doc.getElementById("home-alert");
@@ -33,16 +34,17 @@ export function mountHome({doc}){
   showView(doc,id==="rest"?"lair":id);
   if(id==="rest")doc.querySelector('.lair-spot-den[aria-expanded="false"]')?.click();
  };
- const camp=mountCamp({doc,open:openSpot}),buttons=new Map();let t=titles.ru,badges={};
+ const camp=mountCamp({doc,open:openSpot}),buttons=new Map();let t=titles.ru,badges={},world=false;
+ const leads=id=>id==="home"&&world&&(doc.body.dataset.view??"home")==="home"?"map":id;
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
  // Built once, so a redraw never replaces a button under a finger.
  for(const [root,ids] of [[nav,dock],[corner,rail]]){
   root.replaceChildren();
   for(const id of ids){
-   const b=make("button","",root);b.type="button";b.dataset.open=id;b.onclick=()=>showView(doc,id);
+   const b=make("button","",root);b.type="button";b.dataset.open=id;b.onclick=()=>showView(doc,leads(id));
    const icon=make("span","home-icon",b);icon.append(iconNode(doc,id));
    const label=make("span","home-label",b),badge=make("span","home-badge",b);badge.hidden=true;badge.setAttribute("aria-hidden","true");
-   buttons.set(id,{b,label,badge});
+   buttons.set(id,{b,icon,label,badge,to:id});
   }
  }
  bar.replaceChildren();
@@ -50,7 +52,9 @@ export function mountHome({doc}){
  function mark(){
   const view=doc.body.dataset.view??"home";
   title.replaceChildren(iconNode(doc,views.includes(view)?view:"home")," "+(t[view]??""));back.textContent="‹ "+t.back;
-  for(const [id,{b,label,badge}] of buttons){
+  for(const [own,v] of buttons){
+   const {b,icon,label,badge}=v,id=leads(own);
+   if(v.to!==id){v.to=id;icon.replaceChildren(iconNode(doc,id));}
    const value=badges[id]??"";
    label.textContent=t[id];if(value==="🎁")badge.replaceChildren(iconNode(doc,"gift"));else badge.textContent=value;badge.hidden=!value;
    badge.className="home-badge"+(value==="🎁"?" home-gift":"");
@@ -71,6 +75,8 @@ export function mountHome({doc}){
    const c=snapshot?.character,on=!!c;
    for(const root of [hud,nav,bar])root.hidden=!on;
    if(on)doc.body.dataset.view??="home";else delete doc.body.dataset.view;
+   world=!!snapshot?.lair?.map;
+   if(on&&!world&&doc.body.dataset.view==="map")doc.body.dataset.view="home";
    camp?.show(on,language,snapshot);
    info.replaceChildren();alert.replaceChildren();
    badges={...homeBadges({snapshot,state,claimed,steps,now}),pack:online};
