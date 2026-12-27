@@ -75,7 +75,7 @@ test("the painting follows the den and fits any screen; the wolf wears exactly w
 
 test("the click flash of ordinary buttons never frames an object of the camp",async()=>{
  const code=await readFile(new URL("./closed-alpha-bootstrap.mjs",import.meta.url),"utf8");
- assert.match(code,/if\(!control\.matches\("\.camp-spot"\)\)control\.animate/);
+ assert.match(code,/if\(!control\.matches\("\.camp-spot,\.fold-key"\)\)control\.animate/);
  assert.equal(code.split("control.animate").length,2);
 });
 

@@ -23,13 +23,21 @@ body[data-view] :is(#daily-calendar,#invite-panel,#players-panel,#clan-panel,#gu
 .closed-alpha #daily-calendar li:not(.checked,.today,:last-child){border:1px solid transparent;border-image:url(./assets/ui/shelf.webp) 40 fill/8px stretch;border-radius:0;background:none}
 
 /* Buttons: calm, main (violet) and dangerous (red). */
-:is(#skin,.panel button,.lair-detail button,.world-card button,.sale-confirm button,.world-march,.pack-line button,#home-alert button,#alpha-status button,#game-fullscreen):not(.lair-spot,.lair-close,.world-close,.pl-line,.clan-wolf,.inventory-cell,.wolf-slot,.pl-cell,.pl-arrow,.pl-tabs button){border:1px solid transparent;border-image:url(./assets/ui/make.webp) 30 36 fill/10px 12px stretch;border-radius:0;background:none;box-shadow:none}
+:is(#skin,.panel button,.lair-detail button,.world-card button,.sale-confirm button,.world-march,.pack-line button,#home-alert button,#alpha-status button,#game-fullscreen):not(.lair-spot,.lair-close,.world-close,.pl-line,.clan-wolf,.inventory-cell,.wolf-slot,.pl-cell,.pl-arrow,.fold-key,.pl-tabs button){border:1px solid transparent;border-image:url(./assets/ui/make.webp) 30 36 fill/10px 12px stretch;border-radius:0;background:none;box-shadow:none}
 :is(#skin,.clan-main,.world-send,.world-done,.daily-claim,.quest-claim,.pl-main,.event-choice,.lair-panel [data-key=found],#registration-panel button,.sale-confirm button:last-child,.craft-ready button,.panel button[aria-pressed=true]):not(:disabled,.lair-spot,.pl-tabs button){border-image-source:url(./assets/ui/make-on.webp)!important;color:#fff0c9}
 :is(#skin,.clan-panel .clan-danger,.world-card .clan-danger){border-image-source:url(./assets/ui/make-bad.webp)!important}
 /* Small square keys. */
 :is(#skin,body[data-view] .lair-panel .lair-close,.world-card .world-close,.world-home){border:0;border-radius:0;background:url(./assets/ui/key.webp) center/100% 100% no-repeat}
 .world-card .world-close{top:0;right:0}
 .world-card .world-send{bottom:-4px}
+
+/* Cards that close to their heading:the whole heading is the button. */
+.folded>:not(.fold-head){display:none!important}
+.folded>.fold-head{grid-column:1/-1;margin-bottom:0}
+:is(#skin,.fold-key){display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin:-8px 0;padding:0 4px 0 0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-align:left;overflow-wrap:anywhere;touch-action:manipulation}
+.fold-key span{min-width:0}
+.fold-key::after{content:"";flex:none;width:10px;height:10px;border:solid;border-width:2px 0 0 2px;transform:translateY(2px) rotate(45deg)}
+.folded>.fold-head .fold-key::after{transform:translateY(-2px) rotate(225deg)}
 
 /* Bars. */
 :is(#skin,.meter progress,.wild-you,.wild-beast,.wild-rank,.hunt-story progress,.world-health,.lair-panel progress:not(.lair-timer progress)){height:12px;border:solid;border-width:4px 8px;border-image:url(./assets/ui/bar.webp) 11 18 fill/4px 8px stretch;border-radius:0;background:none}

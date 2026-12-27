@@ -1,3 +1,4 @@
+import {foldCard} from "./fold.mjs";
 import {duration} from "./lair-view.mjs";
 import {materialDescription} from "./materials.mjs";
 import {names as bossNames} from "./boss-names.mjs";
@@ -81,7 +82,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
   const hire=()=>{
   for(const u of a.units){
    const card=add("article",undefined,"lair-card");
-   add("h3",w.units[u.id].join(" ")+" · "+w.ready+" "+u.ready+(u.hurt?" · "+w.hurt+" "+u.hurt:""),"",card);
+   foldCard(card,add("h3",w.units[u.id].join(" ")+" · "+w.ready+" "+u.ready+(u.hurt?" · "+w.hurt+" "+u.hurt:""),"",card),"unit-"+u.id);
    add("p",w.attack+" "+u.attack+" · "+w.defense+" "+u.defense+" · "+w.carry+" "+u.carry,"",card);
    const missing=kit.price(u,card);
    const reason=a.barracks.level<u.opens?w.opens+" "+u.opens:a.train?w.training:!free?w.noRoom:missing;
@@ -104,7 +105,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
   if(!a.raid)for(const r of a.raids){
    const o=lead?{...r,...r.led[lead]}:r;
    const card=add("article",undefined,"lair-card"),[icon,name]=w.raids[o.id];
-   add("h3",icon+" "+w.raid+": "+name+" · "+duration(o.ms,t),"",card);
+   foldCard(card,add("h3",icon+" "+w.raid+": "+name+" · "+duration(o.ms,t),"",card),"raid-"+o.id);
    const few=ready<a.minSquad;
    if(!few)add("p",w.chance+": "+o.chance+"% · "+w.loot+": "+loot(o.loot),"",card);
    button(few?w.need+": "+a.minSquad:w.send+" · "+o.chance+"%","raid:"+o.id+(lead?":"+lead:""),few,card);
@@ -114,7 +115,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
   const leaders=()=>{
    for(const c of a.leaders){
     const [,name,line,effect]=w.leaders[c.id],card=add("article",undefined,"lair-card lead-card"),amount=n=>effect.replaceAll("N",c.id==="sage"?duration(n*60000,t):n);
-    add("h3",name+(c.hired?" · "+w.level+" "+c.level:""),"",card);
+    foldCard(card,add("h3",name+(c.hired?" · "+w.level+" "+c.level:""),"",card),"lead-"+c.id);
     add("p",line,"",card);
     add("p",amount(c.effect)+(c.effect===c.best?"":" ("+w.best+": "+(c.id==="sage"?duration(c.best*60000,t):c.best+"%")+")"),"",card);
     face(c.id,card,"lead-face"+(c.hired?"":" lead-away"));
@@ -132,5 +133,5 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
   ({raids,hire,leaders})[tab]();
   if(tab==="leaders")return;
  }
- kit.building(a.barracks);
+ const card=kit.building(a.barracks);foldCard(card,card.firstElementChild,"barracks");
 }

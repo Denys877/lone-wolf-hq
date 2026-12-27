@@ -1,3 +1,4 @@
+import {isOpen,remember} from "./fold.mjs";
 import {itemName} from "./item-names.mjs";
 import {itemArtwork} from "./item-artwork.mjs";
 import {combatStatsRows} from "./combat-stats-view.mjs";
@@ -27,7 +28,8 @@ export function sectionDisclosure(root,key,title,container=root,open=false){
  const state=disclosures.get(root)??new Map();disclosures.set(root,state);
  const doc=root.ownerDocument,details=doc.createElement("details"),summary=doc.createElement("summary"),body=doc.createElement("div");
  details.className="section-disclosure";details.dataset.section=key;
- details.open=state.get(key)?.open??open;
+ details.open=state.get(key)?.open??isOpen(doc,"part-"+key,open);
+ summary.onclick=()=>remember(doc,"part-"+key,!details.open);
  summary.className="section-disclosure-heading";summary.textContent=title;
  body.className="section-disclosure-content";
  details.append(summary,body);container.append(details);state.set(key,details);

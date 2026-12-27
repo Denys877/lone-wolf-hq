@@ -1,3 +1,4 @@
+import {foldCard} from "./fold.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {crestNode} from "./clan-view.mjs";
 import {TABS,pickPlayers,portrait} from "./players-world.mjs";
@@ -39,7 +40,7 @@ export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=(
   buttons.set(id,{b,label:make("span","",b)});
  }
  const card=make("section","world-card camp-card pl-card",camp);card.hidden=true;
- const head=make("div","pl-head",list),title=make("h3","",head),seek=make("input","pl-find",head),rows=make("div","pl-list",list);
+ const title=foldCard(list,make("h3","pl-title",list),"pack-wolves"),head=make("div","pl-head",list),seek=make("input","pl-find",head),rows=make("div","pl-list",list);
  seek.type="search";seek.maxLength=32;seek.autocomplete="off";seek.oninput=()=>{rowWord=seek.value;drawRows();};
  const view=()=>doc.body?.dataset?.view,shown=()=>!closed&&(view()==="home"||view()==="pack");
  const wolf=key=>page?.players.find(p=>p.key===key)??null;

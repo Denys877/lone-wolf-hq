@@ -1,3 +1,4 @@
+import {foldCard} from "./fold.mjs";
 import {CLAN,chatPath,cleanClanName,isClanName,mayManage} from "./clan-world.mjs";
 // The clan window behind the red banner of the camp. The list and every right
 // come from the server; the buttons only send commands through the session.
@@ -86,7 +87,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   const button=(text,go,to,{disabled=off,cls=""}={})=>{const b=add("button",text,cls,to);b.type="button";b.disabled=disabled;b.onclick=()=>{if(!b.disabled){b.disabled=true;go();}};return b;};
   // Steps that cannot be undone ask twice.
   const twice=(id,text,go,to)=>{const b=add("button",sure===id?t.sure:text,"clan-danger",to);b.type="button";b.disabled=off;b.onclick=()=>{if(sure===id){b.disabled=true;go();}else{sure=id;draw(true);}};return b;};
-  const card=(title,cls="")=>{const n=add("section",undefined,"clan-card "+cls);if(title)add("h3",title,"",n);return n;};
+  const card=(title,cls="",key="")=>{const n=add("section",undefined,"clan-card "+cls);if(title)foldCard(n,add("h3",title,"",n),"clan-"+key);return n;};
   const sign=(to,c,more)=>{const row=add("div",undefined,"clan-sign",to);row.append(crestNode(doc,c.crest));const text=add("p",undefined,"",row);add("b",c.name,"",text);add("span",more,"",text);return row;};
   const field=(label,to,props)=>{const box=add("label",label,"clan-field",to),input=add("input",undefined,"",box);Object.assign(input,props);return input;};
   const trouble=clanError(why,language);
@@ -99,13 +100,13 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
  function outside({add,button,card,sign,field,off,gold,level}){
   add("p",t.about);
   if(page.invites.length){
-   const box=card(t.invites,"clan-hot");
+   const box=card(t.invites+": "+page.invites.length,"clan-hot","invites");
    for(const c of page.invites){
     sign(box,c,t.size+": "+c.size+" / "+CLAN.size);const row=add("div",undefined,"clan-row",box);
     button(t.join,()=>void run("clan-join:"+c.id),row,{cls:"clan-main"});button(t.decline,()=>void run("clan-decline:"+c.id),row);
    }
   }
-  const list=card(t.list);
+  const list=card(t.list,"","list");
   if(!page.clans.length)add("p",t.none,"",list);
   for(const c of page.clans){
    if(page.invites.some(i=>i.id===c.id))continue;
@@ -114,7 +115,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
    else if(c.size>=CLAN.size)add("span",t.full,"",row);
    else button(t.ask,()=>void run("clan-ask:"+c.id),row);
   }
-  const make=card(t.create);
+  const make=card(t.create,"","create");
   if(level<CLAN.den){add("p",t.need+" "+CLAN.den+" ("+t.have+" "+level+")","",make);return;}
   const input=field(t.name,make,{type:"text",maxLength:CLAN.max+8,value:form.name,autocomplete:"off"});
   add("p",t.crest,"clan-label",make);
@@ -131,17 +132,17 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   add("h3",m.name,"",title);add("p",t.size+": "+m.members.length+" / "+CLAN.size+" · "+t.role[m.role],"",title);
   if(m.link)button(t.chat,()=>{draw(true);openLink("https://t.me/"+m.link);},root,{disabled:false});
   if(m.asks.length){
-   const box=card(t.asks+": "+m.asks.length,"clan-hot");
+   const box=card(t.asks+": "+m.asks.length,"clan-hot","asks");
    for(const w of m.asks){add("p",w.name+" · "+t.level+" "+w.level,"",box);const row=add("div",undefined,"clan-row",box);button(t.take,()=>void run("clan-take:"+w.key),row,{cls:"clan-main"});button(t.refuse,()=>void run("clan-refuse:"+w.key),row);}
   }
-  const safe=card(t.treasury);
+  const safe=card(t.treasury,"","treasury");
   add("p","💰 "+m.gold+" · 🪵 "+m.wood,"clan-sum",safe);
   const two=add("div",undefined,"clan-row",safe),sums=[["gold",t.giveGold,gold],["wood",t.giveWood,wood]].map(([k,label,max])=>[k,Math.min(max,CLAN.gift),field(label+" · "+t.mine+" "+max,two,{type:"number",inputMode:"numeric",min:0,max,placeholder:"0",value:form[k]})]);
   const send=button(t.give,()=>{const [g,w]=sums.map(([k])=>Number(form[k]||0));form.gold=form.wood="";doc.activeElement?.blur?.();void run("clan-give:"+g+"."+w);},safe,{cls:"clan-main"});
   const check=()=>{let good=true,sum=0;for(const [k,max,input] of sums){form[k]=input.value;const n=Number(input.value||0);if(!Number.isInteger(n)||n<0||n>max)good=false;sum+=n;}send.disabled=off||!good||!sum;};
   for(const [,,input] of sums)input.oninput=check;check();
   add("p",t.use,"clan-label",safe);
-  const pack=card(t.wolves);
+  const pack=card(t.wolves,"","wolves");
   for(const w of m.members){
    const acts=w.me?[]:["raise","lower","lead","kick"].filter(a=>mayManage(m.role,a,w.role)),text=(w.role==="leader"?"👑 ":w.role==="officer"?"⭐ ":"")+w.name+(w.me?" ("+t.you+")":"")+" · "+t.level+" "+w.level,sum=t.role[w.role]+" · "+t.paid+": 💰 "+w.gold+" 🪵 "+w.wood;
    const line=add(acts.length?"button":"div",undefined,"clan-wolf",pack);add("b",text,"",line);add("span",sum,"",line);
@@ -157,7 +158,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
    add("p",t.how,"clan-label",pack);
   }
   if(m.role==="leader"){
-   const box=card(t.chat),input=field(t.link,box,{type:"text",maxLength:96,placeholder:"t.me/…",autocomplete:"off",value:form.link??(m.link?"t.me/"+m.link:"")}),hint=add("p",t.badLink,"clan-label",box),row=add("div",undefined,"clan-row",box);
+   const box=card(t.chat,"","chat"),input=field(t.link,box,{type:"text",maxLength:96,placeholder:"t.me/…",autocomplete:"off",value:form.link??(m.link?"t.me/"+m.link:"")}),hint=add("p",t.badLink,"clan-label",box),row=add("div",undefined,"clan-row",box);
    const save=button(t.save,()=>{const path=chatPath(input.value);form.link=null;doc.activeElement?.blur?.();void run("clan-link:"+path);},row);
    if(m.link)button(t.drop,()=>{form.link=null;void run("clan-link:-");},row);
    const test=()=>{const path=chatPath(input.value);hint.hidden=!input.value||!!path;save.disabled=off||!path||path===m.link;};

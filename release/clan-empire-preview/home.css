@@ -267,7 +267,7 @@ body{--pl-face:64px}
 .pl-acts .pl-main,.world-card .pl-acts .pl-main{border-color:#9a63e0;background:linear-gradient(#4a2b7a,#28154a)}
 .players-panel{padding:12px}
 .pl-head{display:grid;gap:8px;margin-bottom:12px}
-.pl-head h3{margin:0;color:#e5c582;font-size:1rem}
+.pl-title{margin:0 0 8px;color:#e5c582;font-size:1rem}
 .pl-list{display:grid;gap:8px;--pl-face:48px}
 .pl-line{display:flex;align-items:center;gap:16px;width:100%;min-height:64px;margin:0;padding:8px 12px;border:1px solid #3d3946;border-radius:12px;background:#121016;color:#eee5d5;font:inherit;text-align:left}
 .pl-line[aria-expanded=true]{border-color:#9a63e0}
