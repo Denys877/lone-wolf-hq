@@ -2,7 +2,8 @@ import {mountMotion,noise} from "./camp-motion.mjs";
 // A light wind in the camp: the painting itself moves a little on a canvas over it.
 // scenes/wind.webp tells how far each place may move, a cell for each stage:
 // red = crowns of the trees, green = hanging banners (the beam holds the top),
-// blue = smoke over the hut, pennants on the roofs of the later stages.
+// blue = smoke over the hut and the hall, pennants on the roofs of the later
+// stages. The hall has both: its smoke goes round the pennant on the chimney.
 // Buildings, posts, tent, sky and mountains do not move at all.
 export const WIND=Object.freeze({box:[0,152,1024,680]});
 const fragment=noise+`uniform sampler2D s,m;
@@ -10,8 +11,8 @@ void main(){
  vec3 k=texture2D(m,vec2((g+clamp(p.x,.001,.999))/4.,p.y)).rgb;
  float most=max(k.r,max(k.g,k.b));
  if(most<.012){gl_FragColor=vec4(0.);return;}
- float smoke=step(g,1.5)*k.b,pennant=k.b-smoke;
  vec2 q=vec2(p.x*1024.,152.+p.y*528.);
+ float hall=step(1.5,g)*step(g,2.5)*(1.-step(487.,q.x)*step(352.,q.y)*step(q.y,392.)),smoke=max(step(g,1.5),hall)*k.b,pennant=k.b-smoke;
  // A gust walks over the camp from left to right; leaves tremble on their own.
  float gust=.35+.9*n(vec2(q.x/260.-t*.32,3.));
  float sway=sin(t*1.15-q.x/150.)*.6+(n(vec2(q.x/120.+7.,t*.55))-.5)*1.5;
@@ -27,7 +28,8 @@ void main(){
  c*=1.+k.g*.14*cos(fold+q.x/19.)*min(on*.5,1.);
  // Smoke: soft puffs climb over the painted one.
  float puff=.7*n(vec2(q.x/11.+sin(q.y/24.+t*.7)*.8,q.y/17.+t*1.3))+.3*n(vec2(q.x/5.,q.y/7.+t*2.1));
- c=mix(c,vec3(.36,.46,.6),smoke*smoothstep(.36,.8,puff)*.55*min(on*.5,1.));
+ // The hall has no painted smoke, so its puffs are a little denser.
+ c=mix(c,mix(vec3(.36,.46,.6),vec3(.44,.53,.65),hall),smoke*mix(smoothstep(.36,.8,puff)*.55,.14+smoothstep(.3,.75,puff)*.72,hall)*min(on*.5,1.));
  float a=smoothstep(.012,.05,most);
  gl_FragColor=vec4(c*a,a);
 }`;
