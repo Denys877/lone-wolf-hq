@@ -2,6 +2,7 @@ import {getText} from "./wilds/text.mjs";
 import {materialDescription} from "./materials.mjs";
 import {BOSSES} from "./demo-rules/boss.mjs";
 import {names as bossNames} from "./boss-names.mjs";
+import {flameLeft,flameGiftLine} from "./camp-flame.mjs";
 import {moonGiftLine,moonLine} from "./moon.mjs";
 // Renders only what the server reported. Chances, damage and rewards are never
 // computed here; bait adds the server's fixed bonus to the shown chance.
@@ -101,6 +102,7 @@ export function renderWildResult(doc,parent,{result:r,language}){
  const gains=[...(r.xp?[t.ui.xpShort+" +"+r.xp]:[]),...(r.reward.gold?[t.ui.gold+" +"+r.reward.gold]:[]),...(r.hunterXp?[t.ui.hunterXp+" +"+r.hunterXp]:[]),materialDescription(r.materials,language),...(r.lootItemId?[t.ui.loot]:[])].filter(Boolean);
  if(gains.length)add("p",gains.join(" · "),"wild-gains");
  if(r.moon)add("p",moonGiftLine(r.moon,language,materialDescription),"trail-event");
+ if(r.bless)add("p",flameGiftLine(r.bless.add,language),"trail-event");
  if(r.first)add("p","📖 "+t.ui.first,"trail-event");
  if(r.rankUp)add("p","🏅 "+t.ui.rankUp+": "+r.hunterRank,"trail-event");
  if(r.rounds.length){
@@ -113,6 +115,8 @@ export function renderWildCamp(doc,parent,{hunter,character,stock,language,disab
  if(!t){add("p","…");return;}
  add("p",t.ui.hint);
  if(Number.isSafeInteger(character.serverTime))add("p",moonLine(character.serverTime,language),"wild-moon");
+ const bless=flameLeft(hunter.flame,character.serverTime,language);
+ if(bless)add("p",bless,"wild-moon");
  add("p",t.ui.rank+" "+hunter.rank+" · "+t.ui.xp+": "+hunter.xp+(hunter.next===null?"":" / "+hunter.next)+" · "+t.ui.species+": "+hunter.species+" / "+hunter.speciesTotal);
  if(hunter.next!==null){const p=add("progress",undefined,"boss-health wild-rank");p.max=hunter.next-hunter.from;p.value=hunter.xp-hunter.from;p.setAttribute("aria-label",t.ui.xp);}
  function button(label,command,off){

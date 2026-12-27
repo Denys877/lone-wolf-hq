@@ -17,6 +17,7 @@ import {createRenderAlphaServer} from "./render-alpha.mjs";
 import {HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL} from "./snapshot-v2-service.mjs";
 import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createPlayerProbe,createInviteProbe,createInviterProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
 import {STORIES,GIFTS,PICKS} from "../../release/clan-empire-preview/guest.mjs";
+import {TALES,wishes} from "../../release/clan-empire-preview/flame.mjs";
 import {WORLD_SQL} from "./lair/map.mjs";
 import {POINTS,bossRound as roundAt} from "../../release/clan-empire-preview/map-world.mjs";
 import {createAccess,inviteCode,PLAYERS_SQL} from "./access.mjs";
@@ -367,6 +368,22 @@ try{
  }
  assert.deepEqual((await a.readSnapshot()).wilds.guest,{story:null,next:null});assert.equal((await other.readSnapshot()).wilds.guest.story,1);
  console.log("PASS night guest: fourteen stories in order, one gift across devices, nothing after the last.");
+ // The camp fire lives in the same value: two devices, one gift, nothing lost beside it.
+ await unthrottle();
+ {
+  const seen=x=>({gold:x.wallet.gold,xp:x.character.totalXp,...x.materials}),before=await a.readSnapshot(),f=before.wilds.flame;assert.equal(f.tale,1);
+  const id=randomUUID(),both=await Promise.allSettled([a.hunt.resolve("wild:flame:t1a",id),b.hunt.resolve("wild:flame:t1a",randomUUID())]);
+  assert.equal(both.filter(x=>x.status==="fulfilled").length,1);
+  await a.hunt.resolve("wild:flame:w"+f.wish,randomUUID());const blessed=await b.hunt.resolve("wild:flame:mxp",randomUUID());
+  await unthrottle();
+  for(const x of ["t2a","wgold","mgold"])await assert.rejects(a.hunt.resolve("wild:flame:"+x,randomUUID()),/hunt_unavailable/);
+  const after=await b.readSnapshot(),was=seen(before),now=seen(after);
+  assert.equal(now.gold-was.gold,TALES[0][0].gold);assert.equal(now[f.wish]-was[f.wish],wishes(f.next-1)[f.wish][f.wish]);
+  assert.deepEqual(after.wilds.flame,{tale:null,wish:null,moon:false,bless:blessed.bless,next:f.next});
+  assert.deepEqual(after.wilds.guest,{story:null,next:null});assert.equal((await other.readSnapshot()).wilds.flame.tale,1);
+  guestPay.gold+=TALES[0][0].gold;
+ }
+ console.log("PASS camp fire: tale, wish and blessing once a day across devices.");
  console.log("PASS wild hunt migration: rows unchanged, hidden before, one step per press across devices, one settlement, camp idempotent, runtime audit.");
  // Personal lair: exactly the step the deployed alpha will take.
  assert.equal((await a.readSnapshot()).lair,undefined);

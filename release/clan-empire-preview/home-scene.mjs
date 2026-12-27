@@ -25,7 +25,7 @@ export function showView(doc,view){
 }
 export function homeBadges({snapshot,state,claimed,steps,now=0,raided=false,clan=false}){
  const lair=snapshot?.lair,back=lair?.army?.raid?.end<=now;
- return {clan:clan?"!":"",lair:lair&&(!lair.founded||back)?"!":"",daily:snapshot?.daily&&!claimed?"🎁":"",guide:steps.includes(false)?"!":"",map:raided||lair?.army?.march?.end<=now||lair?.army?.strike?.end<=now||lair?.army?.boss?.end<=now||lair?.map?.boss?.reward?"!":"",hunt:snapshot?.wilds?.run||state?.result?.ongoing?"!":""};
+ return {clan:clan?"!":"",lair:lair&&(!lair.founded||back)?"!":"",daily:snapshot?.daily&&!claimed?"🎁":"",guide:steps.includes(false)?"!":"",map:raided||lair?.army?.march?.end<=now||lair?.army?.strike?.end<=now||lair?.army?.boss?.end<=now||lair?.map?.boss?.reward?"!":"",fire:snapshot?.wilds?.flame?.tale||snapshot?.wilds?.flame?.wish?"!":"",hunt:snapshot?.wilds?.run||state?.result?.ongoing?"!":""};
 }
 export function mountHome({doc,act}){
  const hud=doc.getElementById("home-hud"),info=doc.getElementById("home-info"),nav=doc.getElementById("home-dock"),corner=doc.getElementById("home-rail"),bar=doc.getElementById("view-bar"),alert=doc.getElementById("home-alert");

@@ -297,3 +297,25 @@ test("night guest: the gift is given once, during a hunt too, and survives it",a
  assert.deepEqual(parseWildCommand("wild:guest:14c"),{action:"guest",arg:"14c"});
  assert.throws(()=>validateWild({wild:true,guest:1,pick:"b",gift:{crystals:5}}),/invalid_response/);
 });
+test("camp fire: each gift once, a blessed victory brings more, a hunt under way survives",async()=>{
+ const f=fixture({moonAt:()=>"fog"});f.db.now=86400000*4;
+ const v=validateHunter(structuredClone(hunterView(f.db.wild,{},f.db.now)));assert.deepEqual(v.flame,{tale:1,wish:"hide",moon:true,bless:null,next:86400000*5});
+ const run=await f.act("start","1"),id=f.newId(),r=validateWild(structuredClone(await f.act("flame","t1a",{requestId:id})));
+ assert.deepEqual(r,{wild:true,flame:"tale",tale:1,pick:"a",gift:{gold:15}});assert.equal(f.db.gold,15);
+ assert.deepEqual(await f.act("flame","t1a",{requestId:id}),r);assert.equal(f.db.gold,15);
+ for(const arg of ["t1b","t2a"])await assert.rejects(f.act("flame",arg),/enemy_unavailable/);
+ const hide=f.db.stock.hide??0;await f.act("flame","whide");assert.equal(f.db.stock.hide,hide+1);await assert.rejects(f.act("flame","wgold"),/enemy_unavailable/);
+ validateWild(structuredClone(await f.act("flame","mgold")));await assert.rejects(f.act("flame","mxp"),/enemy_unavailable/);
+ assert.equal(f.db.wild.run.id,run.run);
+ let seen=0;
+ for(let n=0;n<40&&!seen;n++){
+  f.db.character.state={...f.db.character.state,health:390,healthAt:f.db.now,energy:100,energyAt:f.db.now};
+  let x=n?await f.act("start","1"):run;while(x.ongoing)x=await f.act(...(x.phase==="fight"?["move","strike"]:["choose","0"]),{step:x.step,run:x.run});
+  validateWild(structuredClone(x));if(!x.victory){assert.equal(x.bless,undefined);continue;}
+  seen++;assert.deepEqual(x.bless,{id:"gold",add:{gold:Math.max(1,Math.round((x.reward.gold-x.bless.add.gold)*.1))}});
+ }
+ assert.ok(seen);assert.ok(JSON.stringify(f.db.wild).length<4000);
+ f.db.now+=7200000;let y;do{f.db.character.state={...f.db.character.state,health:390,healthAt:f.db.now,energy:100,energyAt:f.db.now};y=await f.act("start","1");while(y.ongoing)y=await f.act(...(y.phase==="fight"?["move","strike"]:["choose","0"]),{step:y.step,run:y.run});}while(!y.victory);
+ assert.equal(y.bless,undefined);
+ assert.deepEqual(parseWildCommand("wild:flame:t14c"),{action:"flame",arg:"t14c"});
+});
