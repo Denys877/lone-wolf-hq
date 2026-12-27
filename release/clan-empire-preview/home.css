@@ -293,6 +293,17 @@ body{--pl-face:64px}
 :is(#home-players,.players-panel) :is(button,input):focus-visible{outline:2px solid #c79bff;outline-offset:2px}
 @media (max-width:420px){.pl-tabs .game-icon{display:none}}
 .world-card.pl-card{z-index:4}
+/* Visiting:the camp of another wolf covers the own one down to its card. */
+:is(.pl-yard,.pl-home)[hidden]{display:none}
+.pl-yard{position:absolute;z-index:4;inset:0;overflow:hidden;background:#0a0d12}
+.pl-home{position:absolute;z-index:5;left:8px;top:8px;min-height:44px;margin:0;padding:8px 16px;border:1px solid #8a7aa8;border-radius:12px;background:#0f0d12e0;color:#f0d9a6;font:inherit}
+.world-card.pl-card.pl-visit{left:0;right:0;bottom:0;margin:0 auto;padding:0 4px}
+.pl-visit h2{overflow:hidden;margin:0;font-size:1.25rem;text-overflow:ellipsis;white-space:nowrap}
+.pl-visit p{margin:4px 0}
+.pl-build{display:flex;flex-wrap:wrap;gap:4px 12px;color:#f0d9a6}
+/* A low screen gives the top panel and the line breaks away to the picture. */
+@media (max-height:600px){body[data-visit][data-view=home] #home-hud{display:none}.pl-visit :is(.pl-build,.pl-about,button){font-size:.875rem}.pl-visit p{margin:0}.pl-build{flex-wrap:nowrap;gap:8px;white-space:nowrap}}
+.pl-again{min-height:44px;margin:0;padding:8px 12px}
 .pl-about{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .pl-about .clan-crest{width:24px;height:24px}
 .pl-why{color:#ffb3a1}
@@ -300,6 +311,8 @@ body{--pl-face:64px}
 .pl-acts button,.world-card .pl-acts button{flex:1;min-width:0;min-height:48px;margin:0;padding:8px;border:1px solid #8a7aa8;border-radius:12px;background:#1b1524;color:#f3e6c8;font:inherit}
 .pl-acts .pl-main,.world-card .pl-acts .pl-main{border-color:#9a63e0;background:linear-gradient(#4a2b7a,#28154a)}
 .players-panel{padding:12px}
+.players-panel .pl-acts{flex-wrap:wrap}
+.players-panel .pl-acts button{flex:1 1 40%}
 .pl-head{display:grid;gap:8px;margin-bottom:12px}
 .pl-title{margin:0 0 8px;color:#e5c582;font-size:1rem}
 .pl-list{display:grid;gap:8px;--pl-face:48px}

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {createPlayerService,playerPage,FRIEND_SQL,PLAYERS_SQL} from "./players.mjs";
+import {createPlayerService,playerPage,yardPage,FRIEND_SQL,PLAYERS_SQL,YARD_SQL} from "./players.mjs";
 import {createPresence,ONLINE_MS} from "./presence.mjs";
 import {isPlayerPage,pickPlayers,portrait} from "../../release/clan-empire-preview/players-world.mjs";
 const key=n=>String(n).padStart(32,"a"),row=(n,more={})=>({key:key(n),name:"Волк "+n,form:"black",xp:0,base:100,max:100,me:false,friend:false,online:false,armor:null,home:null,den:null,build:null,clan:null,...more});
@@ -38,4 +38,15 @@ test("who is online is known to the server only and fades",async()=>{
 test("the migration only adds",async()=>{
  const sql=await readFile(new URL("./render-alpha-friends.sql",import.meta.url),"utf8");
  assert.doesNotMatch(sql,/\b(drop|truncate|alter table (?!clan_empire\.friends))/i);assert.doesNotMatch(sql,/update clan_empire/i);assert.equal((sql.match(/delete from/gi)??[]).length,1);
+});
+test("a visitor sees the camp of any wolf, never its stock or warriors",async()=>{
+ const yard=(more={})=>({now:100,form:"shadow",levels:{den:3,sawmill:2,store:1,barracks:0,wood:9},build:{id:"barracks",to:1,start:1,end:99},pit:{own:["moon"],on:"moon"},worn:[{slot:"armor",rarity:"epic",id:"x"},{slot:"ring",rarity:"rare"}],wood:777,...more});
+ assert.deepEqual(yardPage(key(2),yard()),{key:key(2),form:"shadow",pit:"moon",worn:[{slot:"armor",rarity:"epic"}],levels:{den:3,sawmill:2,store:1,barracks:1}});
+ assert.equal(yardPage(key(2),yard({build:{id:"den",to:4,end:101}})).levels.den,3);
+ const bare=yardPage(key(2),yard({levels:null,build:null,pit:null,worn:[]}));assert.deepEqual([bare.levels,bare.pit,bare.worn],[null,"common",[]]);
+ for(const bad of [{form:"red"},{levels:{den:11,sawmill:1,store:1}},{worn:[{slot:"armor",rarity:"../x"}]},{worn:null},{now:"1"}])assert.throws(()=>yardPage(key(2),yard(bad)),/invalid_database_response/);
+ let open=false,answer=yard();const calls=[],s=createPlayerService({verifySession:async()=>({provider:"telegram",subject:"7"}),online:()=>[],change:async()=>{},yards:async()=>open,read:async(q,a)=>{calls.push([q,a.slice(1)]);return {rows:[{r:q===PLAYERS_SQL?raw():answer}]};}});
+ await assert.rejects(s.yard({proof:"p",key:key(2)}),/players_unavailable/);assert.equal((await s.list({proof:"p"})).yards,undefined);assert.equal(calls.length,1);
+ open=true;assert.equal((await s.list({proof:"p"})).yards,true);assert.equal((await s.yard({proof:"p",key:key(2)})).pit,"moon");assert.deepEqual(calls.at(-1),[YARD_SQL,["7",key(2)]]);
+ await assert.rejects(s.yard({proof:"p",key:"x"}),/invalid_action/);answer={error:"player_unavailable"};await assert.rejects(s.yard({proof:"p",key:key(2)}),/player_unavailable/);answer=null;await assert.rejects(s.yard({proof:"p",key:key(2)}),/invalid_credentials/);
 });

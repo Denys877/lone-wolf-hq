@@ -30,7 +30,8 @@ export const MIGRATIONS=[
  {name:"hero",file:"render-alpha-hero.sql",digest:"939d24d331922d1016dcabcbf756d2b24b9796fff607f1173b2ef55d787b0655",installed:fn("change_hero_v1(uuid,text,text)")},
  {name:"memories",file:"render-alpha-memories.sql",digest:"8221ccd79f294863bc6acf8326ff6763535b65f1989fde1a1c5c87e9d1381850",installed:fn("read_fire_v1(text,text)")},
  {name:"looks",file:"render-alpha-looks.sql",digest:"a0304e839da3d0bcfd54d715a4208dda5089bff5afdac378cc37fc03ce25a997",installed:"exists(select 1 from pg_catalog.pg_constraint where conrelid='clan_empire.characters'::regclass and conname='characters_form_check' and pg_catalog.pg_get_constraintdef(oid) like '%shadow%')"},
- {name:"quests",file:"render-alpha-quests.sql",digest:"231f46f523f73592d6eb2a02fa5d1c83d0d396045f63b57b2ed52dadedc7a632",installed:fn("claim_quest_v1(uuid,text)")}
+ {name:"quests",file:"render-alpha-quests.sql",digest:"231f46f523f73592d6eb2a02fa5d1c83d0d396045f63b57b2ed52dadedc7a632",installed:fn("claim_quest_v1(uuid,text)")},
+ {name:"yard",file:"render-alpha-yard.sql",digest:"6cb891b16ee967d4740b4708cad4cc1952e44cba5ff6ff3bf8ff7a90f657c9bf",installed:fn("read_yard_v1(text,text,text)")}
 ];
 export function upgradeConfig(env){
  if(env.ALPHA_UPGRADE_CONFIRM!==CONFIRM||Object.hasOwn(env,"ALPHA_PROVISION_CONFIRM")||Object.hasOwn(env,"ALPHA_POTIONS_UPGRADE_CONFIRM"))throw Error("missing_upgrade_confirmation");

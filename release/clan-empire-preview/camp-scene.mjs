@@ -14,7 +14,7 @@ import {TRAIL,mountGuest} from "./camp-guest.mjs";
 // centre of its mark ("!" or a gift), always on the 32-pixel grid (see SIZES.md).
 export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110});
 // The wolf sits on a log between the board and the fire, behind its own backpack.
-const WOLF={left:16,top:664,width:480,height:640},BAG={left:0,top:1040,width:288,height:272};
+export const WOLF={left:16,top:664,width:480,height:640},BAG={left:0,top:1040,width:288,height:272};
 // Light in the shape of an object, laid over the painting: [left, top, right, bottom].
 export const GLOWS=Object.freeze({guide:[108,360,324,588],map:[12,564,256,756],quests:[8,692,260,928],clan:[760,364,992,688],daily:[516,832,884,1004],fire:[412,908,688,1140],craft:[616,944,940,1256],hunt:[220,512,392,716],"shop-0":[760,508,1024,972],"shop-1":[752,520,1024,980],"shop-2":[756,504,1024,972],"shop-3":[744,504,1024,972],"lair-0":[376,448,772,780],"lair-1":[376,448,772,780],"lair-2":[280,320,764,728],"lair-3":[308,196,872,696]});
 const EYES=[248,552,364,672];
@@ -42,9 +42,9 @@ const words={
 };
 export const campGlow=name=>"./assets/scenes/glow/"+name+".webp";
 // Field (nothing built, or only the free first level), hut (2-3), hall with a palisade (4-9), fortress (10).
+export const stageOf=level=>level<2?0:level<4?1:level<10?2:3;
 export function campStage(lair){
- const level=lair?.founded?lair.buildings?.find(b=>b.id==="den")?.level??1:0;
- return level<2?0:level<4?1:level<10?2:3;
+ return stageOf(lair?.founded?lair.buildings?.find(b=>b.id==="den")?.level??1:0);
 }
 // Fills the screen and cuts only sky first. A very wide or low screen gets the
 // whole camp with darkness on both sides instead of a slice of it.

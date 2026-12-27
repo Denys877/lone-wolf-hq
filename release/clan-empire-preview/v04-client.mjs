@@ -2,7 +2,7 @@ import {apiBase} from "./api-base.mjs";
 import {isBanner,isClanPage,ROLES} from "./clan-world.mjs";
 import {isInvitePage,parsePack,samePay} from "./invite-world.mjs";
 import {isFirePage} from "./fire-world.mjs";
-import {isPlayerPage} from "./players-world.mjs";
+import {isPlayerPage,isYard} from "./players-world.mjs";
 import {isBoss,isCell,isSpy,pointOf} from "./map-world.mjs";
 // Private alpha transport only; never falls back to local rewards.
 export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
@@ -37,6 +37,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  clan:()=>call("clan/read","clan"),
  fire:()=>call("fire/read","fire"),
  players:()=>call("players/read","players"),
+ yard:key=>call("players/yard","yard",{key}),
  friend:(key,on)=>call("players/friend","friend",{key,on:on?"yes":"no"}),
  invites:()=>call("invites/read","invites"),
  inviter:key=>call("invites/answer","answer",{key}),
@@ -83,6 +84,7 @@ function validReceipt(key,r,args){
   case "players":return isPlayerPage(r);
   case "invites":return isInvitePage(r);
   case "answer":return r.key===args.key;
+  case "yard":return isYard(r)&&r.key===args.key;
   case "friend":return r.key===args.key&&r.friend===(args.on==="yes");
   case "map":return count(r.now)&&(r.clan===undefined||record(r.clan)&&(r.clan.role===null||ROLES.includes(r.clan.role)))&&(r.boss===undefined||isBoss(r.boss))&&Array.isArray(r.closed)&&r.closed.every(c=>Array.isArray(c)&&pointOf(c[0])&&count(c[1]))
    &&Array.isArray(r.players)&&r.players.every(p=>record(p)&&typeof p.name==="string"&&isCell(p.home)&&Number.isInteger(p.level)&&p.level>=1&&p.level<=10

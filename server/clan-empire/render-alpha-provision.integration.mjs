@@ -16,7 +16,7 @@ import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
 import {HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL} from "./snapshot-v2-service.mjs";
-import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createPlayerProbe,createInviteProbe,createInviterProbe,createHeroProbe,createLooksProbe,createFireProbe,createQuestProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
+import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createPlayerProbe,createInviteProbe,createInviterProbe,createHeroProbe,createLooksProbe,createFireProbe,createQuestProbe,createYardProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
 import {STORIES,GIFTS,PICKS} from "../../release/clan-empire-preview/guest.mjs";
 import {TALES,wishes} from "../../release/clan-empire-preview/flame.mjs";
 import {WORLD_SQL} from "./lair/map.mjs";
@@ -101,7 +101,7 @@ try{
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  let saleReady=false;
  const gateway=async()=>{
- const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime),worldBossAvailable:createWorldBossProbe(runtime),clansAvailable:createClanProbe(runtime),playersAvailable:createPlayerProbe(runtime),invitesAvailable:createInviteProbe(runtime),inviterAvailable:createInviterProbe(runtime),heroAvailable:createHeroProbe(runtime),fireAvailable:createFireProbe(runtime),questsAvailable:createQuestProbe(runtime),invite:inviteCode("ci-secret"),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
+ const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime),worldBossAvailable:createWorldBossProbe(runtime),clansAvailable:createClanProbe(runtime),playersAvailable:createPlayerProbe(runtime),invitesAvailable:createInviteProbe(runtime),inviterAvailable:createInviterProbe(runtime),heroAvailable:createHeroProbe(runtime),fireAvailable:createFireProbe(runtime),questsAvailable:createQuestProbe(runtime),yardsAvailable:createYardProbe(runtime),invite:inviteCode("ci-secret"),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
  const ingress=createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:s=>allowedIds.includes(s),roleQuery:driver.roleQuery,refer:createReferral({roleQuery:driver.roleQuery,available:createInviteProbe(runtime)})});
  const next=createRenderAlphaServer({enabled:true,origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
  next.listen(0,"127.0.0.1");await once(next,"listening");
@@ -168,7 +168,7 @@ try{
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
  if(combined){
   // The exact one-command upgrade used on Render, from the deployed schema.
-  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories","looks","quests"],before=await fingerprint(owner);
+  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories","looks","quests","yard"],before=await fingerprint(owner);
   await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async(tx,applied)=>{assert.deepEqual(applied,names);throw Error("stop_before_commit");}}),/stop_before_commit/);
   assert.deepEqual(await fingerprint(owner),before);
   assert.equal(await previousRuntime.auditRenderRuntime(runtime,{requireTls:false}),true);
@@ -614,7 +614,7 @@ try{
  const clan=(e,c)=>e.v04.lair("clan-"+c,randomUUID()),refused=(e,c,why=/lair_unavailable/)=>assert.rejects(clan(e,c),why),page=e=>e.v04.clan();
  assert.equal((await a.readSnapshot()).lair.clans,undefined);await refused(a,"found:1:3:Ночная стая");await assert.rejects(page(a));await assert.rejects(a.v04.fire());assert.equal((await a.readSnapshot()).wilds.fire,undefined);assert.equal((await a.readSnapshot()).wilds.quests,undefined);await assert.rejects(a.v04.quest("daily_hunts",randomUUID()),/quests_unavailable/);await assert.rejects(a.v04.players(),/players_unavailable/);
  const beforeClans=await owner.unsafe(mapRows);
- assert.deepEqual(await applyAlphaUpgrade(owner),["clans","friends","referrals","inviter","hero","memories","looks","quests"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
+ assert.deepEqual(await applyAlphaUpgrade(owner),["clans","friends","referrals","inviter","hero","memories","looks","quests","yard"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
  assert.deepEqual(await owner.unsafe(mapRows),beforeClans);assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  for(const q of ["read_clanmates_v1($1::uuid)","change_clan_v1($1::uuid,'leave','{}'::jsonb)"]){await assert.rejects(runtime.unsafe("select clan_empire."+q,[account.account_id]),{code:"42501"});await assert.rejects(asHunter(randomUUID(),"select clan_empire."+q,[account.account_id]),{code:"42501"});}
  await assert.rejects(asHunter(account.account_id,"select * from clan_empire.clans",[]),{code:"42501"});
@@ -768,6 +768,23 @@ try{
  await owner.unsafe("delete from clan_empire.friends");for(const id of crowd)await owner.unsafe("delete from clan_empire.accounts where id=$1",[id]);
  assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);await unthrottle();
  console.log("PASS players migration: hidden before, one friend across devices, a hundred at most, no ids in the answer, tables out of reach, runtime audit.");
+ }
+ // The camp of any other wolf, friend or not: what can be seen, never what scouts are paid for.
+ {
+ const page=await a.v04.players(),silver=page.players.find(x=>x.name==="Silver CI");assert.equal(page.yards,true);assert.equal(silver.friend,undefined);
+ const [keep]=await owner.unsafe("select lair_state,wild_state from clan_empire.characters where account_id=$1",[otherAccount]);
+ const lay=(l,w)=>owner.unsafe("update clan_empire.characters set lair_state=nullif($2::text::jsonb,'null'::jsonb),wild_state=nullif($3::text::jsonb,'null'::jsonb) where account_id=$1",[otherAccount,JSON.stringify(l),JSON.stringify(w)]);
+ await lay(null,null);const bare=await a.v04.yard(silver.key);assert.deepEqual([bare.form,bare.levels,bare.pit],["silver",null,"common"]);
+ await lay({v:1,levels:{den:4,sawmill:3,store:2,barracks:5},build:{id:"den",to:5,start:1,end:2},wood:777,army:{units:{fang:33}}},{pit:{own:["moon"],on:"moon"},xp:5});
+ const worn=await owner.unsafe("select t.slot,t.rarity from clan_empire.inventory_items i join clan_empire.item_templates t on t.id=i.template_id where i.account_id=$1 and i.equipped order by 1",[otherAccount]);
+ const [x,y]=await Promise.all([a.v04.yard(silver.key),b.v04.yard(silver.key)]);assert.deepEqual(x,y);assert.deepEqual(x,{key:silver.key,form:"silver",levels:{den:5,sawmill:3,store:2,barracks:5},pit:"moon",worn:worn.filter(r=>!["ring","artifact"].includes(r.slot)).map(r=>({...r}))});
+ for(const secret of ["777","33","wood","army",otherAccount,allowedIds[1]])assert.ok(!JSON.stringify({...x,key:""}).includes(secret));
+ await assert.rejects(a.v04.yard("0".repeat(32)),/player_unavailable/);await assert.rejects(a.v04.yard("x"),/service_unavailable/);
+ await assert.rejects(runtime.unsafe("select clan_empire.read_yard_v1('x','1','x')"),{code:"42501"});
+ assert.equal((await runtime.begin(async tx=>{await tx.unsafe("set local role clan_empire_snapshot_v2_runtime");return tx.unsafe("select clan_empire.read_yard_v1('x','1',$1) as y",[silver.key]);}))[0].y,null,"no session, no yard");
+ await lay(keep.lair_state,keep.wild_state);
+ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);await unthrottle();
+ console.log("PASS yards: any wolf, friend or not, the same for two devices, finished work counted, no stock, warriors or ids, sessions only.");
  }
  // Invitations: only a new account through a personal link, paid once, after growing.
  {

@@ -1,6 +1,7 @@
 import {foldCard} from "./fold.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {crestNode} from "./clan-view.mjs";
+import {mountYard} from "./camp-yard.mjs";
 import {TABS,pickPlayers,portrait} from "./players-world.mjs";
 // Other wolves of the server. In the camp: a strip of portraits at the bottom
 // with a search and three lists. In the "Pack" window: everybody, line by line.
@@ -8,20 +9,20 @@ import {TABS,pickPlayers,portrait} from "./players-world.mjs";
 const words={
  ru:{friends:"Друзья",online:"В сети",server:"На сервере",all:"Все игроки",find:"Поиск на сервере",search:"Поиск",stop:"Закрыть поиск",prev:"Назад по списку",next:"Дальше по списку",pack:"Стая: все игроки и приглашение",level:"ур.",
   load:"Загружаем волков…",offline:"Список не загрузился. Пробую снова…",none:"Никого не найдено",noFriends:"Друзей пока нет. Нажми на волка во вкладке «На сервере» и выбери «В друзья».",
-  here:"в сети",away:"не в сети",add:"В друзья",drop:"Убрать из друзей",map:"Показать на карте",me:"Это ты",hero:"Открыть героя",close:"Закрыть",leader:"Вожак стаи",total:"Волков на сервере",first:"показаны первые",
+  here:"в сети",away:"не в сети",add:"В друзья",drop:"Убрать из друзей",map:"Показать на карте",me:"Это ты",hero:"Открыть героя",yard:"Посмотреть двор",back:"В свой лагерь",hall:"Ратуша",sawmill:"Лесопилка",store:"Склад",barracks:"Казармы",empty:"Логово ещё не построено",look:"Осматриваем двор…",lost:"Двор не показался.",again:"Ещё раз",close:"Закрыть",leader:"Вожак стаи",total:"Волков на сервере",first:"показаны первые",
   errors:{friends_full:"В друзьях уже 100 волков. Сначала убери кого-нибудь.",player_unavailable:"Этого волка больше нет.",other:"Не получилось. Попробуй ещё раз."}},
  uk:{friends:"Друзі",online:"У мережі",server:"На сервері",all:"Усі гравці",find:"Пошук на сервері",search:"Пошук",stop:"Закрити пошук",prev:"Назад по списку",next:"Далі по списку",pack:"Зграя: усі гравці й запрошення",level:"рів.",
   load:"Завантажуємо вовків…",offline:"Список не завантажився. Пробую знову…",none:"Нікого не знайдено",noFriends:"Друзів поки немає. Натисни на вовка у вкладці «На сервері» й обери «У друзі».",
-  here:"у мережі",away:"не в мережі",add:"У друзі",drop:"Прибрати з друзів",map:"Показати на мапі",me:"Це ти",hero:"Відкрити героя",close:"Закрити",leader:"Ватажок зграї",total:"Вовків на сервері",first:"показано перших",
+  here:"у мережі",away:"не в мережі",add:"У друзі",drop:"Прибрати з друзів",map:"Показати на мапі",me:"Це ти",hero:"Відкрити героя",yard:"Подивитися двір",back:"До свого табору",hall:"Ратуша",sawmill:"Лісопилка",store:"Склад",barracks:"Казарми",empty:"Лігво ще не збудоване",look:"Оглядаємо двір…",lost:"Двір не показався.",again:"Ще раз",close:"Закрити",leader:"Ватажок зграї",total:"Вовків на сервері",first:"показано перших",
   errors:{friends_full:"У друзях уже 100 вовків. Спершу прибери когось.",player_unavailable:"Цього вовка більше немає.",other:"Не вийшло. Спробуй ще раз."}},
  en:{friends:"Friends",online:"Online",server:"Server",all:"All players",find:"Search the server",search:"Search",stop:"Close the search",prev:"Back along the list",next:"Further along the list",pack:"Pack: all players and the invitation",level:"lv.",
   load:"Loading wolves…",offline:"The list did not load. Trying again…",none:"Nobody found",noFriends:"No friends yet. Tap a wolf in “Server” and choose “Add friend”.",
-  here:"online",away:"offline",add:"Add friend",drop:"Remove friend",map:"Show on the map",me:"This is you",hero:"Open the hero",close:"Close",leader:"Pack leader",total:"Wolves on the server",first:"showing the first",
+  here:"online",away:"offline",add:"Add friend",drop:"Remove friend",map:"Show on the map",me:"This is you",hero:"Open the hero",yard:"Visit the camp",back:"To your camp",hall:"Hall",sawmill:"Sawmill",store:"Storehouse",barracks:"Barracks",empty:"The lair is not built yet",look:"Looking around…",lost:"The camp did not show.",again:"Try again",close:"Close",leader:"Pack leader",total:"Wolves on the server",first:"showing the first",
   errors:{friends_full:"You already have 100 friends. Remove somebody first.",player_unavailable:"This wolf is gone.",other:"That did not work. Try again."}}
 };
 export const RELOAD=60000,FRESH=15000;
 const STRIP=60;
-export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=()=>{}}){
+export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{},onError=()=>{}}){
  const root=doc.getElementById("home-players"),list=doc.getElementById("players-panel"),camp=doc.getElementById("camp");
  if(!root||!list||!camp||typeof read!=="function")return null;
  const win=doc.defaultView,make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to?.append(n);return n;};
@@ -39,7 +40,19 @@ export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=(
   if(id==="online")make("i","pl-dot",b);if(id==="all")b.append(iconNode(doc,"list"));
   buttons.set(id,{b,label:make("span","",b)});
  }
+ // A tapped wolf is visited: its camp lies over the own one, and the strip stays
+ // below, so the next yard is one tap away. The own wolf only gets its card.
+ const place=make("div","pl-yard",camp),sight=mountYard({doc,root:place}),home=press("pl-home",camp,()=>pick(""));place.hidden=home.hidden=true;
  const card=make("section","world-card camp-card pl-card",camp);card.hidden=true;
+ const FRESH_YARD=30000,seenYards=new Map();let wanted="",failedYard="";
+ const visits=p=>!!p&&!p.me&&page?.yards===true&&typeof yard==="function";
+ async function visit(key){
+  const old=seenYards.get(key);if(wanted===key||failedYard===key||old&&Date.now()-old.at<FRESH_YARD)return;
+  wanted=key;
+  try{const y=await yard(key);if(closed)return;seenYards.set(key,{y,at:Date.now()});}
+  catch(e){if(closed)return;if(e?.message==="authentication_required")onError(e);failedYard=key;}
+  finally{if(wanted===key)wanted="";if(!closed&&picked===key)drawCard();}
+ }
  const title=foldCard(list,make("h3","pl-title",list),"pack-wolves"),head=make("div","pl-head",list),seek=make("input","pl-find",head),rows=make("div","pl-list",list);
  seek.type="search";seek.maxLength=32;seek.autocomplete="off";seek.oninput=()=>{rowWord=seek.value;drawRows();};
  const view=()=>doc.body?.dataset?.view,shown=()=>!closed&&(view()==="home"||view()==="pack");
@@ -59,6 +72,7 @@ export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=(
   const row=make("div","pl-acts",to);
   if(p.me){press("",row,()=>{pick("");open("hero");}).textContent=t.hero;return;}
   const b=press(p.friend?"":"pl-main",row,()=>void change(p));b.textContent=p.friend?t.drop:t.add;b.disabled=busy;
+  if(to===rows&&visits(p))press("",row,()=>{open("home");pick(p.key);}).textContent=t.yard;
   if(world&&Number.isInteger(p.home))press("",row,()=>{pick("");look({cell:p.home,name:p.name,level:p.den});}).textContent=t.map;
  }
  function about(p,to){
@@ -66,7 +80,7 @@ export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=(
   if(p.leader)make("span","",line).textContent="🐾 "+t.leader;
   make("span","",line).textContent=p.me?t.me:status(p);
  }
- function pick(key){picked=key;why="";drawStrip();drawRows();}
+ function pick(key){picked=key;why=failedYard="";drawStrip();drawRows();}
  async function change(p){
   if(busy)return;busy=true;why="";drawCard();drawRows();
   try{const r=await friend(p.key,!p.friend);if(page)page={...page,players:page.players.map(x=>{if(x.key!==r.key)return x;const {friend:_,...rest}=x;return r.friend?{...rest,friend:true}:rest;})};}
@@ -75,9 +89,29 @@ export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=(
  }
  function drawCard(){
   const p=view()==="home"&&ready?wolf(picked):null,had=!card.hidden;
-  card.hidden=!p;card.replaceChildren();if(!p)return;
+  const guest=visits(p);
+  card.hidden=!p;card.replaceChildren();card.classList.toggle("pl-visit",guest);
+  home.hidden=!guest;const own=camp.querySelector(".camp-track");if(own)own.inert=guest;
+  if(guest)doc.body.dataset.visit="";else delete doc.body.dataset.visit;
+  if(!guest)sight.hide();
+  if(!p)return;
+  if(guest){drawYard(p);return;}
   const shut=press("world-close",card,()=>pick(""));shut.textContent="✕";shut.setAttribute("aria-label",t.close);
   make("h2","",card).textContent=(p.leader?"🐾 ":"")+p.name+" · "+t.level+" "+p.level;about(p,card);acts(p,card);
+  if(!had)card.scrollTop=0;
+ }
+ function drawYard(p){
+  const y=seenYards.get(p.key)?.y,had=place.dataset.key===p.key;void visit(p.key);
+  home.textContent="‹ "+t.back;
+  const h=make("h2","",card);h.textContent=(p.friend?"⭐ ":"")+(p.leader?"🐾 ":"")+p.name+" · "+t.level+" "+p.level;about(p,card);
+  const levels=y?.levels,line=make("p","pl-build",card);line.setAttribute("role","status");
+  if(levels)for(const [id,word] of [["den",t.hall],["sawmill",t.sawmill],["store",t.store],["barracks",t.barracks]]){if(levels[id])make("span","",line).textContent=word+" "+levels[id];}
+  else line.textContent=y?t.empty:failedYard===p.key?t.lost:t.look;
+  if(!y&&failedYard===p.key)press("pl-again",line,()=>{failedYard="";drawCard();}).textContent=t.again;
+  acts(p,card);
+  place.dataset.key=p.key;sight.show({form:y?.form??p.form,den:y?levels?.den??0:p.den??0,yard:y});
+  // The painting ends where the card begins.
+  place.style.bottom=Math.max(0,card.offsetHeight-16)+"px";sight.layout();
   if(!had)card.scrollTop=0;
  }
  function drawStrip(){
@@ -137,7 +171,7 @@ export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=(
  };
  const wake=()=>{if(!doc.hidden&&shown()&&Date.now()-asked>=FRESH)void load();};
  // Any other object of the camp takes the place of the card.
- const away=e=>{if(picked&&!card.contains(e.target))pick("");};
+ const away=e=>{if(picked&&!visits(wolf(picked))&&!card.contains(e.target))pick("");};
  return Object.freeze({
   render(next){
    ({language}=next);t=words[language]??words.ru;world=!!next.snapshot?.lair?.map;
@@ -150,7 +184,7 @@ export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=(
    drawStrip();drawRows();
   },
   close(){
-   if(closed)return;closed=true;ready=false;page=null;asked=-Infinity;picked=drawnStrip=drawnRows="";
+   if(closed)return;closed=true;ready=false;page=null;asked=-Infinity;picked=drawnStrip=drawnRows=failedYard="";seenYards.clear();sight.hide();home.hidden=true;delete doc.body.dataset.visit;
    win.clearInterval(timer);doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wake);camp.removeEventListener("click",away);
    root.hidden=list.hidden=card.hidden=true;onReady(false);
   }
