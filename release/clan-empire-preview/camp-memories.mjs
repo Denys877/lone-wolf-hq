@@ -1,0 +1,98 @@
+import {MEMORIES} from "./fire-world.mjs";
+import {armyNames} from "./army-view.mjs";
+import {names as bossNames} from "./boss-names.mjs";
+import {materialName} from "./materials.mjs";
+// Two quiet pages of the camp fire: what this wolf has lived through and what
+// is new in the clan. They only read; nothing here is rewarded. The texts never
+// assume whether the player is a wolf or a she-wolf.
+const FRESH=20000,bosses=["forest_guardian","blood_fang","cursed_werewolf","ancient_alpha","dark_lord"];
+const words={
+ ru:{past:"Воспоминания волка",pastNote:"Что уже пройдено и когда",voices:"Голоса стаи",voicesNote:"Что нового у соклановцев",wait:"Огонь вспоминает…",fail:"Не удалось расслышать. Проверь связь.",again:"Попробовать ещё раз",back:"Назад",long:"Когда-то давно",tap:"Нажми на воспоминание, чтобы его прочитать.",
+  empty:"Пока огню нечего рассказать. Первое воспоминание появится после удачной охоты.",ahead:"Ещё впереди",unsure:"До этого дня костёр не вёл записей, поэтому раньше тоже могло случиться такое же.",
+  names:{hunt:"Первая удачная охота",den:"Первое улучшение логова",leader:"Первый командир",raid:"Первая удачная вылазка",boss:"Первый побеждённый босс",clan:"Своя стая",world:"Победа над мировым боссом"},later:{raid:"Удачная вылазка"},
+  tales:{hunt:"Первая добыча. С того дня лес знает твой шаг.",den:"Логово стало крепче. Внутри теперь теплее, а ветер ищет щели в другом месте.",leader:"К отряду присоединился командир. Теперь воинам есть за кем идти.",raid:"Отряд вернулся с победой и добычей. У огня в тот вечер было тесно.",boss:"Большой зверь пал. О таком у костра рассказывают долго.",clan:"Теперь на твой вой есть кому ответить.",world:"Его брали всем миром, и в этой победе есть доля твоего отряда."},
+  detail:{leader:"Командир",raid:"Место",boss:"Босс",clan:"Стая"},
+  alone:"У этого костра пока слышно только тебя. Вступи в стаю, и сюда долетят голоса её волков.",find:"Найти стаю",visit:"Открыть клан",quiet:"В стае пока тихо. Новости появятся здесь.",
+  told:{founded:"Стая основана",joined:"Теперь в стае",left:"Больше не в стае",lead:"Теперь вожак стаи",gift:"Дар в казну",den:"Логово улучшено, уровень",leader:"Новый командир",raid:"Удачная вылазка",beast:"Побеждён босс",world:"Доля в победе над мировым боссом"},gold:"Золото",wood:"Дерево"},
+ uk:{past:"Спогади вовка",pastNote:"Що вже пройдено і коли",voices:"Голоси зграї",voicesNote:"Що нового в соклановців",wait:"Вогонь пригадує…",fail:"Не вдалося розчути. Перевір зв’язок.",again:"Спробувати ще раз",back:"Назад",long:"Колись давно",tap:"Торкнись спогаду, щоб його прочитати.",
+  empty:"Поки вогню нічого розповісти. Перший спогад з’явиться після вдалого полювання.",ahead:"Ще попереду",unsure:"До цього дня багаття не вело записів, тому раніше теж могло статися таке саме.",
+  names:{hunt:"Перше вдале полювання",den:"Перше покращення лігва",leader:"Перший командир",raid:"Перша вдала вилазка",boss:"Перший переможений бос",clan:"Своя зграя",world:"Перемога над світовим босом"},later:{raid:"Вдала вилазка"},
+  tales:{hunt:"Перша здобич. З того дня ліс знає твій крок.",den:"Лігво стало міцнішим. Усередині тепер тепліше, а вітер шукає щілини деінде.",leader:"До загону приєднався командир. Тепер воїнам є за ким іти.",raid:"Загін повернувся з перемогою і здобиччю. Біля вогню того вечора було тісно.",boss:"Великий звір упав. Про таке біля багаття розповідають довго.",clan:"Тепер на твоє виття є кому відповісти.",world:"Його долали всім світом, і в цій перемозі є частка твого загону."},
+  detail:{leader:"Командир",raid:"Місце",boss:"Бос",clan:"Зграя"},
+  alone:"Біля цього багаття поки чути лише тебе. Вступи до зграї, і сюди долетять голоси її вовків.",find:"Знайти зграю",visit:"Відкрити клан",quiet:"У зграї поки тихо. Новини з’являться тут.",
+  told:{founded:"Зграю засновано",joined:"Тепер у зграї",left:"Більше не у зграї",lead:"Тепер ватажок зграї",gift:"Дар у скарбницю",den:"Лігво покращено, рівень",leader:"Новий командир",raid:"Вдала вилазка",beast:"Переможено боса",world:"Частка в перемозі над світовим босом"},gold:"Золото",wood:"Деревина"},
+ en:{past:"Memories of the wolf",pastNote:"What lies behind you, and when",voices:"Voices of the pack",voicesNote:"What is new with your clanmates",wait:"The fire is remembering…",fail:"Could not hear a thing. Check your connection.",again:"Try again",back:"Back",long:"Long ago",tap:"Tap a memory to read it.",
+  empty:"The fire has nothing to tell yet. The first memory comes with your first successful hunt.",ahead:"Still ahead",unsure:"The fire kept no records before that day, so it may have happened earlier too.",
+  names:{hunt:"First successful hunt",den:"First upgrade of the den",leader:"First commander",raid:"First successful raid",boss:"First boss defeated",clan:"A pack of your own",world:"Victory over the world boss"},later:{raid:"Successful raid"},
+  tales:{hunt:"The first prey. The forest has known your step ever since.",den:"The den grew stronger. It is warmer inside, and the wind looks for cracks elsewhere.",leader:"A commander joined the squad. Now the warriors have someone to follow.",raid:"The squad came home with victory and loot. It was crowded by the fire that night.",boss:"A great beast has fallen. Such tales are told by the fire for a long time.",clan:"Now there is someone to answer your howl.",world:"The whole world hunted it, and your squad has a share in this victory."},
+  detail:{leader:"Commander",raid:"Place",boss:"Boss",clan:"Pack"},
+  alone:"Only you can be heard by this fire so far. Join a pack and the voices of its wolves will reach you here.",find:"Find a pack",visit:"Open the clan",quiet:"The pack is quiet for now. News will appear here.",
+  told:{founded:"The pack was founded",joined:"Now in the pack",left:"No longer in the pack",lead:"Now leads the pack",gift:"A gift to the treasury",den:"Den upgraded, level",leader:"New commander",raid:"Successful raid",beast:"Boss defeated",world:"A share in the victory over the world boss"},gold:"Gold",wood:"Wood"}
+};
+export const memoryWords=language=>words[language]??words.ru;
+export const PAGES=Object.freeze(["past","voices"]);
+const day=(at,language)=>new Intl.DateTimeFormat(["uk","en"].includes(language)?language:"ru",{day:"numeric",month:"long",year:"numeric"}).format(at);
+const moment=(at,language)=>new Intl.DateTimeFormat(["uk","en"].includes(language)?language:"ru",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}).format(at);
+const nameOf=(kind,detail,language)=>{
+ const own=armyNames(language),i=bosses.indexOf(detail);
+ return kind==="leader"?own.leaders[detail]?.[1]??"":kind==="raid"?own.raids[detail]?.[1]??"":kind==="boss"||kind==="beast"?i<0?"":(bossNames[language]??bossNames.ru)[i+1]:kind==="clan"||kind==="den"?detail:"";
+};
+export const memoryTitle=(m,language)=>{const t=memoryWords(language);return !m.first&&t.later[m.kind]||t.names[m.kind];};
+export function voiceLine(v,language){
+ const t=memoryWords(language),head=t.told[v.kind];
+ if(v.kind==="gift"){
+  const [gold=0,wood=0]=v.detail.split(".").map(Number);
+  return head+": "+[gold?t.gold+" "+gold:"",wood?t.wood+" "+wood:""].filter(Boolean).join(", ");
+ }
+ const name=nameOf(v.kind,v.detail,language);
+ return !name?head:v.kind==="den"?head+" "+name:head+": "+name;
+}
+export function mountMemories({read,open=()=>{},redraw}){
+ let data=null,asked=0,loading=false,failed=false,chosen=null;
+ async function load(){
+  if(loading)return;
+  loading=true;failed=false;
+  try{data=await read();asked=Date.now();}catch{failed=true;}
+  finally{loading=false;redraw();}
+ }
+ return Object.freeze({
+  // The list is fetched only when somebody sits down to listen.
+  enter(){chosen=null;if(!data||Date.now()-asked>FRESH)void load();},
+  key:()=>[loading,failed,asked,chosen],
+  draw(page,add,language,leave){
+   const t=memoryWords(language),button=(label,cls,onclick)=>{const b=add("button",label,cls);b.type="button";b.onclick=onclick;return b;};
+   const memory=page==="past"&&chosen&&data?.memories.find(m=>m.kind===chosen);
+   if(memory){
+    const name=nameOf(memory.kind,memory.detail,language),label=t.detail[memory.kind];
+    add("h2",memoryTitle(memory,language));add("p",memory.at===null?t.long:day(memory.at,language),"guest-gift");add("p",t.tales[memory.kind]);
+    if(name&&label)add("p",label+": "+name);
+    if(!memory.first)add("p",t.unsure,"world-facts");
+    button(t.back,"",()=>{chosen=null;redraw();});return;
+   }
+   add("h2",t[page]);
+   if(!data||failed){
+    add("p",failed?t.fail:t.wait).setAttribute("role","status");
+    if(failed)button(t.again,"clan-main",()=>{void load();redraw();});
+   }else if(page==="past"){
+    const have=new Set(data.memories.map(m=>m.kind)),rest=MEMORIES.filter(k=>!have.has(k));
+    add("p",data.memories.length?t.tap:t.empty);
+    for(const m of data.memories){
+     const b=button("","guest-pick",()=>{chosen=m.kind;redraw();});
+     add("span",memoryTitle(m,language),"",b);add("small",m.at===null?t.long:day(m.at,language),"",b);
+    }
+    if(rest.length)add("p",t.ahead+": "+rest.map(k=>t.names[k].toLocaleLowerCase(language)).join(", ")+".","world-facts");
+   }else if(data.clan===null){
+    add("p",t.alone);button(t.find,"clan-main",()=>open("clan"));
+   }else{
+    add("p","«"+data.clan+"»","guest-gift");
+    if(!data.voices.length)add("p",t.quiet);
+    else{
+     const list=add("ul","","fire-voices");
+     for(const v of data.voices){const li=add("li","","",list);add("b",v.name,"",li);add("span",voiceLine(v,language),"",li);add("small",moment(v.at,language),"",li);}
+    }
+    button(t.visit,"clan-main",()=>open("clan"));
+   }
+   button(t.back,"",leave);
+  }
+ });
+}

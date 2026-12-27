@@ -1,6 +1,7 @@
 import {BLESS,DISHES,KITCHEN,PICKS,wishes} from "./flame.mjs";
 import {flameText} from "./flame-text.mjs";
 import {materialName} from "./materials.mjs";
+import {PAGES,memoryWords,mountMemories} from "./camp-memories.mjs";
 // The pages of the camp fire: a tale, a wish and the moon flame. They are drawn
 // into the card of camp-hearth.mjs; the server alone decides what is given.
 const gain=(gift,language)=>{const t=flameText(language).ui;return Object.entries(gift).map(([id,n])=>(id==="gold"?t.gold:id==="xp"?t.xp:materialName(id,language))+" +"+n).join(" · ");};
@@ -13,12 +14,13 @@ export function flameLeft(view,now,language){
  return bless?"🔥 "+t.moon+": "+about(bless.id,t)+", "+left(bless.until-now,t):"";
 }
 export function flameGiftLine(add,language){const t=flameText(language).ui;return "🔥 "+t.moon+" "+t.brought+": "+gain(add,language);}
-export function mountFlame({act,flash,redraw}){
+export function mountFlame({act,flash,redraw,readFire=null,go}){
+ const past=readFire?mountMemories({read:readFire,open:go,redraw}):null,quiet=()=>!!past&&have.fire===true&&PAGES.includes(page);
  let view=null,state={},language="ru",base=0,read=0,have={},tick=0,page=null,chosen=null,sent=null,told=null;
  const now=()=>base+Date.now()-read,busy=()=>!!(state.busy||state.pending||state.refreshRequired);
- function turn(to,pick=null){page=to;chosen=pick;told=null;redraw();}
+ function turn(to,pick=null){page=to;chosen=pick;told=null;if(quiet())past.enter();redraw();}
  // An offer that was used elsewhere leads back to the list.
- const open=()=>page==="tale"?view?.tale:page==="wish"?view?.wish:page==="moon"?view?.moon:page==="food"?view?.food:null;
+ const open=()=>quiet()||(page==="tale"?view?.tale:page==="wish"?view?.wish:page==="moon"?view?.moon:page==="food"?view?.food:null);
  const cooking=()=>{const pot=view?.food?.pot;return pot&&pot.ready>now()?pot:null;};
  // The pot is looked at again in the very second the dish is done.
  function watch(){clearTimeout(tick);const pot=cooking();if(pot){tick=setTimeout(()=>{redraw();watch();},Math.min(60000,pot.ready-now()+100));tick.unref?.();}}
@@ -34,7 +36,7 @@ export function mountFlame({act,flash,redraw}){
    watch();
   },
   // What the card shows now; null = leave it as it is until the answer comes.
-  key:()=>page&&!told&&(!open()||sent&&state.busy&&view!==sent.view)?null:JSON.stringify([page,chosen,busy(),!!state.reconnecting,!!told,view,page&&page!=="food"?0:[flameLeft(view,now(),language),cooking()?Math.ceil((cooking().ready-now())/60000):0,have]]),
+  key:()=>page&&!told&&(!open()||sent&&state.busy&&view!==sent.view)?null:JSON.stringify([page,chosen,busy(),!!state.reconnecting,!!told,view,page&&page!=="food"?0:[flameLeft(view,now(),language),cooking()?Math.ceil((cooking().ready-now())/60000):0,have],quiet()&&past.key()]),
   inside:()=>!!page,
   list(add){
    if(!view)return;
@@ -45,9 +47,14 @@ export function mountFlame({act,flash,redraw}){
     add("small",on?news:id==="moon"&&bless?about(bless.id,t)+", "+left(bless.until-now(),t):t.tomorrow,"",b);
     b.onclick=()=>turn(id);
    }
+   if(past&&have.fire===true){
+    const w=memoryWords(language);
+    for(const id of PAGES){const b=add("button","","guest-pick");b.type="button";add("span",w[id],"",b);add("small",w[id+"Note"],"",b);b.onclick=()=>turn(id);}
+   }
    if(state.reconnecting)add("p",t.reconnect,"world-facts").setAttribute("role","status");
   },
   draw(add){
+   if(!told&&quiet()){past.draw(page,add,language,()=>turn(null));return;}
    const {ui:t,stories}=flameText(language);
    let end=null;const last=()=>end;
    const back=to=>{const b=add("button",t.back);b.type="button";b.disabled=busy();b.onclick=()=>turn(to);};

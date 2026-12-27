@@ -66,7 +66,7 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false}){
+export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async proof=>{
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -84,7 +84,9 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
    snapshot={...snapshot,wilds:{...hunterView(state.rows[0].state,snapshot.materials,snapshot.character.serverTime),
     // Prices of another name and look; absent until the database can change them.
-    ...(await heroAvailable()?{hero:{name:PRICES.name,form:PRICES.form}}:{})}};
+    ...(await heroAvailable()?{hero:{name:PRICES.name,form:PRICES.form}}:{}),
+    // The fire can tell its memories only once the database keeps them.
+    ...(await fireAvailable()?{fire:true}:{})}};
   }
   // Victories come first: they also decide which commanders may join.
   if(await bossesAvailable()){

@@ -37,6 +37,7 @@ const words={
 };
 const bosses=["forest_guardian","blood_fang","cursed_werewolf","ancient_alpha","dark_lord"];
 const wordsFor=language=>words[language]??words.ru;
+export const armyNames=language=>{const {leaders,raids}=wordsFor(language);return {leaders,raids};};
 // What the last barracks command brought, or an empty string.
 export function armyMessage(r,language){
  const w=wordsFor(language),command=r?.command??"";

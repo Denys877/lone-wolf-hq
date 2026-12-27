@@ -27,7 +27,8 @@ export const MIGRATIONS=[
  {name:"friends",file:"render-alpha-friends.sql",digest:"4f93de20573de2ac7013048f5aad53a33d539d8d91658223f30209f4a066c973",installed:fn("read_players_v1(text,text,text)")},
  {name:"referrals",file:"render-alpha-referrals.sql",digest:"1a275487ed59091f07c6746052db4a0ccf28746a8ad0a268ef6c118b963ca906",installed:fn("read_pack_leaders_v1(text,text)")},
  {name:"inviter",file:"render-alpha-inviter.sql",digest:"7e876416fd65993f71e17ff96b8670672e3d847d7ae302a0b9b6ab7bb54988c8",installed:fn("answer_inviter_v1(text,text,text)")},
- {name:"hero",file:"render-alpha-hero.sql",digest:"939d24d331922d1016dcabcbf756d2b24b9796fff607f1173b2ef55d787b0655",installed:fn("change_hero_v1(uuid,text,text)")}
+ {name:"hero",file:"render-alpha-hero.sql",digest:"939d24d331922d1016dcabcbf756d2b24b9796fff607f1173b2ef55d787b0655",installed:fn("change_hero_v1(uuid,text,text)")},
+ {name:"memories",file:"render-alpha-memories.sql",digest:"8221ccd79f294863bc6acf8326ff6763535b65f1989fde1a1c5c87e9d1381850",installed:fn("read_fire_v1(text,text)")}
 ];
 export function upgradeConfig(env){
  if(env.ALPHA_UPGRADE_CONFIRM!==CONFIRM||Object.hasOwn(env,"ALPHA_PROVISION_CONFIRM")||Object.hasOwn(env,"ALPHA_POTIONS_UPGRADE_CONFIRM"))throw Error("missing_upgrade_confirmation");
@@ -63,8 +64,8 @@ export async function applyAlphaUpgrade(sql,{beforeCommit}={}){
   if(id?.db!==DATABASE||id.login!==OWNER||id.role!==OWNER)throw Error("wrong_database_identity");
   await tx.unsafe("set local lock_timeout='15s'");
   const columns=await tx.unsafe("select c.relname as name,string_agg(quote_ident(a.attname),',' order by a.attnum) as list from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace join pg_catalog.pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped where n.nspname='clan_empire' and c.relkind='r' group by c.relname order by c.relname");
-  // 29 tables of the first release, three more once clans exist, one for friends, two for invitations.
-  if(![29,32,33,34,35].includes(columns.length)||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
+  // 29 tables of the first release, three more once clans exist, one for friends, two for invitations, two for the fire.
+  if(![29,32,33,34,35,37].includes(columns.length)||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
   // The previous server is still running: no player write may slip in between.
   await tx.unsafe("lock table "+columns.map(c=>"clan_empire."+c.name).join(",")+" in access exclusive mode");
   const before=await fingerprint(tx,columns),applied=[];

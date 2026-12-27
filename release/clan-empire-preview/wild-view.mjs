@@ -1,3 +1,4 @@
+import {renderFound} from "./loot-view.mjs";
 import {getText} from "./wilds/text.mjs";
 import {materialDescription} from "./materials.mjs";
 import {BOSSES} from "./demo-rules/boss.mjs";
@@ -87,7 +88,7 @@ export function renderWildRun(doc,parent,{run,language,busy,session,onError}){
  }
  button(run.step===0?t.ui.leaveFree:t.ui.leave,"","",act("leave","x"));
 }
-export function renderWildResult(doc,parent,{result:r,language}){
+export function renderWildResult(doc,parent,{result:r,items,language}){
  const t=getText(language);
  if(!t)return;
  if(r.camp){
@@ -99,8 +100,9 @@ export function renderWildResult(doc,parent,{result:r,language}){
  whatHappened(add,t,r);
  add("p",title+" · "+beastName(t,r)).setAttribute("role","status");
  add("p",text);
- const gains=[...(r.xp?[t.ui.xpShort+" +"+r.xp]:[]),...(r.reward.gold?[t.ui.gold+" +"+r.reward.gold]:[]),...(r.hunterXp?[t.ui.hunterXp+" +"+r.hunterXp]:[]),materialDescription(r.materials,language),...(r.lootItemId?[t.ui.loot]:[])].filter(Boolean);
+ const gains=[...(r.xp?[t.ui.xpShort+" +"+r.xp]:[]),...(r.reward.gold?[t.ui.gold+" +"+r.reward.gold]:[]),...(r.hunterXp?[t.ui.hunterXp+" +"+r.hunterXp]:[]),materialDescription(r.materials,language),...(r.lootItemId&&!items?.some(x=>x.id===r.lootItemId)?[t.ui.loot]:[])].filter(Boolean);
  if(gains.length)add("p",gains.join(" · "),"wild-gains");
+ if(r.lootItemId)renderFound(doc,card,{id:r.lootItemId,items,language});
  if(r.moon)add("p",moonGiftLine(r.moon,language,materialDescription),"trail-event");
  if(r.bless)add("p",flameGiftLine(r.bless.add,language),"trail-event");
  if(r.first)add("p","📖 "+t.ui.first,"trail-event");

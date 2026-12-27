@@ -191,6 +191,16 @@ body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
 .book-list{grid-column:1/-1;margin:0;padding:0;list-style:none}
 .book-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 4px;border-bottom:1px solid #5d547266}
 .book-list b{flex:none;color:#ffe1a3}
+/* What a hunt may bring: five rarities, nine existing pictures in each. */
+.loot-group{grid-column:1/-1;padding:12px 0;border-top:1px solid #5d547266}
+.loot-group h4{margin:0;color:#ecd9b0;font:700 1rem/1.2 Georgia,serif}
+.loot-group .loot-odds{margin:4px 0 8px;color:#c9b98f;font-size:.875rem}
+.loot-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:400px;margin:0;padding:0;list-style:none}
+.loot-items li{min-width:0;text-align:center}
+.loot-items span{display:block;margin-top:4px;color:#d2ccc3;font-size:.75rem;overflow-wrap:anywhere}
+.loot-later .item-artwork{filter:grayscale(.7) brightness(.6)}
+.loot-found{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:12px}
+.loot-found p{margin:0;color:#ffe1a3}
 .wild-story details{font-size:.875rem;color:#cbbfa9}
 .hunt-story progress{appearance:none;-webkit-appearance:none;height:10px;border:1px solid #5d5472;border-radius:8px;overflow:hidden;background:#0e0d11}
 .hunt-story progress::-webkit-progress-bar{background:#0e0d11}

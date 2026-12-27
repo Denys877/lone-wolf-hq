@@ -1,6 +1,7 @@
 import {apiBase} from "./api-base.mjs";
 import {isBanner,isClanPage,ROLES} from "./clan-world.mjs";
 import {isInvitePage,parsePack,samePay} from "./invite-world.mjs";
+import {isFirePage} from "./fire-world.mjs";
 import {isPlayerPage} from "./players-world.mjs";
 import {isBoss,isCell,isSpy,pointOf} from "./map-world.mjs";
 // Private alpha transport only; never falls back to local rewards.
@@ -33,6 +34,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  lair:(command,requestId)=>call("lair/act","lair",{command,requestId}),
  map:()=>call("map/read","map"),
  clan:()=>call("clan/read","clan"),
+ fire:()=>call("fire/read","fire"),
  players:()=>call("players/read","players"),
  friend:(key,on)=>call("players/friend","friend",{key,on:on?"yes":"no"}),
  invites:()=>call("invites/read","invites"),
@@ -75,6 +77,7 @@ function validReceipt(key,r,args){
    &&typeof r.item.id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.item.id)&&record(r.materials)&&Object.values(r.materials).every(count);
   case "lair":return r.command===args.command&&(r.command==="found"?r.founded===true:r.command.startsWith("clan-")?r.clan===true:parsePack(r.command)?samePay(r.loot,parsePack(r.command).loot):r.command==="rest"?count(r.healed)&&r.healed>0:r.command.startsWith("recruit:")?r.hired===true:r.command.startsWith("speed:")?count(r.end)&&count(r.crystals)&&r.crystals>0:r.command==="settle"||r.command.startsWith("move:")?isCell(r.home):r.command==="rally"?count(r.dmg)&&count(r.wounded):r.command.startsWith("trophy:")?count(r.stage)&&r.stage<=5&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):r.command.startsWith("spy:")?isSpy(r.spy)&&r.spy.home===Number(r.command.slice(4)):["return","collect","regroup"].includes(r.command)?typeof r.won==="boolean"&&count(r.wounded)&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):count(r.end));
   case "clan":return isClanPage(r);
+  case "fire":return isFirePage(r);
   case "players":return isPlayerPage(r);
   case "invites":return isInvitePage(r);
   case "answer":return r.key===args.key;

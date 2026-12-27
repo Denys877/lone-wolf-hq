@@ -2,6 +2,7 @@ import {craftMessage,renderCraftCards} from "./closed-alpha-craft.mjs";
 import {materialDescription} from "./materials.mjs";
 import {moonGiftLine} from "./moon.mjs";
 import {renderWildRun,renderWildResult,renderWildCamp,renderHunterBook,bookWords} from "./wild-view.mjs";
+import {lootWords,renderFound,renderLootList} from "./loot-view.mjs";
 import {sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 
 const stories={
@@ -200,7 +201,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   root.replaceChildren(fragment);
   return;
  }
- if(r?.wild&&!r.ongoing&&!r.guest&&!r.flame&&!r.pit&&!r.hero)renderWildResult(doc,fragment,{result:r,language});
+ if(r?.wild&&!r.ongoing&&!r.guest&&!r.flame&&!r.pit&&!r.hero)renderWildResult(doc,fragment,{result:r,items:snapshot?.inventory?.items,language});
  if(active&&!state.busy&&!state.pending&&!state.refreshRequired){
   encounterPanel(doc,fragment,active,r,language,session,onError,()=>{
    dismissed.add(r);
@@ -217,6 +218,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  if(r&&!r.wild&&!r.ongoing&&!r.escaped&&typeof r.victory==="boolean"&&(typeof r.enemyId==="string"||typeof r.bossId==="string")&&Array.isArray(r.rounds)){
   const labels=({ru:["Победа","Поражение","Опыт","Золото","Кристаллы","Получена добыча"],uk:["Перемога","Поразка","Досвід","Золото","Кристали","Отримано здобич"],en:["Victory","Defeat","XP","Gold","Crystals","Loot received"]})[language]??["Victory","Defeat","XP","Gold","Crystals","Loot received"];
   const result=doc.createElement("p");result.textContent=[r.victory?labels[0]:labels[1],labels[2]+": "+r.xp,...(r.reward?[labels[3]+": "+r.reward.gold,labels[4]+": "+r.reward.crystals]:[]),...(r.lootItemId?[labels[5]]:[]),...(r.materials&&materialDescription(r.materials,language)?[materialDescription(r.materials,language)]:[])].join(" · ");fragment.append(result);
+  if(r.lootItemId)renderFound(doc,fragment,{id:r.lootItemId,items:snapshot?.inventory?.items,language});
   if(r.moon){const line=doc.createElement("p");line.textContent=moonGiftLine(r.moon,language,materialDescription);fragment.append(line);}
   const terms=({ru:["Ход боя","Раунд","Нанесено","Получено","Здоровье","Здоровье врага"],uk:["Хід бою","Раунд","Завдано","Отримано","Здоров’я","Здоров’я ворога"],en:["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"]})[language]??["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"];
   const details=doc.createElement("details"),summary=doc.createElement("summary"),list=doc.createElement("ol");summary.textContent=terms[0];
@@ -259,6 +261,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  if(snapshot?.wilds)renderWildCamp(doc,groups.get("wild")??fragment,{hunter:snapshot.wilds,character:snapshot.character,stock:snapshot.materials,language,session,onError,
   disabled:!!(state.busy||state.pending||state.refreshRequired)});
  if(snapshot?.wilds?.book&&groups.has("wild"))renderHunterBook(doc,sectionDisclosure(root,"book",(bookWords[language]??bookWords.ru).title,groups.get("wild")),{hunter:snapshot.wilds,bosses:snapshot.bosses,language});
+ if(snapshot?.wilds?.book&&groups.has("wild"))renderLootList(doc,sectionDisclosure(root,"loot",lootWords(language).title,groups.get("wild")),{level:snapshot.character.level,language});
  const recipes=actions.filter(a=>a.kind==="craft"&&a.craft);
  if(recipes.length)renderCraftCards(groups.get("craft")??fragment,recipes,{language,made:made?r.templateId:undefined,locked:!!(state.busy||state.pending||state.refreshRequired),
   run:async a=>{try{await session.execute("craft",...a.args);}catch(e){onError(e);}}});
