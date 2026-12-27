@@ -63,7 +63,7 @@ async function launch(init,deviceStorage=storage,dropTraining=false){
  await entry.enter();
  if(entry.getState().phase==="new")await entry.register("CI Wolf","black");
  assert.equal(entry.getState().phase,"ready");
- const session=createV04Session({entry,storage:deviceStorage,onSnapshot:s=>latest=s,onState(){}});
+ const session=createV04Session({entry,storage:deviceStorage,reconnectMs:[],onSnapshot:s=>latest=s,onState(){}});
  await session.refresh();
  assert.ok(latest,session.getState().error);
  return {entry,session,snapshot:()=>latest};

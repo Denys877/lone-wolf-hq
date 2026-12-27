@@ -55,7 +55,7 @@ async function launch(player,index,{dropDaily=false}={}){
    return response;
   }});
  await entry.enter();assert.equal(entry.getState().phase,"ready");
- const session=createV04Session({entry,storage,onSnapshot:s=>latest=s,onState(){}});
+ const session=createV04Session({entry,storage,reconnectMs:[],onSnapshot:s=>latest=s,onState(){}});
  await session.refresh();assert.ok(latest,session.getState().error);
  return {entry,session,latest:()=>latest,memory,sent};
 }

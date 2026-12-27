@@ -20,7 +20,7 @@ import {createPotionService} from "./potion-service.mjs";
 import {createPotionStore} from "./potion-store.mjs";
 import {createBossService} from "./boss-service.mjs";
 import {createBossStore} from "./boss-store.mjs";
-import {createV04Session} from "../../release/clan-empire-preview/v04-session.mjs";
+import {createV04Session,RECONNECT_MS} from "../../release/clan-empire-preview/v04-session.mjs";
 import {createV04Client} from "../../release/clan-empire-preview/v04-client.mjs";
 import {createHuntClient} from "../../release/clan-empire-preview/hunt-client.mjs";
 import {createTrainingClient} from "../../release/clan-empire-preview/training-client.mjs";
@@ -77,15 +77,17 @@ try{
    training:createTrainingClient(transport),hunt:createHuntClient(transport),shop:createShopClient(transport)};
   const storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
   let latest;
-  const session=createV04Session({entry,storage,onSnapshot:s=>latest=s,onState(){}});
+  const session=createV04Session({entry,storage,onSnapshot:s=>latest=s,onState(){},sleep:async()=>{}});
   return {session,requests,statuses,latest:()=>latest,close(){session.close();active.delete(proof);}};
  }
  async function recover(kind,...args){
   const memory=new Map(),first=open(memory,true);
   await first.session.refresh();
   await first.session.execute(kind,...args);
-  assert.deepEqual(first.statuses,[200],kind);
+  // The game itself asks again with the very same request before giving up.
   const [sent]=first.requests;
+  assert.deepEqual(first.statuses,Array(RECONNECT_MS.length+1).fill(200),kind);
+  for(const again of first.requests)assert.deepEqual(again,sent);
   assert.equal(first.session.getState().pending.requestId,sent.requestId);
   assert.ok(!JSON.stringify([...memory]).includes(sent.proof));
   first.close();
