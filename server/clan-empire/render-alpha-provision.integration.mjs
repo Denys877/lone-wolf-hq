@@ -15,7 +15,7 @@ import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
 import {HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL} from "./snapshot-v2-service.mjs";
-import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createPlayerProbe,createInviteProbe,createInviterProbe,createHeroProbe,createFireProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
+import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createPlayerProbe,createInviteProbe,createInviterProbe,createHeroProbe,createLooksProbe,createFireProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
 import {STORIES,GIFTS,PICKS} from "../../release/clan-empire-preview/guest.mjs";
 import {TALES,wishes} from "../../release/clan-empire-preview/flame.mjs";
 import {WORLD_SQL} from "./lair/map.mjs";
@@ -630,6 +630,7 @@ try{
  assert.deepEqual((await third.readSnapshot()).wallet,{gold:2000,crystals:2});assert.equal((await page(third)).mine,null);await set(thirdAccount,30);
  await owner.unsafe("update clan_empire.wallets set gold=499 where account_id=$1",[thirdAccount]);await refused(third,"found:4:3:Бедная стая",/insufficient_gold/);assert.deepEqual((await third.readSnapshot()).wallet,{gold:499,crystals:30});
  await owner.unsafe("update clan_empire.wallets set gold=2000 where account_id=$1",[thirdAccount]);await unthrottle();
+ assert.equal(await createLooksProbe(runtime)(),true);await assert.rejects(runtime.unsafe("select 'clan_empire.characters'::regclass"),{code:"42501"});
  const same=await rest(),was=(await a.readSnapshot()).character,nameId=randomUUID();assert.deepEqual((await a.readSnapshot()).wilds.hero,{name:2,form:2});
  await Promise.all([hero(a,"n2.Седой: <b>",nameId),hero(b,"n2.Седой: <b>",nameId)]);assert.equal(await gems(a),25);assert.equal((await b.readSnapshot()).character.nickname,"Седой: <b>");
  for(const arg of ["n2.хуйня","n2.a\u202eb"])await assert.rejects(hero(a,arg),/name_rejected/);for(const arg of ["n2.Седой: <b>","n1.Другой","f2."+was.form])await assert.rejects(hero(a,arg),/hunt_unavailable/,arg);

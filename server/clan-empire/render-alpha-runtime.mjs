@@ -212,6 +212,13 @@ export function createHeroProbe(sql){
   return ready;
  };
 }
+// The game login may not name the table itself, so it is found in the catalog.
+export function createLooksProbe(sql){
+ return async()=>{
+  const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_constraint k join pg_catalog.pg_class c on c.oid=k.conrelid join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relname='characters' and k.conname='characters_form_check' and pg_catalog.pg_get_constraintdef(k.oid) like '%shadow%') as ready");
+  return r?.ready===true;
+ };
+}
 export function createFireProbe(sql){
  let ready=false;
  return async()=>{
@@ -323,7 +330,7 @@ async function run(){
   const fireAvailable=createFireProbe(sql);
   console.log(await fireAvailable()?"MEMORIES_READY":"MEMORIES_MIGRATION_REQUIRED");
   // Without it the third look is refused and nothing is paid.
-  console.log((await sql.unsafe("select exists(select 1 from pg_catalog.pg_constraint where conrelid='clan_empire.characters'::regclass and conname='characters_form_check' and pg_catalog.pg_get_constraintdef(oid) like '%shadow%') as ready"))[0]?.ready===true?"LOOKS_READY":"LOOKS_MIGRATION_REQUIRED");
+  console.log(await createLooksProbe(sql)()?"LOOKS_READY":"LOOKS_MIGRATION_REQUIRED");
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
   const access=createAccess({listed:c.launch.allowSubject,blocked:c.blocked,invite:c.invite,limit:MAX_TESTERS,roleQuery:driver.roleQuery,
    countPlayers:async()=>(await sql.unsafe(PLAYERS_SQL))[0]?.players});
