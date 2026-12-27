@@ -1,4 +1,5 @@
 import {iconNode} from "./camp-art.mjs";
+import {questReady} from "./quest-view.mjs";
 import {mountCamp} from "./camp-scene.mjs";
 // The home screen: the camp picture with buttons around it. Every section the
 // game already had opens as a window of its own; nothing here talks to the server.
@@ -25,7 +26,7 @@ export function showView(doc,view){
 }
 export function homeBadges({snapshot,state,claimed,steps,now=0,raided=false,clan=false}){
  const lair=snapshot?.lair,back=lair?.army?.raid?.end<=now;
- return {clan:clan?"!":"",lair:lair&&(!lair.founded||back)?"!":"",daily:snapshot?.daily&&!claimed?"🎁":"",guide:steps.includes(false)?"!":"",map:raided||lair?.army?.march?.end<=now||lair?.army?.strike?.end<=now||lair?.army?.boss?.end<=now||lair?.map?.boss?.reward?"!":"",fire:snapshot?.wilds?.flame?.tale||snapshot?.wilds?.flame?.wish||snapshot?.wilds?.flame?.food?.pot?.ready<=now?"!":"",hunt:snapshot?.wilds?.run||state?.result?.ongoing?"!":""};
+ return {clan:clan?"!":"",lair:lair&&(!lair.founded||back)?"!":"",daily:snapshot?.daily&&!claimed?"🎁":"",quests:questReady(snapshot)?"🎁":"",guide:steps.includes(false)?"!":"",map:raided||lair?.army?.march?.end<=now||lair?.army?.strike?.end<=now||lair?.army?.boss?.end<=now||lair?.map?.boss?.reward?"!":"",fire:snapshot?.wilds?.flame?.tale||snapshot?.wilds?.flame?.wish||snapshot?.wilds?.flame?.food?.pot?.ready<=now?"!":"",hunt:snapshot?.wilds?.run||state?.result?.ongoing?"!":""};
 }
 export function mountHome({doc,act,readFire}){
  const hud=doc.getElementById("home-hud"),info=doc.getElementById("home-info"),nav=doc.getElementById("home-dock"),corner=doc.getElementById("home-rail"),bar=doc.getElementById("view-bar"),alert=doc.getElementById("home-alert");

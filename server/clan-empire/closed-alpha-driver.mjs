@@ -19,6 +19,7 @@ import {INVENTORY_SQL} from "./inventory-store.mjs";
 import {CRAFT_SQL} from "./crafting-store.mjs";
 import {DAILY_SQL} from "./daily-login-store.mjs";
 import {POTION_SQL} from "./potion-store.mjs";
+import {QUEST_REWARD_SQL} from "./quest-reward.mjs";
 import {TRAINING_SQL} from "./training-store.mjs";
 import {CHRONICLE_SQL} from "./chronicle-store.mjs";
 import {ACHIEVEMENT_SQL} from "./achievement-store.mjs";
@@ -36,7 +37,7 @@ const actions=new Map([
  ["craft",["ci_alpha_craft",statements(CRAFT_SQL,chronicle)]],
  ["daily",["ci_alpha_daily",statements(DAILY_SQL,chronicle)]],
  ["potion",["ci_alpha_potion",statements(POTION_SQL)]],
- ["training",["ci_alpha_training",statements(TRAINING_SQL,{unlock:ACHIEVEMENT_SQL.unlock},chronicle)]],
+ ["training",["ci_alpha_training",statements(TRAINING_SQL,QUEST_REWARD_SQL,{unlock:ACHIEVEMENT_SQL.unlock},chronicle)]],
  ["shop",["clan_empire_shop_runtime",new Set([PURCHASE_SQL])]]
 ]);
 const subjectPattern=/^[1-9][0-9]{0,15}$/;

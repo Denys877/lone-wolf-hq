@@ -139,7 +139,9 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   // With the home screen the player opens the gift; it is not taken silently.
   renderDailyCalendar(calendar,snapshot?.daily,language,home?{run:claimDaily,fighting:!!(display.result?.ongoing||display.result?.scouting),
    disabled:!!(display.busy||display.pending||display.refreshRequired)}:undefined);
-  renderGuide(guideRoot,snapshot,language);renderQuestBoard(questRoot,snapshot?.quests,language);
+  renderGuide(guideRoot,snapshot,language);
+  renderQuestBoard(questRoot,snapshot?.quests,language,snapshot?.wilds?.quests===true?{run:claimQuest,fighting:!!(display.result?.ongoing||display.result?.scouting),
+   disabled:!!(display.busy||display.pending||display.refreshRequired)}:null);
   renderServerCharacter(doc,snapshot,language);
   renderHeroServices(doc.getElementById("hero-services"),{snapshot,state:display,language,run:heroOrder});
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,
@@ -160,6 +162,14 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  }
  const clock=()=>snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0;
  async function claimDaily(){try{await session.execute("daily");}catch(e){report(e);draw();}}
+ // A day or a week may end between the picture and the tap: nothing is paid
+ // then, and the fresh count shows why.
+ async function claimQuest(id){
+  try{
+   await session.execute("quest",id);
+   if(!closed&&!state.pending&&["quest_incomplete","quests_unavailable"].includes(state.error))await session.refresh();
+  }catch(e){report(e);draw();}
+ }
  // The server clock, advanced locally between reads. Whatever has just
  // finished asks for fresh data once; everything else waits for the player.
  function drawLair(view=state){

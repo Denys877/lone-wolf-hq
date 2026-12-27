@@ -25,7 +25,7 @@ export const SPOTS=[
  {id:"guide",box:[8,380,284,580],at:[288,384]},
  // One board, two buttons: the map above its middle beam, the notes below it.
  {id:"map",box:[8,556,264,724],at:[224,608]},
- {id:"quests",box:[8,724,264,908]},
+ {id:"quests",box:[8,724,264,908],at:[96,800]},
  {id:"hunt",box:[228,532,404,704],at:[352,576]},
  {id:"shop",box:[744,540,1024,968],shape:[[84,0],[100,0],[100,100],[42,100],[0,82],[36,38]]},
  {id:"daily",box:[532,824,864,992],at:[768,864]},

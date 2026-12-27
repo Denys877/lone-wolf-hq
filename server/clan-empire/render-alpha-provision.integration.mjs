@@ -1,5 +1,6 @@
 // Disposable GitHub Actions only. Owner resembles a managed PostgreSQL login,
 // not postgres/superuser. Never accepts connection URLs or remote coordinates.
+import {progression,DEFAULT_RULES} from "./rules.mjs";
 import assert from "node:assert/strict";
 import {createHmac,randomUUID,randomBytes} from "node:crypto";
 import {once} from "node:events";
@@ -15,7 +16,7 @@ import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
 import {HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL} from "./snapshot-v2-service.mjs";
-import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createPlayerProbe,createInviteProbe,createInviterProbe,createHeroProbe,createLooksProbe,createFireProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
+import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createPlayerProbe,createInviteProbe,createInviterProbe,createHeroProbe,createLooksProbe,createFireProbe,createQuestProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
 import {STORIES,GIFTS,PICKS} from "../../release/clan-empire-preview/guest.mjs";
 import {TALES,wishes} from "../../release/clan-empire-preview/flame.mjs";
 import {WORLD_SQL} from "./lair/map.mjs";
@@ -100,7 +101,7 @@ try{
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  let saleReady=false;
  const gateway=async()=>{
- const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime),worldBossAvailable:createWorldBossProbe(runtime),clansAvailable:createClanProbe(runtime),playersAvailable:createPlayerProbe(runtime),invitesAvailable:createInviteProbe(runtime),inviterAvailable:createInviterProbe(runtime),heroAvailable:createHeroProbe(runtime),fireAvailable:createFireProbe(runtime),invite:inviteCode("ci-secret"),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
+ const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime),worldBossAvailable:createWorldBossProbe(runtime),clansAvailable:createClanProbe(runtime),playersAvailable:createPlayerProbe(runtime),invitesAvailable:createInviteProbe(runtime),inviterAvailable:createInviterProbe(runtime),heroAvailable:createHeroProbe(runtime),fireAvailable:createFireProbe(runtime),questsAvailable:createQuestProbe(runtime),invite:inviteCode("ci-secret"),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
  const ingress=createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:s=>allowedIds.includes(s),roleQuery:driver.roleQuery,refer:createReferral({roleQuery:driver.roleQuery,available:createInviteProbe(runtime)})});
  const next=createRenderAlphaServer({enabled:true,origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
  next.listen(0,"127.0.0.1");await once(next,"listening");
@@ -167,7 +168,7 @@ try{
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
  if(combined){
   // The exact one-command upgrade used on Render, from the deployed schema.
-  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories","looks"],before=await fingerprint(owner);
+  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories","looks","quests"],before=await fingerprint(owner);
   await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async(tx,applied)=>{assert.deepEqual(applied,names);throw Error("stop_before_commit");}}),/stop_before_commit/);
   assert.deepEqual(await fingerprint(owner),before);
   assert.equal(await previousRuntime.auditRenderRuntime(runtime,{requireTls:false}),true);
@@ -611,9 +612,9 @@ try{
   await owner.unsafe("insert into clan_empire.wallets(account_id,gold,crystals) values($1,2000,30) on conflict(account_id) do update set gold=2000,crystals=30",[x]);
  }
  const clan=(e,c)=>e.v04.lair("clan-"+c,randomUUID()),refused=(e,c,why=/lair_unavailable/)=>assert.rejects(clan(e,c),why),page=e=>e.v04.clan();
- assert.equal((await a.readSnapshot()).lair.clans,undefined);await refused(a,"found:1:3:Ночная стая");await assert.rejects(page(a));await assert.rejects(a.v04.fire());assert.equal((await a.readSnapshot()).wilds.fire,undefined);await assert.rejects(a.v04.players(),/players_unavailable/);
+ assert.equal((await a.readSnapshot()).lair.clans,undefined);await refused(a,"found:1:3:Ночная стая");await assert.rejects(page(a));await assert.rejects(a.v04.fire());assert.equal((await a.readSnapshot()).wilds.fire,undefined);assert.equal((await a.readSnapshot()).wilds.quests,undefined);await assert.rejects(a.v04.quest("daily_hunts",randomUUID()),/quests_unavailable/);await assert.rejects(a.v04.players(),/players_unavailable/);
  const beforeClans=await owner.unsafe(mapRows);
- assert.deepEqual(await applyAlphaUpgrade(owner),["clans","friends","referrals","inviter","hero","memories","looks"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
+ assert.deepEqual(await applyAlphaUpgrade(owner),["clans","friends","referrals","inviter","hero","memories","looks","quests"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
  assert.deepEqual(await owner.unsafe(mapRows),beforeClans);assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  for(const q of ["read_clanmates_v1($1::uuid)","change_clan_v1($1::uuid,'leave','{}'::jsonb)"]){await assert.rejects(runtime.unsafe("select clan_empire."+q,[account.account_id]),{code:"42501"});await assert.rejects(asHunter(randomUUID(),"select clan_empire."+q,[account.account_id]),{code:"42501"});}
  await assert.rejects(asHunter(account.account_id,"select * from clan_empire.clans",[]),{code:"42501"});
@@ -655,6 +656,35 @@ try{
  assert.deepEqual(kinds,[["clan",2,-6],["form",3,-6],["move",2,-10],["name",2,-4]]);
  for(const x of [account.account_id,otherAccount])await owner.unsafe("update clan_empire.characters set lair_state=lair_state #- '{map,calm}' where account_id=$1",[x]);await unthrottle();
  console.log("PASS four services for crystals: paid once across devices, free refusals, one winner for a cell, nothing else changes, journal by kind, other accounts out of reach.");
+ }
+ // The notes of the board: real hunts, gold and experience only, once per period.
+ {
+ const quest=async(e,id)=>(await e.readSnapshot()).quests.find(q=>q.id===id),who=thirdAccount,mark=[];
+ const hunt=async(won,at="clock_timestamp()")=>{const id=randomUUID();mark.push(id);await owner.unsafe("insert into clan_empire.hunt_receipts(account_id,request_id,enemy_id,result,created_at) values($1,$2,'forest_beast',jsonb_build_object('enemyId','forest_beast','victory',$3::boolean),"+at+")",[who,id,won]);};
+ const third2=await launch(allowedIds[2]);await unthrottle();
+ assert.equal((await third.readSnapshot()).wilds.quests,true);assert.equal((await quest(third,"daily_hunts")).progress,0);
+ await hunt(true);await hunt(false);await hunt(true,"clock_timestamp()-interval '15 days'");
+ await assert.rejects(third.v04.quest("daily_hunts",randomUUID()),/quest_incomplete/);await assert.rejects(third.v04.quest("daily_wins",randomUUID()),/quest_incomplete/);await assert.rejects(third.v04.quest("toString",randomUUID()));
+ await hunt(false);assert.deepEqual([(await quest(third,"daily_hunts")).progress,(await quest(third,"daily_wins")).progress],[3,1]);
+ // One step below level ten: the reward crosses it and opens the title.
+ const [saved]=await owner.unsafe("select total_xp::text as xp from clan_empire.characters where account_id=$1",[who]),ten=(await third.readSnapshot()).character;
+ let border=0;for(let xp=0;progression(xp,DEFAULT_RULES).level<10;xp+=5)border=xp;
+ await owner.unsafe("update clan_empire.characters set total_xp=$2 where account_id=$1",[who,border]);await owner.unsafe("delete from clan_empire.character_achievements where account_id=$1 and achievement_id='level_10'",[who]);
+ const old=await third.readSnapshot(),paid=await Promise.all([third.v04.quest("daily_hunts",randomUUID()),third2.v04.quest("daily_hunts",randomUUID())]);
+ assert.deepEqual(paid.map(r=>r.alreadyClaimed).sort(),[false,true]);for(const r of paid)assert.deepEqual(r.reward,{gold:15,crystals:0,xp:30});
+ const now=await third.readSnapshot();assert.deepEqual([now.wallet.gold-old.wallet.gold,now.wallet.crystals-old.wallet.crystals,now.character.totalXp-old.character.totalXp],[15,0,30]);assert.equal((await quest(third2,"daily_hunts")).claimed,true);
+ assert.deepEqual([old.character.level,now.character.level],[9,10]);assert.ok(now.achievements.includes("level_10"));
+ // A week of hunting: its crystals are not paid, wherever the catalog still names them.
+ for(let i=0;i<17;i++)await hunt(true);await unthrottle();const week=await third.v04.quest("weekly_hunts",randomUUID());assert.deepEqual(week.reward,{gold:100,crystals:0,xp:150});await third.v04.quest("weekly_wins",randomUUID());
+ const end=await third.readSnapshot();assert.deepEqual([end.wallet.gold-now.wallet.gold,end.wallet.crystals-now.wallet.crystals,end.character.totalXp-now.character.totalXp],[250,0,350]);assert.equal((await quest(other,"daily_hunts")).claimed,false);
+ const log=await owner.unsafe("select event_type,count(*)::int as n from clan_empire.character_chronicle where account_id=$1 and event_key like 'quest%' group by 1 order by 1",[who]);assert.equal(log.find(r=>r.event_type==="quest_claim").n,3);
+ // Nobody claims for another wolf, and no role pays itself.
+ const asTrainer=(as,q,args)=>runtime.begin(async tx=>{await tx.unsafe("select set_config('clan_empire.alpha_account',$1,true)",[as]);await tx.unsafe("set local role render_alpha_training");return tx.unsafe(q,args);});
+ await assert.rejects(asTrainer(otherAccount,"select clan_empire.claim_quest_v1($1::uuid,'daily_wins')",[who]),{code:"42501"});await assert.rejects(runtime.unsafe("select clan_empire.claim_quest_v1($1::uuid,'daily_wins')",[who]),{code:"42501"});
+ for(const q of ["select clan_empire.claim_quest('"+who+"','daily_wins')","select * from clan_empire.quest_claims","insert into clan_empire.quest_claims(account_id,quest_id,period_start,reward) values('"+who+"','daily_wins',now(),'{}')","select clan_empire.apply_wallet_event('"+who+"','x',1,0)"])await assert.rejects(asTrainer(who,q,[]),{code:"42501"});
+ await owner.unsafe("delete from clan_empire.hunt_receipts where request_id=any($1::uuid[])",[mark]);await owner.unsafe("update clan_empire.characters set total_xp=$2 where account_id=$1",[who,saved.xp]);
+ await owner.unsafe("update clan_empire.wallets set gold=gold-265 where account_id=$1",[who]);await owner.unsafe("delete from clan_empire.wallet_events where account_id=$1 and event_key like 'quest:%'",[who]);await owner.unsafe("delete from clan_empire.quest_claims where account_id=$1",[who]);await unthrottle();
+ console.log("PASS quest rewards: real hunts only, once across devices, gold and experience without crystals, level title opened, other accounts out of reach.");
  }
  const ours=(await page(a)).clans.find(c=>c.name==="Ночная стая").id,theirs=(await page(a)).clans.find(c=>c.name==="Red Moon").id;
  assert.equal((await page(third)).mine,null);await unthrottle();

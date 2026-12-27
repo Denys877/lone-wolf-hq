@@ -47,7 +47,7 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
   assert.match((await fetch(base+"/clan-empire-test/closed-alpha-bootstrap.mjs")).headers.get("content-type"),/javascript/);
   for(const path of ["/clan-empire-test/alpha.html","/clan-empire-test/closed-alpha-bootstrap.test.mjs","/clan-empire-test/.env","/clan-empire-test/assets/items/weapon/unknown.webp","/server/clan-empire/closed-alpha.mjs","/clan-empire-test/demo-rules/%2e%2e/%2e%2e/DEVELOPMENT_STATUS.md"]){assert.equal((await fetch(base+path)).status,404,path);}
   const post=(path,body="{}",o=origin)=>fetch(base+path,{method:"POST",headers:{origin:o,"content-type":"application/json","x-forwarded-for":"spoof"},body});
-  assert.equal((await post("/v1/quests/claim")).status,404);assert.equal((await post("/v1/session/login","{}","https://evil.example")).status,403);assert.equal((await post("/v1/session/login","x".repeat(65537))).status,413);assert.equal(calls.length,0);
+  assert.equal((await post("/v1/quests/list")).status,404);assert.equal((await post("/v1/session/login","{}","https://evil.example")).status,403);assert.equal((await post("/v1/session/login","x".repeat(65537))).status,413);assert.equal(calls.length,0);
   const r=await post("/v1/session/login","{\"proof\":\"synthetic\"}");assert.equal(r.status,200);assert.equal(r.headers.get("set-cookie"),null);assert.equal(calls.length,1);assert.equal(calls[0][0].url,origin+"/v1/session/login");assert.equal(calls[0][0].headers.get("x-forwarded-for"),null);assert.deepEqual(calls[0][1],{rateKey:"trusted-fixture"});assert.deepEqual(calls[0][2],{proof:"synthetic"});
  });
 });

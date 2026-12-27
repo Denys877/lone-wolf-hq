@@ -9,11 +9,13 @@ import {homeBadges,mountHome,showView} from "./home-scene.mjs";
 import {setupBackButton} from "./closed-alpha-bootstrap.mjs";
 test("badges point at a waiting gift, an unfinished hunt and open first steps",()=>{
  const daily={utcDay:"2026-12-26",lastClaim:null};
- assert.deepEqual(homeBadges({snapshot:{daily},state:{},claimed:false,steps:[true,false]}),{clan:"",lair:"",daily:"🎁",guide:"!",map:"",fire:"",hunt:""});
- assert.deepEqual(homeBadges({snapshot:{daily,wilds:{run:{}}},state:{},claimed:true,steps:[true]}),{clan:"",lair:"",daily:"",guide:"",map:"",fire:"",hunt:"!"});
+ assert.deepEqual(homeBadges({snapshot:{daily},state:{},claimed:false,steps:[true,false]}),{clan:"",lair:"",daily:"🎁",quests:"",guide:"!",map:"",fire:"",hunt:""});
+ assert.deepEqual(homeBadges({snapshot:{daily,wilds:{run:{}}},state:{},claimed:true,steps:[true]}),{clan:"",lair:"",daily:"",quests:"",guide:"",map:"",fire:"",hunt:"!"});
  assert.equal(homeBadges({snapshot:{},state:{result:{ongoing:true}},claimed:false,steps:[]}).hunt,"!");
  assert.equal(homeBadges({snapshot:{},state:{},claimed:false,steps:[],clan:true}).clan,"!");
  assert.equal(homeBadges({snapshot:{},state:{},claimed:false,steps:[]}).daily,"");
+ const note=(q,on=true)=>homeBadges({snapshot:{quests:[q],wilds:on?{quests:true}:{}},state:{},claimed:true,steps:[]}).quests;
+ assert.deepEqual([note({complete:true,claimed:false}),note({complete:true,claimed:true}),note({complete:false,claimed:false}),note({complete:true,claimed:false},false)],["🎁","","",""]);
  const lair=(l,now)=>homeBadges({snapshot:{lair:l},state:{},claimed:true,steps:[],now}).lair;
  assert.equal(lair({founded:false}),"!");assert.equal(lair({founded:true,army:{raid:null}},5),"");
  assert.equal(lair({founded:true,army:{raid:{end:9}}},5),"");assert.equal(lair({founded:true,army:{raid:{end:9}}},9),"!");
@@ -87,7 +89,7 @@ test("the tracks of the night guest lie on free ground every phone shows",()=>{
  assert.ok(TRAIL.at.every(n=>n%32===0));
 });
 
-test("the camp board has two buttons that never share a point; the notes show progress and promise nothing",async()=>{
+test("the camp board has two buttons that never share a point; the notes pay only what is ready",async()=>{
  const [map,quests]=["map","quests"].map(id=>SPOTS.find(s=>s.id===id).box);
  assert.ok(map[3]<=quests[1]&&map[0]===quests[0]&&map[2]===quests[2]);
  const node=tag=>({tag,children:[],textContent:"",append(...n){this.children.push(...n);},replaceChildren(...n){this.children=n;},setAttribute(){}}),root={...node("section"),ownerDocument:{createElement:node}};
@@ -95,7 +97,11 @@ test("the camp board has two buttons that never share a point; the notes show pr
  for(const lang of ["ru","uk","en"]){
   renderQuestBoard(root,list,lang);const nodes=all(root);
   assert.equal(root.hidden,false);assert.equal(nodes.filter(n=>n.tag==="progress").length,4);assert.equal(nodes.filter(n=>n.tag==="button").length,0);
-  assert.equal(nodes.filter(n=>n.className==="quest-full").length,1);assert.ok(!nodes.some(n=>/Крист|Крис|Crystal/.test(n.textContent)));
+  assert.equal(nodes.filter(n=>n.className==="quest-full").length,1);
+  const ran=[];renderQuestBoard(root,list,lang,{run:id=>ran.push(id)});const [take,...none]=all(root).filter(n=>n.tag==="button");assert.equal(none.length,0);take.onclick();take.onclick();assert.deepEqual(ran,["daily_hunts"]);
+  assert.ok(!all(root).some(n=>/Крист|Крис|rystal|💎/.test(n.textContent)));
+  for(const claim of [{run(){},fighting:true},{run(){},disabled:true}]){renderQuestBoard(root,list,lang,claim);assert.equal(all(root).find(n=>n.tag==="button").disabled,true);}
+  renderQuestBoard(root,list.map(q=>({...q,claimed:true})),lang,{run(){}});assert.equal(all(root).filter(n=>n.tag==="button").length,0);assert.ok(!nodes.some(n=>/Крист|Крис|Crystal/.test(n.textContent)));
  }
  renderQuestBoard(root,undefined,"ru");assert.equal(root.hidden,true);assert.equal(root.children.length,0);
 });

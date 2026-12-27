@@ -165,7 +165,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       if(["invalid_item_id","invalid_action","unknown_item"].includes(e?.message))return respond(400,{error:e.message});
       if(["bag_full","invalid_equipment","upgrade_unavailable","potion_limit","potion_unavailable","potion_in_battle","already_full","craft_unavailable","insufficient_materials","insufficient_crystals","name_rejected","lair_unavailable","clan_name_taken","clan_name_rude","clan_full","players_unavailable","player_unavailable","friends_full","invites_unavailable","reward_limit","answer_unavailable"].includes(e?.message))return respond(409,{error:e.message});
       if(e?.message==="unknown_quest")return respond(400,{error:"unknown_quest"});
-      if(e?.message==="quest_incomplete"||e?.message==="unknown_character")return respond(409,{error:e.message});
+      if(["quest_incomplete","quests_unavailable"].includes(e?.message)||e?.message==="unknown_character")return respond(409,{error:e.message});
       if(e?.message==="session_unavailable"){
         const body={error:"session_unavailable"};
         if(url.pathname==="/v1/session/login"){
