@@ -1,5 +1,7 @@
 import {getText} from "./wilds/text.mjs";
 import {materialDescription} from "./materials.mjs";
+import {BOSSES} from "./demo-rules/boss.mjs";
+import {names as bossNames} from "./boss-names.mjs";
 import {moonGiftLine,moonLine} from "./moon.mjs";
 // Renders only what the server reported. Chances, damage and rewards are never
 // computed here; bait adds the server's fixed bonus to the shown chance.
@@ -125,4 +127,31 @@ export function renderWildCamp(doc,parent,{hunter,character,stock,language,disab
  add("p","🎒 "+t.ui.supplies+": "+["meat","claw","trophy"].map(id=>t.ui[id]+" "+n(id)).join(" · "));
  button("🍖 "+t.ui.cook,"wild:camp:cook",n("meat")<5||character.health>=character.maxHealth);
  button("🏆 "+t.ui.trade,"wild:camp:trade",n("trophy")<1);
+}
+export const bookWords=Object.freeze({
+ ru:{title:"Книга охотника",hint:"Победи зверя в Дикой охоте, и он появится здесь.",won:"Побед",drops:"Добыча",unknown:"Ещё не изучено",bosses:"Боссы",from:"с уровня"},
+ uk:{title:"Книга мисливця",hint:"Переможи звіра в Дикому полюванні, і він з’явиться тут.",won:"Перемог",drops:"Здобич",unknown:"Ще не вивчено",bosses:"Боси",from:"з рівня"},
+ en:{title:"Hunter's book",hint:"Beat a beast in the Wild Hunt and it appears here.",won:"Victories",drops:"Loot",unknown:"Not studied yet",bosses:"Bosses",from:"from level"}
+});
+// Every beast the hunter has beaten, by difficulty; the others are only counted.
+export function renderHunterBook(doc,parent,{hunter,bosses,level,language}){
+ const t=getText(language),w=bookWords[language]??bookWords.ru,add=kit(doc,parent);
+ if(!t){add("p","…");return;}
+ add("p",w.hint);
+ const entry=(box,title,kills,...lines)=>{
+  const card=add("div",undefined,"book-beast",box),head=add("p",undefined,"book-head",card);
+  add("strong",title,"",head);add("span",kills,"",head);
+  for(const line of lines)add("p",line,"book-line",card);
+ };
+ const chapter=(title,done,all)=>{const box=add("section",undefined,"book-chapter");add("h3",title+" · "+done+" / "+all,"",box);return box;};
+ for(const tier of hunter.tiers){
+  const all=hunter.book.filter(b=>b.tier===tier.id),known=all.filter(b=>b.id!==null&&t.animals[b.id]);
+  if(!all.length)continue;
+  const box=chapter(t.danger[tier.id-1],known.length,all.length);
+  for(const b of known)entry(box,t.animals[b.id][0],w.won+": "+b.kills,t.animals[b.id][1],w.drops+": "+materialDescription(b.drops,language));
+  if(known.length<all.length)add("p",w.unknown+": "+Array(all.length-known.length).fill("???").join(" · ")+(level<tier.level?" · "+w.from+" "+tier.level:""),"book-line",box);
+ }
+ if(!bosses)return;
+ const list=Object.values(BOSSES),named=bossNames[language]??bossNames.ru,beaten=list.filter(b=>bosses[b.id]>0),box=chapter(w.bosses,beaten.length,list.length);
+ list.forEach((b,i)=>{if(bosses[b.id]>0)entry(box,named[i+1],w.won+": "+bosses[b.id]);else add("p",named[i+1]+" · "+w.from+" "+b.minLevel,"book-line",box);});
 }

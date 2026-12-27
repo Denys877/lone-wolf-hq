@@ -198,6 +198,14 @@ test("service: a full hunt settles once with rewards, hunter XP and a trophy boo
  }
  assert.equal(wins,3);
 });
+test("the hunter's book names only beaten beasts",()=>{
+ const empty=hunterView(null,{}),known=hunterView({kills:{red_fox:3,wolf_king:1}},{});validateHunter(structuredClone(empty));validateHunter(structuredClone(known));
+ assert.equal(empty.book.length,24);assert.ok(empty.book.every(b=>b.id===null&&b.kills===undefined));
+ assert.deepEqual(known.book.filter(b=>b.id),[{tier:1,id:"red_fox",kills:3,drops:ANIMALS.red_fox.drops},{tier:5,id:"wolf_king",kills:1,drops:ANIMALS.wolf_king.drops}]);
+ assert.doesNotMatch(JSON.stringify(known.book),/hare|ghost_wolf/);
+ const {book,...old}=structuredClone(known);validateHunter(old);assert.equal(book.length,24);
+ for(const bad of [{tier:9,id:null},{tier:1,id:"<b>",kills:1,drops:{}},{tier:1,id:"hare",kills:0,drops:{}},{tier:1,id:"hare",kills:1,drops:{gold:5}}])assert.throws(()=>validateHunter({...structuredClone(old),book:[bad]}),/invalid_response/);
+});
 test("service: a hunt keeps the moon it began with, and the moon pays once",async()=>{
  const seen={};
  for(const moon of ["silver","blood","dark","fog",null])for(let seed=1;seed<60&&!seen[moon];seed++){

@@ -1,7 +1,7 @@
 import {craftMessage,renderCraftCards} from "./closed-alpha-craft.mjs";
 import {materialDescription} from "./materials.mjs";
 import {moonGiftLine} from "./moon.mjs";
-import {renderWildRun,renderWildResult,renderWildCamp} from "./wild-view.mjs";
+import {renderWildRun,renderWildResult,renderWildCamp,renderHunterBook,bookWords} from "./wild-view.mjs";
 import {sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 
 const stories={
@@ -257,6 +257,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  }
  if(snapshot?.wilds)renderWildCamp(doc,groups.get("wild")??fragment,{hunter:snapshot.wilds,character:snapshot.character,stock:snapshot.materials,language,session,onError,
   disabled:!!(state.busy||state.pending||state.refreshRequired)});
+ if(snapshot?.wilds?.book&&groups.has("wild"))renderHunterBook(doc,sectionDisclosure(root,"book",(bookWords[language]??bookWords.ru).title,groups.get("wild")),{hunter:snapshot.wilds,bosses:snapshot.bosses,level:snapshot.character.level,language});
  const recipes=actions.filter(a=>a.kind==="craft"&&a.craft);
  if(recipes.length)renderCraftCards(groups.get("craft")??fragment,recipes,{language,made:made?r.templateId:undefined,locked:!!(state.busy||state.pending||state.refreshRequired),
   run:async a=>{try{await session.execute("craft",...a.args);}catch(e){onError(e);}}});

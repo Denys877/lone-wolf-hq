@@ -46,6 +46,10 @@ export function validateWild(r){
 export function validateHunter(h){
  need(plain(h)&&[h.xp,h.rank,h.from,h.species,h.speciesTotal].every(int)&&(h.next===null||int(h.next))&&Array.isArray(h.tiers)&&h.tiers.length<=9);
  need(h.tiers.every(t=>plain(t)&&[t.id,t.level,t.rank,t.energy].every(int)));
+ if(h.book!==undefined){
+  need(Array.isArray(h.book)&&h.book.length<=99&&h.book.every(b=>plain(b)&&int(b.tier)&&b.tier>=1&&b.tier<=h.tiers.length&&(b.id===null||name(b.id)&&int(b.kills)&&b.kills>0)));
+  for(const b of h.book)if(b.id!==null)counts(b.drops,materials);
+ }
  if(h.run!==null)validateWild(h.run);
  return freeze(h);
 }

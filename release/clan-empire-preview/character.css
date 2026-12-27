@@ -185,6 +185,13 @@ body.closed-alpha{min-height:100vh;min-height:100dvh;min-height:var(--tg-viewpor
 .home-actions .wild-story .wild-bait[aria-pressed=true]{background:#5a4420;border-style:solid;color:#ffe4a0}
 .home-actions .wild-story button:last-child{grid-column:1/-1}
 .home-actions .wild-story .wild-gains{color:#ffe1a3;font-weight:600}
+.book-chapter{grid-column:1/-1;display:grid;gap:8px;margin-top:8px}
+.book-chapter h3{margin:0;color:#e5c582;font-size:1rem}
+.book-beast{padding:8px 12px;border:1px solid #645748;border-radius:8px;background:#1a1712}
+#action-panel :is(.book-head,.book-line){margin:0}
+.book-head{display:flex;justify-content:space-between;gap:12px;color:#f3e6c8}
+.book-head span{flex:none;color:#ffe1a3;font-size:.875rem}
+.book-line{color:#cbbfa9;font-size:.875rem}
 .wild-story details{font-size:.875rem;color:#cbbfa9}
 .hunt-story progress{appearance:none;-webkit-appearance:none;height:10px;border:1px solid #645748;border-radius:8px;overflow:hidden;background:#12130e}
 .hunt-story progress::-webkit-progress-bar{background:#12130e}
