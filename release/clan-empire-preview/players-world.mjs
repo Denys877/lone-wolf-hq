@@ -7,7 +7,7 @@ export const ARMOR=Object.freeze(["common","uncommon","rare","epic","legendary"]
 export const isPlayerKey=v=>typeof v==="string"&&/^[0-9a-f]{32}$/.test(v);
 const flag=v=>v===undefined||v===true,count=v=>Number.isSafeInteger(v)&&v>=0;
 const isPlayer=p=>!!p&&typeof p==="object"&&isPlayerKey(p.key)&&typeof p.name==="string"&&p.name.length>0&&p.name.length<=64&&["black","silver"].includes(p.form)&&count(p.level)&&p.level>0
- &&(p.armor===undefined||ARMOR.includes(p.armor))&&flag(p.me)&&flag(p.friend)&&flag(p.online)&&(p.clan===undefined||isBanner(p.clan))&&(p.home===undefined?p.den===undefined:isCell(p.home)&&count(p.den));
+ &&(p.armor===undefined||ARMOR.includes(p.armor))&&flag(p.me)&&flag(p.friend)&&flag(p.leader)&&flag(p.online)&&(p.clan===undefined||isBanner(p.clan))&&(p.home===undefined?p.den===undefined:isCell(p.home)&&count(p.den));
 export const isPlayerPage=p=>!!p&&typeof p==="object"&&count(p.total)&&Array.isArray(p.players)&&p.players.length<=500&&p.players.every(isPlayer);
 // One spelling for the search: case, spaces and ё do not matter.
 const plain=s=>s.toLowerCase().replaceAll("ё","е").replace(/[\s_-]+/g,"");

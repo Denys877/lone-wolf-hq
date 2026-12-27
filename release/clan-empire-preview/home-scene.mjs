@@ -69,10 +69,11 @@ export function mountHome({doc,act}){
  }
  const onView=()=>{mark();};
  doc.addEventListener("clan-view",onView);
- let online="",clan=false;
+ let online="",clan=false,pack=false;
  return Object.freeze({
-  setOnline(count){online=Number.isSafeInteger(count)&&count>0?String(count):"";badges={...badges,pack:online};mark();},
+  setOnline(count){online=Number.isSafeInteger(count)&&count>0?String(count):"";badges={...badges,pack:pack?"!":online};mark();},
   setPlayers(on){players=on;mark();},
+  setPack(news){pack=news;badges={...badges,pack:news?"!":online};mark();},
   setClan(news){clan=news;badges={...badges,clan:news?"!":""};mark();},
   render({snapshot,state,language,claimed,steps,now,raided=false,threat=null,message="",onRetry,onRefresh}){
    t=titles[language]??titles.ru;
@@ -83,7 +84,7 @@ export function mountHome({doc,act}){
    if(on&&(!world&&doc.body.dataset.view==="map"||!snapshot?.lair?.clans&&doc.body.dataset.view==="clan"))doc.body.dataset.view="home";
    camp?.show(on,language,snapshot,now,state);
    info.replaceChildren();alert.replaceChildren();
-   badges={...homeBadges({snapshot,state,claimed,steps,now,raided,clan}),pack:online};
+   badges={...homeBadges({snapshot,state,claimed,steps,now,raided,clan}),pack:pack?"!":online};
    mark();
    if(on){
     const who=make("button","home-who",info);who.type="button";who.append(iconNode(doc,"hero")," "+c.nickname+" · "+t.level+" "+c.level);who.onclick=()=>showView(doc,"hero");

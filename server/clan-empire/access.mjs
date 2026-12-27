@@ -1,4 +1,5 @@
 import {createHmac,timingSafeEqual} from "node:crypto";
+import {inviterOf} from "../../release/clan-empire-preview/invite-world.mjs";
 import {READ_SQL} from "./character-store.mjs";
 // Who may play: the owner's list, everybody who already has a wolf, and
 // newcomers whose signed Telegram launch carries the current invite code.
@@ -22,8 +23,10 @@ export function createAccess({listed,blocked=()=>false,invite=null,limit,roleQue
   if(await hasWolf(subject)){members.add(subject);pending.delete(subject);return true;}
   return (pending.get(subject)??0)>now();
  }
- const matches=code=>{
-  if(!invite||typeof code!=="string")return false;
+ // A personal link carries its inviter after the code.
+ const matches=start=>{
+  if(!invite||typeof start!=="string")return false;
+  const code=inviterOf(start)?start.slice(0,16):start;
   const a=Buffer.from(code),b=Buffer.from(invite);
   return a.length===b.length&&timingSafeEqual(a,b);
  };

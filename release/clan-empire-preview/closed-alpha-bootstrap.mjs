@@ -106,7 +106,9 @@ export function setupInvite(doc,telegram){
  const words=()=>invites[selector?.value]??invites.ru;
  const draw=()=>{button.textContent=words()[0];};
  button.onclick=()=>{
-  const url="https://t.me/share/url?url="+encodeURIComponent(gameLink+(button.dataset?.code?"="+button.dataset.code:""))+"&text="+encodeURIComponent(words()[1]);
+  // The personal link tells the game who invited; the common one only opens it.
+  const code=button.dataset?.personal||button.dataset?.code;
+  const url="https://t.me/share/url?url="+encodeURIComponent(gameLink+(code?"="+code:""))+"&text="+encodeURIComponent(words()[1]);
   if(typeof telegram?.openTelegramLink==="function"){
    try{telegram.openTelegramLink(url);return;}catch{/* Older clients open the link themselves. */}
   }

@@ -7,15 +7,15 @@ import {TABS,pickPlayers,portrait} from "./players-world.mjs";
 const words={
  ru:{friends:"Друзья",online:"В сети",server:"На сервере",all:"Все игроки",find:"Поиск на сервере",search:"Поиск",stop:"Закрыть поиск",prev:"Назад по списку",next:"Дальше по списку",pack:"Стая: все игроки и приглашение",level:"ур.",
   load:"Загружаем волков…",offline:"Список не загрузился. Пробую снова…",none:"Никого не найдено",noFriends:"Друзей пока нет. Нажми на волка во вкладке «На сервере» и выбери «В друзья».",
-  here:"в сети",away:"не в сети",add:"В друзья",drop:"Убрать из друзей",map:"Показать на карте",me:"Это ты",hero:"Открыть героя",close:"Закрыть",total:"Волков на сервере",first:"показаны первые",
+  here:"в сети",away:"не в сети",add:"В друзья",drop:"Убрать из друзей",map:"Показать на карте",me:"Это ты",hero:"Открыть героя",close:"Закрыть",leader:"Вожак стаи",total:"Волков на сервере",first:"показаны первые",
   errors:{friends_full:"В друзьях уже 100 волков. Сначала убери кого-нибудь.",player_unavailable:"Этого волка больше нет.",other:"Не получилось. Попробуй ещё раз."}},
  uk:{friends:"Друзі",online:"У мережі",server:"На сервері",all:"Усі гравці",find:"Пошук на сервері",search:"Пошук",stop:"Закрити пошук",prev:"Назад по списку",next:"Далі по списку",pack:"Зграя: усі гравці й запрошення",level:"рів.",
   load:"Завантажуємо вовків…",offline:"Список не завантажився. Пробую знову…",none:"Нікого не знайдено",noFriends:"Друзів поки немає. Натисни на вовка у вкладці «На сервері» й обери «У друзі».",
-  here:"у мережі",away:"не в мережі",add:"У друзі",drop:"Прибрати з друзів",map:"Показати на мапі",me:"Це ти",hero:"Відкрити героя",close:"Закрити",total:"Вовків на сервері",first:"показано перших",
+  here:"у мережі",away:"не в мережі",add:"У друзі",drop:"Прибрати з друзів",map:"Показати на мапі",me:"Це ти",hero:"Відкрити героя",close:"Закрити",leader:"Ватажок зграї",total:"Вовків на сервері",first:"показано перших",
   errors:{friends_full:"У друзях уже 100 вовків. Спершу прибери когось.",player_unavailable:"Цього вовка більше немає.",other:"Не вийшло. Спробуй ще раз."}},
  en:{friends:"Friends",online:"Online",server:"Server",all:"All players",find:"Search the server",search:"Search",stop:"Close the search",prev:"Back along the list",next:"Further along the list",pack:"Pack: all players and the invitation",level:"lv.",
   load:"Loading wolves…",offline:"The list did not load. Trying again…",none:"Nobody found",noFriends:"No friends yet. Tap a wolf in “Server” and choose “Add friend”.",
-  here:"online",away:"offline",add:"Add friend",drop:"Remove friend",map:"Show on the map",me:"This is you",hero:"Open the hero",close:"Close",total:"Wolves on the server",first:"showing the first",
+  here:"online",away:"offline",add:"Add friend",drop:"Remove friend",map:"Show on the map",me:"This is you",hero:"Open the hero",close:"Close",leader:"Pack leader",total:"Wolves on the server",first:"showing the first",
   errors:{friends_full:"You already have 100 friends. Remove somebody first.",player_unavailable:"This wolf is gone.",other:"That did not work. Try again."}}
 };
 export const RELOAD=60000,FRESH=15000;
@@ -62,6 +62,7 @@ export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=(
  }
  function about(p,to){
   const line=make("p","pl-about",to);if(p.clan){line.append(crestNode(doc,p.clan.crest));make("span","",line).textContent=p.clan.name;}
+  if(p.leader)make("span","",line).textContent="🐾 "+t.leader;
   make("span","",line).textContent=p.me?t.me:status(p);
  }
  function pick(key){picked=key;why="";drawStrip();drawRows();}
@@ -75,7 +76,7 @@ export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=(
   const p=view()==="home"&&ready?wolf(picked):null,had=!card.hidden;
   card.hidden=!p;card.replaceChildren();if(!p)return;
   const shut=press("world-close",card,()=>pick(""));shut.textContent="✕";shut.setAttribute("aria-label",t.close);
-  make("h2","",card).textContent=p.name+" · "+t.level+" "+p.level;about(p,card);acts(p,card);
+  make("h2","",card).textContent=(p.leader?"🐾 ":"")+p.name+" · "+t.level+" "+p.level;about(p,card);acts(p,card);
   if(!had)card.scrollTop=0;
  }
  function drawStrip(){
@@ -109,7 +110,7 @@ export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=(
   rows.replaceChildren();
   for(const p of found){
    const b=press("pl-line",rows,()=>pick(picked===p.key?"":p.key));face(p,b);const text=make("span","pl-text",b);
-   make("b","",text).textContent=(p.friend?"⭐ ":"")+p.name+" · "+t.level+" "+p.level;make("small","",text).textContent=[p.me?t.me:status(p),p.clan?.name].filter(Boolean).join(" · ");
+   make("b","",text).textContent=(p.friend?"⭐ ":"")+(p.leader?"🐾 ":"")+p.name+" · "+t.level+" "+p.level;make("small","",text).textContent=[p.me?t.me:status(p),p.leader?t.leader:"",p.clan?.name].filter(Boolean).join(" · ");
    b.setAttribute("aria-expanded",String(picked===p.key));if(p.me)b.classList.add("pl-on");
    if(picked===p.key)acts(p,rows);
   }

@@ -6,6 +6,7 @@ import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leader
 import {applyStrikes,defenders,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
 import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from "./world-boss.mjs";
 import {parseClan,politeClan} from "./clan.mjs";
+import {parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
 import {CLAN} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {newHome,reopens,spendDay,remember,worldRows,closedPoints,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
@@ -17,7 +18,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "raid:PLACE" | "raid:PLACE:COMMANDER" | "return" | "recruit:COMMANDER" |
 // "spy:CELL" | "strike:CELL:SCOUTS.GUARDS.FANGS" | "regroup" (raids on neighbours) |
 // "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
-// "clan-..." (see clan.mjs) |
+// "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
 // "settle" | "move:CELL" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
 export function createLairService({verifySession,store,random,classicActive=async()=>false}){
@@ -25,8 +26,9 @@ export function createLairService({verifySession,store,random,classicActive=asyn
  return async function lair({proof,requestId,command}){
   const [action,id,level]=String(command).split(":");
   const clan=typeof command==="string"&&command.startsWith("clan-")?parseClan(command):null;
+  const pack=parsePack(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||
+  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
    action==="spy"&&isCell(Number(id))&&command==="spy:"+Number(id)||
@@ -79,6 +81,16 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(s.wood<wood)throw Error("insufficient_materials");
     if(gold)await tx.debitGold("lair:"+requestId,gold);
     return finish({...s,wood:s.wood-wood},{clan:true});
+   }
+   if(pack){
+    // The mark in the database and the payment commit together, so it pays once.
+    if(typeof tx.claimReferral!=="function")unavailable();
+    const answer=await tx.claimReferral(pack.key,pack.level);
+    if(answer?.claimed!==true)throw Error(answer?.error==="reward_limit"?"reward_limit":"lair_unavailable");
+    const {loot}=pack;
+    await tx.creditGold("lair:"+requestId,loot.gold);
+    for(const [k,n] of Object.entries(loot.materials))await tx.gainMaterial(k,n);
+    return finish({...s,wood:s.wood+loot.wood},{loot});
    }
    const {army}=s,barracks=s.levels.barracks;
    const lead=async()=>heroBonus(combatStats(character.state.totalXp,await tx.readEquipmentBonuses(),rules));

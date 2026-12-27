@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {readFile} from "node:fs/promises";
+import {createInviteService,createReferral,invitePage,INVITES_SQL,REFERRAL_SQL} from "./invites.mjs";
+import {createAccess,inviteCode} from "./access.mjs";
+import {newLair} from "./lair/rules.mjs";
+import {createLairService} from "./lair/service.mjs";
+import {DEFAULT_RULES} from "./rules.mjs";
+import {dueOf,giftsOf,hasReward,inviterOf,isInvitePage,left,parsePack,samePay} from "../../release/clan-empire-preview/invite-world.mjs";
+const T=1800000000000,key="a".repeat(32),code=inviteCode("s".repeat(32)),link=code+"-"+key;
+const raw=(more={})=>({key,count:1,grown:1,today:0,total:0,gift:null,friends:[{key:"b".repeat(32),name:"Луна",xp:1000,base:100,max:100,five:false,fifteen:false}],...more});
+test("only a full personal link names an inviter",()=>{
+ assert.equal(inviterOf(link),key);assert.ok(link.length<=64);
+ for(const x of [null,undefined,"",code,key,code+key,link+"0",code+"-"+"A".repeat(32),link.slice(1)])assert.equal(inviterOf(x),null);
+});
+test("a personal link opens the game like the common one, a forged code does not",async()=>{
+ const a=createAccess({listed:()=>false,invite:code,limit:9,roleQuery:async()=>({rows:[{character:null}]}),countPlayers:async()=>0});
+ assert.equal(await a.admit("7",link),null);assert.equal(await a.admit("8",code),null);
+ assert.equal(await a.admit("9","x".repeat(16)+"-"+key),"INVITE");assert.equal(await a.admit("10",code+"-zz"),"INVITE");
+});
+test("commands are exact",()=>{
+ assert.deepEqual([parsePack("pack-gift:1").key,parsePack(`pack-reward:${key}:15`).level],[null,15]);assert.ok(`pack-reward:${key}:15`.length<=64);
+ for(const c of ["pack-gift:15","pack-gift:","pack-reward:5",`pack-reward:${key}:1`,`pack-reward:${key}:5 `,"pack-reward:x:5"])assert.equal(parsePack(c),null,c);
+ assert.ok(samePay({materials:{ore:3},wood:0,gold:300},parsePack(`pack-reward:${key}:15`).loot));assert.ok(!samePay({materials:{},wood:0,gold:300},parsePack(`pack-reward:${key}:15`).loot));
+});
+test("the page shows levels and what may be taken",()=>{
+ const p=invitePage(raw(),code);assert.equal(p.link,link);assert.equal(p.friends[0].level,5);assert.deepEqual(dueOf(p.friends[0]),[5]);assert.ok(isInvitePage(p)&&hasReward(p));
+ assert.equal(invitePage(raw(),null).link,undefined);assert.equal(hasReward(invitePage(raw({today:3}),code)),false);assert.equal(left(invitePage(raw({today:0,total:29}),code)),1);
+ const g=o=>giftsOf(invitePage(raw({gift:{name:"X",one:false,five:false,grown:false,...o}})).gift);
+ assert.deepEqual([g({}),g({grown:true}),g({one:true}),g({one:true,five:true,grown:true})],[[1],[1,5],[],[]]);
+ for(const bad of [{key:"x"},{count:-1},{friends:null},{friends:[{...raw().friends[0],name:""}]}])assert.throws(()=>invitePage(raw(bad),code),/invalid_database_response/);
+});
+test("the inviter is written down only for a personal link and never blocks the login",async()=>{
+ const calls=[];let ready=true,broken=false;const log=console.error;console.error=()=>{};
+ const refer=createReferral({available:async()=>ready,roleQuery:async(role,q,a)=>{if(broken)throw Error("db");calls.push([role,q,a.slice(1)]);return {rows:[{recorded:true}]};}});
+ try{
+  assert.equal(await refer({token:"t",subject:"7",start:link}),true);assert.equal(await refer({token:"t",subject:"7",start:code}),false);assert.equal(await refer({token:"t",subject:"7",start:null}),false);
+  ready=false;assert.equal(await refer({token:"t",subject:"7",start:link}),false);ready=broken=true;assert.equal(await refer({token:"t",subject:"7",start:link}),false);
+ }finally{console.error=log;}
+ assert.deepEqual(calls,[["clan_empire_runtime",REFERRAL_SQL,["7",key]]]);
+ const read=createInviteService({verifySession:async()=>({provider:"telegram",subject:"7"}),code,read:async(q,a)=>{assert.equal(q,INVITES_SQL);assert.equal(a[1],"7");return {rows:[{invites:raw()}]};}});
+ assert.equal((await read({proof:"p"})).link,link);
+});
+test("a reward pays once, a refusal pays nothing",async()=>{
+ const p={gold:0,ore:0,answer:{claimed:true},calls:[],lair:JSON.parse(JSON.stringify(newLair(T)))};
+ const tx={lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:T,energy:100,energyAt:T},rules:DEFAULT_RULES}),serverTime:async()=>T,readLair:async()=>structuredClone(p.lair),saveLair:async v=>{p.lair=JSON.parse(JSON.stringify(v));},
+  creditGold:async(_,n)=>{p.gold+=n;},gainMaterial:async(k,n)=>{p[k]+=n;},claimReferral:async(...a)=>{p.calls.push(a);return p.answer;}};
+ const make=t=>createLairService({random:()=>.5,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(t)}}),act=(command,requestId=randomUUID(),t=tx)=>make(t)({proof:"p",command,requestId});
+ const wood=p.lair.wood,id=randomUUID(),r=await act(`pack-reward:${key}:5`,id);assert.deepEqual(await act(`pack-reward:${key}:5`,id),r);
+ assert.deepEqual([p.gold,p.lair.wood-wood,p.calls],[150,100,[[key,5]]]);
+ await act(`pack-reward:${key}:15`);await act("pack-gift:1");assert.deepEqual([p.gold,p.ore,p.calls.at(-1)],[550,3,[null,1]]);
+ for(const [error,text] of [["reward_limit",/reward_limit/],["reward_unavailable",/lair_unavailable/],["other",/lair_unavailable/]]){p.answer={error};await assert.rejects(act("pack-gift:5"),text);}
+ await assert.rejects(act("pack-gift:5",randomUUID(),{...tx,claimReferral:undefined}),/lair_unavailable/);await assert.rejects(act("pack-gift:2"),/invalid_request/);
+ p.lair=null;p.answer={claimed:true};await assert.rejects(act("pack-gift:1"),/lair_unavailable/);assert.equal(p.gold,550);
+});
+test("the migration only adds",async()=>{
+ const sql=await readFile(new URL("./render-alpha-referrals.sql",import.meta.url),"utf8");
+ assert.doesNotMatch(sql,/\b(drop|truncate|delete from|alter table (?!clan_empire\.referrals))/i);assert.doesNotMatch(sql,/update clan_empire\.(?!referrals)/i);
+});

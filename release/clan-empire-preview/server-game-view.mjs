@@ -3,6 +3,7 @@ import {renderServerShop} from "./server-shop-view.mjs";
 import {forestActions} from "./forest-actions.mjs";
 import {guideSteps,renderGuide} from "./guide-view.mjs";
 import {clanError,mountClan} from "./clan-view.mjs";
+import {mountInvites} from "./invite-panel.mjs";
 import {mountPlayers} from "./players-panel.mjs";
 import {mountMap} from "./map-view.mjs";
 import {mountHome,showView} from "./home-scene.mjs";
@@ -70,11 +71,12 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  const guideRoot=doc.getElementById("guide-panel");
  const lairRoot=doc.getElementById("lair-panel");
  const home=mountHome({doc,act:command=>session.execute("hunt",command).catch(report)});
- // A refused clan command changes nothing, so the game stays on the screen:
+ // A refused clan command or invitation reward changes nothing, so the game stays on the screen:
  // fresh data are read at once and the window only tells the reason.
  async function order(command){
   await session.execute("lair",command);
   const why=state.error;
+  if(command.startsWith("pack-")&&["reward_limit","lair_unavailable"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(closed||!command.startsWith("clan-")||state.pending||!clanError(why,language))return null;
   await session.refresh();return why;
  }
@@ -83,6 +85,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(id==="barracks")doc.querySelector('.lair-spot-barracks[aria-expanded="false"]')?.click();
  }}):null;
  const players=home?mountPlayers({doc,read:entry.v04?.players,friend:entry.v04?.friend,onError:report,open:id=>showView(doc,id),look:p=>map?.look(p),onReady:on=>home.setPlayers(on)}):null;
+ const invites=home?mountInvites({doc,read:entry.v04?.invites,act:order,onError:report,onNews:news=>home.setPack(news)}):null;
  const clan=home?mountClan({doc,read:entry.v04?.clan,act:order,onError:report,onNews:news=>home.setClan(news),openLink:url=>{
   const app=doc.defaultView?.Telegram?.WebApp;
   if(typeof app?.openTelegramLink==="function")try{app.openTelegramLink(url);return;}catch{/* Older clients open the link themselves. */}
@@ -139,6 +142,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
    message:actionRoot.querySelector('[role="status"]')?.textContent??"",onRetry:()=>session.retry().catch(report),onRefresh:()=>manualRefresh().catch(report)});
   clan?.render({snapshot,state:display,language});
   players?.render({snapshot,language});
+  invites?.render({snapshot,state:display,language});
   map?.render({snapshot,state:display,language,now:clock});
  }
  const clock=()=>snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0;
@@ -197,6 +201,6 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   refresh,
   setOnline:count=>home?.setOnline(count),
   setLanguage(value){if(!["ru","uk","en"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();home?.close();clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }
