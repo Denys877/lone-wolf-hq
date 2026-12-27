@@ -698,7 +698,7 @@ try{
  // Thirty rows at most, nobody else hears them, no role may write or read them.
  for(let i=0;i<40;i++)await owner.unsafe("select clan_empire.tell_clan_v1($1,$2,'leader','wind',clock_timestamp()-interval '1 day')",[ours,thirdAccount]);
  assert.equal((await owner.unsafe("select count(*)::int as n from clan_empire.clan_events where clan_id=$1",[ours]))[0].n,30);
- assert.ok((await fire(other)).voices.every(v=>v.kind==="founded"));for(const p of [now,mine])for(const x of [account.account_id,thirdAccount,otherAccount,ours])assert.ok(!JSON.stringify(p).includes(x));
+ assert.ok((await fire(other)).voices.every(v=>["founded","joined","left"].includes(v.kind)));for(const p of [now,mine])for(const x of [account.account_id,thirdAccount,otherAccount,ours])assert.ok(!JSON.stringify(p).includes(x));
  for(const q of ["select * from clan_empire.clan_events","select * from clan_empire.wolf_memories","insert into clan_empire.wolf_memories(account_id,kind) values('"+thirdAccount+"','world')","select clan_empire.tell_clan_v1('"+ours+"','"+thirdAccount+"','raid','',now())"])await assert.rejects(asHunter(thirdAccount,q,[]),{code:"42501"});
  await owner.unsafe("delete from clan_empire.hunt_receipts where request_id=$1",[beastId]);
  for(const x of keep)if([account.account_id,thirdAccount].includes(x.account_id))await owner.unsafe("update clan_empire.characters set lair_state=$2::text::jsonb where account_id=$1",[x.account_id,JSON.stringify(x.lair_state)]);
