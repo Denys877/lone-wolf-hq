@@ -67,3 +67,21 @@ export function marchOffer(point,home,power,left){
  return {walk:walk(home,point.cell),work:k.work,energy:k.energy??0,chance:k.fight?odds(power,NEED[point.level]):100,
   loot:{gold:find(k.gold,left.gold),wood:find(k.wood,left.wood),materials}};
 }
+// Raids on neighbours. Only grown lairs take part, nobody may be hit twice in
+// a row, and the storehouse keeps most of the wood. Gold and items of the
+// neighbour are never touched: the gold prize comes from the game itself.
+export const STRIKE=Object.freeze({den:3,gap:2,energy:20,shield:8*HOUR,muster:10*minute,fight:minute,spy:50});
+// A raid first gathers at the border, so even a close neighbour is warned in time.
+export const strikeWalk=(a,b)=>STRIKE.muster+walk(a,b);
+export function strikeBlock(own,target,now){
+ return own<STRIKE.den?"own":target.level<STRIKE.den?"young":own-target.level>STRIKE.gap?"weak":target.shield>now?"shield":target.busy?"busy":null;
+}
+// Walls strengthen the warriors at home, and even an empty lair has a watch.
+export const homeDefense=(level,sum)=>Math.floor(sum*(100+10*level)/100)+15*level;
+export const strikeChance=(attack,defense)=>Math.max(5,Math.min(95,Math.round(100*attack*attack/(attack*attack+defense*defense))));
+export const strikeGold=(level,left)=>Math.min(left,15*level);
+// A quarter of the storehouse is always safe, and a raid takes three tenths of the rest.
+export const exposedWood=(wood,cap)=>Math.floor(Math.max(0,wood-Math.floor(cap/4))*.3);
+export const strikeLoad=carry=>carry*4;
+// What the scouts saw: warriors at home, defense and wood within reach.
+export const isSpy=s=>s!==null&&typeof s==="object"&&isCell(s.home)&&Array.isArray(s.units)&&s.units.length===3&&[s.at,s.level,s.defense,s.wood,...s.units].every(n=>Number.isSafeInteger(n)&&n>=0);

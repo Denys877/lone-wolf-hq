@@ -1,4 +1,4 @@
-import {SIZE,KINDS,POINTS,ROCKS,BOSS_CELLS,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer} from "./map-world.mjs";
+import {SIZE,KINDS,POINTS,ROCKS,BOSS_CELLS,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,STRIKE,strikeBlock,strikeChance,strikeGold,strikeLoad,strikeWalk} from "./map-world.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {duration} from "./lair-view.mjs";
 import {armyMessage,lootText,unitNames} from "./army-view.mjs";
@@ -30,6 +30,22 @@ const words={
   path:"One way",work:"on site",back:"returns in",chance:"Chance of success",safe:"no risk",loot:"Loot",none:"today's map limit is used up",energy:"Energy",send:"Send the squad",tired:"Not enough energy",
   going:"arrives in",there:"on site for",coming:"home in",collect:"The squad is back! Collect the loot",offline:"The map did not load. Trying again…",settling:"Choosing a place for your lair…",close:"Close",d:"d",h:"h",m:"min"}
 };
+// Raids on neighbours, kept apart from the words of the land.
+const war={
+ ru:{own:"Набеги откроются, когда твоё логово дорастёт до ур. 3.",young:"Это логово ещё маленькое. До ур. 3 на него нападать нельзя.",weak:"Этот волк слишком слаб для тебя. Нападать можно, если его логово ниже твоего не больше чем на 2 ур.",shield:"Логово под щитом ещё",busy:"К этому логову уже идёт чей-то отряд.",
+  open:"Можно совершить набег: забрать часть дерева и получить золото за победу.",spy:"Разведать",again:"Разведать ещё раз",poor:"Не хватает золота",seen:"Разведка",ago:"назад",now:"только что",units:"Воины дома",power:"Оборона",wood:"Можно унести дерева до",blind:"сначала разведай",
+  path:"Дойдёт через",attack:"Начать набег",away:"Твой отряд уже в набеге.",lose:"Твой щит исчезнет.",going:"Набег",
+  coming:"К твоему логову идёт отряд",at:"будет через",home:"Держи воинов дома: они защищают логово.",mine:"Твой щит действует ещё",logs:"Последние набеги",hitWon:"твоё логово разграблено",hitLost:"нападение отбито",weWon:"победа",weLost:"набег не удался",taken:"дерево",hurt:"ранено",safe:"Воины дома защищают логово. Склад всегда бережёт четверть своего места."},
+ uk:{own:"Набіги відкриються, коли твоє лігво доросте до рів. 3.",young:"Це лігво ще маленьке. До рів. 3 на нього нападати не можна.",weak:"Цей вовк заслабкий для тебе. Нападати можна, якщо його лігво нижче твого не більше ніж на 2 рів.",shield:"Лігво під щитом ще",busy:"До цього лігва вже йде чийсь загін.",
+  open:"Можна здійснити набіг: забрати частину деревини й отримати золото за перемогу.",spy:"Розвідати",again:"Розвідати ще раз",poor:"Бракує золота",seen:"Розвідка",ago:"тому",now:"щойно",units:"Воїни вдома",power:"Оборона",wood:"Можна забрати деревини до",blind:"спершу розвідай",
+  path:"Дійде через",attack:"Почати набіг",away:"Твій загін уже в набігу.",lose:"Твій щит зникне.",going:"Набіг",
+  coming:"До твого лігва йде загін",at:"буде через",home:"Тримай воїнів удома: вони захищають лігво.",mine:"Твій щит діє ще",logs:"Останні набіги",hitWon:"твоє лігво пограбовано",hitLost:"напад відбито",weWon:"перемога",weLost:"набіг не вдався",taken:"деревина",hurt:"поранено",safe:"Воїни вдома захищають лігво. Склад завжди береже чверть свого місця."},
+ en:{own:"Raids open when your lair reaches lv. 3.",young:"This lair is still small. It cannot be attacked before lv. 3.",weak:"This wolf is too weak for you. A target may be at most 2 levels below your lair.",shield:"The lair is shielded for",busy:"Somebody's squad is already on the way here.",
+  open:"You can raid it: take some of the wood and earn gold for a victory.",spy:"Scout",again:"Scout again",poor:"Not enough gold",seen:"Scouted",ago:"ago",now:"just now",units:"Warriors at home",power:"Defense",wood:"Wood to carry off, up to",blind:"scout first",
+  path:"Arrives in",attack:"Start the raid",away:"Your squad is already raiding.",lose:"Your shield will be gone.",going:"Raid",
+  coming:"A squad is marching on your lair",at:"arrives in",home:"Keep warriors at home: they defend the lair.",mine:"Your shield lasts another",logs:"Recent raids",hitWon:"your lair was plundered",hitLost:"attack beaten off",weWon:"victory",weLost:"the raid failed",taken:"wood",hurt:"wounded",safe:"Warriors at home defend the lair. The storehouse always keeps a quarter of its room safe."}
+};
+export const threatText=(threat,now,language)=>{const v=war[language]??war.ru;return "⚔️ "+v.coming+": "+threat.name+", "+v.at+" "+duration(Math.max(1000,threat.there-now),words[language]??words.ru)+".";};
 export const stageOf=level=>level<2?"den0":level<4?"den1":level<10?"den2":"den3";
 const middle=cell=>{const p=at(cell);return {x:(p.x+.5)*CELL,y:(p.y+.5)*CELL};};
 const boss={cell:BOSS_CELLS[0],x:WORLD/2,y:WORLD/2+40,kind:"boss"};
@@ -100,15 +116,25 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
  news.setAttribute("role","status");mine.type="button";target.type="button";target.append(iconNode(doc,"home"));
  for(const n of [news,mine,card])n.hidden=true;
  const calm=win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+ const alarm=make("p","world-news world-alarm",log),raid=make("button","world-march",log);
+ log.prepend(alarm);alarm.setAttribute("role","status");raid.type="button";alarm.hidden=raid.hidden=true;
+ let v=war.ru,readAt=0;
+ const READ="clan-empire:raids-read";
+ // Which report was read is only a convenience of this device.
+ const readUntil=()=>{try{return Math.max(readAt,Number(win.localStorage.getItem(READ))||0);}catch{return readAt;}};
+ const markRead=at=>{if(at<=readUntil())return;readAt=at;try{win.localStorage.setItem(READ,String(at));}catch{}};
  let snapshot=null,state={},language="ru",t=words.ru,clock=()=>0,world=null,failed=false,loading=false,asked=0,tried=false,closed=false,seen=null;
  let view=null,w=0,h=0,dpr=1,frame=0,last=0,dirty=true,picked=null,chosen={},drawn="",update=()=>{},timer=0,ground=null;
  const img={},routes=new Map(),halo={};
  const shown=()=>!closed&&!root.hidden&&doc.body?.dataset?.view==="map";
- const own=()=>snapshot?.lair?.map??null,march=()=>snapshot?.lair?.army?.march??null;
+ const own=()=>snapshot?.lair?.map??null,march=()=>snapshot?.lair?.army?.march??null,strike=()=>snapshot?.lair?.army?.strike??null;
+ const denLevel=()=>snapshot?.lair?.buildings?.find(b=>b.id==="den")?.level??1;
+ // The list of the map is fresher than the last snapshot, so it warns first.
+ const threatsAt=now=>{const all=new Map((own()?.threats??[]).map(x=>[x.name,x.there]));if(own()?.strikes)for(const p of world?.players??[])if(!p.me&&p.strike?.home===own().home)all.set(p.name,p.strike.there);return [...all].map(([name,there])=>({name,there})).filter(x=>x.there>now).sort((a,b)=>a.there-b.there);};
  // The own home and march come with every action, so they are fresher than the list.
  function players(){
   const list=(world?.players??[]).filter(p=>!p.me);
-  if(Number.isInteger(own()?.home)){const m=march();list.push({me:true,name:snapshot.character.nickname,home:own().home,level:snapshot.lair.buildings.find(b=>b.id==="den")?.level??1,...(m&&m.end>clock()?{march:m}:{})});}
+  if(Number.isInteger(own()?.home)){const m=march(),k=strike();list.push({me:true,name:snapshot.character.nickname,home:own().home,level:snapshot.lair.buildings.find(b=>b.id==="den")?.level??1,...(m&&m.end>clock()?{march:m}:{}),...(k&&k.end>clock()?{strike:k}:{})});}
   return list;
  }
  const until=id=>{const now=clock(),m=march(),all=new Map(world?.closed??[]);return Math.max(m?.p===id?m.leave+KINDS[pointOf(id).kind].rest:0,all.get(id)??0)>now?Math.max(m?.p===id?m.leave+KINDS[pointOf(id).kind].rest:0,all.get(id)??0):0;};
@@ -145,11 +171,11 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   if(c.roundRect)c.roundRect(x-tw/2,y,tw,22*f,8*f);else c.rect(x-tw/2,y,tw,22*f);
   c.fill();c.fillStyle=color;c.textAlign="center";c.textBaseline="middle";c.fillText(text,x,y+11.5*f);
  }
- function way(home,p){const key=home+p;if(!routes.has(key)){if(routes.size>400)routes.clear();routes.set(key,route(middle(home),middle(pointOf(p).cell)));}return routes.get(key);}
+ function way(home,cell){const key=home+"-"+cell;if(!routes.has(key)){if(routes.size>400)routes.clear();routes.set(key,route(middle(home),middle(cell)));}return routes.get(key);}
  function paint(stamp){
   frame=0;if(!shown()||!view||!w)return;
   // Squads walk slowly: thirty pictures a second are plenty, a finger gets all.
-  const list=players(),moving=list.some(p=>p.march);
+  const list=players(),moving=list.some(p=>p.march||p.strike);
   if(!dirty&&stamp-last<(calm?1000:33)){frame=win.requestAnimationFrame(paint);return;}
   last=stamp;dirty=false;const now=clock();
   c.setTransform(dpr*view.z,0,0,dpr*view.z,dpr*(w/2-view.x*view.z),dpr*(h/2-view.y*view.z));
@@ -167,16 +193,16 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   for(const p of homes)if(on(p)){p.cell=p.home;c.drawImage(halo.fire,p.x-160,p.y-184,320,320);base(p,stageOf(p.level));items.push({y:p.y+32,f:()=>sprite(stageOf(p.level),p.x,p.y+40)});}
   if(picked?.free){const p=middle(picked.cell);c.strokeStyle="#ffe29a";c.lineWidth=4;c.setLineDash([12,10]);c.strokeRect(p.x-60,p.y-60,120,120);c.setLineDash([]);}
   const squads=[];
-  for(const p of homes)if(p.march&&now<p.march.end){
-   const r=way(p.home,p.march.p),{k,back,busy}=progress(p.march,now),q=along(r,k),dx=back?-q.dx:q.dx,dy=back?-q.dy:q.dy;
-   c.strokeStyle=p.me?"#ffe29acc":"#d8c7a066";c.lineWidth=4;c.lineCap="round";c.setLineDash([4,12]);c.beginPath();r.p.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));c.stroke();c.setLineDash([]);
-   const walking=calm||busy?0:Math.floor(stamp/280)%2;squads.push({p,q});
+  for(const p of homes)for(const m of [p.march,p.strike])if(m&&now<m.end){
+   const war=!m.p,r=way(p.home,war?m.home:pointOf(m.p).cell),{k,back,busy}=progress(m,now),q=along(r,k),dx=back?-q.dx:q.dx,dy=back?-q.dy:q.dy;
+   c.strokeStyle=war?"#e0705acc":p.me?"#ffe29acc":"#d8c7a066";c.lineWidth=4;c.lineCap="round";c.setLineDash([4,12]);c.beginPath();r.p.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));c.stroke();c.setLineDash([]);
+   const walking=calm||busy?0:Math.floor(stamp/280)%2;squads.push({p,q,war});
    items.push({y:q.y+(busy?40:0),f:()=>{const y=q.y+(busy?16:0);c.fillStyle="#0006";c.beginPath();c.ellipse(q.x,y-4,30,10,0,0,7);c.fill();sprite((dy<-3?"up":"down")+walking,q.x,y-2*walking,dx<0);}});
   }
   items.sort((a,b)=>a.y-b.y);for(const i of items)i.f();
   for(const p of places)if(on(p)&&(p.kind==="boss"||view.z>.55)){const shut=p.id&&until(p.id);tag(p.kind==="boss"?t.boss[0]:shut?"⏳ "+duration(shut-now,t):t.level+" "+p.level,p.x,p.y+44,shut?"#b9b09b":p.kind==="boss"?"#ffb3a1":"#e0d3b4");}
-  for(const p of homes)if(on(p))tag(p.name+" · "+p.level,p.x,p.y+44,p.me?"#ffe29a":"#cfe3ee");
-  for(const {p,q} of squads)if(!p.me&&view.z>.55)tag(p.name,q.x,q.y+20,"#cfe3ee");
+  for(const p of homes)if(on(p))tag((p.shield>now?"🛡 ":"")+p.name+" · "+p.level,p.x,p.y+44,p.me?"#ffe29a":"#cfe3ee");
+  for(const {p,q,war} of squads)if(!p.me&&view.z>.55&&!homes.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<90))tag((war?"⚔️ ":"")+p.name,q.x,q.y+20,war?"#ffb3a1":"#cfe3ee");
   if(moving)frame=win.requestAnimationFrame(paint);
  }
  const left=(end,now)=>duration(Math.max(1000,end-now),t);
@@ -190,16 +216,27 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
    mine.classList.toggle("world-done",done);mine.disabled=done&&busy;
    mine.textContent=done?t.collect:name+": "+(now<m.there?t.going+" "+left(m.there,now):now<m.leave?t.there+" "+left(m.leave,now):t.coming+" "+left(m.end,now));
   }
+  const k=strike(),danger=threatsAt(now)[0];
+  raid.hidden=!k;
+  if(k){
+   const done=k.end<=now;
+   raid.classList.toggle("world-done",done);raid.disabled=done&&busy;
+   raid.textContent=done?t.collect:"⚔️ "+v.going+", "+k.name+": "+(now<k.there?t.going+" "+left(k.there,now):now<k.leave?t.there+" "+left(k.leave,now):t.coming+" "+left(k.end,now));
+  }
+  const warning=danger?threatText(danger,now,language)+" "+v.home:"";
+  alarm.hidden=!warning;if(alarm.textContent!==warning)alarm.textContent=warning;
   const r=state.result;
-  const text=failed?t.offline:own()?.home===null?t.settling:r?.command==="collect"&&seen!==r?armyMessage(r,language):"";
+  const text=failed?t.offline:own()?.home===null?t.settling:back(r)&&seen!==r?armyMessage(r,language):"";
   news.hidden=!text;if(news.textContent!==text)news.textContent=text;
   update(now);
  }
- function pick(p){picked=p;if(state.result?.command==="collect")seen=state.result;draw(true);wake();}
+ const back=r=>r?.command==="collect"||r?.command==="regroup";
+ function pick(p){picked=p;if(back(state.result))seen=state.result;draw(true);wake();}
+ const facing=()=>picked&&!picked.me&&!picked.free&&!picked.id&&picked.kind!=="boss"?(world?.players??[]).find(p=>!p.me&&p.home===picked.cell)??null:null;
  function draw(force){
   if(!shown())return;
   const busy=!!(state.busy||state.pending||state.refreshRequired),a=snapshot?.lair?.army,m=march();
-  const key=JSON.stringify([picked,language,busy,m?.p,a?.units.map(u=>u.ready),own(),snapshot?.character.energy,picked?.id&&until(picked.id),picked?.name,picked?.level]);
+  const key=JSON.stringify([picked,language,busy,m?.p,a?.units.map(u=>u.ready),own(),strike()?.home,facing(),facing()?.shield>clock(),snapshot?.wallet.gold,snapshot?.character.energy,picked?.id&&until(picked.id),picked?.name,picked?.level]);
   if(!force&&key===drawn){tick();return;}
   drawn=key;update=()=>{};card.hidden=!picked;card.replaceChildren();
   if(!picked||!snapshot){tick();return;}
@@ -208,9 +245,9 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   const order=async command=>{try{await act(command);}catch(e){onError(e);}};
   const shut=add("button","✕","world-close");shut.type="button";shut.setAttribute("aria-label",t.close);shut.onclick=()=>pick(null);
   if(picked.kind==="boss"){add("h2",t.boss[0]);add("p",t.boss[1]);}
-  else if(picked.me){add("h2",t.mine[0]+" · "+t.level+" "+picked.level);add("p",t.mine[1]);if(!own().moved)add("p",t.moveOnce);button(t.enter,()=>open("home"));}
+  else if(picked.me){add("h2",t.mine[0]+" · "+t.level+" "+picked.level);add("p",t.mine[1]);if(own().strikes)reports(add);if(!own().moved)add("p",t.moveOnce);button(t.enter,()=>open("home"));}
   else if(picked.free){add("h2",t.free);button(t.move,()=>{const cell=picked.cell;pick(null);void order("move:"+cell);},busy);}
-  else if(!picked.id){add("h2",picked.name+" · "+t.level+" "+picked.level);add("p",t.neighbour);}
+  else if(!picked.id){add("h2",picked.name+" · "+t.level+" "+picked.level);if(!own()?.strikes)add("p",t.neighbour);else neighbour(add,button,order,busy);}
   else{
    const point=pointOf(picked.id),[name,about]=t.kinds[point.kind],units=a?.units??[],ready=units.reduce((n,u)=>n+u.ready,0),closedAt=until(point.id);
    add("h2",name+" · "+t.level+" "+point.level);add("p",about);
@@ -218,17 +255,11 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
    else if(closedAt){const p=add("p","");update=now=>{p.textContent=t.closed+" "+left(closedAt,now);};}
    else if(ready<MIN_MARCH){add("p",t.few+": "+ready+" / "+MIN_MARCH);button(t.hire,()=>open("barracks"));}
    else{
-    const names=unitNames(language),facts=add("p","","world-facts"),loot=add("p","","world-facts");
-    const rows=units.filter(u=>u.ready).map(u=>{
-     const row=add("label",undefined,"world-unit"),text=add("span","","",row),slider=add("input",undefined,"",row);
-     slider.type="range";slider.min=0;slider.max=u.ready;slider.step=1;slider.value=Math.min(u.ready,chosen[u.id]??u.ready);
-     slider.oninput=()=>{chosen[u.id]=Number(slider.value);count();};
-     return {u,text,slider};
-    });
-    const send=button("",()=>{const n=Object.fromEntries(rows.map(r=>[r.u.id,Number(r.slider.value)]));pick(null);void order("march:"+point.id+":"+units.map(u=>n[u.id]??0).join("."));},false,"world-send");
+    const facts=add("p","","world-facts"),loot=add("p","","world-facts");
+    const squad=sliders(add,units,()=>count());
+    const send=button("",()=>{const sent=squad.order();pick(null);void order("march:"+point.id+":"+sent);},false,"world-send");
     const count=()=>{
-     let n=0;for(const r of rows){const v=Number(r.slider.value);n+=v;r.text.textContent=names[r.u.id]+": "+v+" / "+r.u.ready;}
-     const o=marchOffer(point,own().home,squadOf(rows.map(r=>({...r.u,n:Number(r.slider.value)})),a.bonus),own().left),tired=snapshot.character.energy<o.energy;
+     const n=squad.show(),o=marchOffer(point,own().home,squad.power(a.bonus),own().left),tired=snapshot.character.energy<o.energy;
      facts.textContent=t.path+" "+duration(o.walk,t)+" · "+t.work+" "+duration(o.work,t)+" · "+(o.chance===100?t.safe:t.chance+" "+o.chance+"%")+(o.energy?" · "+t.energy+" −"+o.energy:"");
      const what=lootText(o.loot,language,true);loot.textContent=t.loot+": "+(what||t.none);
      send.disabled=busy||n<MIN_MARCH||tired;send.textContent=tired?t.tired:n<MIN_MARCH?t.few+": "+n+" / "+MIN_MARCH:t.send+" · "+t.back+" "+duration(2*o.walk+o.work,t);
@@ -237,6 +268,54 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
    }
   }
   tick();
+ }
+ // One slider per kind of warrior, the same for a place and for a neighbour.
+ function sliders(add,units,changed){
+  const names=unitNames(language),rows=units.filter(u=>u.ready).map(u=>{
+   const row=add("label",undefined,"world-unit"),text=add("span","","",row),slider=add("input",undefined,"",row);
+   slider.type="range";slider.min=0;slider.max=u.ready;slider.step=1;slider.value=Math.min(u.ready,chosen[u.id]??u.ready);
+   slider.oninput=()=>{chosen[u.id]=Number(slider.value);changed();};
+   return {u,text,slider};
+  }),value=id=>Number(rows.find(r=>r.u.id===id)?.slider.value??0);
+  return {show(){let n=0;for(const r of rows){n+=value(r.u.id);r.text.textContent=names[r.u.id]+": "+value(r.u.id)+" / "+r.u.ready;}return n;},
+   power:bonus=>squadOf(rows.map(r=>({...r.u,n:value(r.u.id)})),bonus),order:()=>units.map(u=>value(u.id)).join(".")};
+ }
+ const since=(at,now)=>now-at<60000?v.now:duration(now-at,t)+" "+v.ago;
+ function reports(add){
+  const now=clock(),{shield,log}=own();
+  add("p",v.safe,"world-facts");
+  if(shield>now)add("p","🛡 "+v.mine+" "+duration(shield-now,t),"world-facts");
+  if(!log.length)return;
+  const box=add("p","","world-facts");add("b",v.logs,"",box);
+  for(const e of log)add("span",(e.in?(e.won?"🔥 ":"🛡 ")+e.name+": "+(e.won?v.hitWon:v.hitLost):(e.won?"🏆 ":"💢 ")+e.name+": "+(e.won?v.weWon:v.weLost))+(e.wood?" · "+v.taken+" "+(e.in?"−":"+")+e.wood:"")+(e.hurt?" · "+v.hurt+" "+e.hurt:"")+" · "+since(e.at,now),"world-log-line",box);
+  markRead(Math.max(...log.map(e=>e.at)));
+ }
+ function neighbour(add,button,order,busy){
+  const now=clock(),p=facing(),a=snapshot.lair.army,cell=picked.cell,target={level:p?.level??picked.level,shield:p?.shield??0,busy:!!p?.busy},block=strikeBlock(denLevel(),target,now);
+  const line=add("p","");update=time=>{line.textContent=block?v[block]+(block==="shield"?" "+left(target.shield,time):""):v.open;};
+  if(["own","young","weak"].includes(block))return;
+  const spy=own().spy?.home===cell?own().spy:null;
+  if(spy){
+   const names=unitNames(language);
+   add("p","👁 "+v.seen+" ("+since(spy.at,now)+"): "+v.power+" "+spy.defense+" · "+v.wood+" "+spy.wood,"world-facts");
+   add("p",v.units+": "+a.units.map((u,i)=>names[u.id]+" "+spy.units[i]).join(" · "),"world-facts");
+  }
+  const ready=a.units.reduce((n,u)=>n+u.ready,0),free=!block&&!strike(),rich=snapshot.wallet.gold>=STRIKE.spy;
+  const scout=()=>button(rich?(spy?v.again:v.spy)+" · 💰 "+STRIKE.spy:v.poor+": 💰 "+STRIKE.spy,()=>void order("spy:"+cell),busy||!rich);
+  if(strike())add("p",v.away);
+  if(!free||ready<MIN_MARCH){
+   if(free)add("p",t.few+": "+ready+" / "+MIN_MARCH);
+   scout();if(free)button(t.hire,()=>open("barracks"));return;
+  }
+  const facts=add("p","","world-facts"),squad=sliders(add,a.units,()=>count());
+  scout();
+  const send=button("",()=>{const units=squad.order();pick(null);void order("strike:"+cell+":"+units);},false,"world-send"),road=strikeWalk(own().home,cell);
+  const count=()=>{
+   const n=squad.show(),power=squad.power(a.bonus),tired=snapshot.character.energy<STRIKE.energy;
+   facts.textContent=v.path+" "+duration(road,t)+" · "+t.chance+": "+(spy?strikeChance(power.attack,spy.defense)+"%":v.blind)+" · "+t.loot+": 💰\u00a0"+strikeGold(target.level,own().left.gold)+", 🪵\u00a0≤\u00a0"+(spy?Math.min(spy.wood,strikeLoad(power.carry)):strikeLoad(power.carry))+" · "+t.energy+" −"+STRIKE.energy+(own().shield>now?" · "+v.lose:"");
+   send.disabled=busy||n<MIN_MARCH||tired;send.textContent=tired?t.tired:n<MIN_MARCH?t.few+": "+n+" / "+MIN_MARCH:v.attack+" · "+t.back+" "+duration(2*road+STRIKE.fight,t);
+  };
+  count();
  }
  async function load(){
   if(loading||!shown()||doc.hidden||own()===null)return;
@@ -261,7 +340,12 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
  mine.onclick=()=>{
   const m=march();if(!m)return;
   if(m.end<=clock()){mine.disabled=true;void Promise.resolve(act("collect")).catch(onError);return;}
-  const q=along(way(own().home,m.p),progress(m,clock()).k);center(q);
+  const q=along(way(own().home,pointOf(m.p).cell),progress(m,clock()).k);center(q);
+ };
+ raid.onclick=()=>{
+  const k=strike();if(!k)return;
+  if(k.end<=clock()){raid.disabled=true;void Promise.resolve(act("regroup")).catch(onError);return;}
+  center(along(way(own().home,k.home),progress(k,clock()).k));
  };
  const fingers=new Map();let moved=0,gap=0;
  function zoom(k,x,y){const X=view.x+(x-w/2)/view.z,Y=view.y+(y-h/2)/view.z;view.z*=k;clamp();view.x=X-(x-w/2)/view.z;view.y=Y-(y-h/2)/view.z;clamp();wake();}
@@ -281,21 +365,26 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   const hit=things.filter(p=>Math.abs(p.x-x)<p.s*.5&&y<p.y+66&&y>p.y+40-p.s*.85).sort((a,b)=>b.y-a.y)[0];
   if(hit){const {cell,id,kind,name,level,me}=hit;pick({cell,id,kind,name,level,me});return;}
   const cell=Math.floor(y/CELL)*SIZE+Math.floor(x/CELL);
-  pick(own()?.moved===false&&!march()&&canLive(cell)?{cell,free:true}:null);
+  pick(own()?.moved===false&&!march()&&!strike()&&canLive(cell)?{cell,free:true}:null);
  };
  canvas.addEventListener("wheel",e=>{if(!view)return;e.preventDefault();const [x,y]=spot(e);zoom(Math.exp(-e.deltaY*.0015),x,y);},{passive:false});
  const watch=win.ResizeObserver?new win.ResizeObserver(fit):null;watch?.observe(root);
- const back=()=>{if(!doc.hidden&&shown()){void load();wake();}};
- doc.addEventListener("clan-view",enter);doc.addEventListener("visibilitychange",back);
+ const wakeUp=()=>{if(!doc.hidden&&shown()){void load();wake();}};
+ doc.addEventListener("clan-view",enter);doc.addEventListener("visibilitychange",wakeUp);
  return Object.freeze({
   render(next){
    const before=state.result,home=own()?.home;
-   ({snapshot,state,language,now:clock}=next);t=words[language]??words.ru;
+   ({snapshot,state,language,now:clock}=next);t=words[language]??words.ru;v=war[language]??war.ru;
    canvas.setAttribute("aria-label",t.land);target.setAttribute("aria-label",t.home);
    enter();if(!shown())return;
    if(own()?.home!==home&&Number.isInteger(own()?.home))center(middle(own().home),.8);
    if(state.result&&state.result!==before)void load();
   },
-  close(){closed=true;clearInterval(timer);win.cancelAnimationFrame(frame);watch?.disconnect();doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",back);root.hidden=true;root.replaceChildren();}
+  // For the camp: an attack on its way and a report nobody has opened yet.
+  news(lair,now,language){
+   const m=lair?.map,threat=m?.threats?.filter(x=>x.there>now).sort((a,b)=>a.there-b.there)[0];
+   return {threat:threat?threatText(threat,now,language):null,raided:!!threat||(m?.log??[]).some(e=>e.in&&e.at>readUntil())};
+  },
+  close(){closed=true;clearInterval(timer);win.cancelAnimationFrame(frame);watch?.disconnect();doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wakeUp);root.hidden=true;root.replaceChildren();}
  });
 }

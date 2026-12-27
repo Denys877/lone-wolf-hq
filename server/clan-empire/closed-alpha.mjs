@@ -24,9 +24,14 @@ import {createPotionStore} from "./potion-store.mjs";
 import {createSnapshotV2Service} from "./snapshot-v2-service.mjs";
 import {randomInt,randomUUID,createHash} from "node:crypto";
 
+// A raid touches two lairs and never waits for the second one, so two players
+// cannot block each other; it steps back and tries again instead.
+async function patiently(run){
+ for(let i=0;;i++)try{return await run();}catch(e){if(e?.code!=="55P03"||i>=8)throw e;await new Promise(r=>setTimeout(r,20+randomInt(60)));}
+}
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
  // One adventure at a time: a wild hunt fixes health and gear until it ends.
@@ -55,7 +60,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
  return createCharacterApi({service,presenceService:extended===true?presence.ping:undefined,
   sessionService:{login:sessions.login,logout:async proof=>{await sessions.logout(proof);presence.leave(proof);}},allowedOrigins:[origin],rateLimit:rateLimit??createRateLimiter(runtimeQuery,rateSecret),
   snapshotService:createSnapshotService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
-  snapshotV2Service:extended===true?createSnapshotV2Service({bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
+  snapshotV2Service:extended===true?createSnapshotV2Service({bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},
   shopService:{catalog:async(...a)=>{const rows=await shop("catalog",...a);return await salesAvailable()?rows.map(r=>({...r,saleGold:Math.floor(r.gold/4)})):rows;},purchase:(...a)=>shop("purchase",...a)},
   trainingService:a=>action("training",a.proof,(verifySession,d)=>createTrainingService({verifySession,store:createTrainingStore(d,{enableAchievements:true,enableChronicle:true})})(a)),
@@ -69,14 +74,14 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   }:undefined,
   mapService:extended===true?async a=>{
    if(!await mapAvailable())throw Error("lair_unavailable");
-   return createMapService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)})(a);
+   return createMapService({strikes:await strikesAvailable(),verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)})(a);
   }:undefined,
   lairService:extended===true?async a=>{
    if(!await lairsAvailable())throw Error("lair_unavailable");
-   const persistMap=await mapAvailable();
-   return action("hunt",a.proof,(verifySession,d)=>createLairService({verifySession,random,
+   const persistMap=await mapAvailable(),persistStrikes=persistMap&&await strikesAvailable();
+   return patiently(()=>action("hunt",a.proof,(verifySession,d)=>createLairService({verifySession,random,
     classicActive:(subject,now,tx)=>encounter.hasActive(subject,now,id=>tx.readReceipt(id),tx.readBattle),
-    store:createHuntStore(d,{enableForge:true,persistBattles:true,persistWilds:true,persistLairs:true,persistMap})})(a));
+    store:createHuntStore(d,{enableForge:true,persistBattles:true,persistWilds:true,persistLairs:true,persistMap,persistStrikes})})(a)));
   }:undefined,
   potionService:extended===true?async a=>{const persistBattles=await battlesAvailable(),persistWilds=await wildsAvailable();return action("potion",a.proof,(verifySession,d)=>createPotionService({verifySession,store:createPotionStore(d,{persistBattles,persistWilds}),hasActiveHunt:encounter.hasActive})(a));}:undefined,
   craftingService:a=>action("craft",a.proof,(verifySession,d)=>createCraftingService({verifySession,store:createCraftingStore(d,{enableChronicle:true}),newItemId:randomUUID})(a)),

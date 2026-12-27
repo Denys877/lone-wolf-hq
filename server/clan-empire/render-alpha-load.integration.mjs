@@ -10,7 +10,7 @@ import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
 import {createMemoryRateLimiter} from "./memory-rate-limiter.mjs";
-import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createRenderAlphaIngress,MAX_TESTERS} from "./render-alpha-runtime.mjs";
+import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createRenderAlphaIngress,MAX_TESTERS} from "./render-alpha-runtime.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT),seconds=Number(process.env.LOAD_SECONDS??25);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -31,7 +31,7 @@ try{
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  const start=async()=>{
   const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,rateSecret:randomBytes(32).toString("hex"),rateLimit:createMemoryRateLimiter(),extended:true,allowSubject:s=>ids.includes(s),
-   salesAvailable:async()=>true,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime)});
+   salesAvailable:async()=>true,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime)});
   const s=createRenderAlphaServer({enabled:true,origin,handle:createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:x=>ids.includes(x),roleQuery:driver.roleQuery}),deriveRateKey:()=>"authenticated-ingress"});
   s.listen(0,"127.0.0.1");await once(s,"listening");return s;
  };
@@ -72,4 +72,14 @@ try{
  const [row]=await owner.unsafe("select count(*)::int as n from clan_empire.training_receipts");
  assert.equal(row.n,trained);
  console.log("PASS "+trained+" rewards saved exactly once, no refused request.");
+ // Everybody raids the next player in a ring, then all squads come home at once.
+ await owner.unsafe("update clan_empire.characters set energy=100,energy_at=clock_timestamp(),lair_state=jsonb_set(jsonb_set(jsonb_set(lair_state,'{levels}','{\"den\":4,\"sawmill\":1,\"store\":4,\"barracks\":5}'),'{wood}','1200'),'{army}','{\"units\":{\"scout\":0,\"guard\":3,\"fang\":30},\"train\":null,\"raid\":null,\"hurt\":[],\"leaders\":{}}')");
+ times.length=0;const own=await Promise.all(players.map(async p=>(await p.readSnapshot()).lair.map.home));
+ await Promise.all(players.map((p,i)=>p.v04.lair(`strike:${own[(i+1)%own.length]}:0.0.30`,randomUUID())));
+ const at=Date.now()-1000;await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(jsonb_set(jsonb_set(lair_state,'{army,strike,start}','1'),'{army,strike,there}',to_jsonb($1::bigint)),'{army,strike,leave}',to_jsonb($1::bigint)),'{army,strike,end}',to_jsonb($1::bigint))",[at]);
+ const back=await Promise.all(players.map(p=>p.v04.lair("regroup",randomUUID())));
+ const logs=await Promise.all(players.map(async p=>(await p.readSnapshot()).lair.map.log));
+ back.forEach((r,i)=>{const hit=logs[(i+1)%logs.length].filter(e=>e.in);assert.equal(hit.length,1);assert.deepEqual([hit[0].won,hit[0].wood],[r.won,r.loot.wood]);});
+ assert.equal(bad.size,0,JSON.stringify([...bad]));
+ console.log("PASS "+back.length+" raids in a ring counted once on both sides, slowest answer "+Math.round(Math.max(...times))+" ms.");
 }finally{server?.close();server?.closeAllConnections();await runtime?.end({timeout:5});await owner.end({timeout:5});}

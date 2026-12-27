@@ -85,7 +85,7 @@ export function buildBlock(s,id,heroLevel){
  if(cost.den?s.levels.den<cost.den:id!=="den"&&s.levels[id]>=s.levels.den)return "den";
  return null;
 }
-export function lairView(raw,now,heroLevel,stats,wins,{map=false}={}){
+export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats}={}){
  const saved=cleanLair(raw);
  if(!saved)return {founded:false};
  const s=settleLair(saved,now);
@@ -99,7 +99,9 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false}={}){
   rest:{percent:REST_PERCENT[s.levels.den-1],readyAt:s.restAt},
   build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end,crystalMs:CRYSTAL_MS}:null,
   // Absent until the shared map exists in the database.
-  ...(map?{map:s.map?{home:s.map.home,moved:s.map.moved,left:leftToday(s.map.day,now)}:{home:null}}:{}),
+  ...(map?{map:s.map?{home:s.map.home,moved:s.map.moved,left:leftToday(s.map.day,now),
+   // Raids stay hidden until the database can count them.
+   ...(threats?{strikes:true,threats,shield:s.map.shield??0,log:(s.map.log??[]).slice(0,5),spy:s.map.spy??null}:{})}:{home:null}}:{}),
   // Kept apart from "buildings": pages opened before the barracks expect three.
   buildings:BUILDINGS.map(building),army:{barracks:building("barracks"),...armyView(s.army,s.levels.barracks,stats,wins)}};
 }

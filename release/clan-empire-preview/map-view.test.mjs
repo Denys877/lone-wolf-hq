@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {access} from "node:fs/promises";
-import {stageOf,progress,mountMap} from "./map-view.mjs";
+import {stageOf,progress,mountMap,threatText} from "./map-view.mjs";
 import {campStage} from "./camp-scene.mjs";
-import {KINDS,POINTS,ROCKS} from "./map-world.mjs";
+import {KINDS,POINTS,ROCKS,isSpy} from "./map-world.mjs";
+import {homeBadges} from "./home-scene.mjs";
 test("a lair looks the same age on the map and in the camp",()=>{
  for(let level=1;level<=10;level++)assert.equal(stageOf(level),"den"+campStage({founded:true,buildings:[{id:"den",level}]}));
 });
@@ -15,4 +16,13 @@ test("a squad walks out, stays for the work and walks home",()=>{
 test("every place has its picture, and a page without the map markup keeps working",async()=>{
  for(const k of new Set([...Object.keys(KINDS),...POINTS.map(p=>p.kind),...ROCKS.map(r=>r.kind),"den0","den1","den2","den3","boss","ground","up0","up1","down0","down1"]))await access(new URL("./assets/map/"+k+".webp",import.meta.url));
  assert.equal(mountMap({doc:{getElementById:()=>null},read(){},act(){},open(){}}),null);
+});
+test("a warning names the raider in every language, and the camp marks it",()=>{
+ for(const l of ["ru","uk","en"])assert.match(threatText({name:"Клык",there:720000},0,l),/Клык.*12/);
+ const badge=x=>homeBadges({snapshot:{lair:{founded:true,army:{strike:{end:50}}}},steps:[],...x}).map;
+ assert.deepEqual([badge({now:10}),badge({now:60}),badge({now:10,raided:true})],["","!","!"]);
+});
+test("a scouting report is checked before it is shown",()=>{
+ const spy={home:5,at:1,level:3,defense:60,wood:10,units:[1,2,3]};assert.equal(isSpy(spy),true);
+ for(const bad of [null,{...spy,units:[1,2]},{...spy,home:-1},{...spy,wood:-5}])assert.equal(isSpy(bad),false);
 });

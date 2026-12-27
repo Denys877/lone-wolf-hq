@@ -41,8 +41,8 @@ export function armyMessage(r,language){
  const w=wordsFor(language),command=r?.command??"";
  if(command.startsWith("recruit:")){const [icon,name]=w.leaders[command.slice(8)];return icon+" "+name+" "+w.joined;}
  const lead=r?.lead?" · "+w.leaders[r.lead][1]+": "+w.xp+" +"+r.xp+(r.promoted?", "+w.promoted+" "+r.level+"!":""):"";
- return command.startsWith("build:barracks")?w.built:command.startsWith("train")?w.trained:command.startsWith("raid")||command.startsWith("march")?w.sent:
-  command==="return"||command==="collect"?(r.won?w.won:w.lost)+" "+lootText(r.loot,language,command==="collect")+(r.wounded?" · "+w.wounded+": "+r.wounded:"")+lead:"";
+ return command.startsWith("build:barracks")?w.built:command.startsWith("train")?w.trained:command.startsWith("raid")||command.startsWith("march")||command.startsWith("strike")?w.sent:
+  ["return","collect","regroup"].includes(command)?(r.won?w.won:w.lost)+" "+lootText(r.loot,language,command!=="return")+(r.wounded?" · "+w.wounded+": "+r.wounded:"")+lead:"";
 }
 export const unitNames=language=>Object.fromEntries(Object.entries(wordsFor(language).units).map(([id,[icon,name]])=>[id,icon+" "+name]));
 // brief leaves out what the squad would not bring at all.
@@ -57,7 +57,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
  const a=snapshot.lair.army,w=wordsFor(language),{t,add,button,status,bar}=kit,loot=l=>lootText(l,language);
  if(!a.barracks.level)add("p",w.intro);
  else{
-  if(a.march)status("🗺 "+w.onMap+": "+a.march.n);
+  if(a.march||a.strike)status("🗺 "+w.onMap+": "+((a.march?.n??0)+(a.strike?.n??0)));
   if(a.raid){
    const left=a.raid.end-now,[icon,name]=w.raids[a.raid.id];
    status(icon+" "+name+" · "+a.raid.n+" · "+w.chance+" "+a.raid.chance+"%"+(a.raid.lead?" · "+w.leads+" "+w.leaders[a.raid.lead][1]:"")+(left>0?" · "+w.left+" "+duration(left,t):""));

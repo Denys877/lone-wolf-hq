@@ -3,13 +3,15 @@ import {progression,restoreEnergy} from "../rules.mjs";
 import {combatStats} from "../combat-stats.mjs";
 import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,squadPower,raidOffer,finishRaid,addHurt} from "./army.mjs";
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
-import {newHome,reopens,spendDay,remember,worldRows,closedPoints} from "./map.mjs";
-import {canLive,isCell,pickHome,pointOf,leftToday,marchOffer} from "../../../release/clan-empire-preview/map-world.mjs";
+import {applyStrikes,defenders,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
+import {newHome,reopens,spendDay,remember,worldRows,closedPoints,guardOf,levelOf} from "./map.mjs";
+import {canLive,isCell,pickHome,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold} from "../../../release/clan-empire-preview/map-world.mjs";
 import {ALL_BUILDINGS,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
 // "raid:PLACE" | "raid:PLACE:COMMANDER" | "return" | "recruit:COMMANDER" |
+// "spy:CELL" | "strike:CELL:SCOUTS.GUARDS.FANGS" | "regroup" (raids on neighbours) |
 // "settle" | "move:CELL" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
 export function createLairService({verifySession,store,random,classicActive=async()=>false}){
@@ -17,7 +19,9 @@ export function createLairService({verifySession,store,random,classicActive=asyn
  return async function lair({proof,requestId,command}){
   const [action,id,level]=String(command).split(":");
   const build=action==="build",speed=action==="speed";
-  const known=command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||
+  const known=command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||
+   action==="spy"&&isCell(Number(id))&&command==="spy:"+Number(id)||
+   action==="strike"&&isCell(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`strike:${Number(id)}:${level}`||
    action==="move"&&isCell(Number(id))&&command==="move:"+Number(id)||
    action==="march"&&!!pointOf(id)&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`march:${id}:${level}`||
    (build||speed)&&ALL_BUILDINGS.includes(id)&&(id==="barracks"?/^[1-5]$/:id==="den"?/^([2-9]|10)$/:/^[2-5]$/).test(level??"")&&command===`${action}:${id}:${level}`||
@@ -46,7 +50,9 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     return finish(newLair(now),{founded:true});
    }
    if(!saved)unavailable();
-   const s=settleLair(saved,now),{rules}=character,hero=progression(character.state.totalXp,rules);
+   // Raids that have arrived come first: every action sees what they left.
+   const raids=saved.map&&typeof tx.readStrikes==="function"?strikeRows(await tx.readStrikes()):[];
+   const s=settleLair(applyStrikes(saved,raids,now),now),{rules}=character,hero=progression(character.state.totalXp,rules);
    // Everything is checked before the first payment.
    const pay=async({gold,wood,materials})=>{
     const stock=await tx.readStock();
@@ -57,6 +63,45 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    };
    const {army}=s,barracks=s.levels.barracks;
    const lead=async()=>heroBonus(combatStats(character.state.totalXp,await tx.readEquipmentBonuses(),rules));
+   if(["spy","strike","regroup"].includes(action)){
+    if(!s.map||typeof tx.lockRival!=="function")unavailable();
+    const {map}=s,k=army.strike;
+    if(action==="regroup"){
+     if(!k||k.end>now)unavailable();
+     // Whoever comes first counts the battle; the row lock keeps it single.
+     const rival=await tx.lockRival(k.v);
+     let theirs=null;
+     try{
+      const before=cleanLair(rival?.state);
+      theirs=applyStrikes(before,strikeRows(rival?.strikes??[]),now);
+      if(theirs!==before)await tx.saveRival(k.v,theirs);
+     }catch(e){if(e?.message!=="invalid_lair_state")throw e;console.error("STRIKE_RIVAL_INVALID");}
+     const out=strikeOutcome(k,theirs);
+     if(out.loot.gold)await tx.creditGold("lair:"+requestId,out.loot.gold);
+     return finish(returnStrike(s,k,out,now),{won:out.won,wounded:total(out.wounded),loot:out.loot,name:k.name});
+    }
+    const cell=Number(id),rows=worldRows(await tx.lockWorldWithNames()),target=rows.find(r=>r.home===cell);
+    if(!target)unavailable();
+    const theirLevel=levelOf(target,now),guard=guardOf(target,rows,now),block=strikeBlock(s.levels.den,{level:theirLevel,...guard},now);
+    if(action==="spy"){
+     if(block&&block!=="shield"&&block!=="busy")unavailable();
+     const rival=await tx.lockRival(target.key),seen=settleLair(applyStrikes(cleanLair(rival.state),strikeRows(rival.strikes),now),now);
+     await tx.debitGold("lair:"+requestId,STRIKE.spy);
+     const spy={home:cell,at:now,level:seen.levels.den,units:unitList(seen.army.units),defense:defenders(seen),wood:woodAtRisk(seen)};
+     return finish({...s,map:{...map,spy}},{spy});
+    }
+    const units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)]));
+    if(block||k||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u]))unavailable();
+    const have=restoreEnergy(character.state,now,rules);
+    if(have.energy<STRIKE.energy)throw Error("insufficient_energy");
+    await tx.saveState({...character.state,...have,energy:have.energy-STRIKE.energy});
+    const {attack,carry}=squadPower(units,await lead()),gold=strikeGold(theirLevel,leftToday(map.day,now).gold);
+    const there=now+strikeWalk(map.home,cell),leave=there+STRIKE.fight,end=leave+there-now;
+    // Whoever goes to war gives up their own shield.
+    return finish({...s,map:{...map,shield:0,day:spendDay(map.day,{gold,wood:0,materials:{}},now)},
+     army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),
+      strike:{v:target.key,home:cell,name:String(target.name),level:theirLevel,units,start:now,there,leave,end,attack,carry,roll:Math.min(9999,Math.floor(random()*10000)),gold}}},{end});
+   }
    if(["settle","move","march","collect"].includes(action)){
     if(typeof tx.lockWorld!=="function")unavailable();
     const {map}=s;
@@ -69,7 +114,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(!map)unavailable();
     if(action==="move"){
      const home=Number(id);
-     if(map.moved||army.march||home===map.home||!canLive(home)||worldRows(await tx.lockWorld()).some(r=>r.home===home))unavailable();
+     if(map.moved||army.march||army.strike||raids.some(r=>r.strike.there>now)||home===map.home||!canLive(home)||worldRows(await tx.lockWorld()).some(r=>r.home===home))unavailable();
      return finish({...s,map:{...map,home,moved:true}},{home});
     }
     if(action==="march"){
@@ -77,13 +122,13 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(army.march||total(units)<MIN_SQUAD||UNITS.some(k=>units[k]>army.units[k]))unavailable();
      // Own finished work counts too: the place rests for everybody.
      if(closedPoints([...worldRows(await tx.lockWorld()),{used:map.used,march:null}],now).has(id))unavailable();
-     const {walk,work,energy,chance,loot}=marchOffer(point,map.home,squadPower(units,await lead()),leftToday(map.day,now));
+     const {walk:road,work,energy,chance,loot}=marchOffer(point,map.home,squadPower(units,await lead()),leftToday(map.day,now));
      if(energy){
       const have=restoreEnergy(character.state,now,rules);
       if(have.energy<energy)throw Error("insufficient_energy");
       await tx.saveState({...character.state,...have,energy:have.energy-energy});
      }
-     const there=now+walk,leave=there+work,end=leave+walk;
+     const there=now+road,leave=there+work,end=leave+road;
      return finish({...s,map:{...map,day:spendDay(map.day,loot,now)},
       army:{...army,units:Object.fromEntries(UNITS.map(k=>[k,army.units[k]-units[k]])),march:{p:id,units,start:now,there,leave,end,chance,loot}}},{end});
     }

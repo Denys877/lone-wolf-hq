@@ -1,6 +1,6 @@
 import {sectionDisclosure} from "./inventory-view.mjs";
 import {materialName} from "./materials.mjs";
-import {isCell,pointOf} from "./map-world.mjs";
+import {isCell,isSpy,pointOf} from "./map-world.mjs";
 // Shows the lair the server reported. Prices, times and effects come with the
 // snapshot; only the countdown and freshly sawn wood are advanced for display.
 export const all=["den","sawmill","store","barracks"];
@@ -26,7 +26,12 @@ function army(a){
   a.raids.every(r=>plain(r.led)&&Object.entries(r.led).every(([id,o])=>leaders.includes(id)&&plain(o)&&int(o.ms)&&int(o.chance)&&o.chance<=100)));
  need(a.train===null||plain(a.train)&&units.includes(a.train.unit)&&[a.train.n,a.train.start,a.train.end].every(int)&&a.train.end>=a.train.start);
  if(a.march!==undefined)need(plain(a.march)&&pointOf(a.march.p)&&[a.march.n,a.march.chance,a.march.start,a.march.there,a.march.leave,a.march.end].every(int));
+ if(a.strike!==undefined)need(plain(a.strike)&&typeof a.strike.name==="string"&&isCell(a.strike.home)&&[a.strike.n,a.strike.start,a.strike.there,a.strike.leave,a.strike.end].every(int));
  need(a.raid===null||plain(a.raid)&&raids.includes(a.raid.id)&&[a.raid.n,a.raid.chance,a.raid.start,a.raid.end].every(int)&&a.raid.end>=a.raid.start&&(a.raid.lead===undefined||leaders.includes(a.raid.lead)));
+}
+function strikes(m){
+ need(m.strikes===true&&int(m.shield)&&(m.spy===null||isSpy(m.spy))&&Array.isArray(m.threats)&&m.threats.every(t=>plain(t)&&typeof t.name==="string"&&int(t.there))&&
+  Array.isArray(m.log)&&m.log.every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&typeof e.in==="boolean"&&[e.at,e.wood,e.hurt].every(int)));
 }
 export function validateLair(l){
  need(plain(l)&&typeof l.founded==="boolean");
@@ -36,6 +41,7 @@ export function validateLair(l){
  l.buildings.forEach((b,i)=>building(b,ids[i],1));
  if(l.army!==undefined)army(l.army);
  if(l.map!==undefined)need(plain(l.map)&&(l.map.home===null||isCell(l.map.home)&&typeof l.map.moved==="boolean"&&[l.map.left?.gold,l.map.left?.wood,l.map.left?.items].every(int)));
+ if(l.map?.strikes!==undefined)strikes(l.map);
  return freeze(l);
 }
 export const words={

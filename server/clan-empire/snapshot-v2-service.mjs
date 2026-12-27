@@ -3,7 +3,8 @@ import {createHash} from "node:crypto";
 import {buildAtomicSnapshot} from "./snapshot-service.mjs";
 import {BOSSES} from "./boss.mjs";
 import {hunterView} from "./wilds/view.mjs";
-import {lairView} from "./lair/rules.mjs";
+import {cleanLair,lairView} from "./lair/rules.mjs";
+import {LAIR_STRIKES_SQL,applyStrikes,strikeRows,threatsOf} from "./lair/strikes.mjs";
 import {QUESTS,questStatus} from "./quests.mjs";
 import {ACHIEVEMENT_IDS} from "./achievements.mjs";
 export const SNAPSHOT_V2_SQL="select clan_empire.read_atomic_snapshot_v2($1::text,$2::text) as snapshot";
@@ -64,7 +65,7 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false}){
+export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async proof=>{
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -93,9 +94,15 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    const state=await query(LAIR_STATE_SQL,[hash,identity.subject]);
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
-   const map=await mapAvailable();
+   const map=await mapAvailable();let raids=null;
+   if(map&&await strikesAvailable()){
+    const found=await query(LAIR_STRIKES_SQL,[hash,identity.subject]);
+    if(found?.rows?.length!==1)throw Error("invalid_database_response");
+    if(found.rows[0].strikes===null)throw Error("invalid_credentials");
+    raids=strikeRows(found.rows[0].strikes);
+   }
    // A damaged lair must never keep a player out of the rest of the game.
-   try{snapshot={...snapshot,lair:lairView(state.rows[0].state,snapshot.character.serverTime,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses,{map})};}
+   try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at):state.rows[0].state,at,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses,{map,...(raids?{threats:threatsOf(raids,at)}:{})})};}
    catch{console.error("LAIR_STATE_INVALID");}
   }
   return snapshot;

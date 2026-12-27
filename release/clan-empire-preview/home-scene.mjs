@@ -22,9 +22,9 @@ export function showView(doc,view){
  doc.dispatchEvent(new doc.defaultView.Event("clan-view"));
  if(changed)doc.defaultView.scrollTo(0,0);
 }
-export function homeBadges({snapshot,state,claimed,steps,now=0}){
+export function homeBadges({snapshot,state,claimed,steps,now=0,raided=false}){
  const lair=snapshot?.lair,back=lair?.army?.raid?.end<=now;
- return {lair:lair&&(!lair.founded||back)?"!":"",daily:snapshot?.daily&&!claimed?"🎁":"",guide:steps.includes(false)?"!":"",map:lair?.army?.march?.end<=now?"!":"",hunt:snapshot?.wilds?.run||state?.result?.ongoing?"!":""};
+ return {lair:lair&&(!lair.founded||back)?"!":"",daily:snapshot?.daily&&!claimed?"🎁":"",guide:steps.includes(false)?"!":"",map:raided||lair?.army?.march?.end<=now||lair?.army?.strike?.end<=now?"!":"",hunt:snapshot?.wilds?.run||state?.result?.ongoing?"!":""};
 }
 export function mountHome({doc}){
  const hud=doc.getElementById("home-hud"),info=doc.getElementById("home-info"),nav=doc.getElementById("home-dock"),corner=doc.getElementById("home-rail"),bar=doc.getElementById("view-bar"),alert=doc.getElementById("home-alert");
@@ -70,7 +70,7 @@ export function mountHome({doc}){
  let online="";
  return Object.freeze({
   setOnline(count){online=Number.isSafeInteger(count)&&count>0?String(count):"";badges={...badges,pack:online};mark();},
-  render({snapshot,state,language,claimed,steps,now,message="",onRetry,onRefresh}){
+  render({snapshot,state,language,claimed,steps,now,raided=false,threat=null,message="",onRetry,onRefresh}){
    t=titles[language]??titles.ru;
    const c=snapshot?.character,on=!!c;
    for(const root of [hud,nav,bar])root.hidden=!on;
@@ -79,7 +79,7 @@ export function mountHome({doc}){
    if(on&&!world&&doc.body.dataset.view==="map")doc.body.dataset.view="home";
    camp?.show(on,language,snapshot);
    info.replaceChildren();alert.replaceChildren();
-   badges={...homeBadges({snapshot,state,claimed,steps,now}),pack:online};
+   badges={...homeBadges({snapshot,state,claimed,steps,now,raided}),pack:online};
    mark();
    if(on){
     const who=make("button","home-who",info);who.type="button";who.append(iconNode(doc,"hero")," "+c.nickname+" · "+t.level+" "+c.level);who.onclick=()=>showView(doc,"hero");
@@ -91,8 +91,13 @@ export function mountHome({doc}){
    }
    // The hunt window shows this itself; elsewhere a stuck action must be visible too.
    const stuck=on&&!state.busy&&(state.pending||state.refreshRequired||state.error);
-   alert.hidden=!stuck||!message;
+   const warn=on&&threat&&!(stuck&&message);
+   alert.classList.toggle("home-threat",!!warn);alert.hidden=!warn&&(!stuck||!message);
    if(alert.hidden)return;
+   if(warn){
+    // The big button below already leads to the map.
+    const text=make("p","",alert);text.textContent=threat;text.setAttribute("role","status");return;
+   }
    const text=make("p","",alert);text.textContent=message;text.setAttribute("role","status");
    if(state.error==="authentication_required")return;
    const retry=state.pending&&!state.refreshRequired,b=make("button","",alert);
