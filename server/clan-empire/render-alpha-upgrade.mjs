@@ -22,7 +22,8 @@ export const MIGRATIONS=[
  {name:"lair",file:"render-alpha-lair.sql",digest:"db3c90edf12541d3537169ecdf6f82a0377a01633b31b6ac385cd44b0b876b32",installed:fn("read_lair_state_v1(text,text)")},
  {name:"map",file:"render-alpha-map.sql",digest:"25c7645c3ad4f5da47bdc706f39dce0e8c4220e9cce675e8a276393a6a4cbf66",installed:fn("read_world_v1(text,text)")},
  {name:"strikes",file:"render-alpha-strikes.sql",digest:"4edec919330674c63a1ca216c7e05bdeae3cca8a32599d56264374b537e7bbbe",installed:fn("read_world_v2(text,text)")},
- {name:"world-boss",file:"render-alpha-world-boss.sql",digest:"2070757495c8595baaa3eebeb8c9e762aeacf9d146294efcf09caabfa34c6dc6",installed:fn("read_boss_v1(text,text)")}
+ {name:"world-boss",file:"render-alpha-world-boss.sql",digest:"2070757495c8595baaa3eebeb8c9e762aeacf9d146294efcf09caabfa34c6dc6",installed:fn("read_boss_v1(text,text)")},
+ {name:"clans",file:"render-alpha-clans.sql",digest:"054383a7706f47cf7669116eaf3077b8fb4aa29159b71954d25d5688c63d72e9",installed:fn("read_banners_v1(text,text)")}
 ];
 export function upgradeConfig(env){
  if(env.ALPHA_UPGRADE_CONFIRM!==CONFIRM||Object.hasOwn(env,"ALPHA_PROVISION_CONFIRM")||Object.hasOwn(env,"ALPHA_POTIONS_UPGRADE_CONFIRM"))throw Error("missing_upgrade_confirmation");
@@ -58,7 +59,8 @@ export async function applyAlphaUpgrade(sql,{beforeCommit}={}){
   if(id?.db!==DATABASE||id.login!==OWNER||id.role!==OWNER)throw Error("wrong_database_identity");
   await tx.unsafe("set local lock_timeout='15s'");
   const columns=await tx.unsafe("select c.relname as name,string_agg(quote_ident(a.attname),',' order by a.attnum) as list from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace join pg_catalog.pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped where n.nspname='clan_empire' and c.relkind='r' group by c.relname order by c.relname");
-  if(columns.length!==29||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
+  // 29 tables of the first release, and three more once clans exist.
+  if(![29,32].includes(columns.length)||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
   // The previous server is still running: no player write may slip in between.
   await tx.unsafe("lock table "+columns.map(c=>"clan_empire."+c.name).join(",")+" in access exclusive mode");
   const before=await fingerprint(tx,columns),applied=[];

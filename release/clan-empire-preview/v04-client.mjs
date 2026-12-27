@@ -1,4 +1,5 @@
 import {apiBase} from "./api-base.mjs";
+import {isBanner,isClanPage,ROLES} from "./clan-world.mjs";
 import {isBoss,isCell,isSpy,pointOf} from "./map-world.mjs";
 // Private alpha transport only; never falls back to local rewards.
 export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
@@ -13,7 +14,10 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  if(response.status===429)throw Error("rate_limited");
  let data;try{data=await response.json();}catch{throw Error("invalid_response");}
  if(!response.ok){
-  if(response.status===409&&conflicts.has(data?.error))throw Error(data.error);
+  if(response.status===409&&conflicts.has(data?.error)){
+   // A refused clan command was rolled back as a whole: the shown data still holds.
+   throw Object.assign(Error(data.error),args.command?.startsWith?.("clan-")?{refused:true}:{});
+  }
   throw Error("service_unavailable");
  }
  if(response.status!==200||!validReceipt(key,data?.[key],args))throw Error("invalid_response");
@@ -26,6 +30,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  craft:(templateId,requestId)=>call("craft/create","craft",{templateId,requestId}),
  lair:(command,requestId)=>call("lair/act","lair",{command,requestId}),
  map:()=>call("map/read","map"),
+ clan:()=>call("clan/read","clan"),
  online:()=>call("presence/ping","presence"),
  daily:requestId=>call("daily/claim","daily",{requestId}),
  chronicle:(limit=20,cursor=null)=>call("chronicle/list","chronicle",{limit,cursor})
@@ -36,7 +41,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
 // arbitrary response strings as local controller signals.
 const conflicts=new Set(["request_conflict","upgrade_unavailable","potion_limit","potion_unavailable","potion_in_battle",
  "already_full","craft_unavailable","bag_full","insufficient_gold","boss_unavailable",
- "character_recovering","insufficient_energy","insufficient_materials","insufficient_crystals","lair_unavailable"]);
+ "character_recovering","insufficient_energy","insufficient_materials","insufficient_crystals","lair_unavailable","clan_name_taken","clan_name_rude","clan_full"]);
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 function validBattle(r){
@@ -62,11 +67,12 @@ function validReceipt(key,r,args){
    &&count(r.goldPaid)&&r.goldPaid>0&&count(r.goldAfter);
   case "craft":return r.templateId===args.templateId&&r.item?.templateId===args.templateId
    &&typeof r.item.id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.item.id)&&record(r.materials)&&Object.values(r.materials).every(count);
-  case "lair":return r.command===args.command&&(r.command==="found"?r.founded===true:r.command==="rest"?count(r.healed)&&r.healed>0:r.command.startsWith("recruit:")?r.hired===true:r.command.startsWith("speed:")?count(r.end)&&count(r.crystals)&&r.crystals>0:r.command==="settle"||r.command.startsWith("move:")?isCell(r.home):r.command==="rally"?count(r.dmg)&&count(r.wounded):r.command.startsWith("trophy:")?count(r.stage)&&r.stage<=5&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):r.command.startsWith("spy:")?isSpy(r.spy)&&r.spy.home===Number(r.command.slice(4)):["return","collect","regroup"].includes(r.command)?typeof r.won==="boolean"&&count(r.wounded)&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):count(r.end));
-  case "map":return count(r.now)&&(r.boss===undefined||isBoss(r.boss))&&Array.isArray(r.closed)&&r.closed.every(c=>Array.isArray(c)&&pointOf(c[0])&&count(c[1]))
+  case "lair":return r.command===args.command&&(r.command==="found"?r.founded===true:r.command.startsWith("clan-")?r.clan===true:r.command==="rest"?count(r.healed)&&r.healed>0:r.command.startsWith("recruit:")?r.hired===true:r.command.startsWith("speed:")?count(r.end)&&count(r.crystals)&&r.crystals>0:r.command==="settle"||r.command.startsWith("move:")?isCell(r.home):r.command==="rally"?count(r.dmg)&&count(r.wounded):r.command.startsWith("trophy:")?count(r.stage)&&r.stage<=5&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):r.command.startsWith("spy:")?isSpy(r.spy)&&r.spy.home===Number(r.command.slice(4)):["return","collect","regroup"].includes(r.command)?typeof r.won==="boolean"&&count(r.wounded)&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):count(r.end));
+  case "clan":return isClanPage(r);
+  case "map":return count(r.now)&&(r.clan===undefined||record(r.clan)&&(r.clan.role===null||ROLES.includes(r.clan.role)))&&(r.boss===undefined||isBoss(r.boss))&&Array.isArray(r.closed)&&r.closed.every(c=>Array.isArray(c)&&pointOf(c[0])&&count(c[1]))
    &&Array.isArray(r.players)&&r.players.every(p=>record(p)&&typeof p.name==="string"&&isCell(p.home)&&Number.isInteger(p.level)&&p.level>=1&&p.level<=10
     &&(p.march===undefined||record(p.march)&&pointOf(p.march.p)&&["start","there","leave","end"].every(k=>count(p.march[k])))
-    &&(p.hunt===undefined||record(p.hunt)&&["start","there","leave","end"].every(k=>count(p.hunt[k])))&&(p.shield===undefined||count(p.shield))&&(p.busy===undefined||p.busy===true)
+    &&(p.hunt===undefined||record(p.hunt)&&["start","there","leave","end"].every(k=>count(p.hunt[k])))&&(p.clan===undefined||isBanner(p.clan))&&(p.shield===undefined||count(p.shield))&&(p.busy===undefined||p.busy===true)
     &&(p.strike===undefined||record(p.strike)&&isCell(p.strike.home)&&["start","there","leave","end"].every(k=>count(p.strike[k]))));
   case "presence":return count(r.online)&&r.online>0&&(r.invite===undefined||typeof r.invite==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(r.invite));
   case "daily":return typeof r.alreadyClaimed==="boolean"&&validDay(r.day)

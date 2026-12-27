@@ -70,3 +70,9 @@ test("a step inside a wild hunt updates the snapshot without a second read",asyn
  await remote.mutate(async()=>({...run,run:"r2",step:2}));
  assert.equal(reads,3);
 });
+test("a refused command keeps the shown data, any other failure hides it",async()=>{
+ const snapshot={version:1,character:{},wallet:{},inventory:{}},seen=[];
+ const r=createRemoteState({atomicRead:async()=>snapshot,onChange:s=>seen.push(s)});await r.refresh();
+ await assert.rejects(r.mutate(async()=>{throw Object.assign(Error("clan_name_taken"),{refused:true});}),/clan_name_taken/);assert.equal(r.getSnapshot(),snapshot);assert.equal(seen.length,1);
+ await assert.rejects(r.mutate(async()=>{throw Error("service_unavailable");}),/service_unavailable/);assert.equal(r.getSnapshot(),null);
+});

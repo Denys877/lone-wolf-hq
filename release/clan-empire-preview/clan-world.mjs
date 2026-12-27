@@ -1,0 +1,38 @@
+// Pure rules of a clan, shared by the server and the screen.
+export const CLAN=Object.freeze({den:3,gold:500,size:20,crests:8,min:3,max:24,gift:1000000});
+export const ROLES=Object.freeze(["leader","officer","member"]);
+export const cleanClanName=text=>String(text).normalize("NFKC").trim().replace(/\s+/g," ");
+export function isClanName(name){
+ const size=typeof name==="string"?[...name].length:0;
+ return size>=CLAN.min&&size<=CLAN.max&&cleanClanName(name)===name&&/^\p{L}[\p{L}\p{N} _-]*$/u.test(name);
+}
+// A chat of the clan can only live in Telegram: the part after t.me/ is kept.
+export function chatPath(text){
+ const path=String(text).trim().replace(/^(?:https?:\/\/)?(?:www\.)?(?:t|telegram)\.me\//i,"").replace(/^@/,"").replace(/\/$/,"");
+ return isChatPath(path)?path:null;
+}
+export const isChatPath=path=>typeof path==="string"&&/^(?:[A-Za-z][A-Za-z0-9_]{4,31}|\+[A-Za-z0-9_-]{5,47}|joinchat\/[A-Za-z0-9_-]{5,39})$/.test(path);
+const count=n=>Number.isSafeInteger(n)&&n>=0;
+const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+const uuid=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+export const isKey=v=>typeof v==="string"&&uuid.test(v);
+const isCrest=n=>Number.isInteger(n)&&n>=1&&n<=CLAN.crests;
+export const isBanner=b=>plain(b)&&typeof b.name==="string"&&isCrest(b.crest)&&(b.mine===undefined||b.mine===true);
+const isWolf=w=>plain(w)&&isKey(w.key)&&typeof w.name==="string"&&Number.isInteger(w.level)&&w.level>=1&&w.level<=10;
+const isSign=c=>plain(c)&&isKey(c.id)&&typeof c.name==="string"&&isCrest(c.crest)&&count(c.size);
+// What /v1/clan/read may answer; anything else is refused before it is drawn.
+export function isClanPage(p){
+ const m=p?.mine;
+ return plain(p)&&Array.isArray(p.clans)&&p.clans.every(isSign)&&Array.isArray(p.invites)&&p.invites.every(isSign)&&(p.asked===null||isKey(p.asked))&&
+  (m===null||plain(m)&&typeof m.name==="string"&&isCrest(m.crest)&&(m.link===null||isChatPath(m.link))&&count(m.gold)&&count(m.wood)&&ROLES.includes(m.role)&&
+   Array.isArray(m.members)&&m.members.every(w=>isWolf(w)&&ROLES.includes(w.role)&&count(w.gold)&&count(w.wood))&&
+   [m.asks,m.invited].every(list=>Array.isArray(list)&&list.every(isWolf)));
+}
+// The same rule the database applies: who may do what to whom.
+export function mayManage(role,action,target){
+ if(action==="kick")return role==="leader"&&target!=="leader"||role==="officer"&&target==="member";
+ if(action==="raise")return role==="leader"&&target==="member";
+ if(action==="lower")return role==="leader"&&target==="officer";
+ if(action==="lead")return role==="leader"&&target!=="leader";
+ return role==="leader"||role==="officer";
+}

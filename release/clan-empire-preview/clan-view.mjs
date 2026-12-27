@@ -1,0 +1,191 @@
+import {CLAN,chatPath,cleanClanName,isClanName,mayManage} from "./clan-world.mjs";
+// The clan window behind the red banner of the camp. The list and every right
+// come from the server; the buttons only send commands through the session.
+const RELOAD=20000,IDLE=60000;
+const shield="M12 1.5 21 4.5V12Q21 19 12 22.5 3 19 3 12V4.5Z";
+const toe="a1.3 1.8 0 1 0 .01 0Z";
+// [colour of the shield, sign on it] in a 24 x 24 box; also drawn on the map.
+const crests=[
+ ["#8f2f28","M6 5.5 9.3 8.5Q12 7.2 14.7 8.5L18 5.5 17.5 11.5Q16.2 14.4 14 15.6L12 18 10 15.6Q7.8 14.4 6.5 11.5Z"],
+ ["#2f5a8c","M12 11.5Q16 13 15.5 16 14.5 18 12 17 9.5 18 8.5 16 8 13 12 11.5ZM7.500 8.8"+toe+"M10.300 5.8"+toe+"M13.7 5.8"+toe+"M16.5 8.8"+toe],
+ ["#5b3f86","M14.5 6A6 6 0 1 0 17.500 14.500 5 5 0 0 1 14.500 6Z"],
+ ["#3d6b35","M7 7H17L15.3 17 13 10.5H11L8.700 17Z"],
+ ["#b05a1e","M12.5 5Q17 9.5 16.2 13.5 15.5 17.5 12 17.5 8.5 17.5 7.800 13.500 7.800 11 9.800 9.500 10 11.200 11 11.500 10.800 7.800 12.500 5Z"],
+ ["#22676a","M5.5 16.5 10.5 7.500 13 11.800 14.5 9.800 18.5 16.5Z"],
+ ["#8a6a1f","M6.5 16.5 6 8.5 9.5 11.5 12 6.5 14.5 11.5 18 8.5 17.5 16.5Z"],
+ ["#4a5563","M12 5 13.6 10.4 19 12 13.6 13.6 12 19 10.4 13.6 5 12 10.400 10.400Z"]
+];
+const SVG="http://www.w3.org/2000/svg";
+export function crestNode(doc,crest){
+ const [color,sign]=crests[crest-1]??crests[0],svg=doc.createElementNS(SVG,"svg");
+ for(const [k,v] of [["viewBox","0 0 24 24"],["class","clan-crest"],["aria-hidden","true"],["focusable","false"]])svg.setAttribute(k,v);
+ for(const [d,fill,stroke] of [[shield,color,"#e5c582"],[sign,"#ffe9bd",null]]){
+  const p=doc.createElementNS(SVG,"path");p.setAttribute("d",d);p.setAttribute("fill",fill);if(stroke){p.setAttribute("stroke",stroke);p.setAttribute("stroke-width","1.4");}svg.append(p);
+ }
+ return svg;
+}
+// The same picture on the canvas of the world map: centre x, top y, size.
+export function paintCrest(c,crest,x,y,size){
+ const [color,sign]=crests[crest-1]??crests[0],Path=globalThis.Path2D;
+ if(!Path)return;
+ c.save();c.translate(x-size/2,y);c.scale(size/24,size/24);
+ const s=new Path(shield);c.fillStyle=color;c.fill(s);c.strokeStyle="#e5c582";c.lineWidth=1.4;c.stroke(s);c.fillStyle="#ffe9bd";c.fill(new Path(sign));c.restore();
+}
+const words={
+ ru:{load:"Загружаем кланы…",offline:"Не удалось загрузить кланы. Повторяю…",hut:"Сначала построй логово: без него в клан не вступить.",about:"Клан: это до 20 волков под одним гербом. Соклановцы не грабят друг друга и вместе копят казну.",
+  invites:"Тебя зовут",join:"Вступить",decline:"Отклонить",list:"Кланы",none:"Кланов пока нет. Создай первый!",ask:"Подать заявку",asked:"Заявка отправлена",unask:"Отозвать",full:"мест нет",
+  create:"Создать клан",name:"Название клана",crest:"Герб",found:"Создать",need:"Нужно логово ур.",have:"у тебя",badName:"Название: от 3 до 24 букв и цифр, первой идёт буква.",gold:"Не хватает золота",
+  size:"Волков",role:{leader:"Лидер",officer:"Офицер",member:"Участник"},treasury:"Казна клана",use:"Казна пригодится для общих дел клана: они появятся в следующем обновлении. Забрать взнос обратно нельзя.",give:"Внести",giveGold:"Золото",giveWood:"Дерево",mine:"есть",
+  asks:"Заявки",take:"Принять",refuse:"Отклонить",invited:"Приглашены",cancel:"Отменить",how:"Чтобы пригласить волка, открой карту мира и нажми на его логово.",wolves:"Состав",you:"ты",paid:"вклад",level:"ур.",
+  raise:"Сделать офицером",lower:"Снять офицера",lead:"Передать лидерство",kick:"Исключить",sure:"Точно? Нажми ещё раз",leave:"Выйти из клана",close:"Распустить клан",stay:"Лидер может выйти, только если передаст клан другому.",
+  chat:"Чат клана в Telegram",link:"Ссылка на чат",save:"Сохранить",drop:"Убрать ссылку",badLink:"Нужна ссылка вида t.me/название или t.me/+приглашение.",
+  errors:{clan_name_taken:"Такое или очень похожее название уже занято.",clan_name_rude:"Это название не подходит. Выбери другое.",clan_full:"В клане уже нет мест.",insufficient_gold:"Не хватает золота.",insufficient_materials:"Не хватает дерева.",lair_unavailable:"Уже недоступно: что-то изменилось. Обнови данные."}},
+ uk:{load:"Завантажуємо клани…",offline:"Не вдалося завантажити клани. Повторюю…",hut:"Спершу збудуй лігво: без нього до клану не вступити.",about:"Клан: це до 20 вовків під одним гербом. Соклановці не грабують одне одного й разом збирають скарбницю.",
+  invites:"Тебе кличуть",join:"Вступити",decline:"Відхилити",list:"Клани",none:"Кланів поки немає. Створи перший!",ask:"Подати заявку",asked:"Заявку надіслано",unask:"Відкликати",full:"місць немає",
+  create:"Створити клан",name:"Назва клану",crest:"Герб",found:"Створити",need:"Потрібне лігво рів.",have:"у тебе",badName:"Назва: від 3 до 24 літер і цифр, першою йде літера.",gold:"Бракує золота",
+  size:"Вовків",role:{leader:"Лідер",officer:"Офіцер",member:"Учасник"},treasury:"Скарбниця клану",use:"Скарбниця знадобиться для спільних справ клану: вони з’являться в наступному оновленні. Забрати внесок назад не можна.",give:"Внести",giveGold:"Золото",giveWood:"Деревина",mine:"є",
+  asks:"Заявки",take:"Прийняти",refuse:"Відхилити",invited:"Запрошені",cancel:"Скасувати",how:"Щоб запросити вовка, відкрий мапу світу й натисни на його лігво.",wolves:"Склад",you:"ти",paid:"внесок",level:"рів.",
+  raise:"Зробити офіцером",lower:"Зняти офіцера",lead:"Передати лідерство",kick:"Виключити",sure:"Точно? Натисни ще раз",leave:"Вийти з клану",close:"Розпустити клан",stay:"Лідер може вийти, лише якщо передасть клан іншому.",
+  chat:"Чат клану в Telegram",link:"Посилання на чат",save:"Зберегти",drop:"Прибрати посилання",badLink:"Потрібне посилання виду t.me/назва або t.me/+запрошення.",
+  errors:{clan_name_taken:"Така або дуже схожа назва вже зайнята.",clan_name_rude:"Ця назва не підходить. Обери іншу.",clan_full:"У клані вже немає місць.",insufficient_gold:"Бракує золота.",insufficient_materials:"Бракує деревини.",lair_unavailable:"Уже недоступно: щось змінилося. Онови дані."}},
+ en:{load:"Loading clans…",offline:"Clans did not load. Trying again…",hut:"Build a lair first: you cannot join a clan without one.",about:"A clan is up to 20 wolves under one crest. Clanmates never raid each other and fill a shared treasury.",
+  invites:"You are invited",join:"Join",decline:"Decline",list:"Clans",none:"No clans yet. Found the first one!",ask:"Ask to join",asked:"Request sent",unask:"Withdraw",full:"no room",
+  create:"Found a clan",name:"Clan name",crest:"Crest",found:"Found",need:"Needs a lair of lv.",have:"yours is",badName:"Name: 3 to 24 letters and digits, starting with a letter.",gold:"Not enough gold",
+  size:"Wolves",role:{leader:"Leader",officer:"Officer",member:"Member"},treasury:"Clan treasury",use:"The treasury is for shared clan work, coming in the next update. Gifts cannot be taken back.",give:"Give",giveGold:"Gold",giveWood:"Wood",mine:"have",
+  asks:"Requests",take:"Accept",refuse:"Decline",invited:"Invited",cancel:"Cancel",how:"To invite a wolf, open the world map and tap its lair.",wolves:"Wolves",you:"you",paid:"gave",level:"lv.",
+  raise:"Make officer",lower:"Remove officer",lead:"Hand over leadership",kick:"Remove from clan",sure:"Sure? Tap again",leave:"Leave the clan",close:"Disband the clan",stay:"A leader can leave only after handing the clan over.",
+  chat:"Clan chat in Telegram",link:"Link to the chat",save:"Save",drop:"Remove the link",badLink:"Use a link like t.me/name or t.me/+invite.",
+  errors:{clan_name_taken:"This name or a very similar one is taken.",clan_name_rude:"This name does not fit. Choose another.",clan_full:"The clan has no room left.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough wood.",lair_unavailable:"No longer possible: something has changed. Refresh your data."}}
+};
+export const clanError=(error,language)=>(words[language]??words.ru).errors[error]??"";
+export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
+ const root=doc.getElementById("clan-panel");
+ if(!root||typeof read!=="function")return null;
+ let snapshot=null,state={},language="ru",t=words.ru,page=null,failed=false,loading=false,again=false,asked=0,closed=false,drawn="",answered=null,sure="",picked="",timer=0,why="";
+ const form={name:"",crest:1,gold:"",wood:"",link:null};
+ const on=()=>!closed&&!!snapshot?.lair?.clans,shown=()=>on()&&doc.body?.dataset?.view==="clan";
+ const blocked=()=>!!(state.busy||state.pending||state.refreshRequired);
+ async function load(){
+  if(!on()||doc.hidden)return;
+  if(loading){again=true;return;}
+  loading=true;asked=Date.now();
+  try{const next=await read();if(closed)return;page=next;failed=false;onNews(!!(page.invites.length||page.mine?.asks.length));}
+  catch(e){if(closed)return;if(e?.message==="authentication_required")onError(e);else failed=true;}
+  finally{loading=false;if(!closed){draw();if(again){again=false;void load();}}}
+ }
+ const run=async command=>{sure=why="";try{why=await act(command)??"";}catch(e){onError(e);}if(why){void load();draw(true);root.querySelector(".clan-note")?.scrollIntoView?.({block:"center"});}};
+ function draw(force){
+  if(!shown())return;
+  const wood=snapshot.lair.wood??0,gold=snapshot.wallet.gold,level=snapshot.lair.buildings?.find(b=>b.id==="den")?.level??0,off=blocked();
+  const key=JSON.stringify([page,failed,language,off,why,wood,gold,level,sure,picked]);
+  if(!force&&key===drawn)return;
+  // Typing is never interrupted by a list that has just been refreshed.
+  if(!force&&root.contains(doc.activeElement)&&doc.activeElement.tagName==="INPUT"&&!state.busy)return;
+  drawn=key;root.replaceChildren();
+  const add=(tag,text,cls,to=root)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;to.append(n);return n;};
+  const button=(text,go,to,{disabled=off,cls=""}={})=>{const b=add("button",text,cls,to);b.type="button";b.disabled=disabled;b.onclick=()=>{if(!b.disabled){b.disabled=true;go();}};return b;};
+  // Steps that cannot be undone ask twice.
+  const twice=(id,text,go,to)=>{const b=add("button",sure===id?t.sure:text,"clan-danger",to);b.type="button";b.disabled=off;b.onclick=()=>{if(sure===id){b.disabled=true;go();}else{sure=id;draw(true);}};return b;};
+  const card=(title,cls="")=>{const n=add("section",undefined,"clan-card "+cls);if(title)add("h3",title,"",n);return n;};
+  const sign=(to,c,more)=>{const row=add("div",undefined,"clan-sign",to);row.append(crestNode(doc,c.crest));const text=add("p",undefined,"",row);add("b",c.name,"",text);add("span",more,"",text);return row;};
+  const field=(label,to,props)=>{const box=add("label",label,"clan-field",to),input=add("input",undefined,"",box);Object.assign(input,props);return input;};
+  const trouble=clanError(why,language);
+  if(trouble||failed){const p=add("p",trouble||t.offline,"clan-note");p.setAttribute("role","status");}
+  if(!snapshot.lair.founded){add("p",t.hut);return;}
+  if(!page){if(!failed)add("p",t.load);return;}
+  if(page.mine)inside({add,button,twice,card,field,off,wood,gold});
+  else outside({add,button,card,sign,field,off,gold,level});
+ }
+ function outside({add,button,card,sign,field,off,gold,level}){
+  add("p",t.about);
+  if(page.invites.length){
+   const box=card(t.invites,"clan-hot");
+   for(const c of page.invites){
+    sign(box,c,t.size+": "+c.size+" / "+CLAN.size);const row=add("div",undefined,"clan-row",box);
+    button(t.join,()=>void run("clan-join:"+c.id),row,{cls:"clan-main"});button(t.decline,()=>void run("clan-decline:"+c.id),row);
+   }
+  }
+  const list=card(t.list);
+  if(!page.clans.length)add("p",t.none,"",list);
+  for(const c of page.clans){
+   if(page.invites.some(i=>i.id===c.id))continue;
+   const row=sign(list,c,(page.asked===c.id?t.asked+" · ":"")+c.size+" / "+CLAN.size);
+   if(page.asked===c.id)button(t.unask,()=>void run("clan-unask"),row);
+   else if(c.size>=CLAN.size)add("span",t.full,"",row);
+   else button(t.ask,()=>void run("clan-ask:"+c.id),row);
+  }
+  const make=card(t.create);
+  if(level<CLAN.den){add("p",t.need+" "+CLAN.den+" ("+t.have+" "+level+")","",make);return;}
+  const input=field(t.name,make,{type:"text",maxLength:CLAN.max+8,value:form.name,autocomplete:"off"});
+  add("p",t.crest,"clan-label",make);
+  const row=add("div",undefined,"clan-crests",make);
+  for(let i=1;i<=CLAN.crests;i++){const b=add("button",undefined,"",row);b.type="button";b.append(crestNode(doc,i));b.setAttribute("aria-label",t.crest+" "+i);b.setAttribute("aria-pressed",String(form.crest===i));b.onclick=()=>{form.crest=i;for(const [k,n] of [...row.children].entries())n.setAttribute("aria-pressed",String(k+1===i));};}
+  const hint=add("p",t.badName,"clan-label",make),poor=gold<CLAN.gold;
+  const send=button(poor?t.gold+": 💰 "+CLAN.gold:t.found+" · 💰 "+CLAN.gold,()=>void run("clan-found:"+form.crest+":"+cleanClanName(form.name)),make,{cls:"clan-main"});
+  const check=()=>{form.name=input.value;const good=isClanName(cleanClanName(form.name));hint.hidden=good;send.disabled=off||poor||!good;};
+  input.oninput=check;check();
+ }
+ function inside({add,button,twice,card,field,off,wood,gold}){
+  const m=page.mine,boss=mayManage(m.role,"take"),top=card("","clan-top");
+  top.append(crestNode(doc,m.crest));const title=add("div",undefined,"",top);
+  add("h3",m.name,"",title);add("p",t.size+": "+m.members.length+" / "+CLAN.size+" · "+t.role[m.role],"",title);
+  if(m.link)button(t.chat,()=>{draw(true);openLink("https://t.me/"+m.link);},root,{disabled:false});
+  if(m.asks.length){
+   const box=card(t.asks+": "+m.asks.length,"clan-hot");
+   for(const w of m.asks){add("p",w.name+" · "+t.level+" "+w.level,"",box);const row=add("div",undefined,"clan-row",box);button(t.take,()=>void run("clan-take:"+w.key),row,{cls:"clan-main"});button(t.refuse,()=>void run("clan-refuse:"+w.key),row);}
+  }
+  const safe=card(t.treasury);
+  add("p","💰 "+m.gold+" · 🪵 "+m.wood,"clan-sum",safe);
+  const two=add("div",undefined,"clan-row",safe),sums=[["gold",t.giveGold,gold],["wood",t.giveWood,wood]].map(([k,label,max])=>[k,Math.min(max,CLAN.gift),field(label+" · "+t.mine+" "+max,two,{type:"number",inputMode:"numeric",min:0,max,placeholder:"0",value:form[k]})]);
+  const send=button(t.give,()=>{const [g,w]=sums.map(([k])=>Number(form[k]||0));form.gold=form.wood="";doc.activeElement?.blur?.();void run("clan-give:"+g+"."+w);},safe,{cls:"clan-main"});
+  const check=()=>{let good=true,sum=0;for(const [k,max,input] of sums){form[k]=input.value;const n=Number(input.value||0);if(!Number.isInteger(n)||n<0||n>max)good=false;sum+=n;}send.disabled=off||!good||!sum;};
+  for(const [,,input] of sums)input.oninput=check;check();
+  add("p",t.use,"clan-label",safe);
+  const pack=card(t.wolves);
+  for(const w of m.members){
+   const acts=w.me?[]:["raise","lower","lead","kick"].filter(a=>mayManage(m.role,a,w.role)),text=(w.role==="leader"?"👑 ":w.role==="officer"?"⭐ ":"")+w.name+(w.me?" ("+t.you+")":"")+" · "+t.level+" "+w.level,sum=t.role[w.role]+" · "+t.paid+": 💰 "+w.gold+" 🪵 "+w.wood;
+   const line=add(acts.length?"button":"div",undefined,"clan-wolf",pack);add("b",text,"",line);add("span",sum,"",line);
+   if(!acts.length)continue;
+   line.type="button";line.setAttribute("aria-expanded",String(picked===w.key));line.onclick=()=>{picked=picked===w.key?"":w.key;sure="";draw(true);};
+   if(picked!==w.key)continue;
+   const row=add("div",undefined,"clan-acts",pack);
+   for(const a of acts)a==="lead"||a==="kick"?twice(a+w.key,t[a],()=>void run("clan-"+a+":"+w.key),row):button(t[a],()=>void run("clan-"+a+":"+w.key),row);
+  }
+  if(boss){
+   if(m.invited.length)add("p",t.invited,"clan-label",pack);
+   for(const w of m.invited){const row=add("div",undefined,"clan-sign",pack);add("p",w.name+" · "+t.level+" "+w.level,"",row);button(t.cancel,()=>void run("clan-refuse:"+w.key),row);}
+   add("p",t.how,"clan-label",pack);
+  }
+  if(m.role==="leader"){
+   const box=card(t.chat),input=field(t.link,box,{type:"text",maxLength:96,placeholder:"t.me/…",autocomplete:"off",value:form.link??(m.link?"t.me/"+m.link:"")}),hint=add("p",t.badLink,"clan-label",box),row=add("div",undefined,"clan-row",box);
+   const save=button(t.save,()=>{const path=chatPath(input.value);form.link=null;doc.activeElement?.blur?.();void run("clan-link:"+path);},row);
+   if(m.link)button(t.drop,()=>{form.link=null;void run("clan-link:-");},row);
+   const test=()=>{const path=chatPath(input.value);hint.hidden=!input.value||!!path;save.disabled=off||!path||path===m.link;};
+   input.oninput=()=>{form.link=input.value;test();};test();
+  }
+  if(m.role==="leader"&&m.members.length>1)add("p",t.stay,"clan-label");
+  else twice("leave",m.role==="leader"?t.close:t.leave,()=>void run("clan-leave"),root);
+ }
+ function enter(){
+  if(!on())return;
+  if(!shown())sure=picked=why="";
+  if(Date.now()-asked>=(shown()?2000:IDLE))void load();
+  draw(true);
+ }
+ const onView=()=>enter();
+ doc.addEventListener("clan-view",onView);
+ return Object.freeze({
+  render(next){
+   ({snapshot,state,language}=next);t=words[language]??words.ru;
+   root.hidden=!on();
+   if(!on()){page=null;onNews(false);return;}
+   if(!timer)timer=setInterval(()=>{if(Date.now()-asked>=(shown()?RELOAD:IDLE))void load();},1000);
+   // The first list lights the banner; every clan command brings a fresh one.
+   const r=state.result;
+   if(r?.command?.startsWith("clan-")&&answered!==r){answered=r;if(r.command.startsWith("clan-found"))form.name="";void load();}
+   else if(!asked)void load();
+   draw();
+  },
+  close(){closed=true;clearInterval(timer);doc.removeEventListener("clan-view",onView);root.hidden=true;root.replaceChildren();}
+ });
+}

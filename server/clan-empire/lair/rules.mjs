@@ -85,9 +85,9 @@ export function buildBlock(s,id,heroLevel){
  if(cost.den?s.levels.den<cost.den:id!=="den"&&s.levels[id]>=s.levels.den)return "den";
  return null;
 }
-export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,bosses=false}={}){
+export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,bosses=false,clans=false}={}){
  const saved=cleanLair(raw);
- if(!saved)return {founded:false};
+ if(!saved)return {founded:false,...(clans?{clans:true}:{})};
  const s=settleLair(saved,now);
  const building=id=>{
   const c=nextCost(s,id);
@@ -95,7 +95,7 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,bosses=
   return {id,level:s.levels[id],effect:effect(s.levels[id]),block:buildBlock(s,id,heroLevel),
    next:c?{to:s.levels[id]+1,gold:c.gold,wood:c.wood,materials:{...c.materials},ms:c.ms,hero:c.hero??0,effect:effect(s.levels[id]+1),...(c.den?{den:c.den}:{})}:null};
  };
- return {founded:true,wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
+ return {founded:true,...(clans?{clans:true}:{}),wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
   rest:{percent:REST_PERCENT[s.levels.den-1],readyAt:s.restAt},
   build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end,crystalMs:CRYSTAL_MS}:null,
   // Absent until the shared map exists in the database.

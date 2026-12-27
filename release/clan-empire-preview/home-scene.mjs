@@ -3,11 +3,11 @@ import {mountCamp} from "./camp-scene.mjs";
 // The home screen: the camp picture with buttons around it. Every section the
 // game already had opens as a window of its own; nothing here talks to the server.
 const titles={
- ru:{home:"Лагерь",map:"Карта мира",lair:"Ратуша",bag:"Рюкзак",hero:"Волк",hunt:"Охота",craft:"Крафт",shop:"Магазин",daily:"Награда",guide:"Помощь",pack:"Стая",settings:"Настройки",back:"Назад",gift:"есть подарок",news:"есть новое",level:"Ур.",health:"Здоровье",energy:"Энергия",gold:"Золото",menu:"Разделы игры",retry:"Повторить",refresh:"Обновить"},
- uk:{home:"Табір",map:"Мапа світу",lair:"Ратуша",bag:"Рюкзак",hero:"Вовк",hunt:"Полювання",craft:"Крафт",shop:"Магазин",daily:"Нагорода",guide:"Допомога",pack:"Зграя",settings:"Опції",back:"Назад",gift:"є подарунок",news:"є нове",level:"Рів.",health:"Здоров’я",energy:"Енергія",gold:"Золото",menu:"Розділи гри",retry:"Повторити",refresh:"Оновити"},
- en:{home:"Camp",map:"World map",lair:"Hall",bag:"Backpack",hero:"Wolf",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"}
+ ru:{home:"Лагерь",map:"Карта мира",lair:"Ратуша",bag:"Рюкзак",hero:"Волк",hunt:"Охота",craft:"Крафт",shop:"Магазин",daily:"Награда",guide:"Помощь",pack:"Стая",clan:"Клан",settings:"Настройки",back:"Назад",gift:"есть подарок",news:"есть новое",level:"Ур.",health:"Здоровье",energy:"Энергия",gold:"Золото",menu:"Разделы игры",retry:"Повторить",refresh:"Обновить"},
+ uk:{home:"Табір",map:"Мапа світу",lair:"Ратуша",bag:"Рюкзак",hero:"Вовк",hunt:"Полювання",craft:"Крафт",shop:"Магазин",daily:"Нагорода",guide:"Допомога",pack:"Зграя",clan:"Клан",settings:"Опції",back:"Назад",gift:"є подарунок",news:"є нове",level:"Рів.",health:"Здоров’я",energy:"Енергія",gold:"Золото",menu:"Розділи гри",retry:"Повторити",refresh:"Оновити"},
+ en:{home:"Camp",map:"World map",lair:"Hall",bag:"Backpack",hero:"Wolf",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",clan:"Clan",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"}
 };
-const views=["home","map","lair","bag","hero","hunt","craft","shop","daily","guide","pack","settings"];
+const views=["home","map","lair","bag","hero","hunt","craft","shop","daily","guide","pack","clan","settings"];
 // Every section has its sign in the camp, so the bottom only leads back there;
 // from the camp itself the same button leads out to the world map.
 const dock=["home"],rail=["daily","pack","settings"];
@@ -22,9 +22,9 @@ export function showView(doc,view){
  doc.dispatchEvent(new doc.defaultView.Event("clan-view"));
  if(changed)doc.defaultView.scrollTo(0,0);
 }
-export function homeBadges({snapshot,state,claimed,steps,now=0,raided=false}){
+export function homeBadges({snapshot,state,claimed,steps,now=0,raided=false,clan=false}){
  const lair=snapshot?.lair,back=lair?.army?.raid?.end<=now;
- return {lair:lair&&(!lair.founded||back)?"!":"",daily:snapshot?.daily&&!claimed?"🎁":"",guide:steps.includes(false)?"!":"",map:raided||lair?.army?.march?.end<=now||lair?.army?.strike?.end<=now||lair?.army?.boss?.end<=now||lair?.map?.boss?.reward?"!":"",hunt:snapshot?.wilds?.run||state?.result?.ongoing?"!":""};
+ return {clan:clan?"!":"",lair:lair&&(!lair.founded||back)?"!":"",daily:snapshot?.daily&&!claimed?"🎁":"",guide:steps.includes(false)?"!":"",map:raided||lair?.army?.march?.end<=now||lair?.army?.strike?.end<=now||lair?.army?.boss?.end<=now||lair?.map?.boss?.reward?"!":"",hunt:snapshot?.wilds?.run||state?.result?.ongoing?"!":""};
 }
 export function mountHome({doc}){
  const hud=doc.getElementById("home-hud"),info=doc.getElementById("home-info"),nav=doc.getElementById("home-dock"),corner=doc.getElementById("home-rail"),bar=doc.getElementById("view-bar"),alert=doc.getElementById("home-alert");
@@ -67,19 +67,20 @@ export function mountHome({doc}){
  }
  const onView=()=>{mark();};
  doc.addEventListener("clan-view",onView);
- let online="";
+ let online="",clan=false;
  return Object.freeze({
   setOnline(count){online=Number.isSafeInteger(count)&&count>0?String(count):"";badges={...badges,pack:online};mark();},
+  setClan(news){clan=news;badges={...badges,clan:news?"!":""};mark();},
   render({snapshot,state,language,claimed,steps,now,raided=false,threat=null,message="",onRetry,onRefresh}){
    t=titles[language]??titles.ru;
    const c=snapshot?.character,on=!!c;
    for(const root of [hud,nav,bar])root.hidden=!on;
    if(on)doc.body.dataset.view??="home";else delete doc.body.dataset.view;
    world=!!snapshot?.lair?.map;
-   if(on&&!world&&doc.body.dataset.view==="map")doc.body.dataset.view="home";
+   if(on&&(!world&&doc.body.dataset.view==="map"||!snapshot?.lair?.clans&&doc.body.dataset.view==="clan"))doc.body.dataset.view="home";
    camp?.show(on,language,snapshot);
    info.replaceChildren();alert.replaceChildren();
-   badges={...homeBadges({snapshot,state,claimed,steps,now,raided}),pack:online};
+   badges={...homeBadges({snapshot,state,claimed,steps,now,raided,clan}),pack:online};
    mark();
    if(on){
     const who=make("button","home-who",info);who.type="button";who.append(iconNode(doc,"hero")," "+c.nickname+" · "+t.level+" "+c.level);who.onclick=()=>showView(doc,"hero");

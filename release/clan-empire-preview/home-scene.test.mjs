@@ -7,9 +7,10 @@ import {homeBadges,mountHome,showView} from "./home-scene.mjs";
 import {setupBackButton} from "./closed-alpha-bootstrap.mjs";
 test("badges point at a waiting gift, an unfinished hunt and open first steps",()=>{
  const daily={utcDay:"2026-12-26",lastClaim:null};
- assert.deepEqual(homeBadges({snapshot:{daily},state:{},claimed:false,steps:[true,false]}),{lair:"",daily:"🎁",guide:"!",map:"",hunt:""});
- assert.deepEqual(homeBadges({snapshot:{daily,wilds:{run:{}}},state:{},claimed:true,steps:[true]}),{lair:"",daily:"",guide:"",map:"",hunt:"!"});
+ assert.deepEqual(homeBadges({snapshot:{daily},state:{},claimed:false,steps:[true,false]}),{clan:"",lair:"",daily:"🎁",guide:"!",map:"",hunt:""});
+ assert.deepEqual(homeBadges({snapshot:{daily,wilds:{run:{}}},state:{},claimed:true,steps:[true]}),{clan:"",lair:"",daily:"",guide:"",map:"",hunt:"!"});
  assert.equal(homeBadges({snapshot:{},state:{result:{ongoing:true}},claimed:false,steps:[]}).hunt,"!");
+ assert.equal(homeBadges({snapshot:{},state:{},claimed:false,steps:[],clan:true}).clan,"!");
  assert.equal(homeBadges({snapshot:{},state:{},claimed:false,steps:[]}).daily,"");
  const lair=(l,now)=>homeBadges({snapshot:{lair:l},state:{},claimed:true,steps:[],now}).lair;
  assert.equal(lair({founded:false}),"!");assert.equal(lair({founded:true,army:{raid:null}},5),"");

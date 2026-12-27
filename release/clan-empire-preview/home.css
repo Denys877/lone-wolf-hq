@@ -7,6 +7,7 @@ body[data-view]:not([data-view=settings]) main>header,
 body[data-view]:not([data-view=pack]) .pack-line,
 body[data-view]:not([data-view=daily]) #daily-calendar,
 body[data-view]:not([data-view=guide]) #guide-panel,
+body[data-view]:not([data-view=clan]) #clan-panel,
 body[data-view]:not([data-view=lair]) #home-stage,
 body[data-view]:not([data-view=home]) #camp,
 body[data-view]:not([data-view=map]) #world,
@@ -136,6 +137,7 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .world-card h2{margin:0 48px 4px 0;color:#e5c582;font:700 1.25rem/1.2 Georgia,serif}
 .world-card p{margin:0 0 8px}
 .world-card h2+p{margin-right:48px}
+.world-card button+p{margin-top:12px}
 .world-card .world-facts{color:#ddd5c5;font-size:.875rem}
 .world-card button{display:block;width:100%;min-height:48px;margin:8px 0 0;padding:8px 16px;border:1px solid #967747;border-radius:12px;background:#2b2115;color:#f3e6c8;font:inherit}
 .world-card .world-send{position:sticky;bottom:0;border-color:#ffe1a3;background:#d6b66e;color:#17130d;font-weight:700}
@@ -149,3 +151,38 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .world-unit input{width:100%;height:44px;margin:0;accent-color:#d6b66e}
 #world button:focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}
 :is(.world-alarm,.world-news,.world-march,.world-card)[hidden]{display:none}
+
+/* The clan window. */
+#clan-panel[hidden]{display:none}
+.clan-panel{display:grid;gap:12px;padding:12px}
+.clan-panel p{margin:0;color:#ddd5c5;line-height:1.4}
+.clan-card{display:grid;gap:8px;padding:12px;border:1px solid #645748;border-radius:12px;background:#1a1812}
+.clan-card.clan-hot{border-color:#e5c582}
+.clan-card h3{margin:0;color:#e5c582;font:700 1.25rem/1.2 Georgia,serif;overflow-wrap:anywhere}
+.clan-crest{display:block;flex:none;width:44px;height:44px}
+.clan-top{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;border-color:#c9a562}
+.clan-top .clan-crest{width:64px;height:64px}
+.clan-panel button{min-height:44px;margin:0;padding:8px 12px;border:1px solid #967747;border-radius:12px;background:#2b2115;color:#f3e6c8;font:inherit}
+.clan-panel button:disabled{opacity:.55}
+.clan-panel button:focus-visible,.clan-panel input:focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}
+.clan-panel .clan-main{min-height:48px;border-color:#ffe1a3;background:#d6b66e;color:#17130d;font-weight:700}
+.clan-panel .clan-danger{border-color:#a5553f;background:#2a1712;color:#ffd9c9}
+.clan-sign{display:flex;align-items:center;gap:8px;min-width:0}
+.clan-sign p{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.clan-sign span,.clan-wolf span{display:block;color:#b9b09b;font-size:.875rem}
+.clan-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+.clan-panel .clan-row button{min-height:48px}
+.clan-field{display:grid;gap:4px;font-size:.875rem;color:#ddd5c5}
+.clan-field input{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:1px solid #967747;border-radius:8px;background:#0f0e0a;color:#f3e6c8;font:1rem system-ui,sans-serif}
+.clan-crests{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.clan-panel .clan-crests button{display:grid;place-items:center;padding:8px 4px;border-color:#645748}
+.clan-panel .clan-crests button[aria-pressed=true]{border-color:#ffe1a3;background:#4a381c}
+.clan-panel .clan-label{color:#b9b09b;font-size:.875rem}
+.clan-label[hidden]{display:none}
+.clan-sum{color:#e5c582!important;font-weight:700}
+.clan-note{padding:8px 12px;border-left:3px solid #c9a562;background:#12130e;color:#ffe1a3!important}
+.clan-wolf{display:block;width:100%;padding:8px 12px;border:1px solid #3c342a;border-radius:12px;text-align:left;overflow-wrap:anywhere}
+.clan-panel button.clan-wolf{border-color:#645748;background:#211d16}
+.clan-wolf b{color:#f0d9a6}
+.clan-acts{display:grid;gap:8px;padding:0 0 8px 12px}
+.world-clan{display:flex;align-items:center;gap:8px}.world-clan .clan-crest{width:24px;height:24px}

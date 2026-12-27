@@ -51,7 +51,7 @@ export function createRemoteState({character,wallet,inventory,atomicRead,atomicV
   throw Error("action_completed_refresh_required");
  }
  return receipt;
- }catch(error){if(ticket===generation){current=null;onChange(null);}throw error;}
+ }catch(error){if(ticket===generation&&error?.refused!==true){current=null;onChange(null);}throw error;}
  finally{busy=false;}
  }
  function clear(){generation++;current=null;onChange(null);}

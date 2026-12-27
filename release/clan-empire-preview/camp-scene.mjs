@@ -14,7 +14,7 @@ const EYES=[248,552,364,672];
 // Later objects lie over earlier ones. shape cuts a box down to the object itself.
 export const SPOTS=[
  {id:"lair",box:[400,300,790,784],at:[608,672]},
- {id:"clan",soon:true,box:[784,384,976,680]},
+ {id:"clan",box:[784,384,976,680],at:[864,384]},
  {id:"guide",box:[8,380,284,580],at:[288,384]},
  {id:"hunt",box:[236,544,400,704],at:[352,576]},
  {id:"quests",soon:true,box:[32,604,240,908]},
@@ -67,18 +67,20 @@ export function mountCamp({doc,open}){
   img.src=new URL(path,import.meta.url).href;
  }
  const spots=new Map(),hint=make("p","camp-hint",root);hint.hidden=true;hint.setAttribute("role","status");
- let t=words.ru,badges={},place=0,timer=0,greeted=false;
+ let t=words.ru,clans=false,badges={},place=0,timer=0,greeted=false;
  // What lights up for an object: the wolf and the backpack are pictures of their
  // own, everything else is a light over the painting.
  const lights={hero:[figure,sword],bag:[pack]};
  function light(id,on){for(const n of lights[id]??[glows.get(id)])n.classList.toggle("camp-lit",on);}
  const plain=()=>{for(const n of track.querySelectorAll(".camp-hello"))n.classList.remove("camp-hello");};
  function calm(){clearTimeout(timer);timer=0;hint.hidden=true;for(const id of spots.keys())light(id,false);}
+ // The clan waits for its database; until then the banner only promises it.
+ const later=s=>s.soon||s.id==="clan"&&!clans;
  function tap(s){
   if(timer&&!hint.hidden)calm();
   if(timer)return;
   plain();light(s.id,true);
-  if(s.soon){hint.textContent=t[s.id]+": "+t.soon;hint.hidden=false;timer=setTimeout(calm,1600);return;}
+  if(later(s)){hint.textContent=t[s.id]+": "+t.soon;hint.hidden=false;timer=setTimeout(calm,1600);return;}
   timer=setTimeout(()=>{calm();open(s.id);},LIT);
  }
  for(const s of SPOTS){
@@ -86,7 +88,6 @@ export function mountCamp({doc,open}){
   if(s.shape)b.style.clipPath="polygon("+s.shape.map(p=>p.map(n=>n+"%").join(" ")).join(",")+")";
   const badge=s.at?make("span","home-badge camp-mark",track):null;
   if(badge){badge.hidden=true;badge.setAttribute("aria-hidden","true");badge.style.left=pct(s.at[0],W);badge.style.top=pct(s.at[1],H);}
-  if(s.soon)b.setAttribute("aria-disabled","true");
   b.onclick=()=>tap(s);b.onfocus=()=>{if(b.matches(":focus-visible"))light(s.id,true);};b.onblur=()=>{if(!timer)light(s.id,false);};
   spots.set(s.id,{s,b,badge,sign:""});
  }
@@ -108,8 +109,9 @@ export function mountCamp({doc,open}){
   for(const [id,v] of spots){
    const sign=badges[id]??"",word=id==="lair"&&place===0?t.found:t[id];
    if(v.badge&&v.sign!==sign){v.sign=sign;v.badge.hidden=!sign;v.badge.classList.toggle("home-gift",sign==="🎁");if(sign==="🎁")v.badge.replaceChildren(iconNode(doc,"gift"));else v.badge.textContent=sign;}
-   v.b.setAttribute("aria-label",word+(v.s.soon?", "+t.soon:sign==="🎁"?", "+t.gift:sign?", "+t.news:""));
+   v.b.setAttribute("aria-label",word+(later(v.s)?", "+t.soon:sign==="🎁"?", "+t.gift:sign?", "+t.news:""));
   }
+  for(const {s,b} of spots.values())if(later(s))b.setAttribute("aria-disabled","true");else b.removeAttribute("aria-disabled");
   arrange();
  }
  return Object.freeze({mark,
@@ -118,7 +120,7 @@ export function mountCamp({doc,open}){
    if(!on){calm();plain();return;}
    // close() stops the observer, and the same camp can be shown again later.
    if(watch&&!watching){watching=true;watch.observe(root);}
-   place=campStage(snapshot.lair);picture(back,"./assets/scenes/camp-"+place+".webp");picture(pack,campBag(place));
+   place=campStage(snapshot.lair);clans=snapshot.lair?.clans===true;picture(back,"./assets/scenes/camp-"+place+".webp");picture(pack,campBag(place));
    for(const [id,n] of glows){
     const name=id==="lair"||id==="shop"?id+"-"+place:id,box=id==="eyes"?EYES:GLOWS[name];
     if(box){put(n,box);picture(n,campGlow(name));}

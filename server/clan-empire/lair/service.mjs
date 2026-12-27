@@ -5,6 +5,8 @@ import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
 import {applyStrikes,defenders,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
 import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from "./world-boss.mjs";
+import {parseClan,politeClan} from "./clan.mjs";
+import {CLAN} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {newHome,reopens,spendDay,remember,worldRows,closedPoints,guardOf,levelOf} from "./map.mjs";
 import {canLive,isCell,pickHome,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {ALL_BUILDINGS,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,nextCost,buildBlock,speedCost} from "./rules.mjs";
@@ -14,14 +16,16 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "raid:PLACE" | "raid:PLACE:COMMANDER" | "return" | "recruit:COMMANDER" |
 // "spy:CELL" | "strike:CELL:SCOUTS.GUARDS.FANGS" | "regroup" (raids on neighbours) |
 // "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
+// "clan-..." (see clan.mjs) |
 // "settle" | "move:CELL" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
 export function createLairService({verifySession,store,random,classicActive=async()=>false}){
  if(typeof verifySession!=="function"||typeof store?.transaction!=="function"||typeof random!=="function")throw Error("invalid_configuration");
  return async function lair({proof,requestId,command}){
   const [action,id,level]=String(command).split(":");
+  const clan=typeof command==="string"&&command.startsWith("clan-")?parseClan(command):null;
   const build=action==="build",speed=action==="speed";
-  const known=command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||
+  const known=!!clan||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
    action==="spy"&&isCell(Number(id))&&command==="spy:"+Number(id)||
@@ -65,6 +69,16 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     for(const [k,n] of Object.entries(materials))await tx.spendMaterial(k,n);
     return s.wood-wood;
    };
+   if(clan){
+    if(typeof tx.changeClan!=="function"||clan.action==="found"&&s.levels.den<CLAN.den)unavailable();
+    if(!politeClan(clan))throw Error("clan_name_rude");
+    const answer=await tx.changeClan(clan.action,clan.data);
+    if(answer?.clan!==true)throw Error(["clan_name_taken","clan_full"].includes(answer?.error)?answer.error:"lair_unavailable");
+    const {gold=0,wood=0}=clan.action==="found"?CLAN:clan.action==="give"?clan.data:{};
+    if(s.wood<wood)throw Error("insufficient_materials");
+    if(gold)await tx.debitGold("lair:"+requestId,gold);
+    return finish({...s,wood:s.wood-wood},{clan:true});
+   }
    const {army}=s,barracks=s.levels.barracks;
    const lead=async()=>heroBonus(combatStats(character.state.totalXp,await tx.readEquipmentBonuses(),rules));
    if(["hunt","rally","trophy"].includes(action)){
@@ -113,7 +127,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      return finish(returnStrike(s,k,out,now),{won:out.won,wounded:total(out.wounded),loot:out.loot,name:k.name});
     }
     const cell=Number(id),rows=worldRows(await tx.lockWorldWithNames()),target=rows.find(r=>r.home===cell);
-    if(!target)unavailable();
+    if(!target||typeof tx.readMates==="function"&&(await tx.readMates()).includes(target.key))unavailable();
     const theirLevel=levelOf(target,now),guard=guardOf(target,rows,now),block=strikeBlock(s.levels.den,{level:theirLevel,...guard},now);
     if(action==="spy"){
      if(block&&block!=="shield"&&block!=="busy")unavailable();
