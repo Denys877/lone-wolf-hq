@@ -31,7 +31,8 @@ export const MIGRATIONS=[
  {name:"memories",file:"render-alpha-memories.sql",digest:"8221ccd79f294863bc6acf8326ff6763535b65f1989fde1a1c5c87e9d1381850",installed:fn("read_fire_v1(text,text)")},
  {name:"looks",file:"render-alpha-looks.sql",digest:"a0304e839da3d0bcfd54d715a4208dda5089bff5afdac378cc37fc03ce25a997",installed:"exists(select 1 from pg_catalog.pg_constraint where conrelid='clan_empire.characters'::regclass and conname='characters_form_check' and pg_catalog.pg_get_constraintdef(oid) like '%shadow%')"},
  {name:"quests",file:"render-alpha-quests.sql",digest:"231f46f523f73592d6eb2a02fa5d1c83d0d396045f63b57b2ed52dadedc7a632",installed:fn("claim_quest_v1(uuid,text)")},
- {name:"yard",file:"render-alpha-yard.sql",digest:"6cb891b16ee967d4740b4708cad4cc1952e44cba5ff6ff3bf8ff7a90f657c9bf",installed:fn("read_yard_v1(text,text,text)")}
+ {name:"yard",file:"render-alpha-yard.sql",digest:"6cb891b16ee967d4740b4708cad4cc1952e44cba5ff6ff3bf8ff7a90f657c9bf",installed:fn("read_yard_v1(text,text,text)")},
+ {name:"prices",file:"render-alpha-prices.sql",digest:"84474d60393016ccc8fd9e6b09a78a395dbeb4222366df0af4445d19b76cb55d",installed:"(select prosrc like '%27000%' from pg_catalog.pg_proc where oid=to_regprocedure('clan_empire.debit_shop_gold(uuid,uuid,text)'))"}
 ];
 export function upgradeConfig(env){
  if(env.ALPHA_UPGRADE_CONFIRM!==CONFIRM||Object.hasOwn(env,"ALPHA_PROVISION_CONFIRM")||Object.hasOwn(env,"ALPHA_POTIONS_UPGRADE_CONFIRM"))throw Error("missing_upgrade_confirmation");

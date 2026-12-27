@@ -40,7 +40,7 @@ test("all 45 purchases and 225 forge upgrades conserve gold and enforce caps",()
     const id=next.items[0].id;
     for(let rank=1;rank<=5;rank++){
       const before=next,cost=upgradeCost(before.items[0]);
-      assert.equal(cost,Math.ceil(p.gold*rank/2));
+      assert.equal(cost,Math.ceil(p.base*rank/2));
       assert.throws(()=>upgradeItem({...before,wallet:{gold:cost-1,crystals:0}},id));
       next=upgradeItem(before,id);
       assert.equal(next.wallet.gold,before.wallet.gold-cost);

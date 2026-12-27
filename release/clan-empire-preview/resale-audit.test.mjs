@@ -11,7 +11,7 @@ test("all equipment buy-upgrade-sell cycles lose gold and reject replay",()=>{
     const base={...resetDemo(100,0),wallet:{gold:p.gold*10,crystals:7}};
     let s=buyDemo(base,p.templateId);
     const id=s.items[0].id;
-    assert.equal(salePrice(p.templateId),Math.floor(p.gold/4));
+    assert.equal(salePrice(p.templateId),Math.floor(p.base/4));
     for(let rank=0;rank<=5;rank++){
       const sold=sellDemo(s,id);
       assert.equal(sold.wallet.gold,s.wallet.gold+salePrice(p.templateId));

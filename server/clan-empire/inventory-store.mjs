@@ -1,4 +1,4 @@
-import {SHOP_CATALOG} from "./shop-catalog.mjs";
+import {saleGold} from "./shop-catalog.mjs";
 import {recordAchievementEvent} from "./achievement-store.mjs";
 import {forgeBonuses} from "./forge.mjs";
 import {combatStats} from "./combat-stats.mjs";
@@ -44,10 +44,10 @@ export function createInventoryStore(driver,resolveLevel,{includeStats=false,ena
  const catalog=new Map((await query(INVENTORY_SQL.catalog,[])).map(r=>[r.id,{slot:r.slot,rarity:r.rarity,minLevel:r.min_level,bonuses:{strength:r.strength,defense:r.defense,endurance:r.endurance}}]));
  if(action==="sell"){
   const item=items.find(i=>i.id===itemId);
-  const price=SHOP_CATALOG.find(row=>row.templateId===item?.templateId)?.gold;
+  const price=saleGold(item?.templateId);
   if(!price||item.equipped)throw Error("unknown_item");
   const sold=await query(INVENTORY_SQL.sell,[account,itemId]);
-  if(sold.length!==1||Number(sold[0].credit)!==Math.floor(price/4))throw Error("sale_conflict");
+  if(sold.length!==1||Number(sold[0].credit)!==price)throw Error("sale_conflict");
   const remaining=items.filter(i=>i!==item),bonuses=calculate(remaining,catalog,level);
   return {items:remaining,bonuses,...(ctx?{stats:combatStats(ctx.xp,bonuses,ctx.r)}:{})};
  }

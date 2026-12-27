@@ -17,6 +17,7 @@ import {createInviteService} from "./invites.mjs";
 import {createPlayerService} from "./players.mjs";
 import {createWildService} from "./wilds/service.mjs";
 import {createHuntStore} from "./hunt-store.mjs";
+import {FORMER_CATALOG,saleGold} from "./shop-catalog.mjs";
 import {createSessionShop} from "./shop-purchase-adapter.mjs";
 import {createCraftingService} from "./crafting-service.mjs";
 import {createCraftingStore} from "./crafting-store.mjs";
@@ -36,7 +37,7 @@ async function patiently(run){
 }
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,yardsAvailable=async()=>false}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,yardsAvailable=async()=>false,pricesAvailable=async()=>false}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
  // One adventure at a time: a wild hunt fixes health and gear until it ends.
@@ -72,7 +73,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   snapshotService:createSnapshotService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
   snapshotV2Service:extended===true?createSnapshotV2Service({bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,heroAvailable,fireAvailable,questsAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},
-  shopService:{catalog:async(...a)=>{const rows=await shop("catalog",...a);return await salesAvailable()?rows.map(r=>({...r,saleGold:Math.floor(r.gold/4)})):rows;},purchase:(...a)=>shop("purchase",...a)},
+  shopService:{catalog:async(...a)=>{const fresh=await shop("catalog",...a),rows=await pricesAvailable()?fresh:FORMER_CATALOG;return await salesAvailable()?rows.map(r=>({...r,saleGold:saleGold(r.templateId)})):rows;},purchase:(...a)=>shop("purchase",...a)},
   // The snapshot already shows every quest, so only the reward has a route.
   questService:extended===true?{list:async()=>{throw Error("quests_unavailable");},claim:async(proof,questId)=>{
    if(!await questsAvailable())throw Error("quests_unavailable");

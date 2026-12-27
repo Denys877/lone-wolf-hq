@@ -19,9 +19,9 @@ function fixture({count=0,level=1,prior=[],fail=false}={}){
 }
 test("server price and transaction ordering",async()=>{
  const {store,calls}=fixture();
- assert.deepEqual(await store.purchase(identity,"weapon_common",id),{itemId:"item",goldPaid:100,goldAfter:400});
+ assert.deepEqual(await store.purchase(identity,"weapon_common",id),{itemId:"item",goldPaid:150,goldAfter:400});
  assert.deepEqual(calls.map(c=>c[0]),[INVENTORY_SQL.account,SHOP_SQL.receipt,SHOP_SQL.count,SHOP_SQL.debit,SHOP_SQL.item,SHOP_SQL.record]);
- assert.deepEqual(calls[3][1],["a","shop:"+id,-100]);
+ assert.deepEqual(calls[3][1],["a","shop:"+id,-150]);
 });
 test("full bag, locked item and failed debit never insert item",async()=>{
  for(const [options,template,error] of [[{count:20},"weapon_common",/bag_full/],[{},"weapon_legendary",/item_unavailable/],[{fail:true},"weapon_common",/insufficient_gold/]]){

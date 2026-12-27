@@ -7,8 +7,8 @@ test("45 unique priced templates",()=>{
  assert.ok(SHOP_CATALOG.every(i=>Number.isSafeInteger(i.gold)&&i.gold>0));
 });
 test("authoritative price and level restrictions",()=>{
- assert.equal(quoteShopItem("weapon_common",1).gold,100);
- assert.equal(quoteShopItem("weapon_legendary",100).gold,18000);
+ assert.equal(quoteShopItem("weapon_common",1).gold,150);
+ assert.equal(quoteShopItem("weapon_legendary",100).gold,27000);
  assert.throws(()=>quoteShopItem("weapon_legendary",99),/item_unavailable/);
  assert.throws(()=>quoteShopItem("unknown",100),/item_unavailable/);
  assert.throws(()=>quoteShopItem("weapon_common",0),/invalid_level/);

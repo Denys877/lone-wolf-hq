@@ -17,11 +17,11 @@ const identity={provider:"telegram",subject:"987654398"};
 const request=n=>"00000000-0000-4000-8000-"+String(n).padStart(12,"0");
 try{
  const [{id}]=await sql`select clan_empire.register_verified_identity('telegram',${identity.subject},'CI shop buyer','black') as id`;
- await sql`select clan_empire.apply_wallet_event(${id},'ci-shop-funding',500,0)`;
+ await sql`select clan_empire.apply_wallet_event(${id},'ci-shop-funding',750,0)`;
  const snapshot=async()=>{const [r]=await sql`select gold,(select count(*) from clan_empire.inventory_items where account_id=${id}) as items,(select count(*) from clan_empire.shop_receipts where account_id=${id}) as receipts,(select count(*) from clan_empire.wallet_events where account_id=${id}) as events from clan_empire.wallets where account_id=${id}`;return r;};
  const results=await Promise.all(Array.from({length:8},()=>store.purchase(identity,"weapon_common",request(1))));
- assert.ok(results.every(r=>r.itemId===results[0].itemId&&r.goldAfter===400));
- const before=await snapshot();assert.equal(Number(before.gold),400);assert.equal(Number(before.items),1);assert.equal(Number(before.receipts),1);
+ assert.ok(results.every(r=>r.itemId===results[0].itemId&&r.goldAfter===600));
+ const before=await snapshot();assert.equal(Number(before.gold),600);assert.equal(Number(before.items),1);assert.equal(Number(before.receipts),1);
  await assert.rejects(store.purchase(identity,"armor_common",request(1)),/request_conflict/);
  fail=true;await assert.rejects(store.purchase(identity,"weapon_common",request(2)),/forced_shop_failure/);assert.deepEqual(await snapshot(),before);fail=false;
  await assert.rejects(store.purchase(identity,"weapon_legendary",request(2)),/item_unavailable/);
