@@ -1,6 +1,7 @@
 // The world map, shared by the server and the page: the same numbers decide a
 // march and draw it. The land is fixed: changing SEED or the counts would move
 // places under the homes of players, so extend the lists instead.
+import {moonRoad} from "./moon.mjs";
 export const SIZE=30,CELL_MS=30000,DAY=86400000,HOUR=3600000,ENERGY=10,MIN_MARCH=3;
 export const DAILY=Object.freeze({gold:500,wood:800,items:20});
 const minute=60000;
@@ -62,11 +63,11 @@ export function leftToday(day,now){
 }
 // What one warrior brings from a mine: 3 gold at level 1, 4 at level 2, 5 at level 3.
 export const headGold=point=>Math.round((KINDS[point.kind].head??0)*RICH[point.level]);
-export function marchOffer(point,home,power,left,count){
+export function marchOffer(point,home,power,left,count,now){
  const k=KINDS[point.kind],rich=RICH[point.level],find=([base,share],max)=>Math.min(max,Math.floor((base+power.carry*share)*rich));
  let items=left.items;const materials={};
  for(const [id,n] of Object.entries(k.materials)){const got=Math.min(items,Math.floor(power.carry*rich/n));if(got){materials[id]=got;items-=got;}}
- return {walk:walk(home,point.cell),work:k.work,energy:k.energy??0,chance:k.fight?odds(power,NEED[point.level]):100,
+ return {walk:moonRoad(walk(home,point.cell),now),work:k.work,energy:k.energy??0,chance:k.fight?odds(power,NEED[point.level]):100,
   loot:{gold:k.head?Math.min(left.gold,count*headGold(point)):find(k.gold,left.gold),wood:find(k.wood,left.wood),materials}};
 }
 // Raids on neighbours. Only grown lairs take part, nobody may be hit twice in

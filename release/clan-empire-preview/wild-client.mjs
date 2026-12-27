@@ -1,4 +1,5 @@
 import {apiBase} from "./api-base.mjs";
+import {isMoonGift} from "./moon.mjs";
 // Wild hunts travel through the hunt journal as one short string:
 //  wild:start:TIER | wild:choose:0b:STEP:RUN | wild:move:strike:STEP:RUN | wild:leave:x:STEP:RUN | wild:camp:cook
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -32,7 +33,7 @@ export function validateWild(r){
  }
  if(r.phase==="done"){
   need(outcomes.includes(r.outcome)&&r.victory===(r.outcome==="win")&&name(r.enemyId)&&[r.xp,r.level,r.hunterXp,r.hunterRank,r.reward?.gold,r.reward?.crystals].every(int));
-  counts(r.materials,materials);rounds(r.rounds);
+  counts(r.materials,materials);rounds(r.rounds);need(r.moon===undefined||isMoonGift(r.moon));
   return freeze(r);
  }
  need(r.ongoing===true);counts(r.stock,["meat","claw","trophy"]);

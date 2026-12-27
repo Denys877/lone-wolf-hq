@@ -1,4 +1,5 @@
 import {apiBase} from "./api-base.mjs";
+import {isMoonGift} from "./moon.mjs";
 import {createWildClient,isWildCommand} from "./wild-client.mjs";
 const enemies=new Set(["forest_beast","wild_wolf","dark_hunter","pack_leader","ancient_predator",
  "forest_guardian","blood_fang","cursed_werewolf","ancient_alpha","dark_lord"]);
@@ -35,6 +36,7 @@ export function validateHunt(result,enemyId){
   if(!m||typeof m!=="object"||Array.isArray(m)||Object.entries(m).some(([id,n])=>!materialIds.includes(id)||!int(n)))throw Error("invalid_response");
   extra.materials=Object.freeze({...m});
  }
+ if(result.moon!==undefined){if(!isMoonGift(result.moon))throw Error("invalid_response");extra.moon=Object.freeze({...result.moon});}
  if(Object.hasOwn(result,"lootItemId")){
  if(result.lootItemId!==null&&(typeof result.lootItemId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.lootItemId)))throw Error("invalid_response");
  extra.lootItemId=result.lootItemId;

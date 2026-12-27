@@ -8,6 +8,7 @@ import {createMapService,worldRows,closedPoints,reopens} from "./lair/map.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
 import {SIZE,DAY,POINTS,ROCKS,BOSS_CELLS,KINDS,DAILY,NEED,canLive,pickHome,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
+import {moonOf,moonRoad} from "../../release/clan-empire-preview/moon.mjs";
 const T=1800000000000,army=(units,extra={})=>({...emptyArmy(),units:{scout:0,guard:0,fang:0,...units},...extra});
 const find=(kind,level=1)=>POINTS.find(p=>p.kind===kind&&p.level===level);
 // Rows of all players come from their saved lairs, exactly as in the SQL.
@@ -84,6 +85,12 @@ test("bad orders are refused before anything changes",async()=>{
  assert.equal((await a.act("move:"+free)).home,free);
  await assert.rejects(a.act("move:"+pickHome([],()=>.8)),/lair_unavailable/);
  const closed=world();closed.players[0].lair=null;
+});
+test("the misty moon shortens marches both ways, the road is fixed at departure",async()=>{
+ const fog=[...Array(12).keys()].map(i=>T+i*DAY).find(n=>moonOf(n)==="fog"),w=world(),[a]=w.players;w.now=fog;await a.start({scout:5});
+ const p=find("mine"),road=walk(a.lair.map.home,p.cell);await a.act(`march:${p.id}:5.0.0`);const m=a.lair.army.march;
+ assert.equal(m.there-m.start,moonRoad(road,fog));assert.ok(m.there-m.start<road);assert.equal(m.end-m.leave,m.there-m.start);
+ assert.equal(marchOffer(p,a.lair.map.home,{attack:1,defense:1,carry:1},leftToday(null,fog),5,fog).walk,m.there-m.start);
 });
 test("a mine pays for every warrior, whoever is sent",async()=>{
  const left=leftToday(null,T),mine=level=>POINTS.find(p=>p.kind==="mine"&&p.level===level),gold=(level,n,l=left)=>marchOffer(mine(level),0,{attack:0,defense:0,carry:n},l,n).loot.gold;

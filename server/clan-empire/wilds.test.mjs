@@ -140,7 +140,7 @@ test("a hunter cannot see hidden beasts or feints",()=>{
  fox.fight.aimed=true;
  assert.equal(hunterView({run:fox},{}).run.fight.intent,"feint");
 });
-function fixture({random=()=>.5,state={},wild=null,stock={},classicActive}={}){
+function fixture({random=()=>.5,state={},wild=null,stock={},classicActive,moonAt}={}){
  const db={character:{rules:DEFAULT_RULES,state:{totalXp:xpThreshold(30),health:390,healthAt:1000,energy:100,energyAt:1000,...state}},wild,stock,receipts:new Map(),gold:0,log:[]};
  const tx={lockCharacter:async()=>structuredClone(db.character),readWild:async()=>structuredClone(db.wild),saveWild:async v=>{db.wild=structuredClone(v);},
   readStock:async()=>({...db.stock}),spendMaterial:async(id,n)=>{assert.ok(db.stock[id]>=n);db.stock[id]-=n;},
@@ -149,7 +149,7 @@ function fixture({random=()=>.5,state={},wild=null,stock={},classicActive}={}){
   creditReward:async(_,r)=>{db.gold+=r.gold;},creditMaterials:async(_,m)=>{for(const k in m)db.stock[k]=(db.stock[k]??0)+m[k];},
   insertReceipt:async(id,r)=>{assert.ok(!db.receipts.has(id));db.receipts.set(id,structuredClone(r));},
   recordHuntChronicle:async()=>db.log.push("chronicle"),recordAchievement:async()=>db.log.push("achievement"),awardLoot:async()=>null};
- const act=createWildService({random,classicActive,verifySession:async()=>({provider:"telegram",subject:"1"}),store:{transaction:(_,fn)=>fn(tx)}});
+ const act=createWildService({random,classicActive,moonAt,verifySession:async()=>({provider:"telegram",subject:"1"}),store:{transaction:(_,fn)=>fn(tx)}});
  let n=0;const newId=()=>"00000000-0000-4000-8000-"+String(++n).padStart(12,"0");
  return {db,newId,act:(action,arg,extra={})=>act({proof:"p",requestId:newId(),action,arg,...extra})};
 }
@@ -197,6 +197,23 @@ test("service: a full hunt settles once with rewards, hunter XP and a trophy boo
   const gold=f.db.gold;await f.act(...last);assert.equal(f.db.gold,gold);
  }
  assert.equal(wins,3);
+});
+test("service: a hunt keeps the moon it began with, and the moon pays once",async()=>{
+ const seen={};
+ for(const moon of ["silver","blood","dark","fog",null])for(let seed=1;seed<60&&!seen[moon];seed++){
+  let sky=moon;const f=fixture({random:rng(seed),stock:{claw:4},moonAt:()=>sky});
+  let r=await f.act("start","2"),last;sky="fog";
+  assert.equal(f.db.wild.run.mods.atk??0,moon==="blood"?.1:0);
+  while(r.ongoing){last=r.phase==="fight"?["move",r.fight.intent==="charge"?"guard":"strike"]:["choose","0"];last.push({step:r.step,run:r.run});r=await f.act(...last);}
+  validateWild(r);
+  if(r.outcome!=="win"||["blood","dark"].includes(moon)&&!r.moon){assert.ok(r.outcome==="win"||!r.moon);continue;}
+  seen[moon]=r;assert.equal(r.moon?.id,["fog",null].includes(moon)?undefined:moon);
+  if(moon==="dark")assert.equal(f.db.stock.essence,1);
+  const total=f.db.character.state.totalXp;await f.act(...last);assert.equal(f.db.character.state.totalXp,total);
+  assert.equal(total,xpThreshold(30)+r.xp);
+ }
+ assert.deepEqual(Object.keys(seen).sort(),["blood","dark","fog","null","silver"]);
+ const young=fixture({moonAt:()=>"blood",state:{totalXp:0,health:100}});await young.act("start","1");assert.equal(young.db.wild.run.mods.atk,undefined);
 });
 test("service: refusals leave nothing behind",async()=>{
  const low=fixture({state:{totalXp:0,health:100}});

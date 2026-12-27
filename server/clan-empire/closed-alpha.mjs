@@ -65,7 +65,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},
   shopService:{catalog:async(...a)=>{const rows=await shop("catalog",...a);return await salesAvailable()?rows.map(r=>({...r,saleGold:Math.floor(r.gold/4)})):rows;},purchase:(...a)=>shop("purchase",...a)},
   trainingService:a=>action("training",a.proof,(verifySession,d)=>createTrainingService({verifySession,store:createTrainingStore(d,{enableAchievements:true,enableChronicle:true})})(a)),
-  huntService:async a=>{const persistBattles=await battlesAvailable(),enableBosses=await bossesAvailable(),persistWilds=await wildsAvailable();return action("hunt",a.proof,(verifySession,d)=>createHuntService({encounter:persistWilds?classicEncounter:encounter,enableBosses,verifySession,store:createHuntStore(d,{random,enableForge:true,persistBattles,persistWilds}),enableLoot:true,enableRewards:true,enableEquipment:true,enableMaterials:true,enableAchievements:true,enableChronicle:true})(a));},
+  huntService:async a=>{const persistBattles=await battlesAvailable(),enableBosses=await bossesAvailable(),persistWilds=await wildsAvailable();return action("hunt",a.proof,(verifySession,d)=>createHuntService({random,encounter:persistWilds?classicEncounter:encounter,enableBosses,verifySession,store:createHuntStore(d,{random,enableForge:true,persistBattles,persistWilds}),enableLoot:true,enableRewards:true,enableEquipment:true,enableMaterials:true,enableAchievements:true,enableChronicle:true})(a));},
   wildService:extended===true?async a=>{
    // Unavailable until the owner migration; nothing is written before it.
    if(!await wildsAvailable())throw Error("enemy_unavailable");

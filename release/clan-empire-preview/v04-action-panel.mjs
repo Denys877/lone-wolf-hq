@@ -1,5 +1,6 @@
 import {craftMessage,renderCraftCards} from "./closed-alpha-craft.mjs";
 import {materialDescription} from "./materials.mjs";
+import {moonGiftLine} from "./moon.mjs";
 import {renderWildRun,renderWildResult,renderWildCamp} from "./wild-view.mjs";
 import {sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 
@@ -215,6 +216,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  if(r&&!r.wild&&!r.ongoing&&!r.escaped&&typeof r.victory==="boolean"&&(typeof r.enemyId==="string"||typeof r.bossId==="string")&&Array.isArray(r.rounds)){
   const labels=({ru:["Победа","Поражение","Опыт","Золото","Кристаллы","Получена добыча"],uk:["Перемога","Поразка","Досвід","Золото","Кристали","Отримано здобич"],en:["Victory","Defeat","XP","Gold","Crystals","Loot received"]})[language]??["Victory","Defeat","XP","Gold","Crystals","Loot received"];
   const result=doc.createElement("p");result.textContent=[r.victory?labels[0]:labels[1],labels[2]+": "+r.xp,...(r.reward?[labels[3]+": "+r.reward.gold,labels[4]+": "+r.reward.crystals]:[]),...(r.lootItemId?[labels[5]]:[]),...(r.materials&&materialDescription(r.materials,language)?[materialDescription(r.materials,language)]:[])].join(" · ");fragment.append(result);
+  if(r.moon){const line=doc.createElement("p");line.textContent=moonGiftLine(r.moon,language,materialDescription);fragment.append(line);}
   const terms=({ru:["Ход боя","Раунд","Нанесено","Получено","Здоровье","Здоровье врага"],uk:["Хід бою","Раунд","Завдано","Отримано","Здоров’я","Здоров’я ворога"],en:["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"]})[language]??["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"];
   const details=doc.createElement("details"),summary=doc.createElement("summary"),list=doc.createElement("ol");summary.textContent=terms[0];
   for(const round of r.rounds){const li=doc.createElement("li");li.textContent=[terms[1]+" "+round.turn,terms[2]+": "+round.dealt,terms[3]+": "+round.received,terms[4]+": "+round.health,terms[5]+": "+round.enemyHealth].join(" · ");list.append(li);}

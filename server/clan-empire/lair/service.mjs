@@ -8,6 +8,7 @@ import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from ".
 import {parseClan,politeClan} from "./clan.mjs";
 import {CLAN} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {newHome,reopens,spendDay,remember,worldRows,closedPoints,guardOf,levelOf} from "./map.mjs";
+import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
 import {canLive,isCell,pickHome,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {ALL_BUILDINGS,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -98,7 +99,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      for(const [k,q] of Object.entries(loot.materials))await tx.gainMaterial(k,q);
      return finish({...s,map:{...map,boss:markPaid(map.boss,n)}},{stage:won.stage,loot});
     }
-    const units=Object.fromEntries(id.split(".").map((n,i)=>[UNITS[i],Number(n)])),there=now+walk(map.home,BOSS_CELLS[0]);
+    const units=Object.fromEntries(id.split(".").map((n,i)=>[UNITS[i],Number(n)])),there=now+moonRoad(walk(map.home,BOSS_CELLS[0]),now);
     if(h||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u])||there>=round.until||(roundOf(map.boss,round.n)?.hits.length??0)>=BOSS.tries||
      bossState([map.boss,...others],round.n,now).dead)unavailable();
     const have=restoreEnergy(character.state,now,rules);
@@ -168,7 +169,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(army.march||total(units)<MIN_SQUAD||UNITS.some(k=>units[k]>army.units[k]))unavailable();
      // Own finished work counts too: the place rests for everybody.
      if(closedPoints([...worldRows(await tx.lockWorld()),{used:map.used,march:null}],now).has(id))unavailable();
-     const {walk:road,work,energy,chance,loot}=marchOffer(point,map.home,squadPower(units,await lead()),leftToday(map.day,now),total(units));
+     const {walk:road,work,energy,chance,loot}=marchOffer(point,map.home,squadPower(units,await lead()),leftToday(map.day,now),total(units),now);
      if(energy){
       const have=restoreEnergy(character.state,now,rules);
       if(have.energy<energy)throw Error("insufficient_energy");

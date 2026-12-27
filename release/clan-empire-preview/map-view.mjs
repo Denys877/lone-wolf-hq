@@ -1,4 +1,5 @@
 import {SIZE,KINDS,POINTS,ROCKS,BOSS_CELLS,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeChance,strikeGold,strikeLoad,strikeWalk} from "./map-world.mjs";
+import {MOON,moonOf,moonRoad,moonWords} from "./moon.mjs";
 import {clanError,crestNode,paintCrest} from "./clan-view.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {duration} from "./lair-view.mjs";
@@ -286,8 +287,8 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
     const team=sliders(add,units,()=>count());
     const send=button("",()=>{const sent=team.order();pick(null);void order("march:"+point.id+":"+sent);},false,"world-send");
     const count=()=>{
-     const n=team.show(),o=marchOffer(point,own().home,team.power(a.bonus),own().left,n),tired=snapshot.character.energy<o.energy;
-     facts.textContent=t.path+" "+duration(o.walk,t)+" · "+t.work+" "+duration(o.work,t)+" · "+(o.chance===100?t.safe:t.chance+" "+o.chance+"%")+(o.energy?" · "+t.energy+" −"+o.energy:"");
+     const n=team.show(),o=marchOffer(point,own().home,team.power(a.bonus),own().left,n,clock()),tired=snapshot.character.energy<o.energy;
+     facts.textContent=t.path+" "+duration(o.walk,t)+mist()+" · "+t.work+" "+duration(o.work,t)+" · "+(o.chance===100?t.safe:t.chance+" "+o.chance+"%")+(o.energy?" · "+t.energy+" −"+o.energy:"");
      const what=lootText(o.loot,language,true);loot.textContent=t.loot+": "+(what||t.none);
      send.disabled=busy||n<MIN_MARCH||tired;send.textContent=tired?t.tired:n<MIN_MARCH?t.few+": "+n+" / "+MIN_MARCH:t.send+" · "+t.back+" "+duration(2*o.walk+o.work,t);
     };
@@ -296,6 +297,8 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   }
   tick();
  }
+ // The misty moon shortens the road, and the card says so.
+ const mist=()=>{const w=moonWords(language);return moonOf(clock())==="fog"?" ("+w.fog[1]+" −"+MOON.road+"%)":"";};
  // One slider per kind of warrior, the same for a place and for a neighbour.
  function sliders(add,units,changed){
   const names=unitNames(language),rows=units.filter(u=>u.ready).map(u=>{
@@ -354,7 +357,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   count();
  }
  function bossCard(add,button,order,busy){
-  const now=clock(),l=lord(),a=snapshot.lair.army,up=awake(now),next=l.n===bossRound(now).n?l.next:bossRound(now).next,road=walk(own().home,boss.cell);
+  const now=clock(),l=lord(),a=snapshot.lair.army,up=awake(now),next=l.n===bossRound(now).n?l.next:bossRound(now).next,road=moonRoad(walk(own().home,boss.cell),now);
   add("p",up?b.about:l.dead?b.fallen:b.gone);
   const time=add("p","","world-facts");update=n=>{time.textContent=(up?b.left:b.wakes)+" "+left(up?l.until:next,n)+" · "+b.hunters+": "+l.hunters;};
   if(up){
@@ -375,7 +378,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   const send=button("",()=>{const units=group.order();pick(null);void order("hunt:"+units);},false,"world-send");
   const count=()=>{
    const n=group.show(),power=group.power(a.bonus),hit=bossDamage(power),tired=snapshot.character.energy<BOSS.energy;
-   facts.textContent=t.path+" "+duration(road,t)+" · "+b.hit+" ≈ "+hit+" · "+b.hurt+" "+(n?bossWounds(power,n):0)+" · "+t.energy+" −"+BOSS.energy;
+   facts.textContent=t.path+" "+duration(road,t)+mist()+" · "+b.hit+" ≈ "+hit+" · "+b.hurt+" "+(n?bossWounds(power,n):0)+" · "+t.energy+" −"+BOSS.energy;
    send.disabled=busy||n<MIN_MARCH||tired;send.textContent=tired?t.tired:n<MIN_MARCH?t.few+": "+n+" / "+MIN_MARCH:b.attack+" · "+t.back+" "+duration(2*road+BOSS.fight,t);
   };
   count();

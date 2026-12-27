@@ -41,6 +41,16 @@ function fixture(level,{random=()=>0.8,equipped=true,enableBosses=true}={}){
 const smart=r=>r?.intent==="rush"?"guard":r?.intent==="open"?"power":"strike";
 function rng(seed){return ()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;};}
 
+test("the dark moon adds essence to a beaten boss, other moons do not",async()=>{
+ const play=async moon=>{
+  const character={rules:DEFAULT_RULES,state:{energy:100,energyAt:0,health:progression(9e6).stats.health,healthAt:0,totalXp:9e6}},paid=[],ledger=new Map();
+  const tx={lockCharacter:async()=>character,readReceipt:id=>ledger.get(id),serverTime:()=>1000,readEquipmentBonuses:async()=>({strength:900,defense:0,endurance:0}),insertReceipt:(id,r)=>ledger.set(id,r),saveState:s=>character.state=s,creditReward:()=>{},creditMaterials:(_,v)=>paid.push(v)};
+  const hunt=createHuntService({verifySession:async()=>({provider:"telegram",subject:"1"}),store:{transaction:(_,fn)=>fn(tx)},enableRewards:true,enableEquipment:true,enableMaterials:true,enableBosses:true,random:()=>.4,moonAt:()=>moon,encounter:createEncounters(()=>.9)});
+  const last={requestId:randomUUID(),enemyId:"forest_guardian",move:"strike",turn:1},r=await hunt(last);assert.equal(r.victory,true);
+  assert.deepEqual(await hunt(last),r);assert.equal(paid.length,1);return [paid[0].essence,r.moon?.id,r.xp];
+ };
+ assert.deepEqual(await play("dark"),[2,"dark",90]);assert.deepEqual(await play("silver"),[1,undefined,90]);
+});
 test("every boss can be beaten at its level with fitting gear and pays once",async()=>{
  for(const [index,boss] of Object.values(BOSSES).entries()){
   const f=fixture(boss.minLevel,{random:rng(7)});

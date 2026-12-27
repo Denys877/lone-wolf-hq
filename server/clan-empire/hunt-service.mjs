@@ -4,9 +4,10 @@ import {bossReward} from "./boss.mjs";
 import {resolveHuntCycle} from "./hunt-cycle.mjs";
 import {huntValue} from "./hunt-encounter.mjs";
 import {progression} from "./rules.mjs";
+import {moonOf,moonGift} from "../../release/clan-empire-preview/moon.mjs";
 // Store contract: one transaction, lock character before reading ledger,
 // commit character and immutable receipt together; rollback on any error.
-export function createHuntService({encounter,verifySession,store,enableRewards=false,enableLoot=false,enableEquipment=false,enableMaterials=false,enableAchievements=false,enableChronicle=false,enableBosses=false}){
+export function createHuntService({encounter,verifySession,store,enableRewards=false,enableLoot=false,enableEquipment=false,enableMaterials=false,enableAchievements=false,enableChronicle=false,enableBosses=false,random=null,moonAt=moonOf}){
  if(typeof verifySession!=="function"||typeof store?.transaction!=="function")throw Error("invalid_configuration");
  return async function hunt({proof,requestId,enemyId,move,fight,turn}){
   if(typeof requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId)||typeof enemyId!=="string")throw Error("invalid_request");
@@ -28,6 +29,7 @@ export function createHuntService({encounter,verifySession,store,enableRewards=f
    const boss=bossReward(result);
    if(enableRewards){const reward=boss?{gold:boss.gold,crystals:0}:huntReward(result);if(step&&!boss)reward.gold=huntValue(reward.gold,level);if(reward.gold||reward.crystals)await tx.creditReward(requestId,reward);result.reward=reward;}
    if(enableMaterials)result.materials=boss?.materials??huntMaterials(result);
+   if(boss&&result.victory&&enableMaterials&&random){const gift=moonGift(moonAt(await tx.serverTime()),result,random,true);if(gift.moon){result.materials=gift.materials;result.moon=gift.moon;}}
    await tx.insertReceipt(requestId,result);
    if(enableMaterials)await tx.creditMaterials(requestId,result.materials);
    if(result.escaped)return result;

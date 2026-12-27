@@ -1,0 +1,45 @@
+// The moon of the day, shared by the server and the page. One moon for everybody
+// from 00:00 to 24:00 UTC, taken from the date alone, so nothing is stored.
+// A moon only adds: a day without its gift costs nothing, and no moon gives gold.
+export const DAY=86400000,MOONS=Object.freeze(["blood","silver","fog","dark"]);
+// Percent, except from = the level at which the blood moon makes beasts stronger.
+export const MOON=Object.freeze({xp:15,fury:10,from:8,extra:25,road:15,essence:10,boss:50});
+// Twelve days: every moon three times and never the same one two days running.
+export const ORDER=Object.freeze([1,0,2,3,1,2,0,3,2,1,3,0]);
+export const moonOf=now=>MOONS[ORDER[Math.floor(now/DAY)%ORDER.length]];
+export const moonUntil=now=>(Math.floor(now/DAY)+1)*DAY;
+// Squads on the map walk faster under the misty moon. Raids on neighbours do not.
+export const moonRoad=(ms,now)=>moonOf(now)==="fog"?Math.ceil(ms*(100-MOON.road)/100000)*1000:ms;
+export const moonFury=(moon,level)=>moon==="blood"&&level>=MOON.from?MOON.fury/100:0;
+// What the moon adds to a victory: {xp, materials, moon}. moon tells the player about it.
+export function moonGift(moon,{xp,materials},random,boss=false){
+ const plus=id=>({xp,materials:{...materials,[id]:(materials[id]??0)+1},moon:{id:moon,material:id}});
+ if(moon==="silver"&&!boss){const more=Math.round(xp*MOON.xp/100);if(more)return {xp:xp+more,materials,moon:{id:moon,xp:more}};}
+ if(moon==="blood"&&!boss){const main=Object.keys(materials).filter(id=>id!=="trophy"&&materials[id]).at(-1);if(main&&random()<MOON.extra/100)return plus(main);}
+ if(moon==="dark"&&random()<(boss?MOON.boss:MOON.essence)/100)return plus("essence");
+ return {xp,materials};
+}
+export const isMoonGift=m=>m!==null&&typeof m==="object"&&MOONS.includes(m.id)&&(Number.isSafeInteger(m.xp)&&m.xp>0||typeof m.material==="string"&&/^[a-z]{1,16}$/.test(m.material));
+const words={
+ ru:{blood:["Кровавая луна","🔴",`За победу в Дикой охоте шанс ${MOON.extra}% получить ещё одну добычу. С ${MOON.from} уровня звери бьют на ${MOON.fury}% сильнее.`],
+  silver:["Серебряная луна","🌕",`За победу в Дикой охоте на ${MOON.xp}% больше опыта.`],
+  fog:["Туманная луна","🌫️",`Отряды ходят по карте мира на ${MOON.road}% быстрее. На набеги это не действует.`],
+  dark:["Тёмная луна","🌑",`За победу в Дикой охоте шанс ${MOON.essence}% найти эссенцию, за победу над боссом охоты ${MOON.boss}%.`],
+  today:"Луна сегодня",next:"Следующая",left:"через",close:"Закрыть",h:"ч",m:"мин",xp:"опыт",gift:"принесла",road:"дорога короче"},
+ uk:{blood:["Кривавий місяць","🔴",`За перемогу в Дикому полюванні шанс ${MOON.extra}% отримати ще одну здобич. З ${MOON.from} рівня звірі б’ють на ${MOON.fury}% сильніше.`],
+  silver:["Срібний місяць","🌕",`За перемогу в Дикому полюванні на ${MOON.xp}% більше досвіду.`],
+  fog:["Туманний місяць","🌫️",`Загони ходять мапою світу на ${MOON.road}% швидше. На набіги це не діє.`],
+  dark:["Темний місяць","🌑",`За перемогу в Дикому полюванні шанс ${MOON.essence}% знайти есенцію, за перемогу над босом полювання ${MOON.boss}%.`],
+  today:"Місяць сьогодні",next:"Наступний",left:"через",close:"Закрити",h:"год",m:"хв",xp:"досвід",gift:"приніс",road:"дорога коротша"},
+ en:{blood:["Blood moon","🔴",`A Wild hunt victory has a ${MOON.extra}% chance of one more piece of loot. From level ${MOON.from} beasts hit ${MOON.fury}% harder.`],
+  silver:["Silver moon","🌕",`A Wild hunt victory gives ${MOON.xp}% more experience.`],
+  fog:["Misty moon","🌫️",`Squads walk ${MOON.road}% faster on the world map. Raids are not affected.`],
+  dark:["Dark moon","🌑",`A Wild hunt victory has a ${MOON.essence}% chance of essence, a victory over a hunt boss ${MOON.boss}%.`],
+  today:"The moon today",next:"Next",left:"in",close:"Close",h:"h",m:"min",xp:"experience",gift:"brought",road:"shorter road"}
+};
+export const moonWords=language=>words[language]??words.ru;
+export function moonLine(now,language){const [name,sign,about]=moonWords(language)[moonOf(now)];return sign+" "+name+". "+about;}
+export function moonGiftLine(gift,language,material){
+ const t=moonWords(language),[name,sign]=t[gift.id];
+ return sign+" "+name+" "+t.gift+": "+(gift.xp?t.xp+" +"+gift.xp:material({[gift.material]:1},language));
+}

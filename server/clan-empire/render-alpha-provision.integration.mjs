@@ -287,7 +287,8 @@ try{
  const afterBoss=await b.readSnapshot();
  assert.equal(afterBoss.bosses.forest_guardian,1);
  assert.equal(afterBoss.wallet.gold,beforeBoss.wallet.gold+45);
- assert.equal(afterBoss.materials.essence,beforeBoss.materials.essence+1);
+ // The dark moon may add one more, and then the answer says so.
+ assert.equal(bossRound.materials.essence,bossRound.moon?2:1);assert.equal(afterBoss.materials.essence,beforeBoss.materials.essence+bossRound.materials.essence);
  assert.equal(afterBoss.character.totalXp,beforeBoss.character.totalXp+90);
  assert.equal(afterBoss.character.energy,beforeBoss.character.energy-20);
  assert.equal((await other.readSnapshot()).bosses.forest_guardian,0);

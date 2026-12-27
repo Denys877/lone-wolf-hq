@@ -3,6 +3,7 @@ import {restoreHealth} from "../health.mjs";
 import {progression,grantExperience,spendEnergy,restoreEnergy} from "../rules.mjs";
 import {TIERS} from "./animals.mjs";
 import {findQuest,choose,fight,settle,sceneOf,tierOpen,hunterRank,trapCost,MOVES,SKIP_ENERGY} from "./engine.mjs";
+import {moonOf,moonFury,moonGift} from "../../../release/clan-empire-preview/moon.mjs";
 import {cleanState,runView} from "./view.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 export const WILD_ACTIONS=Object.freeze(["start","choose","move","leave","camp"]);
@@ -11,7 +12,7 @@ const invalid=()=>{throw Error("invalid_request");},unavailable=()=>{throw Error
 // Transaction contract is the hunt store's: the character row stays locked, and
 // the run, its rewards and its receipt commit together. A run is one JSON value
 // on that row, so a restart or a second device always continues the same hunt.
-export function createWildService({verifySession,store,random,classicActive=async()=>false}){
+export function createWildService({verifySession,store,random,classicActive=async()=>false,moonAt=moonOf}){
  if(typeof verifySession!=="function"||typeof store?.transaction!=="function"||typeof random!=="function")throw Error("invalid_configuration");
  return async function wild({proof,requestId,action,arg,step,run:runId}){
   if(!uuid.test(requestId??"")||!WILD_ACTIONS.includes(action)||typeof arg!=="string")invalid();
@@ -43,6 +44,10 @@ export function createWildService({verifySession,store,random,classicActive=asyn
     // Stats are fixed for the whole hunt, so gear cannot be swapped mid-fight.
     const player={level,rank,maxHealth:base.health,strength:stats.strength,defense:stats.defense,mitigation:stats.mitigationPercent,base:{health:base.health,strength:base.strength,defense:base.defense}};
     const run={id,step:0,health:restored.health,player,...findQuest(tier,saved.recent,random)};
+    // The whole hunt goes on under the moon it began with.
+    const moon=moonAt(now),fury=moonFury(moon,level);
+    if(moon)run.moon=moon;
+    if(fury)run.mods={...run.mods,atk:(run.mods.atk??0)+fury};
     await tx.saveState({...character.state,...energy,...restored});
     await tx.saveWild({...saved,recent:[...saved.recent,run.quest].slice(-10),run});
     return show(run);
@@ -71,7 +76,9 @@ export function createWildService({verifySession,store,random,classicActive=asyn
    return finish(run,next.outcome);
    async function finish(run,outcome){
     const untouched=outcome==="left"&&run.step===1;
-    const gain=outcome==="left"?{xp:0,gold:0,materials:{},hunterXp:0}:settle(run,{...player,level},outcome,random);
+    let gain=outcome==="left"?{xp:0,gold:0,materials:{},hunterXp:0}:settle(run,{...player,level},outcome,random);
+    let blessed;
+    if(outcome==="win"&&run.moon){const {moon,...rest}=moonGift(run.moon,gain,random);gain={...gain,...rest};blessed=moon;}
     const victory=outcome==="win",progress=grantExperience(character.state.totalXp,gain.xp,rules);
     const energy=restoreEnergy(character.state,now,rules);
     // Turning back before the first decision costs only the walk.
@@ -82,7 +89,7 @@ export function createWildService({verifySession,store,random,classicActive=asyn
     run.outcome=outcome;
     const {ongoing:_,stock:__,...view}=show(run);
     const result={...view,enemyId:run.animal,victory,outcome,rounds:(run.fight?.log??[]).map(([move,intent,dealt,received,health,enemyHealth],i)=>({turn:i+1,move:MOVES[move],intent,dealt,received,health,enemyHealth})),
-     xp:gain.xp,level:progress.level,reward:{gold:gain.gold,crystals:0},materials:gain.materials,hunterXp:gain.hunterXp,hunterRank:hunterRank(xp),rankUp:hunterRank(xp)>hunterRank(saved.xp),first,state};
+     xp:gain.xp,level:progress.level,reward:{gold:gain.gold,crystals:0},materials:gain.materials,hunterXp:gain.hunterXp,hunterRank:hunterRank(xp),rankUp:hunterRank(xp)>hunterRank(saved.xp),first,state,...(blessed?{moon:blessed}:{})};
     await tx.saveState(state);
     if(gain.gold)await tx.creditReward(id,result.reward);
     await tx.insertReceipt(id,result);

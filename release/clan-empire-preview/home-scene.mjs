@@ -78,7 +78,7 @@ export function mountHome({doc}){
    if(on)doc.body.dataset.view??="home";else delete doc.body.dataset.view;
    world=!!snapshot?.lair?.map;
    if(on&&(!world&&doc.body.dataset.view==="map"||!snapshot?.lair?.clans&&doc.body.dataset.view==="clan"))doc.body.dataset.view="home";
-   camp?.show(on,language,snapshot);
+   camp?.show(on,language,snapshot,now);
    info.replaceChildren();alert.replaceChildren();
    badges={...homeBadges({snapshot,state,claimed,steps,now,raided,clan}),pack:online};
    mark();
