@@ -1,5 +1,6 @@
 import {watchProgress} from "./watch-progress.mjs";
 import {renderServerShop} from "./server-shop-view.mjs";
+import {renderHeroServices} from "./services.mjs";
 import {forestActions} from "./forest-actions.mjs";
 import {guideSteps,renderGuide} from "./guide-view.mjs";
 import {clanError,mountClan} from "./clan-view.mjs";
@@ -77,8 +78,17 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   await session.execute("lair",command);
   const why=state.error;
   if(command.startsWith("pack-")&&["reward_limit","lair_unavailable"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
+  if(command.startsWith("move:")&&["lair_unavailable","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(closed||!command.startsWith("clan-")||state.pending||!clanError(why,language))return null;
   await session.refresh();return why;
+ }
+ // The same for another name or look: the form stays open and says why.
+ async function heroOrder(command){
+  try{
+   await session.execute("hunt",command);const why=state.error;
+   if(closed||state.pending||!["name_rejected","hunt_unavailable"].includes(why))return null;
+   await session.refresh();return why;
+  }catch(e){report(e);return null;}
  }
  const map=home?mountMap({doc,read:entry.v04?.map,act:order,onError:report,open:id=>{
   showView(doc,id==="barracks"?"lair":id);
@@ -129,12 +139,13 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
    disabled:!!(display.busy||display.pending||display.refreshRequired)}:undefined);
   renderGuide(guideRoot,snapshot,language);
   renderServerCharacter(doc,snapshot,language);
+  renderHeroServices(doc.getElementById("hero-services"),{snapshot,state:display,language,run:heroOrder});
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,
    busy:!snapshot||display.busy||!!display.pending||display.refreshRequired,
    onChange:(id,action)=>session.changeEquipment(id,action).catch(report),
    onPotion:(id,action)=>session.execute("potion",id,action),onError:report,potionBusy:!!(display.result?.ongoing||snapshot?.wilds?.run)
   });
-  if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onError:report});
+  if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onHero:home?heroOrder:undefined,onMove:()=>map?.choose(),onError:report});
   drawLair(display);
   renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...bossActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed&&!home)]:[]});
   const raids=map?.news(snapshot?.lair,clock(),language);

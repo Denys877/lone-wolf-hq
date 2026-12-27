@@ -5,6 +5,7 @@ import {BOSSES} from "./boss.mjs";
 import {hunterView} from "./wilds/view.mjs";
 import {cleanLair,lairView} from "./lair/rules.mjs";
 import {LAIR_STRIKES_SQL,applyStrikes,strikeRows,threatsOf} from "./lair/strikes.mjs";
+import {PRICES} from "./prices.mjs";
 import {QUESTS,questStatus} from "./quests.mjs";
 import {ACHIEVEMENT_IDS} from "./achievements.mjs";
 export const SNAPSHOT_V2_SQL="select clan_empire.read_atomic_snapshot_v2($1::text,$2::text) as snapshot";
@@ -65,7 +66,7 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false}){
+export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async proof=>{
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -81,7 +82,9 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    const state=await query(WILD_STATE_SQL,[hash,identity.subject]);
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
-   snapshot={...snapshot,wilds:hunterView(state.rows[0].state,snapshot.materials,snapshot.character.serverTime)};
+   snapshot={...snapshot,wilds:{...hunterView(state.rows[0].state,snapshot.materials,snapshot.character.serverTime),
+    // Prices of another name and look; absent until the database can change them.
+    ...(await heroAvailable()?{hero:{name:PRICES.name,form:PRICES.form}}:{})}};
   }
   // Victories come first: they also decide which commanders may join.
   if(await bossesAvailable()){

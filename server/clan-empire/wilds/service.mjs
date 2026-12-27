@@ -7,9 +7,11 @@ import {moonOf,moonFury,moonGift} from "../../../release/clan-empire-preview/moo
 import {guestChoice} from "../../../release/clan-empire-preview/guest.mjs";
 import {pitChoice} from "../../../release/clan-empire-preview/camp-pits.mjs";
 import {flameChoice,flameGift,blessing} from "../../../release/clan-empire-preview/flame.mjs";
+import {allowedNickname} from "../nickname.mjs";
+import {PRICES} from "../prices.mjs";
 import {cleanState,runView} from "./view.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-export const WILD_ACTIONS=Object.freeze(["start","choose","move","leave","camp","guest","flame","pit"]);
+export const WILD_ACTIONS=Object.freeze(["start","choose","move","leave","camp","guest","flame","pit","hero"]);
 export const CAMP=Object.freeze({cook:{meat:5},trade:{trophy:1}});
 // What is chosen in the camp itself, outside a hunt.
 const OFFERS=Object.freeze({guest:guestChoice,flame:flameChoice,pit:pitChoice});
@@ -34,6 +36,7 @@ export function createWildService({verifySession,store,random,classicActive=asyn
    const spend=async(id,n)=>{if((stock[id]??0)<n)throw Error("insufficient_materials");await tx.spendMaterial(id,n);stock[id]-=n;};
    if(action==="camp")return camp();
    if(Object.hasOwn(OFFERS,action))return daily(action);
+   if(action==="hero")return hero();
    const id=inRun?runId:requestId;
    const receipt=await tx.readReceipt(id);
    if(receipt){if(!receipt.wild)unavailable();return {...receipt,lootItemId:await tx.readLoot(id)};}
@@ -130,6 +133,20 @@ export function createWildService({verifySession,store,random,classicActive=asyn
      await tx.recordLevel(kind,requestId,progress.level);
     }
     await tx.saveWild({...saved,[kind]:{...made.saved,last:{id:requestId,result}}});
+    return result;
+   }
+   // Another name ("n2.NAME") or look ("f2.silver") of the hero, with the price
+   // the player saw. Payment and change commit together; the same one is refused.
+   async function hero(){
+    if(saved.hero?.id===requestId)return saved.hero.result;
+    const [,sign,price,text]=/^([nf])(\d{1,4})\.(.*)$/su.exec(arg)??[],kind=sign==="n"?"name":"form",value=text?.trim();
+    if(!sign)invalid();
+    if(typeof tx.changeHero!=="function"||Number(price)!==PRICES[kind])unavailable();
+    if(kind==="name"?!allowedNickname(value):!["black","silver"].includes(value))throw Error("name_rejected");
+    await tx.debitCrystals(kind+":"+requestId,PRICES[kind]);
+    if(!await tx.changeHero(kind==="name"?value:null,kind==="form"?value:null))unavailable();
+    const result={wild:true,hero:kind,value};
+    await tx.saveWild({...saved,hero:{id:requestId,result}});
     return result;
    }
    // Two campfire deals keep meat and trophies useful outside a hunt.

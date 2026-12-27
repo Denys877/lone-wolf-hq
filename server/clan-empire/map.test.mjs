@@ -78,12 +78,13 @@ test("a beast costs energy, a lost fight only wounds, and the raid keeps its own
 test("bad orders are refused before anything changes",async()=>{
  const w=world(2),[a,b]=w.players;await a.start({scout:4});w.roll=.5;await b.start({});
  const before=JSON.stringify(a.lair),p=find("mine").id;
- for(const c of ["march:p99:3.0.0",`march:${p}:3.0`,`march:${p}:03.0.0`,`march:${p}:-3.0.0`,"move:900","move:07","move:","settle:1","collect:x"])await assert.rejects(a.act(c),/invalid_request/,c);
+ for(const c of ["march:p99:3.0.0",`march:${p}:3.0`,`march:${p}:03.0.0`,`march:${p}:-3.0.0`,"move:900","move:07","move:","move:5:","move:5:x","move:5:05000","settle:1","collect:x"])await assert.rejects(a.act(c),/invalid_request/,c);
  for(const c of [`march:${p}:2.0.0`,`march:${p}:5.0.0`,`march:${p}:3.1.0`,"move:"+b.lair.map.home,"move:"+BOSS_CELLS[0],"move:"+find("mine").cell])await assert.rejects(a.act(c),/lair_unavailable/,c);
  assert.equal(JSON.stringify(a.lair),before);
  const free=pickHome([a.lair.map.home,b.lair.map.home],()=>.3);
  assert.equal((await a.act("move:"+free)).home,free);
- await assert.rejects(a.act("move:"+pickHome([],()=>.8)),/lair_unavailable/);
+ const next=pickHome([a.lair.map.home,b.lair.map.home],()=>.8);
+ await assert.rejects(a.act("move:"+next),/lair_unavailable/);
  const closed=world();closed.players[0].lair=null;
 });
 test("the misty moon shortens marches both ways, the road is fixed at departure",async()=>{

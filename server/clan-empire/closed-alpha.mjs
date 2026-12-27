@@ -34,7 +34,7 @@ async function patiently(run){
 }
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,heroAvailable=async()=>false}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
  // One adventure at a time: a wild hunt fixes health and gear until it ends.
@@ -68,7 +68,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   answerService:extended===true?async a=>{if(!await inviterAvailable())throw Error("answer_unavailable");return invites.answer(a);}:undefined,
   sessionService:{login:sessions.login,logout:async proof=>{await sessions.logout(proof);presence.leave(proof);}},allowedOrigins:[origin],rateLimit:rateLimit??createRateLimiter(runtimeQuery,rateSecret),
   snapshotService:createSnapshotService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
-  snapshotV2Service:extended===true?createSnapshotV2Service({bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
+  snapshotV2Service:extended===true?createSnapshotV2Service({bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,heroAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},
   shopService:{catalog:async(...a)=>{const rows=await shop("catalog",...a);return await salesAvailable()?rows.map(r=>({...r,saleGold:Math.floor(r.gold/4)})):rows;},purchase:(...a)=>shop("purchase",...a)},
   trainingService:a=>action("training",a.proof,(verifySession,d)=>createTrainingService({verifySession,store:createTrainingStore(d,{enableAchievements:true,enableChronicle:true})})(a)),
@@ -76,9 +76,10 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   wildService:extended===true?async a=>{
    // Unavailable until the owner migration; nothing is written before it.
    if(!await wildsAvailable())throw Error("enemy_unavailable");
+   const persistHero=await heroAvailable();
    return action("hunt",a.proof,(verifySession,d)=>createWildService({verifySession,random,
     classicActive:(subject,now,tx)=>encounter.hasActive(subject,now,id=>tx.readReceipt(id),tx.readBattle),
-    store:createHuntStore(d,{random,enableForge:true,persistBattles:true,persistWilds:true})})(a));
+    store:createHuntStore(d,{random,enableForge:true,persistBattles:true,persistWilds:true,persistHero})})(a));
   }:undefined,
   mapService:extended===true?async a=>{
    if(!await mapAvailable())throw Error("lair_unavailable");

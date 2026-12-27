@@ -1,3 +1,4 @@
+import {PRICES,MOVE_CALM} from "../prices.mjs";
 import {cleanMap} from "./map.mjs";
 import {leftToday,BOSS,bossRound} from "../../../release/clan-empire-preview/map-world.mjs";
 import {cleanArmy,settleArmy,armyView,CAPACITY} from "./army.mjs";
@@ -95,11 +96,11 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,bosses=
   return {id,level:s.levels[id],effect:effect(s.levels[id]),block:buildBlock(s,id,heroLevel),
    next:c?{to:s.levels[id]+1,gold:c.gold,wood:c.wood,materials:{...c.materials},ms:c.ms,hero:c.hero??0,effect:effect(s.levels[id]+1),...(c.den?{den:c.den}:{})}:null};
  };
- return {founded:true,...(clans?{clans:true}:{}),wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
+ return {founded:true,...(clans?{clans:true}:{}),prices:{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM},wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
   rest:{percent:REST_PERCENT[s.levels.den-1],readyAt:s.restAt},
   build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end,crystalMs:CRYSTAL_MS}:null,
   // Absent until the shared map exists in the database.
-  ...(map?{map:s.map?{home:s.map.home,moved:s.map.moved,left:leftToday(s.map.day,now),
+  ...(map?{map:s.map?{home:s.map.home,moved:s.map.moved,...(s.map.calm>now?{calm:s.map.calm}:{}),left:leftToday(s.map.day,now),
    // Raids stay hidden until the database can count them.
    ...(bosses?{boss:s.map.boss?{n:s.map.boss.n,tries:s.map.boss.hits.length,
     // Only a round that is over by the clock; an early victory shows on the map.

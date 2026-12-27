@@ -3,6 +3,7 @@ import {MOON,moonOf,moonRoad,moonWords} from "./moon.mjs";
 import {clanError,crestNode,paintCrest} from "./clan-view.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {duration} from "./lair-view.mjs";
+import {calmText,confirmPay,serviceWords} from "./services.mjs";
 import {armyMessage,lootText,unitNames} from "./army-view.mjs";
 // The world map: a drawn night land that can be dragged and zoomed. Who lives
 // where, what is taken and every march come from the server; paths around the
@@ -31,6 +32,12 @@ const words={
   neighbour:"A neighbour. Attacks are not possible yet.",closed:"This place is taken. It opens in",away:"Your squad is already on the road. Only one walks the map at a time.",few:"Free warriors needed",hire:"Hire warriors",
   path:"One way",work:"on site",back:"returns in",chance:"Chance of success",safe:"no risk",loot:"Loot",head:"Gold for every warrior",today:"left for today",none:"today's map limit is used up",energy:"Energy",send:"Send the squad",tired:"Not enough energy",
   going:"arrives in",there:"on site for",coming:"home in",collect:"The squad is back! Collect the loot",offline:"The map did not load. Trying again…",settling:"Choosing a place for your lair…",close:"Close",d:"d",h:"h",m:"min"}
+};
+// Choosing another place for the lair.
+const moving={
+ ru:{out:"Сначала дождись, пока отряды вернутся домой и закончится нападение.",how:"Нажми на свободное место на зелёной земле. Чужие логова, рудники и храмы заняты.",bad:"Здесь селиться нельзя. Выбери свободное место на зелёной земле.",refused:"Место уже заняли или сейчас переезд невозможен. Ничего не списано.",done:"Логово перенесено!",calm:"Твоё логово недавно переехало. Новый набег можно начать через"},
+ uk:{out:"Спершу дочекайся, поки загони повернуться додому й закінчиться напад.",how:"Натисни на вільне місце на зеленій землі. Чужі лігва, рудники й храми зайняті.",bad:"Тут селитися не можна. Вибери вільне місце на зеленій землі.",refused:"Місце вже зайняли або зараз переїзд неможливий. Нічого не списано.",done:"Лігво перенесено!",calm:"Твоє лігво нещодавно переїхало. Новий набіг можна почати через"},
+ en:{out:"First wait until your squads are home and the attack is over.",how:"Tap a free place in the green lands. Other lairs, mines and temples are taken.",bad:"Nobody can live here. Choose a free place in the green lands.",refused:"This place has been taken, or moving is not possible now. Nothing was charged.",done:"The lair has moved!",calm:"Your lair has just moved. A new raid can start in"}
 };
 // Raids on neighbours, kept apart from the words of the land.
 const war={
@@ -135,7 +142,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
  const calm=win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
  const alarm=make("p","world-news world-alarm",log),raid=make("button","world-march",log),pack=make("button","world-march",log);pack.type="button";pack.hidden=true;
  log.prepend(alarm);alarm.setAttribute("role","status");raid.type="button";alarm.hidden=raid.hidden=true;
- let v=war.ru,b=hunt.ru,f=banner.ru,refusal="",readAt=0;
+ let mv=moving.ru,sv=serviceWords("ru"),v=war.ru,b=hunt.ru,f=banner.ru,refusal="",readAt=0;
  const READ="clan-empire:raids-read";
  // Which report was read is only a convenience of this device.
  const readUntil=()=>{try{return Math.max(readAt,Number(win.localStorage.getItem(READ))||0);}catch{return readAt;}};
@@ -254,27 +261,47 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   const warning=danger?threatText(danger,now,language)+" "+v.home:"";
   alarm.hidden=!warning;if(alarm.textContent!==warning)alarm.textContent=warning;
   const r=state.result;
-  const text=failed?t.offline:own()?.home===null?t.settling:back(r)&&seen!==r?r.command==="rally"?b.back+": "+r.dmg+(r.wounded?" · "+b.wounded+": "+r.wounded:""):r.command.startsWith("trophy:")?b.reward+": "+lootText(r.loot,language,true):armyMessage(r,language):r?.command?.startsWith("clan-invite:")&&seen!==r?f.sent:clanError(refusal,language);
+  const text=failed?t.offline:own()?.home===null?t.settling:back(r)&&seen!==r?r.command==="rally"?b.back+": "+r.dmg+(r.wounded?" · "+b.wounded+": "+r.wounded:""):r.command.startsWith("trophy:")?b.reward+": "+lootText(r.loot,language,true):armyMessage(r,language):r?.command?.startsWith("clan-invite:")&&seen!==r?f.sent:r?.command?.startsWith("move:")&&seen!==r?mv.done:["lair_unavailable","insufficient_crystals"].includes(refusal)?mv.refused:clanError(refusal,language);
   news.hidden=!text;if(news.textContent!==text)news.textContent=text;
   update(now);
  }
  const back=r=>["collect","regroup","rally"].includes(r?.command)||!!r?.command?.startsWith("trophy:");
- function pick(p){picked=p;refusal="";if(back(state.result)||state.result?.command?.startsWith("clan-invite:"))seen=state.result;draw(true);wake();}
- const facing=()=>picked&&!picked.me&&!picked.free&&!picked.id&&picked.kind!=="boss"?(world?.players??[]).find(p=>!p.me&&p.home===picked.cell)??null:null;
+ function pick(p){picked=p;refusal="";if(back(state.result)||/^(clan-invite|move):/.test(state.result?.command??""))seen=state.result;draw(true);wake();}
+ // A paid move: free ground answers a tap only while a place is being chosen.
+ let choosing=false;
+ const price=()=>snapshot?.lair?.prices?.move??0,tied=()=>!!(march()||strike()||squad()||threatsAt(clock()).length);
+ function choose(){
+  if(!Number.isInteger(own()?.home)){open("map");return;}
+  open("map");choosing=!tied();center(middle(own().home),.8);pick({choose:true});
+ }
+ const facing=()=>picked&&!picked.me&&!picked.free&&!picked.choose&&!picked.id&&picked.kind!=="boss"?(world?.players??[]).find(p=>!p.me&&p.home===picked.cell)??null:null;
  function draw(force){
   if(!shown())return;
   const busy=!!(state.busy||state.pending||state.refreshRequired),a=snapshot?.lair?.army,m=march();
-  const key=JSON.stringify([picked,language,busy,m?.p,a?.units.map(u=>u.ready),own(),strike()?.home,!!squad(),picked?.kind==="boss"&&[lord(),awake(clock())],facing(),facing()?.shield>clock(),world?.clan,snapshot?.wallet.gold,snapshot?.character.energy,picked?.id&&until(picked.id),picked?.name,picked?.level]);
+  const key=JSON.stringify([picked,language,busy,m?.p,a?.units.map(u=>u.ready),own(),strike()?.home,!!squad(),picked?.kind==="boss"&&[lord(),awake(clock())],facing(),facing()?.shield>clock(),own()?.calm>clock(),tied(),snapshot?.wallet.crystals,world?.clan,snapshot?.wallet.gold,snapshot?.character.energy,picked?.id&&until(picked.id),picked?.name,picked?.level]);
   if(!force&&key===drawn){tick();return;}
   drawn=key;update=()=>{};card.hidden=!picked;card.replaceChildren();
   if(!picked||!snapshot){tick();return;}
   const add=(tag,text,cls,to=card)=>{const n=make(tag,cls,to);if(text!==undefined)n.textContent=text;return n;};
   const button=(text,run,off=false,cls="")=>{const b=add("button",text,cls);b.type="button";b.disabled=off;b.onclick=()=>{if(!b.disabled){b.disabled=true;run();}};return b;};
   const order=async command=>{try{return await act(command);}catch(e){onError(e);}};
-  const shut=add("button","✕","world-close");shut.type="button";shut.setAttribute("aria-label",t.close);shut.onclick=()=>pick(null);
+  const shut=add("button","✕","world-close");shut.type="button";shut.setAttribute("aria-label",t.close);shut.onclick=()=>{choosing=false;pick(null);};
   if(picked.kind==="boss"){add("h2",t.boss[0]);if(lord())bossCard(add,button,order,busy);else add("p",t.boss[1]);}
-  else if(picked.me){add("h2",t.mine[0]+" · "+t.level+" "+picked.level);add("p",t.mine[1]);if(own().strikes)reports(add);if(!own().moved)add("p",t.moveOnce);button(t.enter,()=>open("home"));}
-  else if(picked.free){add("h2",t.free);button(t.move,()=>{const cell=picked.cell;pick(null);void order("move:"+cell);},busy);}
+  else if(picked.choose){
+   const free=own().moved===false;add("h2",sv.move);add("p",tied()?mv.out:picked.bad?mv.bad:mv.how);
+   add("p",sv.cost+": "+(free?sv.free:price()+" 💎 · "+sv.have+": "+snapshot.wallet.crystals+" 💎"),"world-facts");
+  }
+  else if(picked.me){add("h2",t.mine[0]+" · "+t.level+" "+picked.level);add("p",t.mine[1]);if(own().strikes)reports(add);if(!own().moved)add("p",t.moveOnce);else if(price())button(sv.move+" · "+price()+" 💎",()=>choose(),busy);button(t.enter,()=>open("home"));}
+  else if(picked.free){
+   const cell=picked.cell,go=command=>{choosing=false;pick(null);void order(command).then(why=>{if(why){refusal=why;tick();}});};
+   add("h2",t.free);
+   if(!own().moved)button(t.move,()=>go("move:"+cell),busy);
+   else{
+    const cost=price(),crystals=snapshot.wallet.crystals,poor=crystals<cost;
+    add("p",sv.cost+": "+cost+" 💎 · "+sv.have+": "+crystals+" 💎","world-facts");
+    const b=button(poor?sv.lack:sv.here+" · "+cost+" 💎",()=>{b.disabled=false;confirmPay(doc,{title:sv.move,lines:[sv.moveAsk,calmText(language,snapshot.lair.prices.calm)],price:cost,crystals,language,run:()=>go("move:"+cell+":"+cost)});},busy||poor);
+   }
+  }
   else if(!picked.id){add("h2",picked.name+" · "+t.level+" "+picked.level);if(!own()?.strikes)add("p",t.neighbour);else{kin(add,button,order,busy);if(!facing()?.clan?.mine)neighbour(add,button,order,busy);}}
   else{
    const point=pointOf(picked.id),[name,about]=t.kinds[point.kind],units=a?.units??[],ready=units.reduce((n,u)=>n+u.ready,0),closedAt=until(point.id);
@@ -339,7 +366,9 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
    add("p","👁 "+v.seen+" ("+since(spy.at,now)+"): "+v.power+" "+spy.defense+" · "+v.wood+" "+spy.wood,"world-facts");
    add("p",v.units+": "+a.units.map((u,i)=>names[u.id]+" "+spy.units[i]).join(" · "),"world-facts");
   }
-  const ready=a.units.reduce((n,u)=>n+u.ready,0),free=!block&&!strike(),rich=snapshot.wallet.gold>=STRIKE.spy;
+  const calm=own().calm>now?own().calm:0;
+  if(calm&&!block){update=time=>{line.textContent=mv.calm+" "+left(calm,time);};}
+  const ready=a.units.reduce((n,u)=>n+u.ready,0),free=!block&&!calm&&!strike(),rich=snapshot.wallet.gold>=STRIKE.spy;
   const scout=()=>button(rich?(spy?v.again:v.spy)+" · 💰 "+STRIKE.spy:v.poor+": 💰 "+STRIKE.spy,()=>void order("spy:"+cell),busy||!rich);
   if(strike())add("p",v.away);
   if(!free||ready<MIN_MARCH){
@@ -397,7 +426,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
  }
  function enter(){
   root.hidden=doc.body?.dataset?.view!=="map"||!own();
-  if(!shown()){picked=null;clearInterval(timer);timer=0;return;}
+  if(!shown()){picked=null;choosing=false;clearInterval(timer);timer=0;return;}
   pictures();fit();settle();
   if(!timer){timer=setInterval(()=>{if(Date.now()-asked>=RELOAD)void load();tick();},1000);void load();}
   draw();wake();seek();
@@ -436,7 +465,8 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   const hit=things.filter(p=>Math.abs(p.x-x)<p.s*.5&&y<p.y+66&&y>p.y+40-p.s*.85).sort((a,b)=>b.y-a.y)[0];
   if(hit){const {cell,id,kind,name,level,me}=hit;pick({cell,id,kind,name,level,me});return;}
   const cell=Math.floor(y/CELL)*SIZE+Math.floor(x/CELL);
-  pick(own()?.moved===false&&!march()&&!strike()&&!squad()&&canLive(cell)?{cell,free:true}:null);
+  const may=(own()?.moved===false||choosing)&&!tied();
+  pick(may&&canLive(cell)?{cell,free:true}:choosing?{choose:true,bad:true}:null);
  };
  canvas.addEventListener("wheel",e=>{if(!view)return;e.preventDefault();const [x,y]=spot(e);zoom(Math.exp(-e.deltaY*.0015),x,y);},{passive:false});
  const watch=win.ResizeObserver?new win.ResizeObserver(fit):null;watch?.observe(root);
@@ -448,12 +478,13 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
  return Object.freeze({
   render(next){
    const before=state.result,home=own()?.home;
-   ({snapshot,state,language,now:clock}=next);t=words[language]??words.ru;v=war[language]??war.ru;b=hunt[language]??hunt.ru;f=banner[language]??banner.ru;
+   ({snapshot,state,language,now:clock}=next);t=words[language]??words.ru;v=war[language]??war.ru;mv=moving[language]??moving.ru;sv=serviceWords(language);b=hunt[language]??hunt.ru;f=banner[language]??banner.ru;
    canvas.setAttribute("aria-label",t.land);target.setAttribute("aria-label",t.home);
    enter();if(!shown())return;
    if(own()?.home!==home&&Number.isInteger(own()?.home))center(middle(own().home),.8);
    if(state.result&&state.result!==before)void load();
   },
+  choose,
   look(p){wanted=p;open("map");seek();},
   // For the camp: an attack on its way and a report nobody has opened yet.
   news(lair,now,language){

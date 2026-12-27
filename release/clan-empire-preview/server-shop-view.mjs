@@ -1,7 +1,8 @@
 import {renderPotionView} from "./potion-view.mjs";
 import {renderPits} from "./pit-shop.mjs";
+import {renderServices} from "./services.mjs";
 import {renderShop} from "./shop-view.mjs";
-export function renderServerShop(root,{snapshot,catalog,session,state,language="ru",category="all",onCategory,onError=()=>{}}){
+export function renderServerShop(root,{snapshot,catalog,session,state,language="ru",category="all",onCategory,onHero,onMove,onError=()=>{}}){
  if(!snapshot||!Array.isArray(catalog)){root.hidden=true;root.replaceChildren();return;}
  root.hidden=false;
  const items=snapshot.inventory.items;
@@ -10,6 +11,7 @@ export function renderServerShop(root,{snapshot,catalog,session,state,language="
  onSell:async id=>{try{await session.changeEquipment(id,"sell");}catch(e){onError(e);}},
  onPurchase:async id=>{try{await session.execute("purchase",id);}catch(e){onError(e);}}});
  const busy=state.busy||!!state.pending||state.refreshRequired;
+ if(category!=="sell"&&onHero)renderServices(root,{snapshot,state,language,run:onHero,onMove});
  if(category!=="sell"&&snapshot.wilds?.pits)renderPits(root,{view:snapshot.wilds.pits,crystals:snapshot.wallet.crystals,result:state.result,busy,language,act:command=>session.execute("hunt",command).catch(onError)});
  if(category!=="sell")renderPotionView(root,{snapshot,mode:"buy",language,busy:state.busy||!!state.pending||state.refreshRequired||!!state.result?.ongoing,onAction:(id,action)=>session.execute("potion",id,action),onError});
 }

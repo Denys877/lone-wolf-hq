@@ -11,6 +11,7 @@ import {CLAN} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {newHome,reopens,spendDay,remember,worldRows,closedPoints,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
 import {canLive,isCell,pickHome,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
+import {PRICES,MOVE_CALM} from "../prices.mjs";
 import {ALL_BUILDINGS,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
@@ -19,7 +20,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "spy:CELL" | "strike:CELL:SCOUTS.GUARDS.FANGS" | "regroup" (raids on neighbours) |
 // "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
-// "settle" | "move:CELL" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
+// "settle" | "move:CELL" (the free one) | "move:CELL:CRYSTALS" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
 export function createLairService({verifySession,store,random,classicActive=async()=>false}){
  if(typeof verifySession!=="function"||typeof store?.transaction!=="function"||typeof random!=="function")throw Error("invalid_configuration");
@@ -33,7 +34,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
    action==="spy"&&isCell(Number(id))&&command==="spy:"+Number(id)||
    action==="strike"&&isCell(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`strike:${Number(id)}:${level}`||
-   action==="move"&&isCell(Number(id))&&command==="move:"+Number(id)||
+   action==="move"&&isCell(Number(id))&&(level===undefined?command==="move:"+Number(id):/^\d{1,4}$/.test(level)&&command===`move:${Number(id)}:${level}`)||
    action==="march"&&!!pointOf(id)&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`march:${id}:${level}`||
    (build||speed)&&ALL_BUILDINGS.includes(id)&&(id==="barracks"?/^[1-5]$/:id==="den"?/^([2-9]|10)$/:/^[2-5]$/).test(level??"")&&command===`${action}:${id}:${level}`||
    action==="train"&&UNITS.includes(id)&&/^[1-9]\d{0,2}$/.test(level??"")&&Number(level)<=MAX_ORDER&&command===`train:${id}:${level}`||
@@ -73,13 +74,14 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     return s.wood-wood;
    };
    if(clan){
-    if(typeof tx.changeClan!=="function"||clan.action==="found"&&s.levels.den<CLAN.den)unavailable();
+    if(typeof tx.changeClan!=="function"||clan.action==="found"&&(s.levels.den<CLAN.den||clan.price!==PRICES.clan))unavailable();
     if(!politeClan(clan))throw Error("clan_name_rude");
     const answer=await tx.changeClan(clan.action,clan.data);
     if(answer?.clan!==true)throw Error(["clan_name_taken","clan_full"].includes(answer?.error)?answer.error:"lair_unavailable");
     const {gold=0,wood=0}=clan.action==="found"?CLAN:clan.action==="give"?clan.data:{};
     if(s.wood<wood)throw Error("insufficient_materials");
     if(gold)await tx.debitGold("lair:"+requestId,gold);
+    if(clan.action==="found")await tx.debitCrystals("clan:"+requestId,PRICES.clan);
     return finish({...s,wood:s.wood-wood},{clan:true});
    }
    if(pack){
@@ -150,7 +152,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      return finish({...s,map:{...map,spy}},{spy});
     }
     const units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)]));
-    if(block||k||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u]))unavailable();
+    if(block||k||map.calm>now||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u]))unavailable();
     const have=restoreEnergy(character.state,now,rules);
     if(have.energy<STRIKE.energy)throw Error("insufficient_energy");
     await tx.saveState({...character.state,...have,energy:have.energy-STRIKE.energy});
@@ -173,8 +175,11 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(!map)unavailable();
     if(action==="move"){
      const home=Number(id);
-     if(map.moved||army.march||army.strike||army.boss||raids.some(r=>r.strike.there>now)||home===map.home||!canLive(home)||worldRows(await tx.lockWorld()).some(r=>r.home===home))unavailable();
-     return finish({...s,map:{...map,home,moved:true}},{home});
+     // The first move is a gift; every next one costs crystals.
+     const paid=map.moved;
+     if((level===undefined?paid:!paid||Number(level)!==PRICES.move)||army.march||army.strike||army.boss||raids.some(r=>r.strike.there>now)||home===map.home||!canLive(home)||worldRows(await tx.lockWorld()).some(r=>r.home===home))unavailable();
+     if(paid)await tx.debitCrystals("move:"+requestId,PRICES.move);
+     return finish({...s,map:{...map,home,moved:true,...(paid?{calm:now+MOVE_CALM}:{})}},{home});
     }
     if(action==="march"){
      const units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)])),point=pointOf(id);

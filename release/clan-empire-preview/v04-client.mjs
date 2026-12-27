@@ -17,8 +17,8 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  let data;try{data=await response.json();}catch{throw Error("invalid_response");}
  if(!response.ok){
   if(response.status===409&&conflicts.has(data?.error)){
-   // A refused clan command was rolled back as a whole: the shown data still holds.
-   throw Object.assign(Error(data.error),/^(clan|pack)-/.test(args.command)?{refused:true}:{});
+   // A refused clan command or move was rolled back as a whole: the shown data still holds.
+   throw Object.assign(Error(data.error),/^(clan-|pack-|move:)/.test(args.command)?{refused:true}:{});
   }
   throw Error("service_unavailable");
  }

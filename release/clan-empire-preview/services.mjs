@@ -1,0 +1,123 @@
+import {sectionDisclosure} from "./inventory-view.mjs";
+import {labels} from "./appearance.mjs";
+import {wolfLayers,portraitWolf} from "./wolf-gear.mjs";
+import {duration} from "./lair-view.mjs";
+// Services paid with crystals: another place for the lair, another name, another
+// look. Prices, checks and payments belong to the server; the page only shows
+// the price it was given and sends it back with the order.
+const words={
+ ru:{title:"Услуги",have:"Баланс",cost:"Цена",free:"бесплатно, один раз",lack:"Недостаточно кристаллов",no:"Отмена",pay:"Подтвердить",back:"Назад",wait:"Подожди…",
+  move:"Перемещение логова",moveText:"Перенеси своё логово в другое свободное место на карте мира.",pick:"Выбрать место",hut:"Сначала построй логово.",
+  here:"Перенести сюда",moveAsk:"Перенести логово на выбранное место?",calm:"Здания, воины и запасы останутся с тобой. Новые набеги на соседей можно начать через",
+  name:"Новое имя",nameText:"Имя сменится везде: в лагере, на карте и в клане.",changeName:"Изменить имя",nameRule:"От 2 до 32 знаков, без грубых слов.",same:"Это твоё нынешнее имя.",nameAsk:"Сменить имя на",
+  form:"Новый облик",formText:"Уровень, вещи и всё остальное сохранятся.",changeForm:"Изменить облик",now:"Сейчас",formAsk:"Сменить облик:",
+  named:"Готово. Теперь тебя зовут",formed:"Готово. Твой новый облик:",rejected:"Такое имя не подходит. Попробуй другое. Кристаллы не списаны.",failed:"Сейчас не получилось. Кристаллы не списаны."},
+ uk:{title:"Послуги",have:"Баланс",cost:"Ціна",free:"безкоштовно, один раз",lack:"Недостатньо кристалів",no:"Скасувати",pay:"Підтвердити",back:"Назад",wait:"Зачекай…",
+  move:"Переміщення лігва",moveText:"Перенеси своє лігво в інше вільне місце на карті світу.",pick:"Вибрати місце",hut:"Спершу збудуй лігво.",
+  here:"Перенести сюди",moveAsk:"Перенести лігво на вибране місце?",calm:"Будівлі, воїни й запаси залишаться з тобою. Нові набіги на сусідів можна почати через",
+  name:"Нове ім’я",nameText:"Ім’я зміниться всюди: у таборі, на карті та в клані.",changeName:"Змінити ім’я",nameRule:"Від 2 до 32 знаків, без грубих слів.",same:"Це твоє теперішнє ім’я.",nameAsk:"Змінити ім’я на",
+  form:"Новий вигляд",formText:"Рівень, речі та все інше збережеться.",changeForm:"Змінити вигляд",now:"Зараз",formAsk:"Змінити вигляд:",
+  named:"Готово. Тепер тебе звати",formed:"Готово. Твій новий вигляд:",rejected:"Таке ім’я не підходить. Спробуй інше. Кристали не списано.",failed:"Зараз не вийшло. Кристали не списано."},
+ en:{title:"Services",have:"Balance",cost:"Price",free:"free, once",lack:"Not enough crystals",no:"Cancel",pay:"Confirm",back:"Back",wait:"One moment…",
+  move:"Move the lair",moveText:"Carry your lair to another free place on the world map.",pick:"Choose a place",hut:"Build your lair first.",
+  here:"Move here",moveAsk:"Move the lair to the chosen place?",calm:"Buildings, warriors and stock stay with you. New raids on neighbours can start in",
+  name:"New name",nameText:"The name changes everywhere: in the camp, on the map and in the clan.",changeName:"Change name",nameRule:"2 to 32 characters, no rude words.",same:"This is your name already.",nameAsk:"Change your name to",
+  form:"New look",formText:"Your level, items and everything else stay.",changeForm:"Change look",now:"Now",formAsk:"Change your look:",
+  named:"Done. Your name is now",formed:"Done. Your new look:",rejected:"This name does not fit. Try another. No crystals were taken.",failed:"It did not work now. No crystals were taken."}
+};
+export const serviceWords=language=>words[language]??words.ru;
+export const calmText=(language,ms)=>serviceWords(language).calm+" "+duration(ms,({ru:{d:"д",h:"ч",m:"мин"},uk:{d:"д",h:"год",m:"хв"},en:{d:"d",h:"h",m:"min"}})[language]??{d:"д",h:"ч",m:"мин"})+".";
+const maker=doc=>(tag,cls,text,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined&&text!==null)n.textContent=text;to.append(n);return n;};
+function openDialog(doc,cls){
+ const dialog=maker(doc)("dialog","sale-confirm "+cls,null,doc.body);
+ dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+ return dialog;
+}
+// One question before every payment: what it is, what it costs, what you have.
+export function confirmPay(doc,{title,lines=[],price,extra="",crystals,language,run}){
+ const t=serviceWords(language),dialog=openDialog(doc,"pay-confirm"),el=maker(doc),poor=crystals<price;
+ el("h3","",title,dialog);for(const line of lines)el("p","",line,dialog);
+ el("p","pay-sum",t.cost+": "+extra+price+" 💎 · "+t.have+": "+crystals+" 💎",dialog);
+ const no=el("button","",t.no,dialog),yes=el("button","",poor?t.lack:t.pay+" · "+extra+price+" 💎",dialog);no.type=yes.type="button";yes.disabled=poor;
+ no.onclick=()=>dialog.close();
+ yes.onclick=()=>{if(yes.disabled)return;yes.disabled=true;dialog.close();run();};
+ dialog.showModal();
+}
+function portrait(doc,form,items,to){
+ const frame=maker(doc)("span","hero-face",null,to);
+ for(const l of wolfLayers(items).filter(l=>l.name)){const img=maker(doc)("img","",null,frame);img.alt="";img.src=portraitWolf(form,l.name);img.onerror=()=>{img.hidden=true;};}
+ return frame;
+}
+// The one form for the name and the look, opened from the profile and the shop.
+// run(command) answers null when all is well or the reason of a refusal.
+export function openHeroForm(doc,{kind,snapshot,language,run}){
+ const prices=snapshot?.wilds?.hero;if(!prices||doc.querySelector(".hero-form"))return;
+ const t=serviceWords(language),el=maker(doc),dialog=openDialog(doc,"hero-form"),price=prices[kind],crystals=snapshot.wallet.crystals,{nickname,form}=snapshot.character,looks=labels(language),poor=crystals<price;
+ let value=kind==="name"?"":form==="black"?"silver":"black",busy=false;
+ dialog.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
+ const buttons=(noText,no,yesText,yes)=>{const a=el("button","",noText,dialog),b=el("button","",yesText,dialog);a.type=b.type="button";a.onclick=no;b.onclick=()=>{if(!b.disabled)yes(a,b);};return b;};
+ const sum=()=>el("p","pay-sum",t.cost+": "+price+" 💎 · "+t.have+": "+crystals+" 💎",dialog);
+ function choose(why=""){
+  dialog.replaceChildren();el("h3","",t[kind],dialog);
+  if(why)el("p","sale-notice",why,dialog).setAttribute("role","alert");
+  let check=()=>{};
+  if(kind==="name"){
+   el("p","",t.nameText,dialog);
+   const input=el("input","hero-name",null,dialog),hint=el("p","hero-hint",t.nameRule,dialog);
+   Object.assign(input,{type:"text",maxLength:64,value,placeholder:nickname,autocomplete:"off"});input.setAttribute("aria-label",t.name);
+   check=()=>{value=input.value;const name=value.trim(),size=[...name].length,same=name===nickname;hint.textContent=same?t.same:t.nameRule;go.disabled=poor||same||size<2||size>32;};
+   input.oninput=()=>check();
+  }else{
+   el("p","",t.formText,dialog);
+   const row=el("div","hero-looks",null,dialog);
+   for(const id of ["black","silver"]){
+    const b=el("button","hero-look",null,row);b.type="button";b.disabled=id===form;b.setAttribute("aria-pressed",String(id===value));
+    portrait(doc,id,snapshot.inventory.items,b);el("span","",looks[id]+(id===form?" · "+t.now:""),b);
+   }
+  }
+  sum();
+  const go=buttons(t.no,()=>dialog.close(),poor?t.lack:t[kind==="name"?"changeName":"changeForm"]+" · "+price+" 💎",()=>{if(kind==="name")value=value.trim();ask();});
+  go.disabled=poor;check();
+ }
+ function ask(){
+  dialog.replaceChildren();el("h3","",t[kind],dialog);
+  el("p","",kind==="name"?t.nameAsk+" «"+value+"»?":t.formAsk+" "+looks[value]+"?",dialog);sum();
+  buttons(t.back,()=>choose(),t.pay+" · "+price+" 💎",async(no,yes)=>{
+   no.disabled=yes.disabled=busy=true;yes.textContent=t.wait;
+   let why=null;try{why=await run("wild:hero:"+(kind==="name"?"n":"f")+price+"."+value);}finally{busy=false;}
+   if(why&&dialog.isConnected)choose(why==="name_rejected"?t.rejected:t.failed);else dialog.close();
+  });
+ }
+ choose();dialog.showModal();
+}
+const done=(result,language)=>{const t=serviceWords(language);return result?.hero?(result.hero==="name"?t.named+" «"+result.value+"».":t.formed+" "+labels(language)[result.value]+"."):"";};
+// Two buttons under the portrait. Hidden until the server sells the service.
+export function renderHeroServices(root,{snapshot,state,language,run}){
+ if(!root)return;
+ root.replaceChildren();root.hidden=!snapshot?.wilds?.hero;if(root.hidden)return;
+ const t=serviceWords(language),doc=root.ownerDocument,el=maker(doc),off=!!(state.busy||state.pending||state.refreshRequired),text=done(state.result,language);
+ if(text)el("p","sale-notice",text,root).setAttribute("role","status");
+ for(const [kind,label] of [["name",t.changeName],["form",t.changeForm]]){const b=el("button","",label,root);b.type="button";b.dataset.hero=kind;b.disabled=off;b.onclick=()=>openHeroForm(doc,{kind,snapshot,language,run});}
+}
+export function renderServices(root,{snapshot,state,language="ru",run,onMove}){
+ const hero=snapshot.wilds?.hero,price=snapshot.lair?.prices?.move,crystals=snapshot.wallet.crystals;
+ if(!hero&&!price)return;
+ const t=serviceWords(language),doc=root.ownerDocument,el=maker(doc),off=!!(state.busy||state.pending||state.refreshRequired),body=sectionDisclosure(root,"services",t.title);
+ root.prepend(body.parentElement);
+ el("p","shop-balance",t.have+": "+crystals+" 💎",body);
+ const text=done(state.result,language);if(text)el("p","sale-notice",text,body).setAttribute("role","status");
+ const grid=el("div","shop-grid",null,body);
+ const card=(id,title,about,cost,art,label,disabled,go)=>{
+  const c=el("article","shop-item service-"+id,null,grid);art(el("div","item-artwork",null,c));
+  el("h3","shop-name",title,c);el("p","shop-description",about,c);el("p","shop-price",cost,c);
+  const b=el("button","shop-buy",label,c);b.type="button";b.dataset.service=id;b.disabled=off||disabled;b.onclick=()=>{if(!b.disabled)go();};
+ };
+ if(price){
+  // The first move has always been free, so it stays a gift here too.
+  const map=snapshot.lair.map,gift=!!map&&map.moved!==true,poor=!gift&&crystals<price;
+  card("move",t.move,snapshot.lair.founded?t.moveText:t.moveText+" "+t.hut,gift?t.free:price+" 💎",to=>{const img=el("img","",null,to);img.alt="";img.loading="lazy";img.src=new URL("./assets/scenes/move.webp",import.meta.url).href;},poor?t.lack:t.pick,!map||poor,onMove);
+ }
+ const other=snapshot.character.form==="black"?"silver":"black",items=snapshot.inventory.items;
+ for(const [kind,label,about,face] of hero?[["name",t.changeName,t.nameText,snapshot.character.form],["form",t.changeForm,t.formText,other]]:[])
+  card(kind,label,about,hero[kind]+" 💎",to=>portrait(doc,face,items,to),crystals<hero[kind]?t.lack:label,crystals<hero[kind],()=>openHeroForm(doc,{kind,snapshot,language,run}));
+}

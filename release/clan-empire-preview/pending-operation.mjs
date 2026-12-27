@@ -9,7 +9,7 @@ export function createPendingOperation({storage,gameId,locks=globalThis.window?.
  const arity={training:0,purchase:1,hunt:1,boss:1,potion:2,forge:1,craft:1,lair:1,daily:0};
  function validate(p){
   if(!p||typeof p.kind!=="string"||!Object.hasOwn(arity,p.kind)||!Array.isArray(p.args)||
-   p.args.length!==arity[p.kind]||![...p.args].every(a=>typeof a==="string"&&a.length>0&&a.length<=64)||
+   p.args.length!==arity[p.kind]||![...p.args].every(a=>typeof a==="string"&&a.length>0&&a.length<=96)||
    (p.kind==="potion"&&(!["health","energy"].includes(p.args[0])||!["buy","use"].includes(p.args[1])))||
    (!(p.kind==="daily"&&p.requestId===null)&&(typeof p.requestId!=="string"||!p.requestId)))throw Error("invalid_pending_operation");
   return Object.freeze({kind:p.kind,args:Object.freeze([...p.args]),requestId:p.requestId});

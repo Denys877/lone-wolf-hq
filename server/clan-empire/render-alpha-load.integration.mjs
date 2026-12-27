@@ -10,7 +10,7 @@ import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
 import {createMemoryRateLimiter} from "./memory-rate-limiter.mjs";
-import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createPlayerProbe,createInviteProbe,createInviterProbe,createRenderAlphaIngress,MAX_TESTERS} from "./render-alpha-runtime.mjs";
+import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createPlayerProbe,createInviteProbe,createInviterProbe,createHeroProbe,createRenderAlphaIngress,MAX_TESTERS} from "./render-alpha-runtime.mjs";
 import {bossRound} from "../../release/clan-empire-preview/map-world.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT),seconds=Number(process.env.LOAD_SECONDS??25);
@@ -32,7 +32,7 @@ try{
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  const start=async()=>{
   const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,rateSecret:randomBytes(32).toString("hex"),rateLimit:createMemoryRateLimiter(),extended:true,allowSubject:s=>ids.includes(s),
-   salesAvailable:async()=>true,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime),worldBossAvailable:createWorldBossProbe(runtime),clansAvailable:createClanProbe(runtime),playersAvailable:createPlayerProbe(runtime),invitesAvailable:createInviteProbe(runtime),inviterAvailable:createInviterProbe(runtime)});
+   salesAvailable:async()=>true,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime),worldBossAvailable:createWorldBossProbe(runtime),clansAvailable:createClanProbe(runtime),playersAvailable:createPlayerProbe(runtime),invitesAvailable:createInviteProbe(runtime),inviterAvailable:createInviterProbe(runtime),heroAvailable:createHeroProbe(runtime)});
   const s=createRenderAlphaServer({enabled:true,origin,handle:createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:x=>ids.includes(x),roleQuery:driver.roleQuery}),deriveRateKey:()=>"authenticated-ingress"});
   s.listen(0,"127.0.0.1");await once(s,"listening");return s;
  };
@@ -90,9 +90,9 @@ try{
  assert.ok(won.every(r=>r.stage===4));assert.equal(bad.size,0,JSON.stringify([...bad]));
  console.log("PASS "+won.length+" boss rewards at once, slowest answer "+Math.round(Math.max(...times))+" ms.");
  // Three clans fill up at once: everybody asks, the leaders answer together.
- await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{levels,den}','4')");await owner.unsafe("update clan_empire.wallets set gold=gold+1000");
+ await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{levels,den}','4')");await owner.unsafe("update clan_empire.wallets set gold=gold+1000,crystals=crystals+3");
  times.length=0;const chiefs=players.slice(0,3),pack=players.slice(3);
- await Promise.all(chiefs.map((p,i)=>p.v04.lair(`clan-found:${i+1}:Стая ${i+1}`,randomUUID())));
+ await Promise.all(chiefs.map((p,i)=>p.v04.lair(`clan-found:${i+1}:3:Стая ${i+1}`,randomUUID())));
  const signs=(await chiefs[0].v04.clan()).clans;await Promise.all(pack.map((p,i)=>p.v04.lair("clan-ask:"+signs[i%3].id,randomUUID())));
  await Promise.all(chiefs.map(async p=>{for(const o of (await p.v04.clan()).mine.asks)await p.v04.lair("clan-take:"+o.key,randomUUID());}));
  const pages=await Promise.all(players.map(p=>p.v04.clan()));await Promise.all(players.map(p=>p.v04.lair("clan-give:10.0",randomUUID())));

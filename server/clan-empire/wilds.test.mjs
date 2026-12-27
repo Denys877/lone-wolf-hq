@@ -155,7 +155,7 @@ function fixture({random=()=>.5,state={},wild=null,stock={},classicActive,moonAt
   recordHuntChronicle:async()=>db.log.push("chronicle"),recordAchievement:async()=>db.log.push("achievement"),awardLoot:async()=>null};
  const act=createWildService({random,classicActive,moonAt,verifySession:async()=>({provider:"telegram",subject:"1"}),store:{transaction:(_,fn)=>fn(tx)}});
  let n=0;const newId=()=>"00000000-0000-4000-8000-"+String(++n).padStart(12,"0");
- return {db,newId,act:(action,arg,extra={})=>act({proof:"p",requestId:newId(),action,arg,...extra})};
+ return {db,tx,newId,act:(action,arg,extra={})=>act({proof:"p",requestId:newId(),action,arg,...extra})};
 }
 test("service: energy once, one hunt per character, stale presses only read",async()=>{
  const f=fixture(),r=validateWild(await f.act("start","1"));
@@ -351,4 +351,21 @@ test("fire pits: crystals are taken once by the server, a refused purchase takes
  // The look stays through a hunt and other choices at the fire.
  await f.act("flame","t1a");await f.act("start","1");assert.equal(pits().on,"elders");
  assert.deepEqual(parseWildCommand("wild:pit:bmoon"),{action:"pit",arg:"bmoon"});
+});
+test("another name and look: paid once, checked by the server, everything else stays",async()=>{
+ const f=fixture({});f.db.now=86400000*4;f.db.crystals=9;const hero={name:"Wolf",form:"black"};
+ assert.equal((await f.act("hero","n2.Серый").catch(e=>e)).message,"enemy_unavailable","hidden before the migration");
+ f.tx.changeHero=async(name,form)=>{assert.ok((name===null)!==(form===null));if(name===hero.name||form===hero.form)return false;if(name)hero.name=name;if(form)hero.form=form;return true;};
+ const state=JSON.stringify(f.db.character),id=f.newId(),r=validateWild(structuredClone(await f.act("hero","n2. Серый: волк. ",{requestId:id})));
+ assert.deepEqual(r,{wild:true,hero:"name",value:"Серый: волк."});assert.equal(f.db.crystals,7);
+ assert.deepEqual(await f.act("hero","n2. Серый: волк. ",{requestId:id}),r);assert.equal(f.db.crystals,7);
+ for(const arg of ["n2.","n2.  ","n2.x","n2."+"я".repeat(33),"n2.a\u0000b","n2.a\u202eb","n2.хуйня","n2.админ","f2.wolf","f2."])await assert.rejects(f.act("hero",arg),/name_rejected/,arg);
+ for(const arg of ["n3.Клык","n0.Клык","f1.silver"])await assert.rejects(f.act("hero",arg),/enemy_unavailable/,arg);
+ for(const arg of ["Клык","x2.Клык","n2"])await assert.rejects(f.act("hero",arg),/invalid_request/,arg);
+ assert.equal(f.db.crystals,7);
+ for(const form of ["silver","black"]){validateWild(structuredClone(await f.act("hero","f2."+form)));assert.equal(hero.form,form);}
+ assert.equal(f.db.crystals,3);assert.equal(JSON.stringify(f.db.character),state);
+ f.db.crystals=1;await assert.rejects(f.act("hero","n2.Клык"),/insufficient_crystals/);assert.deepEqual([hero.name,f.db.crystals],["Серый: волк.",1]);
+ assert.deepEqual(parseWildCommand("wild:hero:n2.Серый: волк."),{action:"hero",arg:"n2.Серый: волк."});
+ for(const c of ["wild:hero:","wild:hero:x2.a","wild:hero:n2","wild:hero:n2."+"a".repeat(80)])assert.throws(()=>parseWildCommand(c),/invalid_request/);
 });

@@ -6,7 +6,7 @@ import {flameView} from "../../../release/clan-empire-preview/flame.mjs";
 import {sceneOf,danger,hunterRank,rankXp,MAX_RANK,TRAP_CLAWS} from "./engine.mjs";
 // The only place that decides what a hunter can see. Never add raw state here.
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
-export const cleanState=raw=>({xp:raw?.xp??0,kills:raw?.kills??{},recent:raw?.recent??[],run:raw?.run??null,camp:raw?.camp??null,...(raw?.guest?{guest:raw.guest}:{}),...(raw?.flame?{flame:raw.flame}:{}),...(raw?.pit?{pit:raw.pit}:{})});
+export const cleanState=raw=>({xp:raw?.xp??0,kills:raw?.kills??{},recent:raw?.recent??[],run:raw?.run??null,camp:raw?.camp??null,...(raw?.guest?{guest:raw.guest}:{}),...(raw?.flame?{flame:raw.flame}:{}),...(raw?.pit?{pit:raw.pit}:{}),...(raw?.hero?{hero:raw.hero}:{})});
 export function runView(run,{health,rank}){
  const f=run.fight,a=ANIMALS[run.animal],scene=sceneOf(run);
  const hidden=!!QUESTS[run.quest].rules.hidden&&!run.seen&&!run.outcome;

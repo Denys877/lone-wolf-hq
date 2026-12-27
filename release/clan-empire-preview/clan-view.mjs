@@ -1,3 +1,4 @@
+import {confirmPay,serviceWords} from "./services.mjs";
 import {foldCard} from "./fold.mjs";
 import {CLAN,chatPath,cleanClanName,isClanName,mayManage} from "./clan-world.mjs";
 // The clan window behind the red banner of the camp. The list and every right
@@ -77,8 +78,8 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
  const run=async command=>{sure=why="";try{why=await act(command)??"";}catch(e){onError(e);}if(why){void load();draw(true);root.querySelector(".clan-note")?.scrollIntoView?.({block:"center"});}};
  function draw(force){
   if(!shown())return;
-  const wood=snapshot.lair.wood??0,gold=snapshot.wallet.gold,level=snapshot.lair.buildings?.find(b=>b.id==="den")?.level??0,off=blocked();
-  const key=JSON.stringify([page,failed,language,off,why,wood,gold,level,sure,picked]);
+  const wood=snapshot.lair.wood??0,gold=snapshot.wallet.gold,crystals=snapshot.wallet.crystals,level=snapshot.lair.buildings?.find(b=>b.id==="den")?.level??0,off=blocked();
+  const key=JSON.stringify([page,failed,language,off,why,wood,gold,crystals,level,sure,picked]);
   if(!force&&key===drawn)return;
   // Typing is never interrupted by a list that has just been refreshed.
   if(!force&&root.contains(doc.activeElement)&&doc.activeElement.tagName==="INPUT"&&!state.busy)return;
@@ -95,9 +96,9 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   if(!snapshot.lair.founded){add("p",t.hut);return;}
   if(!page){if(!failed)add("p",t.load);return;}
   if(page.mine)inside({add,button,twice,card,field,off,wood,gold});
-  else outside({add,button,card,sign,field,off,gold,level});
+  else outside({add,button,card,sign,field,off,gold,crystals,level});
  }
- function outside({add,button,card,sign,field,off,gold,level}){
+ function outside({add,button,card,sign,field,off,gold,crystals,level}){
   add("p",t.about);
   if(page.invites.length){
    const box=card(t.invites+": "+page.invites.length,"clan-hot","invites");
@@ -121,9 +122,13 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   add("p",t.crest,"clan-label",make);
   const row=add("div",undefined,"clan-crests",make);
   for(let i=1;i<=CLAN.crests;i++){const b=add("button",undefined,"",row);b.type="button";b.append(crestNode(doc,i));b.setAttribute("aria-label",t.crest+" "+i);b.setAttribute("aria-pressed",String(form.crest===i));b.onclick=()=>{form.crest=i;for(const [k,n] of [...row.children].entries())n.setAttribute("aria-pressed",String(k+1===i));};}
-  const hint=add("p",t.badName,"clan-label",make),poor=gold<CLAN.gold;
-  const send=button(poor?t.gold+": 💰 "+CLAN.gold:t.found+" · 💰 "+CLAN.gold,()=>void run("clan-found:"+form.crest+":"+cleanClanName(form.name)),make,{cls:"clan-main"});
-  const check=()=>{form.name=input.value;const good=isClanName(cleanClanName(form.name));hint.hidden=good;send.disabled=off||poor||!good;};
+  const hint=add("p",t.badName,"clan-label",make),poor=gold<CLAN.gold,price=snapshot.lair.prices?.clan??0,few=crystals<price,s=serviceWords(language);
+  add("p",s.cost+": 💰 "+CLAN.gold+" + 💎 "+price+" · "+s.have+": 💰 "+gold+", 💎 "+crystals,"clan-label",make);
+  const send=button(poor?t.gold+": 💰 "+CLAN.gold:few?s.lack+": 💎 "+price:t.found+" · 💰 "+CLAN.gold+" + 💎 "+price,()=>{
+   const name=cleanClanName(form.name),crest=form.crest;send.disabled=false;
+   confirmPay(doc,{title:t.create,lines:["«"+name+"»"],extra:CLAN.gold+" 💰 + ",price,crystals,language,run:()=>{if(!blocked())void run("clan-found:"+crest+":"+price+":"+name);}});
+  },make,{cls:"clan-main"});
+  const check=()=>{form.name=input.value;const good=isClanName(cleanClanName(form.name));hint.hidden=good;send.disabled=off||poor||few||!good;};
   input.oninput=check;check();
  }
  function inside({add,button,twice,card,field,off,wood,gold}){

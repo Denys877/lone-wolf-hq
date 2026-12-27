@@ -10,7 +10,7 @@ export const BANNERS_SQL="select clan_empire.read_banners_v1($1::text,$2::text) 
 // Look-alike letters and signs are folded, so one name cannot imitate another.
 const twins={a:"а",b:"в",c:"с",e:"е",h:"н",k:"к",m:"м",o:"о",p:"р",t:"т",x:"х",y:"у",i:"і",0:"о",3:"з","ё":"е"};
 export const clanKey=name=>[...name.toLowerCase()].filter(c=>!" _-".includes(c)).map(c=>twins[c]??c).join("");
-// "clan-found:CREST:NAME" | "clan-ask:CLAN" | "clan-unask" | "clan-join:CLAN" | "clan-decline:CLAN" |
+// "clan-found:CREST:CRYSTALS:NAME" | "clan-ask:CLAN" | "clan-unask" | "clan-join:CLAN" | "clan-decline:CLAN" |
 // "clan-invite:CELL" | "clan-take|refuse|kick|raise|lower|lead:KEY" | "clan-give:GOLD.WOOD" |
 // "clan-link:PATH" (or "-" for none) | "clan-leave"
 export function parseClan(command){
@@ -18,8 +18,9 @@ export function parseClan(command){
  if(["unask","leave"].includes(action))return arg===undefined?{action,data:{}}:null;
  if(!arg)return null;
  if(action==="found"){
-  const [,crest,name]=/^([1-9]):(.+)$/su.exec(arg)??[];
-  return Number(crest)<=CLAN.crests&&isClanName(name)?{action,data:{name,key:clanKey(name),crest:Number(crest)}}:null;
+  // Without the price (an older page) the server refuses, instead of charging unseen crystals.
+  const [,crest,price,name]=/^([1-9]):(?:(\d{1,4}):)?(.+)$/su.exec(arg)??[];
+  return Number(crest)<=CLAN.crests&&isClanName(name)?{action,price:price===undefined?null:Number(price),data:{name,key:clanKey(name),crest:Number(crest)}}:null;
  }
  if(["ask","join","decline"].includes(action))return isKey(arg)?{action,data:{clan:arg}}:null;
  if(["take","refuse","kick","raise","lower","lead"].includes(action))return isKey(arg)?{action,data:{key:arg}}:null;

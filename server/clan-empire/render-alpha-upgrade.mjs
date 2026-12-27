@@ -26,7 +26,8 @@ export const MIGRATIONS=[
  {name:"clans",file:"render-alpha-clans.sql",digest:"054383a7706f47cf7669116eaf3077b8fb4aa29159b71954d25d5688c63d72e9",installed:fn("read_banners_v1(text,text)")},
  {name:"friends",file:"render-alpha-friends.sql",digest:"4f93de20573de2ac7013048f5aad53a33d539d8d91658223f30209f4a066c973",installed:fn("read_players_v1(text,text,text)")},
  {name:"referrals",file:"render-alpha-referrals.sql",digest:"1a275487ed59091f07c6746052db4a0ccf28746a8ad0a268ef6c118b963ca906",installed:fn("read_pack_leaders_v1(text,text)")},
- {name:"inviter",file:"render-alpha-inviter.sql",digest:"7e876416fd65993f71e17ff96b8670672e3d847d7ae302a0b9b6ab7bb54988c8",installed:fn("answer_inviter_v1(text,text,text)")}
+ {name:"inviter",file:"render-alpha-inviter.sql",digest:"7e876416fd65993f71e17ff96b8670672e3d847d7ae302a0b9b6ab7bb54988c8",installed:fn("answer_inviter_v1(text,text,text)")},
+ {name:"hero",file:"render-alpha-hero.sql",digest:"939d24d331922d1016dcabcbf756d2b24b9796fff607f1173b2ef55d787b0655",installed:fn("change_hero_v1(uuid,text,text)")}
 ];
 export function upgradeConfig(env){
  if(env.ALPHA_UPGRADE_CONFIRM!==CONFIRM||Object.hasOwn(env,"ALPHA_PROVISION_CONFIRM")||Object.hasOwn(env,"ALPHA_POTIONS_UPGRADE_CONFIRM"))throw Error("missing_upgrade_confirmation");

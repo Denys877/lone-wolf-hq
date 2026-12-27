@@ -15,11 +15,11 @@ import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
 import {HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL} from "./snapshot-v2-service.mjs";
-import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createPlayerProbe,createInviteProbe,createInviterProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
+import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createPlayerProbe,createInviteProbe,createInviterProbe,createHeroProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
 import {STORIES,GIFTS,PICKS} from "../../release/clan-empire-preview/guest.mjs";
 import {TALES,wishes} from "../../release/clan-empire-preview/flame.mjs";
 import {WORLD_SQL} from "./lair/map.mjs";
-import {POINTS,bossRound as roundAt} from "../../release/clan-empire-preview/map-world.mjs";
+import {POINTS,canLive,bossRound as roundAt} from "../../release/clan-empire-preview/map-world.mjs";
 import {createAccess,inviteCode,PLAYERS_SQL} from "./access.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT);
@@ -100,7 +100,7 @@ try{
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  let saleReady=false;
  const gateway=async()=>{
- const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime),worldBossAvailable:createWorldBossProbe(runtime),clansAvailable:createClanProbe(runtime),playersAvailable:createPlayerProbe(runtime),invitesAvailable:createInviteProbe(runtime),inviterAvailable:createInviterProbe(runtime),invite:inviteCode("ci-secret"),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
+ const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime),worldBossAvailable:createWorldBossProbe(runtime),clansAvailable:createClanProbe(runtime),playersAvailable:createPlayerProbe(runtime),invitesAvailable:createInviteProbe(runtime),inviterAvailable:createInviterProbe(runtime),heroAvailable:createHeroProbe(runtime),invite:inviteCode("ci-secret"),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
  const ingress=createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:s=>allowedIds.includes(s),roleQuery:driver.roleQuery,refer:createReferral({roleQuery:driver.roleQuery,available:createInviteProbe(runtime)})});
  const next=createRenderAlphaServer({enabled:true,origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
  next.listen(0,"127.0.0.1");await once(next,"listening");
@@ -167,7 +167,7 @@ try{
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
  if(combined){
   // The exact one-command upgrade used on Render, from the deployed schema.
-  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter"],before=await fingerprint(owner);
+  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero"],before=await fingerprint(owner);
   await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async(tx,applied)=>{assert.deepEqual(applied,names);throw Error("stop_before_commit");}}),/stop_before_commit/);
   assert.deepEqual(await fingerprint(owner),before);
   assert.equal(await previousRuntime.auditRenderRuntime(runtime,{requireTls:false}),true);
@@ -182,7 +182,7 @@ try{
   assert.equal(now.character.gameId,initial.character.gameId);assert.equal(now.character.totalXp,after.character.totalXp);
   assert.equal(now.wilds.run,null);assert.deepEqual(now.lair,{founded:false,clans:true});assert.deepEqual((await other.readSnapshot()).character.gameId,otherInitial.character.gameId);
   assert.equal((await a.v04.potion("health","buy",randomUUID())).stock,1);
-  console.log("PASS one-command upgrade from the deployed schema: rollback leaves the old server working, thirteen migrations commit together, repeat changes nothing, players keep their progress.");
+  console.log("PASS one-command upgrade from the deployed schema: rollback leaves the old server working, fourteen migrations commit together, repeat changes nothing, players keep their progress.");
   await runtime.end({timeout:5});await owner.end({timeout:5});server.closeAllConnections();server.close();process.exit(0);
  }
  if(upgrade){
@@ -608,20 +608,53 @@ try{
  for(const e of [other,third])await e.v04.lair("settle",randomUUID());
  for(const x of [account.account_id,otherAccount,thirdAccount]){
   await owner.unsafe("update clan_empire.characters set energy=100,lair_state=jsonb_set(jsonb_set(jsonb_set(lair_state,'{levels}','{\"den\":4,\"sawmill\":1,\"store\":4,\"barracks\":5}'),'{wood}','900'),'{army}','{\"units\":{\"scout\":0,\"guard\":3,\"fang\":30},\"train\":null,\"raid\":null,\"hurt\":[],\"leaders\":{}}') where account_id=$1",[x]);
-  await owner.unsafe("insert into clan_empire.wallets(account_id,gold) values($1,2000) on conflict(account_id) do update set gold=2000",[x]);
+  await owner.unsafe("insert into clan_empire.wallets(account_id,gold,crystals) values($1,2000,30) on conflict(account_id) do update set gold=2000,crystals=30",[x]);
  }
  const clan=(e,c)=>e.v04.lair("clan-"+c,randomUUID()),refused=(e,c,why=/lair_unavailable/)=>assert.rejects(clan(e,c),why),page=e=>e.v04.clan();
- assert.equal((await a.readSnapshot()).lair.clans,undefined);await refused(a,"found:1:Ночная стая");await assert.rejects(page(a));await assert.rejects(a.v04.players(),/players_unavailable/);
+ assert.equal((await a.readSnapshot()).lair.clans,undefined);await refused(a,"found:1:3:Ночная стая");await assert.rejects(page(a));await assert.rejects(a.v04.players(),/players_unavailable/);
  const beforeClans=await owner.unsafe(mapRows);
- assert.deepEqual(await applyAlphaUpgrade(owner),["clans","friends","referrals","inviter"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
+ assert.deepEqual(await applyAlphaUpgrade(owner),["clans","friends","referrals","inviter","hero"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
  assert.deepEqual(await owner.unsafe(mapRows),beforeClans);assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  for(const q of ["read_clanmates_v1($1::uuid)","change_clan_v1($1::uuid,'leave','{}'::jsonb)"]){await assert.rejects(runtime.unsafe("select clan_empire."+q,[account.account_id]),{code:"42501"});await assert.rejects(asHunter(randomUUID(),"select clan_empire."+q,[account.account_id]),{code:"42501"});}
  await assert.rejects(asHunter(account.account_id,"select * from clan_empire.clans",[]),{code:"42501"});
  // One clan and one payment across devices, whoever presses first.
- const foundId=randomUUID(),both=await Promise.all([a.v04.lair("clan-found:1:Ночная стая",foundId),b.v04.lair("clan-found:1:Ночная стая",foundId)]);assert.deepEqual(both[0],both[1]);
- assert.equal((await a.readSnapshot()).wallet.gold,1500);assert.equal((await a.readSnapshot()).lair.clans,true);
- const before3=(await other.readSnapshot()).wallet.gold;await refused(other,"found:2:НОЧНАЯ_СТАЯ",/clan_name_taken/);await refused(other,"found:2:хуйня",/clan_name_rude/);assert.equal((await other.readSnapshot()).wallet.gold,before3);
- await clan(other,"found:3:Red Moon");
+ const foundId=randomUUID(),both=await Promise.all([a.v04.lair("clan-found:1:3:Ночная стая",foundId),b.v04.lair("clan-found:1:3:Ночная стая",foundId)]);assert.deepEqual(both[0],both[1]);
+ assert.deepEqual((await a.readSnapshot()).wallet,{gold:1500,crystals:27});assert.equal((await a.readSnapshot()).lair.clans,true);
+ const before3=(await other.readSnapshot()).wallet.gold;await refused(other,"found:2:3:НОЧНАЯ_СТАЯ",/clan_name_taken/);await refused(other,"found:2:3:хуйня",/clan_name_rude/);assert.equal((await other.readSnapshot()).wallet.gold,before3);
+ await clan(other,"found:3:3:Red Moon");
+ // Four services for crystals: every refusal is free, every order is paid once.
+ {
+ const gems=async e=>(await e.readSnapshot()).wallet.crystals,set=(id,n)=>owner.unsafe("update clan_empire.wallets set crystals=$2::int where account_id=$1",[id,n]);
+ const hero=(e,arg,id=randomUUID())=>e.hunt.resolve("wild:hero:"+arg,id),rest=async()=>owner.unsafe("select c.account_id,to_jsonb(c)-'nickname'-'form'-'wild_state' as rest from clan_empire.characters c order by account_id");
+ await refused(a,"found:2:3:Вторая стая");await set(thirdAccount,2);await refused(third,"found:4:3:Бедная стая",/insufficient_crystals/);await refused(third,"found:4:2:Бедная стая");
+ assert.deepEqual((await third.readSnapshot()).wallet,{gold:2000,crystals:2});assert.equal((await page(third)).mine,null);await set(thirdAccount,30);
+ await owner.unsafe("update clan_empire.wallets set gold=499 where account_id=$1",[thirdAccount]);await refused(third,"found:4:3:Бедная стая",/insufficient_gold/);assert.deepEqual((await third.readSnapshot()).wallet,{gold:499,crystals:30});
+ await owner.unsafe("update clan_empire.wallets set gold=2000 where account_id=$1",[thirdAccount]);await unthrottle();
+ const same=await rest(),was=(await a.readSnapshot()).character,nameId=randomUUID();assert.deepEqual((await a.readSnapshot()).wilds.hero,{name:2,form:2});
+ await Promise.all([hero(a,"n2.Седой: <b>",nameId),hero(b,"n2.Седой: <b>",nameId)]);assert.equal(await gems(a),25);assert.equal((await b.readSnapshot()).character.nickname,"Седой: <b>");
+ for(const arg of ["n2.хуйня","n2.a\u202eb"])await assert.rejects(hero(a,arg),/name_rejected/);for(const arg of ["n2.Седой: <b>","n1.Другой","f2."+was.form])await assert.rejects(hero(a,arg),/hunt_unavailable/,arg);
+ await unthrottle();assert.equal(await gems(a),25);
+ for(const form of [was.form==="black"?"silver":"black",was.form]){await hero(a,"f2."+form);assert.equal((await b.readSnapshot()).character.form,form);}
+ assert.equal(await gems(a),21);await set(account.account_id,1);await assert.rejects(hero(a,"n2.Нищий"),/hunt_unavailable/);const poor=await a.readSnapshot();assert.deepEqual([poor.wallet.crystals,poor.character.nickname],[1,"Седой: <b>"]);await set(account.account_id,21);await unthrottle();
+ assert.deepEqual(await rest(),same,"level, energy, gear and lair are untouched");
+ assert.ok((await third.v04.map()).players.some(p=>p.name==="Седой: <b>"));assert.ok((await page(a)).mine.members.some(m=>m.name==="Седой: <b>"));
+ await assert.rejects(runtime.unsafe("select clan_empire.change_hero_v1($1::uuid,'Чужой',null)",[account.account_id]),{code:"42501"});await assert.rejects(asHunter(randomUUID(),"select clan_empire.change_hero_v1($1::uuid,'Чужой',null)",[account.account_id]),{code:"42501"});
+ await assert.rejects(asHunter(account.account_id,"update clan_empire.characters set nickname='X' where account_id=$1",[account.account_id]),{code:"42501"});await hero(a,"n2."+was.nickname);
+ // Two wolves pay for the same free cell: one moves, the other keeps the crystals.
+ const taken=new Set((await owner.unsafe("select (lair_state->'map'->>'home')::int as h from clan_empire.characters where lair_state is not null")).map(r=>r.h)),free=[...Array(900).keys()].filter(c=>canLive(c)&&!taken.has(c));
+ for(const x of [account.account_id,otherAccount])await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{map,moved}','true') where account_id=$1",[x]);
+ await set(account.account_id,9);await set(otherAccount,9);const move=(e,c,id=randomUUID())=>e.v04.lair("move:"+c+":5",id),before=await owner.unsafe("select account_id,lair_state-'map'-'last' as rest from clan_empire.characters order by account_id");
+ await assert.rejects(move(a,await homeOf(other)),/lair_unavailable/);await assert.rejects(a.v04.lair("move:"+free[0],randomUUID()),/lair_unavailable/);assert.equal(await gems(a),9);
+ const race=await Promise.allSettled([move(a,free[0]),move(other,free[0])]);assert.deepEqual(race.map(x=>x.status).sort(),["fulfilled","rejected"]);assert.deepEqual([await gems(a),await gems(other)].sort(),[4,9]);
+ const winner=race[0].status==="fulfilled"?a:other,loser=winner===a?other:a;assert.equal(await homeOf(winner),free[0]);await unthrottle();
+ await assert.rejects(move(winner,free[1]),/insufficient_crystals/);const moveId=randomUUID();await move(loser,free[1],moveId);await move(loser,free[1],moveId);assert.equal(await gems(loser),4);
+ const calm=(await winner.readSnapshot()).lair.map.calm;assert.ok(calm>Date.now()+7*3600000);await assert.rejects(winner.v04.lair("strike:"+free[1]+":0.0.5",randomUUID()),/lair_unavailable/);
+ assert.deepEqual(await owner.unsafe("select account_id,lair_state-'map'-'last' as rest from clan_empire.characters order by account_id"),before,"buildings, wood and warriors stay");
+ const kinds=(await owner.unsafe("select split_part(event_key,':',1) k,count(*)::int n,sum(crystals_delta)::int c from clan_empire.wallet_events where event_key ~ '^(name|form|clan|move):' group by 1 order by 1")).map(r=>[r.k,r.n,r.c]);
+ assert.deepEqual(kinds,[["clan",2,-6],["form",2,-4],["move",2,-10],["name",2,-4]]);
+ for(const x of [account.account_id,otherAccount])await owner.unsafe("update clan_empire.characters set lair_state=lair_state #- '{map,calm}' where account_id=$1",[x]);await unthrottle();
+ console.log("PASS four services for crystals: paid once across devices, free refusals, one winner for a cell, nothing else changes, journal by kind, other accounts out of reach.");
+ }
  const ours=(await page(a)).clans.find(c=>c.name==="Ночная стая").id,theirs=(await page(a)).clans.find(c=>c.name==="Red Moon").id;
  assert.equal((await page(third)).mine,null);await unthrottle();
  // A wolf asked for by two clans at the same moment ends up in exactly one.

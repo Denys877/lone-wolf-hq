@@ -1,4 +1,5 @@
 import test from "node:test";
+import {PRICES,MOVE_CALM} from "./prices.mjs";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {newLair,lairView,cleanLair,WOOD_CAP} from "./lair/rules.mjs";
@@ -23,6 +24,7 @@ function world(...setups){
   const tx={lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:T,energy:p.energy,energyAt:w.now},rules:DEFAULT_RULES}),serverTime:async()=>w.now,
    readLair:async()=>structuredClone(p.lair),saveLair:async v=>save(p,v),saveState:async s=>{p.energy=s.energy;},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),
    creditGold:async(k,g)=>{p.gold+=g;},debitGold:async(k,g)=>{if(p.gold<g)throw Error("insufficient_gold");p.gold-=g;},readStock:async()=>({}),gainMaterial:async()=>{},
+   debitCrystals:async(k,n)=>{assert.match(k,/^move:/);if((p.crystals??0)<n)throw Error("insufficient_crystals");p.crystals-=n;},
    lockWorld:async()=>w.rows(p),lockWorldWithNames:async()=>w.rows(p),readStrikes:async()=>strikesOn(p.key),
    lockRival:async key=>{const o=w.players.find(q=>q.key===key);return {state:structuredClone(o?.lair??null),strikes:strikesOn(key)};},
    saveRival:async(key,v)=>{const o=w.players.find(q=>q.key===key),k=p.lair.army.strike;assert.ok(k.v===key&&k.there<=w.now);save(o,v);}};
@@ -123,4 +125,21 @@ test("the numbers stay fair and the shared map keeps the accounts secret",async(
  for(const p of w.players)assert.ok(!text.includes(p.key));for(const secret of ["roll","units","attack","gold"])assert.ok(!text.includes(secret),secret);
  assert.deepEqual([v.players[0].strike.home,v.players[1].busy,v.players[2].busy],[b.lair.map.home,true,undefined]);
  w.now=a.lair.army.strike.there;assert.equal((await read({proof:"x"})).players[1].shield,w.now+STRIKE.shield);
+});
+test("the first move is free, the next ones cost crystals and hold new raids for a while",async()=>{
+ const w=world({units:{fang:20}},{units:{fang:20}},{}),[a,b,c]=w.players,busy=c.lair.map.home;
+ for(const x of ["move:"+cells[200]+":5","move:"+busy])await assert.rejects(a.act(x),/lair_unavailable/);
+ await a.act("move:"+cells[200]);assert.equal(a.lair.map.calm,undefined,"a gift brings no pause");
+ a.crystals=4;const before=JSON.stringify(a.lair);
+ await assert.rejects(a.act("move:"+cells[201]+":5"),/insufficient_crystals/);
+ a.crystals=12;
+ for(const x of ["move:"+cells[201],"move:"+cells[201]+":4","move:"+busy+":5","move:"+cells[200]+":5"])await assert.rejects(a.act(x),/lair_unavailable/,x);
+ assert.equal(JSON.stringify(a.lair),before);assert.equal(a.crystals,12);
+ const {last,...rest}=structuredClone(a.lair);await a.act("move:"+cells[201]+":5");
+ assert.equal(a.crystals,7);const calm=T+MOVE_CALM,{last:_,...after}=a.lair;assert.deepEqual(after,{...rest,map:{...rest.map,home:cells[201],moved:true,calm}},"only the place changes");
+ assert.equal(validateLair(a.view()).map.calm,calm);assert.deepEqual(a.view().prices,{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM});
+ await assert.rejects(a.act(hit(b,"0.0.5")),/lair_unavailable/);await a.act("spy:"+b.lair.map.home);
+ // Others may still attack whoever has moved, and then nobody moves away.
+ await b.act(hit(a,"0.0.5"));await assert.rejects(a.act("move:"+cells[202]+":5"),/lair_unavailable/);assert.equal(a.crystals,7);
+ const d=world({units:{fang:20}},{units:{fang:20}}),[e,g]=d.players;e.lair.map.calm=T+1;await assert.rejects(e.act(hit(g,"0.0.5")),/lair_unavailable/);d.now=T+1;await e.act(hit(g,"0.0.5"));
 });

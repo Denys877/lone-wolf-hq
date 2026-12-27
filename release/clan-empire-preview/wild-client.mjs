@@ -4,7 +4,8 @@ import {isGuestResult,isGuestView} from "./guest.mjs";
 import {BLESS,isFlameGift,isFlameResult,isFlameView} from "./flame.mjs";
 import {isPitResult,isPitView} from "./camp-pits.mjs";
 // Wild hunts travel through the hunt journal as one short string:
-//  wild:start:TIER | wild:choose:0b:STEP:RUN | wild:move:strike:STEP:RUN | wild:leave:x:STEP:RUN | wild:camp:cook | wild:guest:3b | wild:flame:t3b | wild:pit:bmoon
+//  wild:start:TIER | wild:choose:0b:STEP:RUN | wild:move:strike:STEP:RUN | wild:leave:x:STEP:RUN | wild:camp:cook | wild:guest:3b | wild:flame:t3b | wild:pit:bmoon |
+//  wild:hero:n2.NAME (another name, any letters) | wild:hero:f2.silver (another look); 2 is the price shown
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const word=/^[a-z][a-z_]{0,39}$/;
 const outcomes=["win","loss","timeout","lost","retreat","spared","left"];
@@ -28,6 +29,7 @@ export function validateWild(r){
  }
  if(r.guest!==undefined){need(isGuestResult(r));return freeze(r);}
  if(r.pit!==undefined){need(isPitResult(r));return freeze(r);}
+ if(r.hero!==undefined){need(["name","form"].includes(r.hero)&&typeof r.value==="string"&&r.value.length>0&&r.value.length<=64);return freeze(r);}
  if(r.flame!==undefined){need(isFlameResult(r));return freeze(r);}
  need(uuid.test(r.run)&&int(r.step)&&name(r.quest)&&name(r.place)&&name(r.weather)&&int(r.health)&&int(r.maxHealth)&&r.health<=r.maxHealth);
  need([r.tier,r.danger].every(n=>int(n)&&n>=1&&n<=5)&&(r.animal===null||name(r.animal))&&(r.condition===null||name(r.condition)));
@@ -53,11 +55,13 @@ export function validateHunter(h){
  need(plain(h)&&[h.xp,h.rank,h.from,h.species,h.speciesTotal].every(int)&&(h.next===null||int(h.next))&&Array.isArray(h.tiers)&&h.tiers.length<=9);
  need(h.tiers.every(t=>plain(t)&&[t.id,t.level,t.rank,t.energy].every(int)));
  if(h.book!==undefined)need(Array.isArray(h.book)&&h.book.length<=99&&h.book.every(b=>plain(b)&&name(b.id)&&int(b.kills)&&b.kills>0));
- need(h.guest===undefined||isGuestView(h.guest));need(h.flame===undefined||isFlameView(h.flame));need(h.pits===undefined||isPitView(h.pits));
+ need(h.guest===undefined||isGuestView(h.guest));need(h.flame===undefined||isFlameView(h.flame));need(h.pits===undefined||isPitView(h.pits));need(h.hero===undefined||plain(h.hero)&&int(h.hero.name)&&int(h.hero.form));
  if(h.run!==null)validateWild(h.run);
  return freeze(h);
 }
 export function parseWildCommand(command){
+ const own=/^wild:hero:([nf]\d{1,4}\..{1,64})$/su.exec(command);
+ if(own)return {action:"hero",arg:own[1]};
  const [,action,arg,step,run,...tail]=String(command).split(":");
  const inRun=["choose","move","leave"].includes(action);
  if(tail.length||typeof arg!=="string"||!/^[a-z0-9]{1,16}$/.test(arg)||!inRun&&(!["start","camp","guest","flame","pit"].includes(action)||step!==undefined)||
@@ -75,8 +79,11 @@ export function createWildClient({apiOrigin,getCredentials,fetchImpl=fetch}){
   if(r.status===401)throw Error("authentication_required");
   if(r.status===429)throw Error("rate_limited");
   let d;try{d=await r.json();}catch{throw Error(r.ok?"invalid_response":"service_unavailable");}
+  // A refused name or look was rolled back as a whole: the shown data still holds.
+  const refuse=error=>Object.assign(Error(error),body.action==="hero"?{refused:true}:{});
+  if(r.status===409&&d?.error==="name_rejected")throw refuse("name_rejected");
   // Only refusals made before the commit may discard a pending request.
-  if(r.status===409&&["enemy_unavailable","character_recovering","insufficient_energy","insufficient_materials","insufficient_gold","insufficient_crystals","already_full","character_not_found"].includes(d?.error))throw Error("hunt_unavailable");
+  if(r.status===409&&["enemy_unavailable","character_recovering","insufficient_energy","insufficient_materials","insufficient_gold","insufficient_crystals","already_full","character_not_found"].includes(d?.error))throw refuse("hunt_unavailable");
   if(!r.ok)throw Error("service_unavailable");
   return validateWild(d?.wild);
  }});

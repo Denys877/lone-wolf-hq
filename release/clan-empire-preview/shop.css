@@ -30,3 +30,22 @@
 .sale-action:not(:disabled){background:#26382d;color:#c4edc1;border-color:#78996b}
 
 .potion-card{border-color:#8a7aa8}.potion-icon{font-size:2rem;text-align:center;border:1px solid #5d5472;border-radius:8px;padding:8px;background:#1a110e}.potion-energy{background:#101b28}.potion-grid{margin-bottom:12px}
+
+/* Services paid with crystals: shop cards, the form of the hero, the question before a payment. */
+.closed-alpha #shop-panel .service-move{grid-column:1/-1}
+.closed-alpha #shop-panel .service-move .item-artwork{max-width:220px}
+.hero-face{position:relative;display:block;width:100%;aspect-ratio:1;overflow:hidden;background:radial-gradient(circle at 50% 30%,#3a3128,#131314)}
+.hero-face img{position:absolute;inset:0;width:100%;height:auto;aspect-ratio:2/3}
+.item-artwork .hero-face{height:100%}
+#hero-services:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
+#hero-services p{grid-column:1/-1;margin:0;text-align:center}
+#hero-services button{min-height:44px;padding:8px 4px;font:inherit;font-size:14px}
+.sale-confirm h3{margin:0 0 8px;font-size:20px}.sale-confirm p{margin:0 0 8px;line-height:1.4;overflow-wrap:anywhere}
+.sale-confirm .pay-sum{color:#ffe4ad;font-weight:700}
+.sale-confirm button:disabled{color:#b9ac93}
+.sale-confirm:is(.hero-form,.pay-confirm){box-sizing:border-box;width:min(360px,94vw)}
+.sale-confirm .hero-name{box-sizing:border-box;width:100%;min-height:48px;padding:8px 12px;border:1px solid #5d5472;border-radius:8px;background:#121115;color:#eee9df;font:inherit;font-size:16px}
+.sale-confirm .hero-hint{font-size:14px;color:#b9ac93}
+.hero-looks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.sale-confirm .hero-look{margin:0;padding:8px;font-size:14px}
+.sale-confirm .hero-look span:last-child{display:block;margin-top:4px}

@@ -42,6 +42,8 @@ export function validateLair(l){
  l.buildings.forEach((b,i)=>building(b,ids[i],1));
  if(l.army!==undefined)army(l.army);
  if(l.map!==undefined)need(plain(l.map)&&(l.map.home===null||isCell(l.map.home)&&typeof l.map.moved==="boolean"&&[l.map.left?.gold,l.map.left?.wood,l.map.left?.items].every(int)));
+ if(l.prices!==undefined)need(plain(l.prices)&&[l.prices.clan,l.prices.move,l.prices.calm].every(int));
+ if(l.map?.calm!==undefined)need(int(l.map.calm));
  if(l.map?.boss!==undefined)need(plain(l.map.boss)&&int(l.map.boss.n)&&int(l.map.boss.tries)&&typeof l.map.boss.reward==="boolean");
  if(l.map?.strikes!==undefined)strikes(l.map);
  return freeze(l);

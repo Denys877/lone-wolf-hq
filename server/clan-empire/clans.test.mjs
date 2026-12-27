@@ -18,11 +18,11 @@ test("a name is clean, polite and cannot imitate another",()=>{
  assert.ok(politeClan(parseClan("clan-found:1:Ночная стая")));assert.ok(!politeClan(parseClan("clan-found:1:хуйня")));
 });
 test("commands are exact and always fit the journal",()=>{
- assert.deepEqual(parseClan("clan-found:8:Стая"),{action:"found",data:{name:"Стая",key:"стая",crest:8}});
+ assert.deepEqual(parseClan("clan-found:8:3:Стая"),{action:"found",price:3,data:{name:"Стая",key:"стая",crest:8}});assert.equal(parseClan("clan-found:8:Стая").price,null);
  assert.deepEqual(parseClan("clan-give:0.20"),{action:"give",data:{gold:0,wood:20}});assert.deepEqual(parseClan("clan-link:-"),{action:"link",data:{link:null}});
  for(const a of ["ask","join","decline","take","refuse","kick","raise","lower","lead"])assert.ok(parseClan(`clan-${a}:${id}`),a);
- for(const c of ["clan-found:9:Стая","clan-found:0:Стая","clan-found:Стая","clan-found:1: Стая","clan-give:0.0","clan-give:-1.5","clan-give:1000001.0","clan-give:01.0","clan-invite:900","clan-invite:07","clan-leave:"+id,"clan-ask","clan-ask:1","clan-burn:"+id,"clan-link:evil.com/x","clan-"])assert.equal(parseClan(c),null,c);
- assert.ok(("clan-found:8:"+"𠮷".repeat(CLAN.max)).length<=64);assert.ok(("clan-link:+"+"a".repeat(47)).length<=64);
+ for(const c of ["clan-found:9:Стая","clan-found:1:-3:Стая","clan-found:1:3.0:Стая","clan-found:0:Стая","clan-found:Стая","clan-found:1: Стая","clan-give:0.0","clan-give:-1.5","clan-give:1000001.0","clan-give:01.0","clan-invite:900","clan-invite:07","clan-leave:"+id,"clan-ask","clan-ask:1","clan-burn:"+id,"clan-link:evil.com/x","clan-"])assert.equal(parseClan(c),null,c);
+ assert.ok(("clan-found:8:3:"+"𠮷".repeat(CLAN.max)).length<=64);assert.ok(("clan-link:+"+"a".repeat(47)).length<=64);
 });
 test("a chat link leads only to Telegram",()=>{
  assert.equal(chatPath("https://t.me/+AbC_12345"),"+AbC_12345");assert.equal(chatPath("t.me/night_pack/"),"night_pack");assert.equal(chatPath("@night_pack"),"night_pack");
@@ -46,20 +46,22 @@ test("the page shows the leader first and only valid data",async()=>{
  assert.deepEqual([b.role,[...b.homes]],[null,[[5,{name:"Стая",crest:1}]]]);
 });
 function player({den=3,answer={clan:true},mates=[]}={}){
- const p={gold:1000,calls:[],answer,lair:JSON.parse(JSON.stringify({...newLair(T),levels:{den,sawmill:1,store:3,barracks:5},wood:200,army:{...emptyArmy(),units:{scout:0,guard:0,fang:20}},map:newHome(cells[0])}))};
+ const p={gold:1000,crystals:4,calls:[],answer,lair:JSON.parse(JSON.stringify({...newLair(T),levels:{den,sawmill:1,store:3,barracks:5},wood:200,army:{...emptyArmy(),units:{scout:0,guard:0,fang:20}},map:newHome(cells[0])}))};
  const rivals=[{key:id,name:"R",home:cells[9],den:4,build:null,used:[],march:null,strike:null}];
  const tx={lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:T,energy:100,energyAt:T},rules:DEFAULT_RULES}),serverTime:async()=>T,readLair:async()=>structuredClone(p.lair),saveLair:async v=>{p.lair=JSON.parse(JSON.stringify(v));},
-  saveState:async()=>{},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),debitGold:async(k,n)=>{if(p.gold<n)throw Error("insufficient_gold");p.gold-=n;},readStrikes:async()=>[],lockWorldWithNames:async()=>rivals,
+  saveState:async()=>{},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),debitGold:async(k,n)=>{if(p.gold<n)throw Error("insufficient_gold");p.gold-=n;},debitCrystals:async(k,n)=>{assert.match(k,/^clan:/);if(p.crystals<n)throw Error("insufficient_crystals");p.crystals-=n;},readStrikes:async()=>[],lockWorldWithNames:async()=>rivals,
   lockRival:async()=>({state:p.lair,strikes:[]}),changeClan:async(a,d)=>{p.calls.push([a,d]);return p.answer;},readMates:async()=>mates};
  const act=createLairService({random:()=>.5,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(p.old?{...tx,changeClan:undefined,readMates:undefined}:tx)}});
  p.act=(command,requestId=randomUUID())=>act({proof:"p",command,requestId});
  return p;
 }
 test("founding costs gold once and needs a grown lair",async()=>{
- const p=player(),rid=randomUUID(),r=await p.act("clan-found:1:Стая",rid);assert.deepEqual(await p.act("clan-found:1:Стая",rid),r);
- assert.deepEqual([p.gold,p.calls.length],[500,1]);
- await assert.rejects(player({den:2}).act("clan-found:1:Стая"),/lair_unavailable/);await assert.rejects(p.act("clan-found:1:хуйня"),/clan_name_rude/);await assert.rejects(p.act("clan-found:1:x"),/invalid_request/);
- for(const e of ["clan_name_taken","clan_full"])await assert.rejects(player({answer:{error:e}}).act("clan-found:1:Стая"),new RegExp(e));
+ const p=player(),rid=randomUUID(),r=await p.act("clan-found:1:3:Стая",rid);assert.deepEqual(await p.act("clan-found:1:3:Стая",rid),r);
+ assert.deepEqual([p.gold,p.crystals,p.calls.length],[500,1,1]);
+ for(const c of ["clan-found:1:Стая","clan-found:1:2:Стая","clan-found:1:5:Стая"]){const q=player();await assert.rejects(q.act(c),/lair_unavailable/,"a price the player has not seen");assert.equal(q.calls.length,0);}
+ await assert.rejects(p.act("clan-found:1:3:Другая"),/insufficient_crystals/);
+ await assert.rejects(player({den:2}).act("clan-found:1:3:Стая"),/lair_unavailable/);await assert.rejects(p.act("clan-found:1:3:хуйня"),/clan_name_rude/);await assert.rejects(p.act("clan-found:1:3:x"),/invalid_request/);
+ for(const e of ["clan_name_taken","clan_full"])await assert.rejects(player({answer:{error:e}}).act("clan-found:1:3:Стая"),new RegExp(e));
  await assert.rejects(player({answer:{error:"anything"}}).act("clan-leave"),/lair_unavailable/);
 });
 test("gifts take gold and wood, never more than there is",async()=>{
