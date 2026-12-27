@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {FIRE,mountFire} from "./camp-fire.mjs";
-import {TREES,mountTrees} from "./camp-trees.mjs";
+import {WIND,mountWind} from "./camp-wind.mjs";
 import {SCENE} from "./camp-scene.mjs";
 const setup=({calm=false,webgl=true,mount=mountFire}={})=>{
  const s={draws:0,frames:[],images:[],listeners:{},watch:null};
@@ -26,10 +26,10 @@ test("without WebGL or with less motion the painted fire stays",()=>{
  const a=setup({webgl:false});a.fire.show(0);assert.equal(a.canvas.hidden,true);assert.equal(a.s.images.length,0);
  const b=setup({calm:true});b.fire.show(0);b.s.images[0].onload();assert.equal(b.canvas.hidden,true);assert.equal(b.s.frames.length,0);
 });
-test("the trees wait for their painting and stand still while it changes",()=>{
- const [l,t,r,b]=TREES.box;assert.ok(l===0&&r===SCENE.width&&t%8===0&&b<SCENE.height);
- const {s,canvas,fire:trees}=setup({mount:mountTrees});trees.show(1);assert.equal(s.images.length,1);s.images[0].onload();assert.equal(canvas.hidden,true);
- trees.picture("s",{});assert.equal(canvas.hidden,false);s.tick(1000);assert.equal(s.draws,1);
- trees.picture("s",null);assert.equal(canvas.hidden,true);s.tick(2000);assert.equal(s.draws,1);
- trees.picture("s",{});s.listeners.webglcontextlost({preventDefault(){}});assert.equal(canvas.hidden,true);s.listeners.webglcontextrestored();assert.equal(canvas.hidden,false);
+test("the wind waits for their painting and stops while it changes",()=>{
+ const [l,t,r,b]=WIND.box;assert.ok(l===0&&r===SCENE.width&&t%8===0&&b<SCENE.height);
+ const {s,canvas,fire:wind}=setup({mount:mountWind});wind.show(1);assert.equal(s.images.length,1);s.images[0].onload();assert.equal(canvas.hidden,true);
+ wind.picture("s",{});assert.equal(canvas.hidden,false);s.tick(1000);assert.equal(s.draws,1);
+ wind.picture("s",null);assert.equal(canvas.hidden,true);s.tick(2000);assert.equal(s.draws,1);
+ wind.picture("s",{});s.listeners.webglcontextlost({preventDefault(){}});assert.equal(canvas.hidden,true);s.listeners.webglcontextrestored();assert.equal(canvas.hidden,false);
 });
