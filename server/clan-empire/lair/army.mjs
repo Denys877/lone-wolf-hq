@@ -25,10 +25,12 @@ const isSquad=u=>plain(u)&&Object.keys(u).length===UNITS.length&&UNITS.every(id=
 const isLoot=l=>plain(l)&&whole(l.gold)&&whole(l.wood)&&plain(l.materials)&&Object.values(l.materials).every(whole);
 export const total=u=>UNITS.reduce((n,id)=>n+u[id],0);
 const join=(a,b)=>each(id=>a[id]+b[id]);
-export const emptyArmy=()=>({units:each(()=>0),train:null,raid:null,march:null,strike:null,hurt:[],leaders:{}});
+export const emptyArmy=()=>({units:each(()=>0),train:null,raid:null,march:null,strike:null,boss:null,hurt:[],leaders:{}});
 // roll and attack are fixed at departure; v is the account of the neighbour.
 export const isStrike=k=>plain(k)&&typeof k.v==="string"&&/^[0-9a-f-]{36}$/.test(k.v)&&typeof k.name==="string"&&isCell(k.home)&&isSquad(k.units)&&total(k.units)>0&&
  [k.level,k.start,k.there,k.leave,k.end,k.attack,k.carry,k.roll,k.gold].every(whole)&&k.start<=k.there&&k.there<=k.leave&&k.leave<=k.end&&k.roll<10000;
+// The squad at the world boss: damage and wounds are fixed at departure.
+const isHunt=k=>plain(k)&&isSquad(k.units)&&total(k.units)>0&&[k.start,k.there,k.leave,k.end,k.dmg,k.hurt].every(whole)&&k.start<=k.there&&k.there<=k.leave&&k.leave<=k.end;
 export function cleanArmy(a){
  if(a===undefined)return emptyArmy();
  const leaders=cleanLeaders(a?.leaders);
@@ -36,10 +38,11 @@ export function cleanArmy(a){
  if(!plain(a)||!isSquad(a.units)||!Array.isArray(a.hurt)||a.hurt.length>20||!a.hurt.every(h=>plain(h)&&isSquad(h.units)&&whole(h.until))||
   a.march!==undefined&&a.march!==null&&(!plain(a.march)||!pointOf(a.march.p)||!isSquad(a.march.units)||!whole(a.march.there)||!whole(a.march.leave)||!span(a.march)||!whole(a.march.chance)||a.march.chance>100||!isLoot(a.march.loot))||
   a.strike!==undefined&&a.strike!==null&&!isStrike(a.strike)||
+  a.boss!==undefined&&a.boss!==null&&!isHunt(a.boss)||
   a.train!==null&&(!plain(a.train)||!UNITS.includes(a.train.unit)||!whole(a.train.n)||!span(a.train))||
   a.raid!==null&&(!plain(a.raid)||!Object.hasOwn(RAIDS,a.raid.id)||!isSquad(a.raid.units)||!span(a.raid)||!whole(a.raid.chance)||a.raid.chance>95||
    !isLoot(a.raid.loot)||a.raid.lead!==undefined&&!Object.hasOwn(leaders,a.raid.lead)))throw Error("invalid_lair_state");
- return {...a,march:a.march??null,strike:a.strike??null,leaders};
+ return {...a,march:a.march??null,strike:a.strike??null,boss:a.boss??null,leaders};
 }
 export function settleArmy(a,now){
  let units=a.units,train=a.train;
@@ -54,7 +57,7 @@ export function addHurt(hurt,entry){
  if(hurt.length<8)return [...hurt,entry];
  const [a,b,...rest]=hurt;return [{units:join(a.units,b.units),until:Math.max(a.until,b.until)},...rest,entry];
 }
-export const headcount=a=>total(a.units)+(a.train?.n??0)+(a.raid?total(a.raid.units):0)+(a.march?total(a.march.units):0)+(a.strike?total(a.strike.units):0)+a.hurt.reduce((n,h)=>n+total(h.units),0);
+export const headcount=a=>total(a.units)+(a.train?.n??0)+(a.raid?total(a.raid.units):0)+(a.march?total(a.march.units):0)+(a.strike?total(a.strike.units):0)+(a.boss?total(a.boss.units):0)+a.hurt.reduce((n,h)=>n+total(h.units),0);
 export const capacity=(level,bonus)=>level?CAPACITY[level]+bonus.places:0;
 export function squadPower(units,bonus){
  const sum=key=>UNITS.reduce((n,id)=>n+units[id]*UNIT[id][key],0);
@@ -93,6 +96,7 @@ export function armyView(a,level,stats,wins){
   raid:a.raid?{id:a.raid.id,n:total(a.raid.units),chance:a.raid.chance,start:a.raid.start,end:a.raid.end,...(a.raid.lead?{lead:a.raid.lead}:{})}:null,
   ...(a.march?{march:{p:a.march.p,n:total(a.march.units),chance:a.march.chance,start:a.march.start,there:a.march.there,leave:a.march.leave,end:a.march.end}}:{}),
   ...(a.strike?{strike:{home:a.strike.home,name:a.strike.name,n:total(a.strike.units),start:a.strike.start,there:a.strike.there,leave:a.strike.leave,end:a.strike.end}}:{}),
+  ...(a.boss?{boss:{n:total(a.boss.units),dmg:a.boss.dmg,start:a.boss.start,there:a.boss.there,leave:a.boss.leave,end:a.boss.end}}:{}),
   minSquad:MIN_SQUAD,raids:Object.keys(RAIDS).map(id=>({id,...raidOffer(id,a.units,bonus),
    led:Object.fromEntries(Object.keys(a.leaders).map(k=>{const o=raidOffer(id,a.units,bonus,leadership(k,a.leaders[k]));return [k,{ms:o.ms,chance:o.chance}];}))})),
   leaders:leadersView(a.leaders,level,wins)};

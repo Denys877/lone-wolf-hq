@@ -85,3 +85,22 @@ export const exposedWood=(wood,cap)=>Math.floor(Math.max(0,wood-Math.floor(cap/4
 export const strikeLoad=carry=>carry*4;
 // What the scouts saw: warriors at home, defense and wood within reach.
 export const isSpy=s=>s!==null&&typeof s==="object"&&isCell(s.home)&&Array.isArray(s.units)&&s.units.length===3&&[s.at,s.level,s.defense,s.wood,...s.units].every(n=>Number.isSafeInteger(n)&&n>=0);
+// The world boss: one shared health for everybody, on a timetable of its own.
+// It wakes every second day at 06:00 UTC, stays for 36 hours and rests a night.
+// Health falls through five stages, so few hunters earn a part and many earn all.
+export const BOSS=Object.freeze({epoch:Date.UTC(2026,11,1,6),period:48*HOUR,awake:36*HOUR,fight:10*minute,energy:20,tries:5,
+ stages:Object.freeze([1000,3000,7000,15000,30000]),gold:Object.freeze([0,50,100,150,250,400]),essence:Object.freeze([0,1,2,3,4,6])});
+export const BOSS_HEALTH=BOSS.stages.at(-1);
+export const bossRound=now=>{const n=Math.floor((now-BOSS.epoch)/BOSS.period),from=BOSS.epoch+n*BOSS.period;return {n,from,until:from+BOSS.awake,next:from+BOSS.period};};
+export const bossStage=damage=>BOSS.stages.filter(s=>damage>=s).length;
+export const bossDamage=power=>power.attack+Math.floor(power.defense/2);
+// Guards take the blows: the more defense in a squad, the fewer wounded.
+export const bossWounds=(power,count)=>Math.max(1,Math.floor(count*.4*power.attack/Math.max(1,power.attack+power.defense)));
+// A share for the common success and a share for the own damage.
+export const bossReward=(stage,own)=>({gold:BOSS.gold[stage]+Math.min(200,Math.floor(own/10)),wood:0,
+ materials:Object.fromEntries(Object.entries({fang:Math.min(10,Math.floor(own/250)),ore:Math.min(10,Math.floor(own/250)),essence:BOSS.essence[stage]}).filter(([,n])=>n))});
+export const isBoss=b=>{
+ const ok=n=>Number.isSafeInteger(n)&&n>=0;
+ return b!==null&&typeof b==="object"&&[b.n,b.from,b.until,b.next,b.damage,b.stage,b.hunters,b.tries,b.mine].every(ok)&&b.stage<=5&&typeof b.dead==="boolean"&&
+  Array.isArray(b.top)&&b.top.every(t=>typeof t?.name==="string"&&ok(t.dmg))&&(b.reward===null||[b.reward?.n,b.reward?.stage,b.reward?.own].every(ok)&&b.reward.stage<=5);
+};

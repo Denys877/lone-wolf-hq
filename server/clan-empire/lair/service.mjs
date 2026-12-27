@@ -1,17 +1,19 @@
 import {restoreHealth} from "../health.mjs";
 import {progression,restoreEnergy} from "../rules.mjs";
 import {combatStats} from "../combat-stats.mjs";
-import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,squadPower,raidOffer,finishRaid,addHurt} from "./army.mjs";
+import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,squadPower,raidOffer,finishRaid,addHurt,wound,joinUnits} from "./army.mjs";
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
 import {applyStrikes,defenders,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
+import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from "./world-boss.mjs";
 import {newHome,reopens,spendDay,remember,worldRows,closedPoints,guardOf,levelOf} from "./map.mjs";
-import {canLive,isCell,pickHome,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold} from "../../../release/clan-empire-preview/map-world.mjs";
+import {canLive,isCell,pickHome,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {ALL_BUILDINGS,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
 // "raid:PLACE" | "raid:PLACE:COMMANDER" | "return" | "recruit:COMMANDER" |
 // "spy:CELL" | "strike:CELL:SCOUTS.GUARDS.FANGS" | "regroup" (raids on neighbours) |
+// "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
 // "settle" | "move:CELL" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
 export function createLairService({verifySession,store,random,classicActive=async()=>false}){
@@ -19,7 +21,9 @@ export function createLairService({verifySession,store,random,classicActive=asyn
  return async function lair({proof,requestId,command}){
   const [action,id,level]=String(command).split(":");
   const build=action==="build",speed=action==="speed";
-  const known=command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||
+  const known=command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||
+   action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
+   action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
    action==="spy"&&isCell(Number(id))&&command==="spy:"+Number(id)||
    action==="strike"&&isCell(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`strike:${Number(id)}:${level}`||
    action==="move"&&isCell(Number(id))&&command==="move:"+Number(id)||
@@ -63,6 +67,34 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    };
    const {army}=s,barracks=s.levels.barracks;
    const lead=async()=>heroBonus(combatStats(character.state.totalXp,await tx.readEquipmentBonuses(),rules));
+   if(["hunt","rally","trophy"].includes(action)){
+    if(!s.map||typeof tx.readHunters!=="function")unavailable();
+    const {map}=s,h=army.boss,round=bossRound(now);
+    if(action==="rally"){
+     if(!h||h.end>now)unavailable();
+     const {wounded,healthy}=wound(h.units,h.hurt),hurt=total(wounded);
+     return finish({...s,army:{...army,boss:null,units:joinUnits(army.units,healthy),hurt:hurt?addHurt(army.hurt,{units:wounded,until:now+leadership().heal}):army.hurt}},{dmg:h.dmg,wounded:hurt});
+    }
+    const others=bossRecords(await tx.readHunters());
+    if(action==="trophy"){
+     const n=Number(id),won=rewardFor(map.boss,others,n,now);
+     if(!won)unavailable();
+     const loot=bossReward(won.stage,won.own);
+     if(loot.gold)await tx.creditGold("lair:"+requestId,loot.gold);
+     for(const [k,q] of Object.entries(loot.materials))await tx.gainMaterial(k,q);
+     return finish({...s,map:{...map,boss:markPaid(map.boss,n)}},{stage:won.stage,loot});
+    }
+    const units=Object.fromEntries(id.split(".").map((n,i)=>[UNITS[i],Number(n)])),there=now+walk(map.home,BOSS_CELLS[0]);
+    if(h||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u])||there>=round.until||(roundOf(map.boss,round.n)?.hits.length??0)>=BOSS.tries||
+     bossState([map.boss,...others],round.n,now).dead)unavailable();
+    const have=restoreEnergy(character.state,now,rules);
+    if(have.energy<BOSS.energy)throw Error("insufficient_energy");
+    await tx.saveState({...character.state,...have,energy:have.energy-BOSS.energy});
+    const power=squadPower(units,await lead()),dmg=Math.max(1,Math.round(bossDamage(power)*(.85+random()*.3))),leave=there+BOSS.fight,end=leave+there-now;
+    // The blow is written down at once and starts to count when the squad arrives.
+    return finish({...s,map:{...map,boss:addBlow(map.boss,round.n,there,dmg)},army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),
+     boss:{units,start:now,there,leave,end,dmg,hurt:bossWounds(power,total(units))}}},{end});
+   }
    if(["spy","strike","regroup"].includes(action)){
     if(!s.map||typeof tx.lockRival!=="function")unavailable();
     const {map}=s,k=army.strike;
@@ -114,7 +146,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(!map)unavailable();
     if(action==="move"){
      const home=Number(id);
-     if(map.moved||army.march||army.strike||raids.some(r=>r.strike.there>now)||home===map.home||!canLive(home)||worldRows(await tx.lockWorld()).some(r=>r.home===home))unavailable();
+     if(map.moved||army.march||army.strike||army.boss||raids.some(r=>r.strike.there>now)||home===map.home||!canLive(home)||worldRows(await tx.lockWorld()).some(r=>r.home===home))unavailable();
      return finish({...s,map:{...map,home,moved:true}},{home});
     }
     if(action==="march"){

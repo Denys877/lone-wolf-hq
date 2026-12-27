@@ -1,7 +1,8 @@
 import {createHash} from "node:crypto";
+import {isBossRecord,readBoss} from "./world-boss.mjs";
 import {DAY,KINDS,STRIKE,pointOf,isCell,isSpy} from "../../../release/clan-empire-preview/map-world.mjs";
 // The player's own part of the world map, kept inside the lair state:
-// {home, moved, day:{d,gold,wood,items}, used:[[point, open again at]]}. Raids add shield (safe until),
+// {home, moved, day:{d,gold,wood,items}, used:[[point, open again at]]}. The world boss adds boss. Raids add shield (safe until),
 // struck (the last raid already counted), log (recent battles) and spy.
 // Everything shared (who lives where, which place is taken) is read from the
 // homes and marches of all players, so there is no second copy to disagree.
@@ -12,7 +13,7 @@ export function cleanMap(m){
  const d=m?.day;
  if(!plain(m)||!isCell(m.home)||typeof m.moved!=="boolean"||d!==null&&(!plain(d)||![d.d,d.gold,d.wood,d.items].every(whole))||
   ![m.shield??0,m.struck??0].every(whole)||!Array.isArray(m.log??[])||(m.log??[]).length>8||!(m.log??[]).every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&[e.at,e.wood,e.hurt].every(whole))||
-  m.spy!==undefined&&m.spy!==null&&!isSpy(m.spy)||
+  m.boss!==undefined&&m.boss!==null&&!isBossRecord(m.boss)||m.spy!==undefined&&m.spy!==null&&!isSpy(m.spy)||
   !Array.isArray(m.used)||m.used.length>20||!m.used.every(u=>Array.isArray(u)&&u.length===2&&pointOf(u[0])&&whole(u[1])))throw Error("invalid_lair_state");
  return m;
 }
@@ -49,7 +50,7 @@ export const WORLD_SQL="select clan_empire.read_world_v1($1::text,$2::text) as w
 export const WORLD_V2_SQL="select clan_empire.read_world_v2($1::text,$2::text) as world";
 // Shows names, den levels, homes and moving squads. Strength, loot and account
 // identifiers of other players never leave the server.
-export function createMapService({verifySession,query,strikes=false}){
+export function createMapService({verifySession,query,strikes=false,bosses=false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async({proof})=>{
   const identity=await verifySession(proof);
@@ -60,9 +61,10 @@ export function createMapService({verifySession,query,strikes=false}){
   if(world===null)throw Error("invalid_credentials");
   const now=world.now,rows=worldRows(world.players);
   if(!whole(now))throw Error("invalid_database_response");
-  return {now,closed:[...closedPoints(rows,now)],players:rows.map(r=>{
+  const hunt=bosses?await readBoss(query,proof,identity.subject,now):null;
+  return {now,...(hunt?{boss:hunt.boss}:{}),closed:[...closedPoints(rows,now)],players:rows.map(r=>{
    const m=r.march,k=r.strike,guard=strikes?guardOf(r,rows,now):null;
-   return {name:String(r.name),home:r.home,level:levelOf(r,now),...(guard?.shield>now?{shield:guard.shield}:{}),...(guard?.busy?{busy:true}:{}),
+   return {name:String(r.name),home:r.home,level:levelOf(r,now),...(guard?.shield>now?{shield:guard.shield}:{}),...(guard?.busy?{busy:true}:{}),...(hunt?.squads.has(r.home)?{hunt:hunt.squads.get(r.home)}:{}),
     ...(k&&k.end>now?{strike:{home:k.home,start:k.start,there:k.there,leave:k.leave,end:k.end}}:{}),...(r.me===true?{me:true}:{}),
     ...(m&&m.end>now?{march:{p:m.p,start:m.start,there:m.there,leave:m.leave,end:m.end}}:{})};
   })};

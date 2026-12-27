@@ -141,6 +141,10 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .world-card .world-send{position:sticky;bottom:0;border-color:#ffe1a3;background:#d6b66e;color:#17130d;font-weight:700}
 .world-card button:disabled,.world-march:disabled{opacity:.55}
 .world-card .world-close{position:absolute;top:8px;right:8px;width:44px;min-height:44px;margin:0;padding:0;border-color:#645748;border-radius:50%;background:#211d16;color:#f0d9a6}
+.world-health{display:block;width:100%;height:12px;margin:0 0 8px;overflow:hidden;appearance:none;border:0;border-radius:4px;background:#3c2420}
+.world-health::-webkit-progress-bar{background:#3c2420}
+.world-health::-webkit-progress-value{background:#b8453a}
+.world-health::-moz-progress-bar{background:#b8453a}
 .world-unit{display:grid;grid-template-columns:minmax(0,11rem) 1fr;align-items:center;gap:12px;min-height:44px;font-size:.875rem}
 .world-unit input{width:100%;height:44px;margin:0;accent-color:#d6b66e}
 #world button:focus-visible{outline:2px solid #ffe1a3;outline-offset:2px}

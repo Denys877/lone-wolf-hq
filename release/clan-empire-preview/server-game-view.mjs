@@ -135,7 +135,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(!live){clearInterval(lairTimer);lairTimer=null;}
  }
  function tickLair(){
-  const l=snapshot?.lair,end=[l?.build?.end,l?.army?.train?.end,l?.army?.march?.end,l?.army?.strike?.end,...(l?.map?.threats??[]).map(x=>x.there),l?.army?.healAt].filter(n=>n&&!dueSeen.has(n)).sort((a,b)=>a-b)[0];
+  const l=snapshot?.lair,end=[l?.build?.end,l?.army?.train?.end,l?.army?.march?.end,l?.army?.strike?.end,l?.army?.boss?.end,...(l?.map?.threats??[]).map(x=>x.there),l?.army?.healAt].filter(n=>n&&!dueSeen.has(n)).sort((a,b)=>a-b)[0];
   if(end&&end<=snapshot.character.serverTime+Date.now()-receivedAt&&!state.pending&&!state.refreshRequired&&!remaining()&&!doc.hidden){
    dueSeen.add(end);refresh().catch(report);return;
   }

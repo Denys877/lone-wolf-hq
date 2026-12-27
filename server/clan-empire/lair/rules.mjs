@@ -1,5 +1,5 @@
 import {cleanMap} from "./map.mjs";
-import {leftToday} from "../../../release/clan-empire-preview/map-world.mjs";
+import {leftToday,BOSS,bossRound} from "../../../release/clan-empire-preview/map-world.mjs";
 import {cleanArmy,settleArmy,armyView,CAPACITY} from "./army.mjs";
 // Pure rules of the personal lair. Time always comes from the server; nothing
 // here runs in the background: wood and buildings catch up when they are read.
@@ -85,7 +85,7 @@ export function buildBlock(s,id,heroLevel){
  if(cost.den?s.levels.den<cost.den:id!=="den"&&s.levels[id]>=s.levels.den)return "den";
  return null;
 }
-export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats}={}){
+export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,bosses=false}={}){
  const saved=cleanLair(raw);
  if(!saved)return {founded:false};
  const s=settleLair(saved,now);
@@ -101,6 +101,9 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats}={}){
   // Absent until the shared map exists in the database.
   ...(map?{map:s.map?{home:s.map.home,moved:s.map.moved,left:leftToday(s.map.day,now),
    // Raids stay hidden until the database can count them.
+   ...(bosses?{boss:s.map.boss?{n:s.map.boss.n,tries:s.map.boss.hits.length,
+    // Only a round that is over by the clock; an early victory shows on the map.
+    reward:[s.map.boss,s.map.boss.prev].some(r=>r&&!r.paid&&r.n>=bossRound(now).n-1&&now>=BOSS.epoch+r.n*BOSS.period+BOSS.awake)}:{n:0,tries:0,reward:false}}:{}),
    ...(threats?{strikes:true,threats,shield:s.map.shield??0,log:(s.map.log??[]).slice(0,5),spy:s.map.spy??null}:{})}:{home:null}}:{}),
   // Kept apart from "buildings": pages opened before the barracks expect three.
   buildings:BUILDINGS.map(building),army:{barracks:building("barracks"),...armyView(s.army,s.levels.barracks,stats,wins)}};
