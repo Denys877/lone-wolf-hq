@@ -3,9 +3,9 @@ import {guestText} from "./guest-text.mjs";
 import {materialName} from "./materials.mjs";
 // The tracks by the fire and the story they lead to. Numbers are pixels of the
 // 1024 x 1536 painting: a tap counts in box, the prints may leave it below.
-export const TRAIL=Object.freeze({box:Object.freeze([504,1248,888,1392]),art:Object.freeze([504,1136,952,1520]),at:Object.freeze([704,1248]),
- // x, y of the pad, size and turn: small by the fire, larger towards the viewer.
- prints:Object.freeze([[572,1172,26,-32],[628,1190,28,-26],[640,1236,32,-36],[704,1254,34,-30],[716,1306,39,-40],[788,1326,42,-34],[804,1386,48,-42],[882,1410,52,-38]])});
+export const TRAIL=Object.freeze({box:Object.freeze([504,1248,888,1392]),art:Object.freeze([496,1136,960,1456]),at:Object.freeze([704,1248]),
+ // The five prints of scenes/tracks.webp: x, y, width and height in the sheet, then x, y in the trail.
+ sheet:Object.freeze([752,592]),scale:.416,prints:Object.freeze([[0,0,185,139,44,9],[0,144,218,172,162,97],[224,0,248,196,248,229],[0,336,306,251,457,298],[312,208,436,371,674,421]])});
 export function guestGift(gift,language){
  const [[id,n]]=Object.entries(gift),t=guestText(language).ui;
  return {name:id==="gold"?t.gold:id==="xp"?t.xp:materialName(id,language),amount:n};
@@ -14,11 +14,11 @@ export const guestStart=(view,text)=>typeof text.start==="string"?text.start:tex
 export function mountGuest({doc,track,card,spot,mark,act}){
  const NS="http://www.w3.org/2000/svg",[L,T,R,B]=TRAIL.art,node=(tag,attrs,to)=>{const n=doc.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);to?.append(n);return n;};
  const trail=node("svg",{class:"camp-trail",viewBox:`${L} ${T} ${R-L} ${B-T}`,"aria-hidden":"true",focusable:"false"},track);
- for(const [i,[x,y,size,turn]] of TRAIL.prints.entries()){
-  const g=node("g",{transform:`translate(${x} ${y}) scale(${size/20} ${size/20*.66}) rotate(${turn})`},trail);
-  g.style.animationDelay=(TRAIL.prints.length-i)*.16+"s";
-  node("path",{d:"M0-1C5-1 8 4 7 7.500 6 11 2.500 9 0 9S-6 11-7 7.500C-8 4-5-1 0-1Z"},g);
-  for(const [cx,cy,a] of [[-7.500,-3,-24],[-3,-7.500,-8],[3,-7.500,8],[7.500,-3,24]])node("ellipse",{cx,cy,rx:2.300,ry:3.600,transform:`rotate(${a} ${cx} ${cy})`},g);
+ const [sheetW,sheetH]=TRAIL.sheet,k=TRAIL.scale;
+ for(const [i,[sx,sy,w,h,x,y]] of TRAIL.prints.entries()){
+  const print=node("svg",{x:L+x*k,y:T+y*k,width:w*k,height:h*k,viewBox:`${sx} ${sy} ${w} ${h}`},trail);
+  print.style.animationDelay=(TRAIL.prints.length-i)*.24+"s";
+  node("image",{href:"./assets/scenes/tracks.webp",width:sheetW,height:sheetH},print);
  }
  let view=null,state={},language="ru",on=false,told=null,before=null,opened=false,drawn="";
  for(const n of [trail,spot,mark])n.toggleAttribute("hidden",true);
