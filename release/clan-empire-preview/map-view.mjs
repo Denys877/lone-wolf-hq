@@ -400,7 +400,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   if(!shown()){picked=null;clearInterval(timer);timer=0;return;}
   pictures();fit();settle();
   if(!timer){timer=setInterval(()=>{if(Date.now()-asked>=RELOAD)void load();tick();},1000);void load();}
-  draw();wake();
+  draw();wake();seek();
  }
  target.onclick=()=>{if(Number.isInteger(own()?.home)){center(middle(own().home),.8);pick({cell:own().home,me:true,level:players().at(-1).level});}};
  mine.onclick=()=>{
@@ -440,6 +440,9 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
  };
  canvas.addEventListener("wheel",e=>{if(!view)return;e.preventDefault();const [x,y]=spot(e);zoom(Math.exp(-e.deltaY*.0015),x,y);},{passive:false});
  const watch=win.ResizeObserver?new win.ResizeObserver(fit):null;watch?.observe(root);
+ // A wolf chosen in the camp: the map opens right above its lair.
+ let wanted=null;
+ const seek=()=>{if(!wanted||!view||!shown())return;const p=wanted;wanted=null;center(middle(p.cell),.8);pick(p);};
  const wakeUp=()=>{if(!doc.hidden&&shown()){void load();wake();}};
  doc.addEventListener("clan-view",enter);doc.addEventListener("visibilitychange",wakeUp);
  return Object.freeze({
@@ -451,6 +454,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
    if(own()?.home!==home&&Number.isInteger(own()?.home))center(middle(own().home),.8);
    if(state.result&&state.result!==before)void load();
   },
+  look(p){wanted=p;open("map");seek();},
   // For the camp: an attack on its way and a report nobody has opened yet.
   news(lair,now,language){
    const m=lair?.map,threat=m?.threats?.filter(x=>x.there>now).sort((a,b)=>a.there-b.there)[0];

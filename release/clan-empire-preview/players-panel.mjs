@@ -1,0 +1,156 @@
+import {iconNode} from "./camp-art.mjs";
+import {crestNode} from "./clan-view.mjs";
+import {TABS,pickPlayers,portrait} from "./players-world.mjs";
+// Other wolves of the server. In the camp: a strip of portraits at the bottom
+// with a search and three lists. In the "Pack" window: everybody, line by line.
+// Until the server can answer, the camp keeps its former button to the map.
+const words={
+ ru:{friends:"Друзья",online:"В сети",server:"На сервере",all:"Все игроки",find:"Поиск на сервере",search:"Поиск",stop:"Закрыть поиск",prev:"Назад по списку",next:"Дальше по списку",pack:"Стая: все игроки и приглашение",level:"ур.",
+  load:"Загружаем волков…",offline:"Список не загрузился. Пробую снова…",none:"Никого не найдено",noFriends:"Друзей пока нет. Нажми на волка во вкладке «На сервере» и выбери «В друзья».",
+  here:"в сети",away:"не в сети",add:"В друзья",drop:"Убрать из друзей",map:"Показать на карте",me:"Это ты",hero:"Открыть героя",close:"Закрыть",total:"Волков на сервере",first:"показаны первые",
+  errors:{friends_full:"В друзьях уже 100 волков. Сначала убери кого-нибудь.",player_unavailable:"Этого волка больше нет.",other:"Не получилось. Попробуй ещё раз."}},
+ uk:{friends:"Друзі",online:"У мережі",server:"На сервері",all:"Усі гравці",find:"Пошук на сервері",search:"Пошук",stop:"Закрити пошук",prev:"Назад по списку",next:"Далі по списку",pack:"Зграя: усі гравці й запрошення",level:"рів.",
+  load:"Завантажуємо вовків…",offline:"Список не завантажився. Пробую знову…",none:"Нікого не знайдено",noFriends:"Друзів поки немає. Натисни на вовка у вкладці «На сервері» й обери «У друзі».",
+  here:"у мережі",away:"не в мережі",add:"У друзі",drop:"Прибрати з друзів",map:"Показати на мапі",me:"Це ти",hero:"Відкрити героя",close:"Закрити",total:"Вовків на сервері",first:"показано перших",
+  errors:{friends_full:"У друзях уже 100 вовків. Спершу прибери когось.",player_unavailable:"Цього вовка більше немає.",other:"Не вийшло. Спробуй ще раз."}},
+ en:{friends:"Friends",online:"Online",server:"Server",all:"All players",find:"Search the server",search:"Search",stop:"Close the search",prev:"Back along the list",next:"Further along the list",pack:"Pack: all players and the invitation",level:"lv.",
+  load:"Loading wolves…",offline:"The list did not load. Trying again…",none:"Nobody found",noFriends:"No friends yet. Tap a wolf in “Server” and choose “Add friend”.",
+  here:"online",away:"offline",add:"Add friend",drop:"Remove friend",map:"Show on the map",me:"This is you",hero:"Open the hero",close:"Close",total:"Wolves on the server",first:"showing the first",
+  errors:{friends_full:"You already have 100 friends. Remove somebody first.",player_unavailable:"This wolf is gone.",other:"That did not work. Try again."}}
+};
+export const RELOAD=60000,FRESH=15000;
+const STRIP=60;
+export function mountPlayers({doc,read,friend,open,look,onReady=()=>{},onError=()=>{}}){
+ const root=doc.getElementById("home-players"),list=doc.getElementById("players-panel"),camp=doc.getElementById("camp");
+ if(!root||!list||!camp||typeof read!=="function")return null;
+ const win=doc.defaultView,make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to?.append(n);return n;};
+ const press=(cls,to,run)=>{const b=make("button",cls,to);b.type="button";b.onclick=run;return b;};
+ let page=null,ready=false,failed=false,loading=false,asked=-Infinity,closed=true,language="ru",t=words.ru,tab=null,word="",searching=false,picked="",why="",busy=false,timer=0,world=false,drawnStrip="",drawnRows="",rowWord="";
+ root.replaceChildren();list.replaceChildren();
+ // Built once: a redraw never takes a button or the text field from under a finger.
+ const top=make("div","pl-row",root),prev=press("pl-arrow",top,()=>slide(-1)),strip=make("div","pl-strip",top),next=press("pl-arrow pl-next",top,()=>slide(1));
+ const low=make("div","pl-low",root),lens=press("pl-lens",low,()=>{searching=!searching;if(!searching){word="";input.value="";}drawStrip();if(searching)input.focus();});
+ const tabs=make("div","pl-tabs",low),input=make("input","pl-find",low),buttons=new Map();
+ input.type="search";input.maxLength=32;input.autocomplete="off";input.enterKeyHint="search";input.oninput=()=>{word=input.value;strip.scrollLeft=0;drawStrip();};
+ input.onkeydown=e=>{if(e.key==="Enter")input.blur();};
+ for(const id of [...TABS,"all"]){
+  const b=press("",tabs,()=>{if(id==="all"){open("pack");return;}tab=id;strip.scrollLeft=0;drawStrip();});
+  if(id==="online")make("i","pl-dot",b);if(id==="all")b.append(iconNode(doc,"list"));
+  buttons.set(id,{b,label:make("span","",b)});
+ }
+ const card=make("section","world-card camp-card pl-card",camp);card.hidden=true;
+ const head=make("div","pl-head",list),title=make("h3","",head),seek=make("input","pl-find",head),rows=make("div","pl-list",list);
+ seek.type="search";seek.maxLength=32;seek.autocomplete="off";seek.oninput=()=>{rowWord=seek.value;drawRows();};
+ const view=()=>doc.body?.dataset?.view,shown=()=>!closed&&(view()==="home"||view()==="pack");
+ const wolf=key=>page?.players.find(p=>p.key===key)??null;
+ function face(p,to){
+  const n=make("span","pl-face",to),[x,y]=portrait(p),img=make("span","pl-wolf",n);img.style.backgroundPosition=x*20+"% "+y*100+"%";
+  if(p.online)make("i","pl-dot",n);
+  return n;
+ }
+ function slide(way){strip.scrollBy({left:way*Math.max(72,strip.clientWidth-72),behavior:"smooth"});}
+ // An arrow goes dark at its end of the strip.
+ function edges(){const x=strip.scrollLeft,max=strip.scrollWidth-strip.clientWidth;prev.disabled=x<4;next.disabled=x>max-4;}
+ strip.addEventListener("scroll",edges,{passive:true});
+ const status=p=>(p.online?"🟢 "+t.here:t.away);
+ function acts(p,to){
+  if(why){const n=make("p","pl-why",to);n.textContent=t.errors[why]??t.errors.other;n.setAttribute("role","status");}
+  const row=make("div","pl-acts",to);
+  if(p.me){press("",row,()=>{pick("");open("hero");}).textContent=t.hero;return;}
+  const b=press(p.friend?"":"pl-main",row,()=>void change(p));b.textContent=p.friend?t.drop:t.add;b.disabled=busy;
+  if(world&&Number.isInteger(p.home))press("",row,()=>{pick("");look({cell:p.home,name:p.name,level:p.den});}).textContent=t.map;
+ }
+ function about(p,to){
+  const line=make("p","pl-about",to);if(p.clan){line.append(crestNode(doc,p.clan.crest));make("span","",line).textContent=p.clan.name;}
+  make("span","",line).textContent=p.me?t.me:status(p);
+ }
+ function pick(key){picked=key;why="";drawStrip();drawRows();}
+ async function change(p){
+  if(busy)return;busy=true;why="";drawCard();drawRows();
+  try{const r=await friend(p.key,!p.friend);if(page)page={...page,players:page.players.map(x=>{if(x.key!==r.key)return x;const {friend:_,...rest}=x;return r.friend?{...rest,friend:true}:rest;})};}
+  catch(e){if(e?.message==="authentication_required")onError(e);else why=e?.message??"other";}
+  finally{busy=false;if(!closed){drawStrip();drawRows();}}
+ }
+ function drawCard(){
+  const p=view()==="home"&&ready?wolf(picked):null,had=!card.hidden;
+  card.hidden=!p;card.replaceChildren();if(!p)return;
+  const shut=press("world-close",card,()=>pick(""));shut.textContent="✕";shut.setAttribute("aria-label",t.close);
+  make("h2","",card).textContent=p.name+" · "+t.level+" "+p.level;about(p,card);acts(p,card);
+  if(!had)card.scrollTop=0;
+ }
+ function drawStrip(){
+  root.hidden=closed||!ready;if(root.hidden){drawCard();return;}
+  const players=page?.players??[];tab??=players.some(p=>p.friend)?"friends":page?"online":null;
+  root.classList.toggle("pl-search",searching);input.hidden=!searching;tabs.hidden=searching;
+  input.placeholder=t.find;input.setAttribute("aria-label",t.find);lens.setAttribute("aria-label",searching?t.stop:t.search);lens.setAttribute("aria-expanded",String(searching));
+  lens.replaceChildren(iconNode(doc,searching?"close":"lens"));prev.setAttribute("aria-label",t.prev);next.setAttribute("aria-label",t.next);
+  for(const [id,{b,label}] of buttons){label.textContent=t[id];if(id!=="all")b.setAttribute("aria-pressed",String(id===tab));}
+  const all=pickPlayers(players,tab??"online",searching?word:""),found=all.slice(0,STRIP),empty=!page?(failed?t.offline:t.load):all.length?"":searching&&word.trim()?t.none:tab==="friends"?t.noFriends:t.none;
+  const key=JSON.stringify([language,found,empty,picked]);
+  if(key!==drawnStrip){
+   drawnStrip=key;const at=strip.scrollLeft,kept=strip.contains(doc.activeElement)?doc.activeElement.dataset.key:"";strip.replaceChildren();
+   for(const p of found){
+    const b=press("pl-cell",strip,()=>pick(picked===p.key?"":p.key));b.dataset.key=p.key;face(p,b);
+    b.setAttribute("aria-label",p.name+", "+t.level+" "+p.level+", "+(p.me?t.me:status(p)));b.setAttribute("aria-pressed",String(picked===p.key));
+    if(picked?picked===p.key:p.me)b.classList.add("pl-on");
+    if(p.key===kept)b.focus({preventScroll:true});
+   }
+   if(empty)make("p","pl-empty",strip).textContent=empty;
+   const pack=press("pl-cell pl-pack",strip,()=>open("pack"));make("span","pl-face",pack).append(iconNode(doc,"group"));pack.setAttribute("aria-label",t.pack);
+   strip.scrollLeft=at;
+  }
+  edges();drawCard();
+ }
+ function drawRows(){
+  list.hidden=closed||!ready;if(list.hidden||view()!=="pack")return;
+  const players=page?.players??[],found=pickPlayers(players,"server",rowWord);
+  title.textContent=t.total+": "+(page?.total??"…")+(page&&page.total>players.length?" · "+t.first+" "+players.length:"");seek.placeholder=t.find;seek.setAttribute("aria-label",t.find);
+  const key=JSON.stringify([language,found,picked,why,busy,world,failed,!!page]);if(key===drawnRows)return;drawnRows=key;
+  rows.replaceChildren();
+  for(const p of found){
+   const b=press("pl-line",rows,()=>pick(picked===p.key?"":p.key));face(p,b);const text=make("span","pl-text",b);
+   make("b","",text).textContent=(p.friend?"⭐ ":"")+p.name+" · "+t.level+" "+p.level;make("small","",text).textContent=[p.me?t.me:status(p),p.clan?.name].filter(Boolean).join(" · ");
+   b.setAttribute("aria-expanded",String(picked===p.key));if(p.me)b.classList.add("pl-on");
+   if(picked===p.key)acts(p,rows);
+  }
+  if(!found.length)make("p","pl-empty",rows).textContent=!page?(failed?t.offline:t.load):t.none;
+ }
+ async function load(){
+  if(closed||loading||busy||doc.hidden)return;
+  loading=true;asked=Date.now();
+  try{const next=await read();if(closed)return;page=next;failed=false;if(!ready){ready=true;onReady(true);}}
+  catch(e){
+   if(closed)return;
+   if(e?.message==="authentication_required")onError(e);
+   else if(e?.message==="players_unavailable"){if(ready||!page){ready=false;page=null;onReady(false);}}
+   else{failed=true;asked=Date.now()-RELOAD+10000;}
+  }finally{loading=false;if(!closed){drawStrip();drawRows();}}
+ }
+ let last="";
+ const enter=()=>{
+  if(closed)return;const now=view();
+  if(now!==last){last=now;picked=why="";}
+  if(shown()&&Date.now()-asked>=FRESH)void load();
+  drawStrip();drawRows();
+ };
+ const wake=()=>{if(!doc.hidden&&shown()&&Date.now()-asked>=FRESH)void load();};
+ // Any other object of the camp takes the place of the card.
+ const away=e=>{if(picked&&!card.contains(e.target))pick("");};
+ return Object.freeze({
+  render(next){
+   ({language}=next);t=words[language]??words.ru;world=!!next.snapshot?.lair?.map;
+   if(!next.snapshot){this.close();return;}
+   if(closed){
+    closed=false;last=view()??"";
+    doc.addEventListener("clan-view",enter);doc.addEventListener("visibilitychange",wake);camp.addEventListener("click",away);
+    timer=win.setInterval(()=>{if(shown()&&Date.now()-asked>=RELOAD)void load();},1000);void load();
+   }
+   drawStrip();drawRows();
+  },
+  close(){
+   if(closed)return;closed=true;ready=false;page=null;asked=-Infinity;picked=drawnStrip=drawnRows="";
+   win.clearInterval(timer);doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wake);camp.removeEventListener("click",away);
+   root.hidden=list.hidden=card.hidden=true;onReady(false);
+  }
+ });
+}

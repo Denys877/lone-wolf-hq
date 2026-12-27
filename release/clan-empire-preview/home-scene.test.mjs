@@ -36,19 +36,19 @@ test("every camp object stays inside the picture and opens a real window",async(
  for(const s of SPOTS){
   const [l,t,r,b]=s.box;
   assert.ok(l>=0&&t>=0&&l<r&&t<b&&r<=SCENE.width&&b<=SCENE.height,s.id);
-  // Every object is wide and tall enough for a finger on the smallest phone (348 px of camp).
-  const least=44/campFrame(320,348).scale;assert.ok(r-l>=least&&b-t>=least,s.id+" is big enough to tap");
+  // Every object is wide and tall enough for a finger on the smallest phone (292 px of camp above the players).
+  const least=44/campFrame(320,292).scale;assert.ok(r-l>=least&&b-t>=least,s.id+" is big enough to tap");
   if(s.at){
    // Low screens show only this band of the painting: every mark must be in it.
    const [x,y]=s.at;assert.ok(x%32===0&&y%32===0,s.id+" is on the grid");
    assert.ok(x>0&&x<SCENE.width&&y-30>=SCENE.top&&y+30<=SCENE.top+SCENE.visible,s.id);
   }
   if(!s.soon&&s.id!=="rest")assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
-  if(!["hero","bag"].includes(s.id))for(const name of ["lair","shop"].includes(s.id)?[0,1,2,3].map(n=>s.id+"-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
+  if(!["hero","bag","map"].includes(s.id))for(const name of ["lair","shop"].includes(s.id)?[0,1,2,3].map(n=>s.id+"-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
  }
  await access(new URL(campGlow("eyes"),import.meta.url));
- // A mark may only sit on an object that shows one; the map has its own on the bottom button.
- for(const id of Object.keys(homeBadges({snapshot:{},state:{},claimed:true,steps:[]})))if(id!=="map")assert.ok(SPOTS.find(s=>s.id===id).at,id);
+ // A mark may only sit on an object that shows one.
+ for(const id of Object.keys(homeBadges({snapshot:{},state:{},claimed:true,steps:[]})))assert.ok(SPOTS.find(s=>s.id===id).at,id);
  assert.equal(new Set(SPOTS.map(s=>s.id)).size,SPOTS.length);
 });
 test("the painting follows the den and fits any screen; the wolf wears exactly what is equipped",async()=>{
@@ -80,7 +80,7 @@ test("the click flash of ordinary buttons never frames an object of the camp",as
 });
 
 test("the tracks of the night guest lie on free ground every phone shows",()=>{
- const [l,t,r,b]=TRAIL.box,least=44/campFrame(320,348).scale;
+ const [l,t,r,b]=TRAIL.box,least=44/campFrame(320,292).scale;
  assert.ok(r-l>=least&&b-t>=least&&b<=SCENE.top+SCENE.visible);
  for(const s of SPOTS)assert.ok(s.box[2]<=l||s.box[0]>=r||s.box[3]<=t||s.box[1]>=b,"clear of "+s.id);
  assert.ok(TRAIL.at.every(n=>n%32===0));

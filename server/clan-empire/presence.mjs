@@ -12,6 +12,8 @@ export function createPresence({verifySession,invite=null,now=Date.now}){
    // One player with two devices is still one player. Only the number leaves.
    return {online:new Set([...seen.values()].map(v=>v.subject)).size,...(invite?{invite}:{})};
   },
+  // For the list of players: stays inside the server, only marks names there.
+  subjects(){const t=now();return [...new Set([...seen.values()].filter(v=>t-v.at<=ONLINE_MS).map(v=>v.subject))];},
   leave(proof){seen.delete(key(proof));}
  });
 }

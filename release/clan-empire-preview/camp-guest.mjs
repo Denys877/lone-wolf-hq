@@ -3,7 +3,7 @@ import {guestText} from "./guest-text.mjs";
 import {materialName} from "./materials.mjs";
 // The tracks by the fire and the story they lead to. Numbers are pixels of the
 // 1024 x 1536 painting: a tap counts in box, the prints may leave it below.
-export const TRAIL=Object.freeze({box:Object.freeze([504,1248,888,1392]),art:Object.freeze([496,1136,960,1456]),at:Object.freeze([704,1248]),
+export const TRAIL=Object.freeze({box:Object.freeze([504,1224,888,1392]),art:Object.freeze([496,1136,960,1456]),at:Object.freeze([704,1248]),
  // The five prints of scenes/tracks.webp: x, y, width and height in the sheet, then x, y in the trail.
  sheet:Object.freeze([752,592]),scale:.416,prints:Object.freeze([[0,0,185,139,44,9],[0,144,218,172,162,97],[224,0,248,196,248,229],[0,336,306,251,457,298],[312,208,436,371,674,421]])});
 export function guestGift(gift,language){

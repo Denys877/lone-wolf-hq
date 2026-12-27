@@ -9,7 +9,8 @@ const titles={
 };
 const views=["home","map","lair","bag","hero","hunt","craft","shop","daily","guide","pack","clan","settings"];
 // Every section has its sign in the camp, so the bottom only leads back there;
-// from the camp itself the same button leads out to the world map.
+// in the camp itself its place is taken by the players (players-panel.mjs). Until
+// those can be shown, the same button leads out to the world map.
 const dock=["home"],rail=["daily","pack","settings"];
 // A window with one main section shows it unfolded right away.
 const unfold={hero:"backpack",bag:"backpack",craft:"craft",shop:"shop",guide:"guide"};
@@ -34,7 +35,7 @@ export function mountHome({doc,act}){
   showView(doc,id==="rest"?"lair":id);
   if(id==="rest")doc.querySelector('.lair-spot-den[aria-expanded="false"]')?.click();
  };
- const camp=mountCamp({doc,open:openSpot,act}),buttons=new Map();let t=titles.ru,badges={},world=false;
+ const camp=mountCamp({doc,open:openSpot,act}),buttons=new Map();let t=titles.ru,badges={},world=false,players=false;
  const leads=id=>id==="home"&&world&&(doc.body.dataset.view??"home")==="home"?"map":id;
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
  // Built once, so a redraw never replaces a button under a finger.
@@ -63,6 +64,7 @@ export function mountHome({doc,act}){
    if(id==="daily")b.hidden=!value;
    if(id===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
   }
+  if(players)doc.body.dataset.players="";else delete doc.body.dataset.players;
   camp?.mark(badges);
  }
  const onView=()=>{mark();};
@@ -70,6 +72,7 @@ export function mountHome({doc,act}){
  let online="",clan=false;
  return Object.freeze({
   setOnline(count){online=Number.isSafeInteger(count)&&count>0?String(count):"";badges={...badges,pack:online};mark();},
+  setPlayers(on){players=on;mark();},
   setClan(news){clan=news;badges={...badges,clan:news?"!":""};mark();},
   render({snapshot,state,language,claimed,steps,now,raided=false,threat=null,message="",onRetry,onRefresh}){
    t=titles[language]??titles.ru;
@@ -96,8 +99,9 @@ export function mountHome({doc,act}){
    alert.classList.toggle("home-threat",!!warn);alert.hidden=!warn&&(!stuck||!message);
    if(alert.hidden)return;
    if(warn){
-    // The big button below already leads to the map.
-    const text=make("p","",alert);text.textContent=threat;text.setAttribute("role","status");return;
+    const text=make("p","",alert);text.textContent=threat;text.setAttribute("role","status");
+    if(world&&doc.body.dataset.view!=="map"){const b=make("button","",alert);b.type="button";b.textContent=t.map;b.onclick=()=>showView(doc,"map");}
+    return;
    }
    const text=make("p","",alert);text.textContent=message;text.setAttribute("role","status");
    if(state.reconnecting||state.error==="authentication_required")return;
@@ -105,6 +109,6 @@ export function mountHome({doc,act}){
    b.type="button";b.textContent=retry?t.retry:t.refresh;b.disabled=!!state.wait;
    b.onclick=()=>{if(b.disabled)return;b.disabled=true;(retry?onRetry:onRefresh)();};
   },
-  close(){doc.removeEventListener("clan-view",onView);delete doc.body.dataset.view;camp?.close();for(const root of [hud,nav,bar,alert]){root.hidden=true;}info.replaceChildren();}
+  close(){doc.removeEventListener("clan-view",onView);delete doc.body.dataset.view;delete doc.body.dataset.players;camp?.close();for(const root of [hud,nav,bar,alert]){root.hidden=true;}info.replaceChildren();}
  });
 }
