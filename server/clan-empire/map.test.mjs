@@ -7,7 +7,7 @@ import {createLairService} from "./lair/service.mjs";
 import {createMapService,worldRows,closedPoints,reopens} from "./lair/map.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {SIZE,DAY,POINTS,ROCKS,BOSS_CELLS,KINDS,DAILY,NEED,canLive,pickHome,zone,walk,at,marchOffer,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
+import {SIZE,DAY,POINTS,ROCKS,BOSS_CELLS,KINDS,DAILY,NEED,canLive,pickHome,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
 const T=1800000000000,army=(units,extra={})=>({...emptyArmy(),units:{scout:0,guard:0,fang:0,...units},...extra});
 const find=(kind,level=1)=>POINTS.find(p=>p.kind===kind&&p.level===level);
 // Rows of all players come from their saved lairs, exactly as in the SQL.
@@ -85,9 +85,17 @@ test("bad orders are refused before anything changes",async()=>{
  await assert.rejects(a.act("move:"+pickHome([],()=>.8)),/lair_unavailable/);
  const closed=world();closed.players[0].lair=null;
 });
+test("a mine pays for every warrior, whoever is sent",async()=>{
+ const left=leftToday(null,T),mine=level=>POINTS.find(p=>p.kind==="mine"&&p.level===level),gold=(level,n,l=left)=>marchOffer(mine(level),0,{attack:0,defense:0,carry:n},l,n).loot.gold;
+ assert.deepEqual([1,2,3].map(l=>headGold(mine(l))),[10,12,16]);assert.deepEqual([gold(1,3),gold(1,20),gold(2,20),gold(3,20)],[30,200,240,320]);
+ assert.deepEqual([gold(1,60),gold(1,20,{...left,gold:70})],[500,70]);assert.equal(headGold(find("wood")),0);
+ const w=world(),[a]=w.players;await a.start({scout:4,guard:6});const p=mine(1);
+ await a.act(`march:${p.id}:2.5.0`);assert.equal(a.lair.army.march.loot.gold,70);
+ w.now=a.lair.army.march.end;const back=await a.act("collect");assert.equal(back.loot.gold,70);assert.equal(back.won,true);
+});
 test("the daily limit of the map holds and returns the next day",()=>{
  const power={attack:9999,defense:9999,carry:9999},left=leftToday(null,T);
- for(const p of POINTS){const {loot,chance}=marchOffer(p,0,power,left);assert.ok(loot.gold<=DAILY.gold&&loot.wood<=DAILY.wood&&Object.values(loot.materials).reduce((a,n)=>a+n,0)<=DAILY.items);assert.equal(chance,KINDS[p.kind].fight?95:100);}
+ for(const p of POINTS){const {loot,chance}=marchOffer(p,0,power,left,100);assert.ok(loot.gold<=DAILY.gold&&loot.wood<=DAILY.wood&&Object.values(loot.materials).reduce((a,n)=>a+n,0)<=DAILY.items);assert.equal(chance,KINDS[p.kind].fight?95:100);}
  const day={d:Math.floor(T/DAY),gold:500,wood:800,items:20};
  assert.deepEqual(leftToday(day,T),{gold:0,wood:0,items:0});assert.deepEqual(leftToday(day,T+DAY),DAILY);
  assert.deepEqual(marchOffer(find("wood"),0,power,leftToday(day,T)).loot,{gold:0,wood:0,materials:{}});

@@ -5,9 +5,9 @@ export const SIZE=30,CELL_MS=30000,DAY=86400000,HOUR=3600000,ENERGY=10,MIN_MARCH
 export const DAILY=Object.freeze({gold:500,wood:800,items:20});
 const minute=60000;
 // work = time on the spot, rest = how long the place stays closed afterwards.
-// Loot: a fixed find plus a share per carried load; materials: one piece per that many loads.
+// Loot: a fixed find plus a share per carried load; head = gold for every warrior sent; materials: one piece per that many loads.
 export const KINDS=Object.freeze({
- mine:{work:40*minute,rest:HOUR,gold:[5,.1],wood:[0,0],materials:{ore:25},fight:false},
+ mine:{work:40*minute,rest:HOUR,head:10,gold:[0,0],wood:[0,0],materials:{ore:25},fight:false},
  wood:{work:40*minute,rest:HOUR,gold:[0,0],wood:[15,.5],materials:{},fight:false},
  beast:{work:5*minute,rest:HOUR,gold:[5,.1],wood:[0,0],materials:{meat:10,hide:15,claw:25},fight:true,energy:ENERGY},
  ruins:{work:20*minute,rest:3*HOUR,gold:[10,.2],wood:[0,0],materials:{hide:25,bone:25},fight:true},
@@ -60,12 +60,14 @@ export function leftToday(day,now){
  const same=day&&day.d===Math.floor(now/DAY);
  return Object.fromEntries(Object.keys(DAILY).map(k=>[k,Math.max(0,DAILY[k]-(same?day[k]:0))]));
 }
-export function marchOffer(point,home,power,left){
+// What one warrior brings from a mine: 10 gold at level 1, 12 at level 2, 16 at level 3.
+export const headGold=point=>Math.floor((KINDS[point.kind].head??0)*RICH[point.level]);
+export function marchOffer(point,home,power,left,count){
  const k=KINDS[point.kind],rich=RICH[point.level],find=([base,share],max)=>Math.min(max,Math.floor((base+power.carry*share)*rich));
  let items=left.items;const materials={};
  for(const [id,n] of Object.entries(k.materials)){const got=Math.min(items,Math.floor(power.carry*rich/n));if(got){materials[id]=got;items-=got;}}
  return {walk:walk(home,point.cell),work:k.work,energy:k.energy??0,chance:k.fight?odds(power,NEED[point.level]):100,
-  loot:{gold:find(k.gold,left.gold),wood:find(k.wood,left.wood),materials}};
+  loot:{gold:k.head?Math.min(left.gold,count*headGold(point)):find(k.gold,left.gold),wood:find(k.wood,left.wood),materials}};
 }
 // Raids on neighbours. Only grown lairs take part, nobody may be hit twice in
 // a row, and the storehouse keeps most of the wood. Gold and items of the

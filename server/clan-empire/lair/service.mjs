@@ -168,7 +168,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(army.march||total(units)<MIN_SQUAD||UNITS.some(k=>units[k]>army.units[k]))unavailable();
      // Own finished work counts too: the place rests for everybody.
      if(closedPoints([...worldRows(await tx.lockWorld()),{used:map.used,march:null}],now).has(id))unavailable();
-     const {walk:road,work,energy,chance,loot}=marchOffer(point,map.home,squadPower(units,await lead()),leftToday(map.day,now));
+     const {walk:road,work,energy,chance,loot}=marchOffer(point,map.home,squadPower(units,await lead()),leftToday(map.day,now),total(units));
      if(energy){
       const have=restoreEnergy(character.state,now,rules);
       if(have.energy<energy)throw Error("insufficient_energy");
