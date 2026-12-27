@@ -3,11 +3,11 @@ import {mountCamp} from "./camp-scene.mjs";
 // The home screen: the camp picture with buttons around it. Every section the
 // game already had opens as a window of its own; nothing here talks to the server.
 const titles={
- ru:{home:"Лагерь",map:"Карта мира",lair:"Ратуша",bag:"Рюкзак",hero:"Волк",hunt:"Охота",craft:"Крафт",shop:"Магазин",daily:"Награда",guide:"Помощь",pack:"Стая",clan:"Клан",settings:"Настройки",back:"Назад",gift:"есть подарок",news:"есть новое",level:"Ур.",health:"Здоровье",energy:"Энергия",gold:"Золото",menu:"Разделы игры",retry:"Повторить",refresh:"Обновить"},
- uk:{home:"Табір",map:"Мапа світу",lair:"Ратуша",bag:"Рюкзак",hero:"Вовк",hunt:"Полювання",craft:"Крафт",shop:"Магазин",daily:"Нагорода",guide:"Допомога",pack:"Зграя",clan:"Клан",settings:"Опції",back:"Назад",gift:"є подарунок",news:"є нове",level:"Рів.",health:"Здоров’я",energy:"Енергія",gold:"Золото",menu:"Розділи гри",retry:"Повторити",refresh:"Оновити"},
- en:{home:"Camp",map:"World map",lair:"Hall",bag:"Backpack",hero:"Wolf",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",clan:"Clan",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"}
+ ru:{home:"Лагерь",map:"Карта мира",lair:"Ратуша",bag:"Рюкзак",hero:"Волк",hunt:"Охота",craft:"Крафт",shop:"Магазин",daily:"Награда",guide:"Помощь",pack:"Стая",clan:"Клан",quests:"Задания",settings:"Настройки",back:"Назад",gift:"есть подарок",news:"есть новое",level:"Ур.",health:"Здоровье",energy:"Энергия",gold:"Золото",menu:"Разделы игры",retry:"Повторить",refresh:"Обновить"},
+ uk:{home:"Табір",map:"Мапа світу",lair:"Ратуша",bag:"Рюкзак",hero:"Вовк",hunt:"Полювання",craft:"Крафт",shop:"Магазин",daily:"Нагорода",guide:"Допомога",pack:"Зграя",clan:"Клан",quests:"Завдання",settings:"Опції",back:"Назад",gift:"є подарунок",news:"є нове",level:"Рів.",health:"Здоров’я",energy:"Енергія",gold:"Золото",menu:"Розділи гри",retry:"Повторити",refresh:"Оновити"},
+ en:{home:"Camp",map:"World map",lair:"Hall",bag:"Backpack",hero:"Wolf",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",clan:"Clan",quests:"Quests",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"}
 };
-const views=["home","map","lair","bag","hero","hunt","craft","shop","daily","guide","pack","clan","settings"];
+const views=["home","map","lair","bag","hero","hunt","craft","shop","daily","guide","pack","clan","quests","settings"];
 // Every section has its sign in the camp, so the bottom only leads back there;
 // in the camp itself its place is taken by the players (players-panel.mjs). Until
 // those can be shown, the same button leads out to the world map.

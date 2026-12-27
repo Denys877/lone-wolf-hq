@@ -4,8 +4,8 @@
    The border stays 1px and transparent: some phones draw no frame without a border. */
 
 /* Windows, with a gem above and below. */
-body[data-view] :is(#daily-calendar,#invite-panel,#players-panel,#clan-panel,#guide-panel,#character-panel,#inventory-panel,#shop-panel,#action-panel),.closed-alpha #registration-panel{position:relative;margin:8px 0 12px;padding:24px 16px;border:1px solid transparent;border-image:url(./assets/ui/window.webp) 182 181 167 180 fill/51px 51px 47px 50px stretch;border-radius:0;background:none;box-shadow:none}
-body[data-view] :is(#daily-calendar,#invite-panel,#players-panel,#clan-panel,#guide-panel,#character-panel,#inventory-panel,#shop-panel,#action-panel)::before,.closed-alpha #registration-panel::before{content:"";position:absolute;inset:-4px 0 -6px;background:url(./assets/ui/window-top.webp) top/44px auto no-repeat,url(./assets/ui/window-gem.webp) bottom/70px auto no-repeat;pointer-events:none}
+body[data-view] :is(#daily-calendar,#invite-panel,#players-panel,#clan-panel,#quest-panel,#guide-panel,#character-panel,#inventory-panel,#shop-panel,#action-panel),.closed-alpha #registration-panel{position:relative;margin:8px 0 12px;padding:24px 16px;border:1px solid transparent;border-image:url(./assets/ui/window.webp) 182 181 167 180 fill/51px 51px 47px 50px stretch;border-radius:0;background:none;box-shadow:none}
+body[data-view] :is(#daily-calendar,#invite-panel,#players-panel,#clan-panel,#quest-panel,#guide-panel,#character-panel,#inventory-panel,#shop-panel,#action-panel)::before,.closed-alpha #registration-panel::before{content:"";position:absolute;inset:-4px 0 -6px;background:url(./assets/ui/window-top.webp) top/44px auto no-repeat,url(./assets/ui/window-gem.webp) bottom/70px auto no-repeat;pointer-events:none}
 /* Sheets over a scene scroll inside, so they go without gems;
    the border is as wide as the frame, and nothing scrolls over it. */
 :is(#skin,.lair-detail,.world-card,.sale-confirm){padding:0 4px;border:16px solid transparent;border-image:url(./assets/ui/window.webp) 182 181 167 180 fill/51px 51px 47px 50px stretch;border-radius:0;background:none;box-shadow:none}

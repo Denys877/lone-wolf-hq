@@ -26,3 +26,28 @@ export function renderQuests(root,{lang="ru",quests=[],busy=false,error=false,on
  }
  root.replaceChildren(frag);
 }
+// The notes of the camp board: how far every quest is. Rewards are not given out
+// in the closed alpha yet, so none is promised and there is nothing to press.
+const board={
+ ru:{note:"Счёт идёт сам, пока ты охотишься. Награды за задания пока не включены.",daily:"Обновление каждый день в 00:00 UTC",weekly:"Обновление по понедельникам в 00:00 UTC",full:"Выполнено"},
+ uk:{note:"Лічба йде сама, поки ти полюєш. Нагороди за завдання поки не ввімкнено.",daily:"Оновлення щодня о 00:00 UTC",weekly:"Оновлення щопонеділка о 00:00 UTC",full:"Виконано"},
+ en:{note:"It counts by itself while you hunt. Quest rewards are not switched on yet.",daily:"Resets every day at 00:00 UTC",weekly:"Resets on Mondays at 00:00 UTC",full:"Done"}
+};
+export function renderQuestBoard(root,quests,language){
+ if(!root)return;
+ root.hidden=!quests;root.replaceChildren();
+ if(!quests)return;
+ const t=labels[language]??labels.ru,b=board[language]??board.ru,doc=root.ownerDocument;
+ const add=(to,tag,text="")=>{const n=doc.createElement(tag);n.textContent=text;to.append(n);return n;};
+ for(const period of ["daily","weekly"]){
+  add(root,"h3",t[period]);
+  const list=add(root,"ul");
+  for(const q of quests.filter(q=>q.id.startsWith(period+"_"))){
+   const li=add(list,"li"),line=add(li,"div"),bar=add(li,"progress"),full=q.progress>=q.target;
+   add(line,"span",t[q.id]);add(line,"b",(full?"✓ "+b.full+" · ":"")+q.progress+" / "+q.target).className=full?"quest-full":"";
+   bar.max=q.target;bar.value=q.progress;bar.setAttribute("aria-label",t[q.id]);
+  }
+  add(root,"small",b[period]);
+ }
+ add(root,"p",b.note);
+}

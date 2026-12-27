@@ -16,16 +16,17 @@ export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110});
 // The wolf sits on a log between the board and the fire, behind its own backpack.
 const WOLF={left:16,top:664,width:480,height:640},BAG={left:0,top:1040,width:288,height:272};
 // Light in the shape of an object, laid over the painting: [left, top, right, bottom].
-export const GLOWS=Object.freeze({guide:[108,360,324,588],quests:[16,592,256,928],clan:[760,364,992,688],daily:[516,832,884,1004],fire:[412,908,688,1140],craft:[616,944,940,1256],hunt:[220,512,392,716],"shop-0":[760,508,1024,972],"shop-1":[752,520,1024,980],"shop-2":[756,504,1024,972],"shop-3":[744,504,1024,972],"lair-0":[376,448,772,780],"lair-1":[376,448,772,780],"lair-2":[280,320,764,728],"lair-3":[308,196,872,696]});
+export const GLOWS=Object.freeze({guide:[108,360,324,588],map:[12,564,256,756],quests:[8,692,260,928],clan:[760,364,992,688],daily:[516,832,884,1004],fire:[412,908,688,1140],craft:[616,944,940,1256],hunt:[220,512,392,716],"shop-0":[760,508,1024,972],"shop-1":[752,520,1024,980],"shop-2":[756,504,1024,972],"shop-3":[744,504,1024,972],"lair-0":[376,448,772,780],"lair-1":[376,448,772,780],"lair-2":[280,320,764,728],"lair-3":[308,196,872,696]});
 const EYES=[248,552,364,672];
 // Later objects lie over earlier ones. shape cuts a box down to the object itself.
 export const SPOTS=[
  {id:"lair",box:[400,300,790,784],at:[608,672]},
  {id:"clan",box:[784,384,976,680],at:[864,384]},
  {id:"guide",box:[8,380,284,580],at:[288,384]},
+ // One board, two buttons: the map above its middle beam, the notes below it.
+ {id:"map",box:[8,556,264,724],at:[224,608]},
+ {id:"quests",box:[8,724,264,908]},
  {id:"hunt",box:[228,532,404,704],at:[352,576]},
- {id:"map",box:[344,728,520,912],at:[448,736]},
- {id:"quests",soon:true,box:[32,604,240,908]},
  {id:"shop",box:[744,540,1024,968],shape:[[84,0],[100,0],[100,100],[42,100],[0,82],[36,38]]},
  {id:"daily",box:[532,824,864,992],at:[768,864]},
  {id:"fire",box:[432,912,664,1116],at:[480,960]},
@@ -33,8 +34,6 @@ export const SPOTS=[
  {id:"hero",box:[56,680,488,1304],shape:[[30,0],[64,0],[66,28],[86,40],[90,66],[100,100],[0,100],[0,52],[12,30],[30,24]]},
  {id:"bag",box:[8,1056,264,1312]}
 ];
-// The arrow lies on the road out of the camp and leads to the world map.
-export const ROAD=Object.freeze({box:Object.freeze([320,704,544,928]),head:"M388 746 346 792 376 791C384 830 408 868 442 908L512 896C468 862 432 824 416 787L448 784Z"});
 const LIT=320;
 const words={
  ru:{map:"Карта мира",lair:"Ратуша",found:"Построить логово",hunt:"Охота",guide:"Как играть",quests:"Задания",clan:"Клан",shop:"Магазин",daily:"Награда",fire:"Костёр",craft:"Крафт",bag:"Рюкзак",hero:"Герой",soon:"скоро",gift:"есть подарок",news:"есть новое"},
@@ -75,15 +74,6 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
  const worn=new Map(campLayers().map(({slot})=>[slot,slot==="weapon"?sword:make("div","",figure)]));
  const pct=(n,of)=>n/of*100+"%",W=SCENE.width,H=SCENE.height;
  const put=(n,[l,top,r,bottom])=>{n.style.left=pct(l,W);n.style.top=pct(top,H);n.style.width=pct(r-l,W);n.style.height=pct(bottom-top,H);};
- function mountRoad(){
-  const NS="http://www.w3.org/2000/svg",[l,top,r,bottom]=ROAD.box,node=(tag,attrs,to)=>{const n=doc.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);to?.append(n);return n;};
-  const box=make("div","camp-road",track),svg=node("svg",{viewBox:[l,top,r-l,bottom-top].join(" "),width:"100%",height:"100%","aria-hidden":"true"},box);
-  const fill=node("linearGradient",{id:"camp-road-gold",x1:0,y1:0,x2:0,y2:1},node("defs",{},svg));
-  for(const [offset,color] of [[0,"#ffdf86"],[.45,"#e39c33"],[1,"#9a5418"]])node("stop",{offset,"stop-color":color},fill);
-  node("path",{d:ROAD.head,class:"camp-road-light"},svg);node("path",{d:ROAD.head,class:"camp-road-arrow",fill:"url(#camp-road-gold)"},svg);
-  put(box,ROAD.box);return box;
- }
- const road=mountRoad();figure.before(road);
  for(const [n,at] of [[figure,WOLF],[pack,BAG],[sword,WOLF]])put(n,[at.left,at.top,at.left+at.width,at.top+at.height]);
  for(const n of track.querySelectorAll(".camp-sky,.camp-moon"))put(n,SKY.box);
  put(guest.trail,TRAIL.art);put(guestSpot,TRAIL.box);guestMark.style.left=pct(TRAIL.at[0],W);guestMark.style.top=pct(TRAIL.at[1],H);
@@ -121,12 +111,12 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
  let t=words.ru,clans=false,world=false,badges={},place=0,timer=0,greeted=false;
  // What lights up for an object: the wolf and the backpack are pictures of their
  // own, everything else is a light over the painting.
- const lights={map:[road],hero:[figure,sword],bag:[pack],moon:[moon.face],guest:[guest.trail]};
+ const lights={hero:[figure,sword],bag:[pack],moon:[moon.face],guest:[guest.trail]};
  function light(id,on){for(const n of lights[id]??[glows.get(id)])n.classList.toggle("camp-lit",on);}
  const plain=()=>{for(const n of track.querySelectorAll(".camp-hello"))n.classList.remove("camp-hello");};
  function calm(){clearTimeout(timer);timer=0;hint.hidden=true;for(const id of [...spots.keys(),"moon","guest"])light(id,false);}
  // The clan waits for its database; until then the banner only promises it.
- const later=s=>s.soon||s.id==="clan"&&!clans;
+ const later=s=>s.id==="clan"&&!clans;
  function tap(s){
   moon.close();guest.close();hearth.close();
   if(timer&&!hint.hidden)calm();
@@ -167,7 +157,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
    v.b.setAttribute("aria-label",word+(later(v.s)?", "+t.soon:sign==="🎁"?", "+t.gift:sign?", "+t.news:""));
   }
   for(const {s,b} of spots.values())if(later(s))b.setAttribute("aria-disabled","true");else b.removeAttribute("aria-disabled");
-  const {b,badge}=spots.get("map");road.toggleAttribute("hidden",!world);b.hidden=!world;if(!world)badge.hidden=true;
+  const {b,badge}=spots.get("map");b.hidden=!world;if(!world)badge.hidden=true;
   arrange();
  }
  return Object.freeze({mark,

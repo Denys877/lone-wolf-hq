@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {access,readFile} from "node:fs/promises";
 import {SCENE,SPOTS,GLOWS,campFrame,campGlow,campStage} from "./camp-scene.mjs";
+import {renderQuestBoard} from "./quest-view.mjs";
 import {TRAIL} from "./camp-guest.mjs";
 import {wolfLayers,campLayers,campWolf,campBag,portraitWolf} from "./wolf-gear.mjs";
 import {homeBadges,mountHome,showView} from "./home-scene.mjs";
@@ -43,8 +44,8 @@ test("every camp object stays inside the picture and opens a real window",async(
    const [x,y]=s.at;assert.ok(x%32===0&&y%32===0,s.id+" is on the grid");
    assert.ok(x>0&&x<SCENE.width&&y-30>=SCENE.top&&y+30<=SCENE.top+SCENE.visible,s.id);
   }
-  if(!s.soon&&s.id!=="fire")assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
-  if(!["hero","bag","map"].includes(s.id))for(const name of ["lair","shop"].includes(s.id)?[0,1,2,3].map(n=>s.id+"-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
+  if(s.id!=="fire")assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
+  if(!["hero","bag"].includes(s.id))for(const name of ["lair","shop"].includes(s.id)?[0,1,2,3].map(n=>s.id+"-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
  }
  await access(new URL(campGlow("eyes"),import.meta.url));
  // A mark may only sit on an object that shows one.
@@ -84,4 +85,17 @@ test("the tracks of the night guest lie on free ground every phone shows",()=>{
  assert.ok(r-l>=least&&b-t>=least&&b<=SCENE.top+SCENE.visible);
  for(const s of SPOTS)assert.ok(s.box[2]<=l||s.box[0]>=r||s.box[3]<=t||s.box[1]>=b,"clear of "+s.id);
  assert.ok(TRAIL.at.every(n=>n%32===0));
+});
+
+test("the camp board has two buttons that never share a point; the notes show progress and promise nothing",async()=>{
+ const [map,quests]=["map","quests"].map(id=>SPOTS.find(s=>s.id===id).box);
+ assert.ok(map[3]<=quests[1]&&map[0]===quests[0]&&map[2]===quests[2]);
+ const node=tag=>({tag,children:[],textContent:"",append(...n){this.children.push(...n);},replaceChildren(...n){this.children=n;},setAttribute(){}}),root={...node("section"),ownerDocument:{createElement:node}};
+ const all=n=>[n,...n.children.flatMap(all)],list=[["daily_hunts",3,3],["daily_wins",0,2],["weekly_hunts",7,20],["weekly_wins",1,15]].map(([id,progress,target])=>({id,progress,target,reward:{gold:15,crystals:2,xp:30}}));
+ for(const lang of ["ru","uk","en"]){
+  renderQuestBoard(root,list,lang);const nodes=all(root);
+  assert.equal(root.hidden,false);assert.equal(nodes.filter(n=>n.tag==="progress").length,4);assert.equal(nodes.filter(n=>n.tag==="button").length,0);
+  assert.equal(nodes.filter(n=>n.className==="quest-full").length,1);assert.ok(!nodes.some(n=>/Крист|Крис|Crystal/.test(n.textContent)));
+ }
+ renderQuestBoard(root,undefined,"ru");assert.equal(root.hidden,true);assert.equal(root.children.length,0);
 });

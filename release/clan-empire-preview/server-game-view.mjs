@@ -3,6 +3,7 @@ import {renderServerShop} from "./server-shop-view.mjs";
 import {renderHeroServices} from "./services.mjs";
 import {forestActions} from "./forest-actions.mjs";
 import {guideSteps,renderGuide} from "./guide-view.mjs";
+import {renderQuestBoard} from "./quest-view.mjs";
 import {clanError,mountClan} from "./clan-view.mjs";
 import {mountInvites} from "./invite-panel.mjs";
 import {mountPlayers} from "./players-panel.mjs";
@@ -69,6 +70,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  let snapshot=null,closed=false,session,state,catalog=null,category="all";
  const calendar=doc.getElementById("daily-calendar");
  const shopRoot=doc.getElementById("shop-panel");
+ const questRoot=doc.getElementById("quest-panel");
  const guideRoot=doc.getElementById("guide-panel");
  const lairRoot=doc.getElementById("lair-panel");
  const home=mountHome({doc,readFire:entry.v04?.fire,act:command=>session.execute("hunt",command).catch(report)});
@@ -137,7 +139,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   // With the home screen the player opens the gift; it is not taken silently.
   renderDailyCalendar(calendar,snapshot?.daily,language,home?{run:claimDaily,fighting:!!(display.result?.ongoing||display.result?.scouting),
    disabled:!!(display.busy||display.pending||display.refreshRequired)}:undefined);
-  renderGuide(guideRoot,snapshot,language);
+  renderGuide(guideRoot,snapshot,language);renderQuestBoard(questRoot,snapshot?.quests,language);
   renderServerCharacter(doc,snapshot,language);
   renderHeroServices(doc.getElementById("hero-services"),{snapshot,state:display,language,run:heroOrder});
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,
@@ -212,6 +214,6 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   refresh,
   setOnline:count=>home?.setOnline(count),
   setLanguage(value){if(!["ru","uk","en"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }
