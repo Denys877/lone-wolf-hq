@@ -91,7 +91,7 @@ export function mountHome({doc}){
     make("span","home-gold",info).append(iconNode(doc,"gold")," "+snapshot.wallet.gold);
    }
    // The hunt window shows this itself; elsewhere a stuck action must be visible too.
-   const stuck=on&&!state.busy&&(state.pending||state.refreshRequired||state.error);
+   const stuck=on&&(state.reconnecting||!state.busy&&(state.pending||state.refreshRequired||state.error));
    const warn=on&&threat&&!(stuck&&message);
    alert.classList.toggle("home-threat",!!warn);alert.hidden=!warn&&(!stuck||!message);
    if(alert.hidden)return;
@@ -100,7 +100,7 @@ export function mountHome({doc}){
     const text=make("p","",alert);text.textContent=threat;text.setAttribute("role","status");return;
    }
    const text=make("p","",alert);text.textContent=message;text.setAttribute("role","status");
-   if(state.error==="authentication_required")return;
+   if(state.reconnecting||state.error==="authentication_required")return;
    const retry=state.pending&&!state.refreshRequired,b=make("button","",alert);
    b.type="button";b.textContent=retry?t.retry:t.refresh;b.disabled=!!state.wait;
    b.onclick=()=>{if(b.disabled)return;b.disabled=true;(retry?onRetry:onRefresh)();};

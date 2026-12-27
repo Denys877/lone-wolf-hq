@@ -1,8 +1,12 @@
 import {createV04Controller} from "./v04-controller.mjs";
 import {createRemoteState} from "./remote-state.mjs";
 import {createPendingOperation} from "./pending-operation.mjs";
+// A lost answer is asked for again before the player is bothered: a phone may
+// change networks, and a sleeping test server needs most of a minute to wake.
+export const RECONNECT_MS=Object.freeze([1000,3000,6000,10000,15000]);
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 // Construct only after authenticated entry has completed.
-export function createV04Session({entry,storage,onSnapshot,onState,newId,onEquipmentSettled=()=>{},mutationLocks=globalThis.window?.navigator?.locks}){
+export function createV04Session({entry,storage,onSnapshot,onState,newId,onEquipmentSettled=()=>{},mutationLocks=globalThis.window?.navigator?.locks,reconnectMs=RECONNECT_MS,sleep=ms=>new Promise(r=>setTimeout(r,ms))}){
  const initial=entry.getState();
  if(initial.phase!=="ready"||!initial.character?.gameId||!entry.v04)throw Error("authentication_required");
  const gameId=initial.character.gameId;
@@ -10,25 +14,46 @@ export function createV04Session({entry,storage,onSnapshot,onState,newId,onEquip
  // must not start operations under that replacement session.
  const stamp=entry.sessionStamp?.();
  if(!entry.hasSession()||(entry.sessionStamp&&!stamp))throw Error("authentication_required");
- let closed=false,equipmentBusy=false,mutationBusy=false;
- function viewState(s){return Object.freeze({...s,busy:s.busy||equipmentBusy});}
+ let closed=false,equipmentBusy=false,mutationBusy=false,reconnecting=false;
+ function viewState(s){return Object.freeze({...s,busy:s.busy||equipmentBusy,...(reconnecting?{reconnecting:true}:{})});}
  function guard(){
   const s=entry.getState();
   if(closed||s.phase!=="ready"||s.character?.gameId!==gameId||!entry.hasSession()||entry.sessionStamp?.()!==stamp)throw Error("authentication_required");
   return s;
  }
+ function showReconnecting(value){
+  if(reconnecting===value)return;
+  reconnecting=value;if(!closed)onState(viewState(controller.getState()));
+ }
+ // Only for calls that are safe to repeat: reads, and commands whose request ID
+ // makes the server answer with the first result instead of acting twice.
+ async function persistent(call){
+  try{
+   for(let i=0;;i++){
+    guard();
+    try{const result=await call();guard();return result;}
+    catch(e){if(closed||e?.message!=="service_unavailable"||i>=reconnectMs.length)throw e;}
+    showReconnecting(true);await sleep(reconnectMs[i]);
+   }
+  }finally{showReconnecting(false);}
+ }
+ const command=fn=>async(...args)=>{
+  const call=()=>fn(...args);
+  if(uuid.test(args.at(-1)??""))return persistent(call);
+  guard();const result=await call();guard();return result;
+ };
  const remote=createRemoteState({
-  ...(typeof entry.readSnapshot==="function"?{atomicVersion:entry.snapshotVersion??1,atomicRead:async()=>{guard();const snapshot=await entry.readSnapshot();guard();if(snapshot.character.gameId!==gameId)throw Error("authentication_required");return snapshot;}}:{}),
+  ...(typeof entry.readSnapshot==="function"?{atomicVersion:entry.snapshotVersion??1,atomicRead:async()=>{const snapshot=await persistent(()=>entry.readSnapshot());if(snapshot.character.gameId!==gameId)throw Error("authentication_required");return snapshot;}}:{}),
   character:{read:async()=>{guard();const character=await entry.readCharacter();guard();return character;}},
   wallet:{read:async()=>{guard();const w=await entry.wallet.read();guard();return w;}},
   inventory:{list:async()=>{guard();const i=await entry.inventory.list();guard();return i;}},
   onChange:s=>{if(!closed)onSnapshot(s);}
  });
- const client=Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,async(...args)=>{guard();const result=await entry.v04[k](...args);guard();return result;}]));
- if(typeof entry.hunt?.hunt==="function")client.hunt=async(...args)=>{guard();const result=await (entry.hunt.resolve??entry.hunt.hunt)(...args);guard();return result;};
- if(typeof entry.shop?.purchase==="function")client.purchase=async(...args)=>{guard();const result=await entry.shop.purchase(...args);guard();return result;};
- if(typeof entry.training?.train==="function")client.training=async(...args)=>{guard();const result=await entry.training.train(...args);guard();return result;};
- if(typeof entry.v04.lair==="function")client.lair=async(...args)=>{guard();const result=await entry.v04.lair(...args);guard();return result;};
+ const client=Object.fromEntries(["boss","potion","forge","craft","daily"].map(k=>[k,command((...args)=>entry.v04[k](...args))]));
+ if(typeof entry.hunt?.hunt==="function")client.hunt=command((...args)=>(entry.hunt.resolve??entry.hunt.hunt)(...args));
+ if(typeof entry.shop?.purchase==="function")client.purchase=command((...args)=>entry.shop.purchase(...args));
+ if(typeof entry.training?.train==="function")client.training=command((...args)=>entry.training.train(...args));
+ if(typeof entry.v04.lair==="function")client.lair=command((...args)=>entry.v04.lair(...args));
  const controller=createV04Controller({client,remote,assertCurrent:guard,journal:createPendingOperation({storage,gameId:String(gameId)}),onState:s=>{if(!closed)onState(viewState(s));},...(newId?{newId}:{})});
  // The journal lock serializes short edits, but localStorage visibility
  // across renderer processes is not guaranteed by Web Locks. Hold a separate,

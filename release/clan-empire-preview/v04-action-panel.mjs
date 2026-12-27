@@ -161,9 +161,10 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   parent.append(b);
  }
  const status=doc.createElement("p");status.setAttribute("role","status");
+ const reconnect={ru:"Связь прервалась. Восстанавливаю, ничего не нажимай…",uk:"Зв’язок перервався. Відновлюю, нічого не натискай…",en:"Connection lost. Restoring it, no need to press anything…"};
  const expired=state.error==="authentication_required";
  const login={ru:"Откройте игру заново в Telegram для повторного входа.",uk:"Відкрийте гру знову в Telegram для повторного входу.",en:"Reopen the game in Telegram to sign in again."};
- status.textContent=state.busy?t.busy:expired?(login[language]??login.ru):state.pending?t.pending:state.error?t.error:"";
+ status.textContent=state.reconnecting?reconnect[language]??reconnect.ru:state.busy?t.busy:expired?(login[language]??login.ru):state.pending?t.pending:state.error?t.error:"";
  if(!state.busy&&["invalid_pending_operation","storage_unavailable"].includes(state.error)){
   const messages={
    ru:["Не удалось прочитать запись об операции. Действия приостановлены.","Хранилище недоступно. Проверьте доступ и обновите данные."],

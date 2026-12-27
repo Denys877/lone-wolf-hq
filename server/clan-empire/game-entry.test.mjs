@@ -242,7 +242,7 @@ test("two accounts sharing browser storage recover independently from a lost dai
  await Promise.all(entries.map(e=>e.enter()));
  function panel(entry){
   let snapshot;
-  const session=createV04Session({entry,storage,onSnapshot:s=>snapshot=s,onState(){},newId:()=>sharedId});
+  const session=createV04Session({entry,storage,onSnapshot:s=>snapshot=s,onState(){},newId:()=>sharedId,reconnectMs:[]});
   return {session,snapshot:()=>snapshot};
  }
  const a=panel(entries[0]),b=panel(entries[1]);
@@ -431,4 +431,30 @@ test("equipment settlement emits one read hint per attempted change, including l
  assert.equal(changes,2);
  assert.equal(memory.size,0);
  panel.close();
+});
+
+test("a lost answer is asked for again with the same request ID while the game stays on the screen",async()=>{
+ const {createV04Session}=await import("../../release/clan-empire-preview/v04-session.mjs");
+ const id="cccccccc-cccc-4ccc-8ccc-cccccccccccc",gameId="g",shared=new Map(),storage={getItem:k=>shared.get(k)??null,setItem:(k,v)=>shared.set(k,v),removeItem:k=>shared.delete(k)};
+ const world=(plan,reads=[])=>{
+  const seen=[],waits=[],states=[],snaps=[];let live=true;
+  const entry={getState:()=>({phase:"ready",character:{gameId}}),hasSession:()=>live,snapshotVersion:1,
+   readSnapshot:async()=>{const e=reads.shift();if(e)throw Error(e);return {version:1,character:{gameId},wallet:{},inventory:{}};},
+   hunt:{hunt:async(command,requestId)=>{seen.push([command,requestId]);const e=plan.shift();if(e)throw Error(e);return {ok:true};}},
+   v04:{boss(){},potion(){},forge(){},craft(){},daily(){}}};
+  const session=createV04Session({entry,storage,newId:()=>id,mutationLocks:null,onSnapshot:s=>snaps.push(s),onState:s=>states.push(s),sleep:async ms=>{waits.push(ms);if(plan.stop)live=false;}});
+  return {session,seen,waits,states,snaps};
+ };
+ const down="service_unavailable";
+ const a=world([down,down],[null,down]);await a.session.refresh();await a.session.execute("hunt","wild:start:1");
+ assert.deepEqual(a.seen,Array(3).fill(["wild:start:1",id]));assert.deepEqual(a.waits,[1000,3000,1000]);
+ assert.ok(a.snaps.every(Boolean),"the character never disappears");assert.ok(a.states.some(s=>s.reconnecting&&s.busy));
+ const end=a.session.getState();assert.deepEqual([end.pending,end.error,end.busy,end.reconnecting,shared.size],[null,null,false,undefined,0]);
+ // A refusal is an answer: it is never repeated.
+ const b=world(["hunt_unavailable"]);await b.session.refresh();await b.session.execute("hunt","wild:start:1");assert.equal(b.seen.length,1);assert.equal(b.session.getState().pending,null);
+ // No connection at all: after the last try the command waits for the player, as before.
+ const c=world(Array(9).fill(down));await c.session.refresh();await c.session.execute("hunt","wild:start:1");
+ assert.equal(c.seen.length,6);assert.equal(c.session.getState().pending.requestId,id);assert.equal(shared.size,1);shared.clear();
+ // Signing out while waiting stops the repeats.
+ const plan=[down,down];plan.stop=true;const d=world(plan);await d.session.refresh();await d.session.execute("hunt","wild:start:1");assert.equal(d.seen.length,1);
 });
