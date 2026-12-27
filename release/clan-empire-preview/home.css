@@ -21,7 +21,7 @@ body:is([data-view=home],[data-view=map]) #view-bar,
 body[data-view=hunt] #home-alert,body[data-view=craft] #home-alert{display:none}
 body[data-view] .game-layout{display:block}
 body[data-view] #character-panel{position:static;max-height:none}
-body[data-view] .guide-panel .section-disclosure-heading{display:none}
+body[data-view] .guide-panel .section-disclosure-heading,body[data-view=craft] #action-panel>[data-section=craft]>.section-disclosure-heading{display:none}
 body[data-view] :is(#alpha-status,#demo,#notice):empty{display:none}
 
 #home-hud{position:relative;margin-bottom:8px;padding:4px 12px 8px;border:1px solid #70582e;border-radius:12px;background:#171510}

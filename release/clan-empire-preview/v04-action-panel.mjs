@@ -1,3 +1,4 @@
+import {craftMessage,renderCraftCards} from "./closed-alpha-craft.mjs";
 import {materialDescription} from "./materials.mjs";
 import {renderWildRun,renderWildResult,renderWildCamp} from "./wild-view.mjs";
 import {sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
@@ -240,6 +241,8 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   result.textContent=[labels[Number(r.alreadyClaimed)],r.day+" UTC",labels[2]+" "+r.step+"/7",labels[3]+": "+r.gold].join(" · ");
   fragment.append(result);
  }
+ const made=craftMessage(r,language);
+ if(made){const line=doc.createElement("p");line.className="craft-made";line.textContent=made;fragment.append(line);}
  if(state.refreshRequired)button(t.refresh,!!(state.busy||state.wait),onRefresh);
  if(state.pending)button(t.retry,state.busy||state.refreshRequired,()=>session.retry());
  const groups=new Map();
@@ -252,7 +255,11 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  }
  if(snapshot?.wilds)renderWildCamp(doc,groups.get("wild")??fragment,{hunter:snapshot.wilds,character:snapshot.character,stock:snapshot.materials,language,session,onError,
   disabled:!!(state.busy||state.pending||state.refreshRequired)});
+ const recipes=actions.filter(a=>a.kind==="craft"&&a.craft);
+ if(recipes.length)renderCraftCards(groups.get("craft")??fragment,recipes,{language,made:made?r.templateId:undefined,locked:!!(state.busy||state.pending||state.refreshRequired),
+  run:async a=>{try{await session.execute("craft",...a.args);}catch(e){onError(e);}}});
  for(const action of actions){
+  if(recipes.includes(action))continue;
   if(!["training","hunt","boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
   if(action.kind==="hunt"){
    button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),

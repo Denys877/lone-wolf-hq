@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {bootClosedAlpha,restoreLanguage,setupBackButton,setupInvite} from "./closed-alpha-bootstrap.mjs";
 import {startIsolatedAlpha} from "./alpha-entry.mjs";
-import {craftActions} from "./closed-alpha-craft.mjs";
+import {craftActions,craftMessage,renderCraftCards} from "./closed-alpha-craft.mjs";
 import {RECIPES} from "../../server/clan-empire/crafting.mjs";
 const origin="https://isolated.example",url=origin+"/clan-empire-test/config.json";
 const proof="hash="+"a".repeat(64),telegram={initData:proof};
@@ -223,4 +223,20 @@ test("invite opens Telegram sharing with the game link in the chosen language",(
  assert.match(new URL(opened[0]).searchParams.get("text"),/^Вступай в мою/);assert.match(new URL(opened[1]).searchParams.get("text"),/зграї/);
  button.dataset={code:"abc_123"};button.onclick();assert.equal(new URL(opened[3]).searchParams.get("url"),"https://t.me/LoneWolfClanEmpireTestBot?startapp=abc_123");
  assert.doesNotThrow(()=>setupInvite({getElementById:()=>null}));
+});
+test("craft cards show the stock, what is missing and send exactly one recipe",async()=>{
+ const node=tag=>({tag,children:[],className:"",dataset:{},append(...n){this.children.push(...n);},setAttribute(k,v){this[k]=v;},addEventListener(){}});
+ const doc={createElement:node},root={...node("div"),ownerDocument:doc},all=n=>[n,...n.children.flatMap(all)],sent=[];
+ const snap={version:2,character:{},inventory:{items:[]},materials:{hide:3,bone:1,fang:0}};
+ for(const lang of ["ru","uk","en"]){
+  root.children=[];renderCraftCards(root,craftActions(snap,lang),{language:lang,run:async a=>sent.push(a.args[0])});
+  const nodes=all(root),buttons=nodes.filter(n=>n.tag==="button");
+  assert.equal(buttons.length,9);assert.deepEqual(buttons.map(b=>b.disabled),[true,true,true,false,true,true,true,true,true]);
+  assert.doesNotMatch(nodes.map(n=>n.textContent??"").join(" "),/undefined|NaN/);
+  await buttons[3].onclick();
+  assert.match(craftMessage({templateId:"gloves_common",item:{templateId:"gloves_common"},materials:{}},lang),/✅/);
+ }
+ assert.deepEqual(sent,Array(3).fill("gloves_common"));assert.equal(craftMessage({templateId:"x"}),"");assert.equal(craftMessage(null),"");
+ root.children=[];renderCraftCards(root,craftActions(snap),{locked:true,run(){}});
+ assert.ok(all(root).filter(n=>n.tag==="button").every(b=>b.disabled));
 });
