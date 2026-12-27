@@ -164,7 +164,7 @@ try{
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
  if(combined){
   // The exact one-command upgrade used on Render, from the deployed schema.
-  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss"],before=await fingerprint(owner);
+  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans"],before=await fingerprint(owner);
   await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async(tx,applied)=>{assert.deepEqual(applied,names);throw Error("stop_before_commit");}}),/stop_before_commit/);
   assert.deepEqual(await fingerprint(owner),before);
   assert.equal(await previousRuntime.auditRenderRuntime(runtime,{requireTls:false}),true);
@@ -177,9 +177,9 @@ try{
   await owner.unsafe("delete from clan_empire.rate_windows");
   const now=await a.readSnapshot();
   assert.equal(now.character.gameId,initial.character.gameId);assert.equal(now.character.totalXp,after.character.totalXp);
-  assert.equal(now.wilds.run,null);assert.deepEqual(now.lair,{founded:false});assert.deepEqual((await other.readSnapshot()).character.gameId,otherInitial.character.gameId);
+  assert.equal(now.wilds.run,null);assert.deepEqual(now.lair,{founded:false,clans:true});assert.deepEqual((await other.readSnapshot()).character.gameId,otherInitial.character.gameId);
   assert.equal((await a.v04.potion("health","buy",randomUUID())).stock,1);
-  console.log("PASS one-command upgrade from the deployed schema: rollback leaves the old server working, nine migrations commit together, repeat changes nothing, players keep their progress.");
+  console.log("PASS one-command upgrade from the deployed schema: rollback leaves the old server working, ten migrations commit together, repeat changes nothing, players keep their progress.");
   await runtime.end({timeout:5});await owner.end({timeout:5});server.closeAllConnections();server.close();process.exit(0);
  }
  if(upgrade){
