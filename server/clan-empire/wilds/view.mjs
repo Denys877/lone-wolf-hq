@@ -24,8 +24,8 @@ export function hunterView(raw,stock){
  const s=cleanState(raw),rank=hunterRank(s.xp);
  return {xp:s.xp,rank,next:rank<MAX_RANK?rankXp(rank+1):null,from:rankXp(rank),
   species:Object.keys(s.kills).length,speciesTotal:Object.keys(ANIMALS).length,
-  // The hunter's book: a beast that was never beaten stays nameless.
-  book:Object.entries(ANIMALS).map(([id,a])=>s.kills[id]?{tier:a.tier,id,kills:s.kills[id],drops:a.drops}:{tier:a.tier,id:null}),
+  // The hunter's book: whom and how many times.
+  book:Object.keys(ANIMALS).filter(id=>s.kills[id]).map(id=>({id,kills:s.kills[id]})),
   tiers:TIERS.map(t=>({id:t.id,level:t.level,rank:t.rank,energy:t.energy})),
   run:s.run?{...runView(s.run,{health:s.run.health,rank:s.run.player.rank}),ongoing:true,stock:{meat:stock.meat??0,claw:stock.claw??0,trophy:stock.trophy??0}}:null};
 }
