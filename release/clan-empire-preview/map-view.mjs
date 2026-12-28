@@ -15,21 +15,21 @@ import {armyMessage,lootText,unitNames} from "./army-view.mjs";
 const CELL=128,WORLD=SIZE*CELL,RELOAD=20000;
 const size={den0:136,den1:168,den2:208,den3:232,mine:148,wood:148,vault:148,ruins:140,beast:144,boss:240,fort:200,firs:120,trees:128,fir:76,bush:80,rock:112,stones:88,mount:196,lake:176,log:96,down0:76,down1:76,up0:76,up1:76};
 const words={
- ru:{home:"К логову",land:"Карта мира",area:"Район 1",heart:"в центр",fades:"Точка исчезнет через",level:"ур.",units:"Воины",
+ ru:{home:"К логову",land:"Карта мира",area:"Земли Первой Стаи",giftWarning:"Это единственный бесплатный перенос. Следующий будет стоить кристаллов.",heart:"в центр",fades:"Точка исчезнет через",level:"ур.",units:"Воины",
   kinds:{mine:["Железный рудник","Отряд добывает золото и руду. Здесь безопасно."],wood:["Лесная делянка","Отряд заготовит дерево для построек. Здесь безопасно."],beast:["Логово зверей","Стаю придётся победить. Можно добыть мясо, шкуры и когти."],ruins:["Забытый храм","Внутри золото и материалы. Бывают засады."],vault:["Рунное хранилище","Самая ценная добыча под охраной."]},
   boss:["Логово мирового босса","Он проснётся позже: охотиться на него будут все вместе."],mine:["Твоё логово","Отсюда отряды уходят на карту."],free:"Свободное место",
   moveOnce:"Один раз логово можно перенести бесплатно: нажми на свободное место в зелёных землях.",move:"Перенести логово сюда · бесплатно, один раз",enter:"В лагерь",
   neighbour:"Сосед. Нападать друг на друга пока нельзя.",closed:"Сюда уже идёт отряд. Потом точка исчезнет, а новая появится в другом месте.",away:"Твой отряд уже в пути. Одновременно по карте ходит один.",few:"Нужно свободных воинов",hire:"Нанять воинов",
   path:"В одну сторону",work:"на месте",back:"вернётся через",chance:"Шанс успеха",safe:"без риска",loot:"Добыча",head:"Золота за каждого воина",today:"осталось на сегодня",none:"на сегодня карта отдала всё",energy:"Энергия",send:"Отправить отряд",tired:"Не хватает энергии",
   going:"дойдёт через",there:"на месте ещё",coming:"дома через",collect:"Отряд вернулся! Забрать добычу",offline:"Карта не загрузилась. Повторяю…",settling:"Выбираем место для логова…",close:"Закрыть",d:"д",h:"ч",m:"мин"},
- uk:{home:"До лігва",land:"Мапа світу",area:"Район 1",heart:"до центру",fades:"Точка зникне через",level:"рів.",units:"Воїни",
+ uk:{home:"До лігва",land:"Мапа світу",area:"Землі Першої Зграї",giftWarning:"Це єдине безкоштовне переміщення. Наступне коштуватиме кристалів.",heart:"до центру",fades:"Точка зникне через",level:"рів.",units:"Воїни",
   kinds:{mine:["Залізна копальня","Загін видобуває золото й руду. Тут безпечно."],wood:["Лісова ділянка","Загін заготує деревину для будівель. Тут безпечно."],beast:["Лігво звірів","Зграю доведеться перемогти. Можна здобути м’ясо, шкури та кігті."],ruins:["Забутий храм","Усередині золото й матеріали. Бувають засідки."],vault:["Рунне сховище","Найцінніша здобич під охороною."]},
   boss:["Лігво світового боса","Він прокинеться пізніше: полюватимуть на нього всі разом."],mine:["Твоє лігво","Звідси загони вирушають на мапу."],free:"Вільне місце",
   moveOnce:"Один раз лігво можна перенести безкоштовно: натисни на вільне місце в зелених землях.",move:"Перенести лігво сюди · безкоштовно, один раз",enter:"До табору",
   neighbour:"Сусід. Нападати одне на одного поки не можна.",closed:"Сюди вже йде загін. Потім точка зникне, а нова з’явиться в іншому місці.",away:"Твій загін уже в дорозі. Мапою одночасно ходить один.",few:"Потрібно вільних воїнів",hire:"Найняти воїнів",
   path:"В один бік",work:"на місці",back:"повернеться через",chance:"Шанс успіху",safe:"без ризику",loot:"Здобич",head:"Золота за кожного воїна",today:"залишилося на сьогодні",none:"на сьогодні мапа віддала все",energy:"Енергія",send:"Відправити загін",tired:"Бракує енергії",
   going:"дійде через",there:"на місці ще",coming:"вдома через",collect:"Загін повернувся! Забрати здобич",offline:"Мапа не завантажилася. Повторюю…",settling:"Обираємо місце для лігва…",close:"Закрити",d:"д",h:"год",m:"хв"},
- en:{home:"To my lair",land:"World map",area:"District 1",heart:"to the centre",fades:"This place vanishes in",level:"lv.",units:"Warriors",
+ en:{home:"To my lair",land:"World map",area:"Lands of the First Pack",giftWarning:"This is your only free move. The next one will cost crystals.",heart:"to the centre",fades:"This place vanishes in",level:"lv.",units:"Warriors",
   kinds:{mine:["Iron mine","The squad digs gold and ore. It is safe here."],wood:["Timber plot","The squad gathers wood for buildings. It is safe here."],beast:["Beast den","The pack must be beaten. It yields meat, hides and claws."],ruins:["Forgotten temple","Gold and materials inside. Beware of ambushes."],vault:["Rune vault","The best loot, and it is guarded."]},
   boss:["Den of the world boss","It wakes later: everybody will hunt it together."],mine:["Your lair","Squads leave for the map from here."],free:"Open ground",
   moveOnce:"You may move your lair once for free: tap open ground in the green lands.",move:"Move my lair here · free, once",enter:"To the camp",
@@ -339,11 +339,21 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   else if(picked.free){
    const cell=picked.cell,go=command=>{choosing=false;pick(null);void order(command).then(why=>{if(why){refusal=why;tick();}});};
    add("h2",t.free);
-   if(!own().moved)button(t.move,()=>go("move:"+cell),busy);
+   const point=n=>{const {x,y}=at(n);return "X "+x+" · Y "+y;};
+   const route=point(own().home)+" → "+point(cell);
+   const calm=snapshot.lair.prices?.calm;
+   const lines=[sv.moveAsk,route];
+   if(calm>0)lines.push(calmText(language,calm));
+   if(!own().moved){
+    const b=button(t.move,()=>{
+     b.disabled=false;
+     confirmPay(doc,{title:sv.move,lines:[...lines,t.giftWarning],price:0,crystals:0,language,freeAction:sv.here,run:()=>go("move:"+cell)});
+    },busy);
+   }
    else{
     const cost=price(),crystals=snapshot.wallet.crystals,poor=crystals<cost;
     add("p",sv.cost+": "+cost+" 💎 · "+sv.have+": "+crystals+" 💎","world-facts");
-    const b=button(poor?sv.lack:sv.here+" · "+cost+" 💎",()=>{b.disabled=false;confirmPay(doc,{title:sv.move,lines:[sv.moveAsk,calmText(language,snapshot.lair.prices.calm)],price:cost,crystals,language,run:()=>go("move:"+cell+":"+cost)});},busy||poor);
+    const b=button(poor?sv.lack:sv.here+" · "+cost+" 💎",()=>{b.disabled=false;confirmPay(doc,{title:sv.move,lines,price:cost,crystals,language,run:()=>go("move:"+cell+":"+cost)});},busy||poor);
    }
   }
   else if(!picked.id){add("h2",picked.name+" · "+t.level+" "+picked.level);if(!own()?.strikes)add("p",t.neighbour);else{kin(add,button,order,busy);if(!facing()?.clan?.mine)neighbour(add,button,order,busy);}}
