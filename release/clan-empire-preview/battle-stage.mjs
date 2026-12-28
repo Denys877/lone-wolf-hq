@@ -13,7 +13,7 @@ const words={ru:{miss:"Мимо",block:"Блок",dodge:"Уклон",aimed:"То
  en:{miss:"Miss",block:"Block",dodge:"Dodge",aimed:"Precise!",counter:"Counter!",aim:"Target locked",trap:"Trapped!",win:"Victory",loss:"Defeat",gone:"The fight is over",skip:"Skip",lv:"lv."}};
 const steel={common:"#e8edf5",uncommon:"#8df0a0",rare:"#7cc0ff",epic:"#c890ff",legendary:"#ffd36a"};
 const heroRig={w:512,h:768,head:[.53,.13,.2],neck:[.537,.285],legs:[[.377,.596],[.623,.58]],tail:[.74,.72,.2]};
-const elbow=[121/768,289/768],forearm=[[40,284],[166,276],[156,310],[146,345],[150,430],[40,440]];
+const elbow=[121/768,289/768],forearm=[[40,300],[87,298],[90,280],[98,269],[109,262],[121,260],[133,263],[142,270],[148,281],[149,300],[146,345],[150,430],[40,440]];
 // The shield is a piece of its own, so that it can be pushed forward: its middle.
 const shieldAt=[372,305];
 // Paws of the player: x, y and width as shares of the picture.
@@ -60,7 +60,8 @@ export function createStage(doc){
    const sheet=()=>{const c=doc.createElement("canvas");c.width=512;c.height=768;return [c,c.getContext("2d")];};
    const [body,b]=sheet(),[arm,a]=sheet(),[shield,g]=sheet(),path=g=>{g.beginPath();for(const [x,y] of forearm)g.lineTo(x,y);g.closePath();};
    all.forEach((img,i)=>{if(img&&layers[i].slot!=="weapon"&&layers[i].slot!=="shield"){b.drawImage(img,0,0,512,768);}});
-   // The forearm with the weapon is a separate piece, so that it can swing.
+   // The forearm with the weapon is a separate piece, so that it can swing. It is
+   // round at the elbow, so no corner of the sleeve stands out when it is raised.
    a.save();path(a);a.clip();a.drawImage(body,0,0);a.restore();
    b.save();b.globalCompositeOperation="destination-out";path(b);b.fill();b.restore();
    all.forEach((img,i)=>{if(!img)return;if(layers[i].slot==="weapon")a.drawImage(img,0,0,512,768);if(layers[i].slot==="shield")g.drawImage(img,0,0,512,768);});
