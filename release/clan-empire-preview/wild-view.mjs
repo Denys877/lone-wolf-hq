@@ -1,10 +1,9 @@
 import {dangerArt,huntPicture,placeArt,targetButton} from "./hunt-art.mjs";
 import {renderFound} from "./loot-view.mjs";
-import {getText,loreOf,pick} from "./wilds/text.mjs";
+import {getText} from "./wilds/text.mjs";
 import {materialDescription} from "./materials.mjs";
 import {BOSSES} from "./demo-rules/boss.mjs";
 import {names as bossNames} from "./boss-names.mjs";
-import {DISTRICTS,districtName} from "./district-world.mjs";
 import {flameLeft,flameGiftLine} from "./camp-flame.mjs";
 import {moonGiftLine,moonLine} from "./moon.mjs";
 import {addBattle,battleHero,canBattle} from "./battle-view.mjs";
@@ -34,7 +33,7 @@ function whatHappened(add,t,run){
   return;
  }
  add("p",t.ui.youDid+": "+t.moves[l.move][0]+(l.dealt?" ⚔ −"+l.dealt:"")+"  ·  "+t.ui.beastDid+": "+t.intents[l.intent][1]+(l.received?" 🩸 −"+l.received:""));
- const notes=l.notes.map(n=>t.notes[n]&&pick([t.notes[n],...t.lore.notes[n]??[]],run.run+":"+(run.fight?.turn??0)+n)).filter(Boolean);
+ const notes=l.notes.map(n=>t.notes[n]).filter(Boolean);
  if(notes.length)add("p",notes.join(" "),"trail-event");
 }
 function bar(add,label,value,max,cls){
@@ -115,7 +114,7 @@ export function renderWildResult(doc,parent,{result:r,items,language,snapshot}){
  if(!visual)header(add,t,r,doc,card);
  whatHappened(add,t,r);
  add("p",title+" · "+beastName(t,r)).setAttribute("role","status");
- add("p",pick(t.lore.ends[r.outcome]??[text],r.run));
+ add("p",text);
  const gains=[...(r.xp?[t.ui.xpShort+" +"+r.xp]:[]),...(r.reward.gold?[t.ui.gold+" +"+r.reward.gold]:[]),...(r.hunterXp?[t.ui.hunterXp+" +"+r.hunterXp]:[]),materialDescription(r.materials,language),...(r.lootItemId&&!items?.some(x=>x.id===r.lootItemId)?[t.ui.loot]:[])].filter(Boolean);
  if(gains.length)add("p",gains.join(" · "),"wild-gains");
  if(r.lootItemId)renderFound(doc,card,{id:r.lootItemId,items,language});
@@ -153,15 +152,6 @@ export function renderWildCamp(doc,parent,{hunter,character,stock,language,disab
  add("p",t.ui.supplies+": "+["meat","claw","trophy"].map(id=>t.ui[id]+" "+n(id)).join(" · "));
  button("🍖 "+t.ui.cook,"wild:camp:cook",n("meat")<5||character.health>=character.maxHealth);
  button("🏆 "+t.ui.trade,"wild:camp:trade",n("trophy")<1);
-}
-export const sagaTitle=language=>loreOf(language)?.saga.title??"";
-// The legends of the world and its lands. To be read, nothing more.
-export function renderSaga(doc,parent,language){
- const l=loreOf(language),add=kit(doc,parent);
- if(!l)return;
- parent.classList.add("saga");
- for(const [title,text] of l.saga.tales){add("h4",title);add("p",text);}
- for(const [i,text] of l.lands.entries()){add("h4",DISTRICTS[i].mark+" "+districtName(i+1,language));add("p",text);}
 }
 export const bookWords=Object.freeze({
  ru:{title:"Книга охотника",empty:"Пока пусто. Победи зверя, и он появится здесь."},

@@ -1,6 +1,5 @@
 import {isOpen,remember} from "./fold.mjs";
 import {itemName} from "./item-names.mjs";
-import {itemLore} from "./wilds/text.mjs";
 import {itemArtwork} from "./item-artwork.mjs";
 import {combatStatsRows} from "./combat-stats-view.mjs";
 const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
@@ -65,13 +64,6 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  const gear=el("div","inventory-gear");
  for(const slot of slots)gear.append(cell(inventory.items.find(i=>i.equipped&&i.slot===slot),slot));
  gearRoot.append(gear);
- // The tales of the worn things need the whole width, so they stand below.
- const worn=collapsible?inventory.items.filter(i=>i.equipped&&itemLore(i.templateId,language)).sort((a,b)=>slots.indexOf(a.slot)-slots.indexOf(b.slot)):[];
- if(worn.length){
-  const tales=sectionDisclosure(root,"tales",({ru:"Истории вещей",uk:"Історії речей",en:"Tales of your gear"})[language]??"Tales of your gear",gearRoot);
-  tales.classList?.add("saga");
-  for(const i of worn)tales.append(el("h4","",itemName(i.templateId,language)),el("p","",itemLore(i.templateId,language)));
- }
  const bag=inventory.items.filter(i=>!i.equipped);
  const bagTitle=w[10]+" "+bag.length+"/20";
  const bagRoot=collapsible?sectionDisclosure(root,"backpack",bagTitle):root;

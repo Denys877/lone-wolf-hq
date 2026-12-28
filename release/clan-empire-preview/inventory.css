@@ -85,4 +85,3 @@
 .resource-none svg{opacity:.4;filter:grayscale(.7)}.resource-none .resource-count{color:#9b8fa8}
 .resource-info{min-height:48px;margin:8px 0 12px;font:.875rem/1.35 Georgia,serif;color:#d9c9a4}.resource-info strong{color:#ffe8b4}
 @media(max-width:350px){.resource-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.item-tale{display:block;margin:4px 0;color:#b9b09b;font:italic .875rem/1.35 Georgia,serif;overflow-wrap:anywhere}

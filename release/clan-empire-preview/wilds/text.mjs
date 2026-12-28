@@ -23,18 +23,10 @@ export function parseStories(source){
  return {scenes,titles};
 }
 export const getText=language=>cache.get(language)??null;
-// The lore of a language, or null until its file has arrived.
-export const loreOf=language=>getText(language)?.lore??null;
-// The same event always tells the same line, on every redraw and device.
-export function pick(list,seed){
- let n=0;for(const c of String(seed))n=n*31+c.charCodeAt(0)>>>0;
- return list[n%list.length];
-}
-export const itemLore=(id,language)=>{const [slot,tier]=String(id).split("_");return loreOf(language)?.items[slot]?.[["common","uncommon","rare","epic","legendary"].indexOf(tier)]??"";};
 export async function loadText(language){
  if(!cache.has(language)){
-  const [m,lore]=await Promise.all(language==="uk"?[import("./text-uk.mjs"),import("./lore-uk.mjs")]:language==="en"?[import("./text-en.mjs"),import("./lore-en.mjs")]:[import("./text-ru.mjs"),import("./lore-ru.mjs")]);
-  cache.set(language,Object.freeze({...m.default,...parseStories(m.default.stories),lore:lore.default}));
+  const m=language==="uk"?await import("./text-uk.mjs"):language==="en"?await import("./text-en.mjs"):await import("./text-ru.mjs");
+  cache.set(language,Object.freeze({...m.default,...parseStories(m.default.stories)}));
  }
  return cache.get(language);
 }

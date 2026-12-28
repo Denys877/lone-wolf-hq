@@ -3,7 +3,6 @@ import {RARITIES} from "./demo-rules/inventory.mjs";
 import {DROP_CHANCE,RARITY_WEIGHTS} from "./demo-rules/loot.mjs";
 import {itemArtwork} from "./item-artwork.mjs";
 import {itemName} from "./item-names.mjs";
-import {itemLore} from "./wilds/text.mjs";
 // What a won hunt may bring, with the very rules the server draws by. A look
 // and nothing else: the server alone decides what is found.
 const words={
@@ -38,7 +37,5 @@ export function renderFound(doc,parent,{id,items,language}){
  if(!item)return false;
  const line=doc.createElement("div"),text=doc.createElement("p"),name=itemName(item.templateId,language),i=RARITIES.indexOf(item.templateId.split("_")[1]);
  line.className="loot-found";line.dataset.rarity=RARITIES[i];text.textContent=lootWords(language).found+": "+name;
- line.append(itemArtwork(doc,item.templateId,name),text);parent.append(line);
- const tale=itemLore(item.templateId,language);if(tale){const p=doc.createElement("p");p.className="item-tale";p.textContent=tale;parent.append(p);}
- return true;
+ line.append(itemArtwork(doc,item.templateId,name),text);parent.append(line);return true;
 }
