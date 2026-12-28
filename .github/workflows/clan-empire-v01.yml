@@ -443,7 +443,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [render-alpha-district, render-alpha-thousand]
+        check: [render-alpha-district, render-alpha-thousand, render-alpha-clan-work]
     runs-on: ubuntu-latest
     timeout-minutes: 8
     services:

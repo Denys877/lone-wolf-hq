@@ -40,7 +40,8 @@ export const MIGRATIONS=[
  {name:"marked",file:"render-alpha-marked.sql",digest:"e0bfe1dab1f2c55c93d264c7b40f141fab171d2d03becedd00ea76345ea6664b",installed:"exists(select 1 from pg_catalog.pg_constraint where conrelid='clan_empire.characters'::regclass and conname='characters_form_check' and pg_catalog.pg_get_constraintdef(oid) like '%marked%')"},
  {name:"forts",file:"render-alpha-forts.sql",digest:"95c0e732e5e4a89414a61fb15fc14137b3ba8f593e77547b61554a703fb2b243",installed:fn("read_forts_v1(text,text)")},
  {name:"district",file:"render-alpha-district.sql",digest:"0d3e62382ac199a0f45a4efd227dc30e70bd991aa73dc964afb885978dc959b4",installed:fn("read_district_v1(text,text,integer)"),move:moveDistrict},
- {name:"clan-levels",file:"render-alpha-clan-levels.sql",digest:"df0d3e928d29b96acc528ee9e305ad5f0d113d96c9141a0be231974985e49662",installed:fn("clan_size_v1(integer)")}
+ {name:"clan-levels",file:"render-alpha-clan-levels.sql",digest:"df0d3e928d29b96acc528ee9e305ad5f0d113d96c9141a0be231974985e49662",installed:fn("clan_size_v1(integer)")},
+ {name:"clan-work",file:"render-alpha-clan-work.sql",digest:"9e9977442c71c8024120958936ef056481ebce8e35bddec60a0b938315891a25",installed:fn("read_clan_work_v1(text,text)")}
 ];
 // The move writes new cells into these two columns and proves by itself that
 // nothing else in them has changed.
@@ -80,8 +81,8 @@ export async function applyAlphaUpgrade(sql,{beforeCommit}={}){
   if(id?.db!==DATABASE||id.login!==OWNER||id.role!==OWNER)throw Error("wrong_database_identity");
   await tx.unsafe("set local lock_timeout='15s'");
   const columns=await tx.unsafe("select c.relname as name,string_agg(quote_ident(a.attname),',' order by a.attnum) as list from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace join pg_catalog.pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped where n.nspname='clan_empire' and c.relkind='r' group by c.relname order by c.relname");
-  // 29 tables of the first release, three more once clans exist, one for friends, two for invitations, two for the fire, one for the strongholds, three for the district.
-  if(![29,32,33,34,35,37,38,41].includes(columns.length)||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
+  // 29 tables of the first release, three more once clans exist, one for friends, two for invitations, two for the fire, one for the strongholds, three for the district, three for the work of the clans.
+  if(![29,32,33,34,35,37,38,41,44].includes(columns.length)||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
   // The previous server is still running: no player write may slip in between.
   await tx.unsafe("lock table "+columns.map(c=>"clan_empire."+c.name).join(",")+" in access exclusive mode");
   const moving=[];for(const m of MIGRATIONS)if(m.move&&(await tx.unsafe(`select ${m.installed} as ok`))[0].ok!==true)moving.push(m.name);

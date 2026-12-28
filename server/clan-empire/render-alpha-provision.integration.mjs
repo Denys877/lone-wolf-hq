@@ -17,7 +17,7 @@ import {createRenderAlphaDriver} from "./closed-alpha-driver.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
 import {HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL} from "./snapshot-v2-service.mjs";
-import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createFortProbe,createPlayerProbe,createInviteProbe,createInviterProbe,createHeroProbe,createLooksProbe,createFireProbe,createQuestProbe,createYardProbe,createPriceProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
+import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createClanWorkProbe,createFortProbe,createPlayerProbe,createInviteProbe,createInviterProbe,createHeroProbe,createLooksProbe,createFireProbe,createQuestProbe,createYardProbe,createPriceProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
 import {STORIES,GIFTS,PICKS} from "../../release/clan-empire-preview/guest.mjs";
 import {TALES,wishes} from "../../release/clan-empire-preview/flame.mjs";
 import {DISTRICT_SQL} from "./lair/map.mjs";
@@ -106,7 +106,7 @@ try{
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  let saleReady=false;
  const gateway=async()=>{
- const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime),worldBossAvailable:createWorldBossProbe(runtime),clansAvailable:createClanProbe(runtime),fortsAvailable:createFortProbe(runtime),playersAvailable:createPlayerProbe(runtime),invitesAvailable:createInviteProbe(runtime),inviterAvailable:createInviterProbe(runtime),heroAvailable:createHeroProbe(runtime),fireAvailable:createFireProbe(runtime),questsAvailable:createQuestProbe(runtime),yardsAvailable:createYardProbe(runtime),pricesAvailable:createPriceProbe(runtime),invite:inviteCode("ci-secret"),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
+ const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime),worldBossAvailable:createWorldBossProbe(runtime),clansAvailable:createClanProbe(runtime),clanWorkAvailable:createClanWorkProbe(runtime),fortsAvailable:createFortProbe(runtime),playersAvailable:createPlayerProbe(runtime),invitesAvailable:createInviteProbe(runtime),inviterAvailable:createInviterProbe(runtime),heroAvailable:createHeroProbe(runtime),fireAvailable:createFireProbe(runtime),questsAvailable:createQuestProbe(runtime),yardsAvailable:createYardProbe(runtime),pricesAvailable:createPriceProbe(runtime),invite:inviteCode("ci-secret"),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
  const ingress=createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:s=>allowedIds.includes(s),roleQuery:driver.roleQuery,refer:createReferral({roleQuery:driver.roleQuery,available:createInviteProbe(runtime)})});
  const next=createRenderAlphaServer({enabled:true,origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
  next.listen(0,"127.0.0.1");await once(next,"listening");
@@ -173,7 +173,7 @@ try{
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
  if(combined){
   // The exact one-command upgrade used on Render, from the deployed schema.
-  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories","looks","quests","yard","prices","marked","forts","district","clan-levels"],before=await fingerprint(owner);
+  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories","looks","quests","yard","prices","marked","forts","district","clan-levels","clan-work"],before=await fingerprint(owner);
   await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async(tx,applied)=>{assert.deepEqual(applied,names);throw Error("stop_before_commit");}}),/stop_before_commit/);
   assert.deepEqual(await fingerprint(owner),before);
   assert.equal(await previousRuntime.auditRenderRuntime(runtime,{requireTls:false}),true);

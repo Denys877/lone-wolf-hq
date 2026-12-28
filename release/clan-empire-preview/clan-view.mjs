@@ -2,6 +2,7 @@ import {confirmPay,serviceWords} from "./services.mjs";
 import {foldCard} from "./fold.mjs";
 import {CLAN,CLAN_LEVELS,clanSize,chatPath,cleanClanName,isClanName,mayManage} from "./clan-world.mjs";
 import {FORT} from "./fort-world.mjs";
+import {renderTeam,teamNews,teamText} from "./clan-team.mjs";
 // The clan window behind the red banner of the camp. The list and every right
 // come from the server; the buttons only send commands through the session.
 const RELOAD=20000,IDLE=60000;
@@ -68,7 +69,7 @@ export const clanError=(error,language)=>(words[language]??words.ru).errors[erro
 export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
  const root=doc.getElementById("clan-panel");
  if(!root||typeof read!=="function")return null;
- let snapshot=null,state={},language="ru",t=words.ru,page=null,failed=false,loading=false,again=false,asked=0,closed=false,drawn="",answered=null,sure="",picked="",timer=0,why="";
+ let snapshot=null,state={},language="ru",t=words.ru,page=null,failed=false,loading=false,again=false,asked=0,closed=false,drawn="",answered=null,sure="",picked="",timer=0,why="",said="";
  const form={name:"",crest:1,gold:"",wood:"",link:null};
  const on=()=>!closed&&!!snapshot?.lair?.clans,shown=()=>on()&&doc.body?.dataset?.view==="clan";
  const blocked=()=>!!(state.busy||state.pending||state.refreshRequired);
@@ -76,15 +77,15 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   if(!on()||doc.hidden)return;
   if(loading){again=true;return;}
   loading=true;asked=Date.now();
-  try{const next=await read();if(closed)return;page=next;failed=false;onNews(!!(page.invites.length||page.mine?.asks.length));}
+  try{const next=await read();if(closed)return;page=next;failed=false;onNews(!!(page.invites.length||page.mine?.asks.length||teamNews(page.mine)));}
   catch(e){if(closed)return;if(e?.message==="authentication_required")onError(e);else failed=true;}
   finally{loading=false;if(!closed){draw();if(again){again=false;void load();}}}
  }
- const run=async command=>{sure=why="";try{why=await act(command)??"";}catch(e){onError(e);}if(why){void load();draw(true);root.querySelector(".clan-note")?.scrollIntoView?.({block:"center"});}};
+ const run=async command=>{sure=why=said="";try{why=await act(command)??"";}catch(e){onError(e);}if(why){void load();draw(true);root.querySelector(".clan-note")?.scrollIntoView?.({block:"center"});}};
  function draw(force){
   if(!shown())return;
   const wood=snapshot.lair.wood??0,gold=snapshot.wallet.gold,crystals=snapshot.wallet.crystals,level=snapshot.lair.buildings?.find(b=>b.id==="den")?.level??0,off=blocked();
-  const key=JSON.stringify([page,failed,language,off,why,wood,gold,crystals,level,sure,picked]);
+  const key=JSON.stringify([page,failed,language,off,why,said,wood,gold,crystals,level,sure,picked]);
   if(!force&&key===drawn)return;
   // Typing is never interrupted by a list that has just been refreshed.
   if(!force&&root.contains(doc.activeElement)&&doc.activeElement.tagName==="INPUT"&&!state.busy)return;
@@ -96,7 +97,8 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   const card=(title,cls="",key="")=>{const n=add("section",undefined,"clan-card "+cls);if(title)foldCard(n,add("h3",title,"",n),"clan-"+key);return n;};
   const sign=(to,c,more)=>{const row=add("div",undefined,"clan-sign",to);row.append(crestNode(doc,c.crest));const text=add("p",undefined,"",row);add("b",c.name,"",text);add("span",more,"",text);return row;};
   const field=(label,to,props)=>{const box=add("label",label,"clan-field",to),input=add("input",undefined,"",box);Object.assign(input,props);return input;};
-  const trouble=clanError(why,language);
+  const trouble=clanError(why,language),told=trouble?"":teamText(said,language);
+  if(told){const p=add("p",told,"clan-note");p.setAttribute("role","status");}
   if(trouble||failed){const p=add("p",trouble||t.offline,"clan-note");p.setAttribute("role","status");}
   if(!snapshot.lair.founded){add("p",t.hut);return;}
   if(!page){if(!failed)add("p",t.load);return;}
@@ -145,6 +147,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
    const box=card(t.asks+": "+m.asks.length,"clan-hot","asks");
    for(const w of m.asks){add("p",w.name+" · "+t.level+" "+w.level,"",box);const row=add("div",undefined,"clan-row",box);button(t.take,()=>void run("clan-take:"+w.key),row,{cls:"clan-main"});button(t.refuse,()=>void run("clan-refuse:"+w.key),row);}
   }
+  renderTeam({m,card,add,button,language,run:command=>void run(command)});
   const safe=card(t.treasury,"","treasury");
   add("p","💰 "+m.gold+" · 🪵 "+m.wood,"clan-sum",safe);
   if(m.forts?.length)add("p","🏰 "+t.forts+": "+m.forts.length+" · +"+m.forts.length*FORT.gold+" 💰 +"+m.forts.length*FORT.wood+" 🪵 "+t.hour,"clan-label",safe);
@@ -190,7 +193,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
  }
  function enter(){
   if(!on())return;
-  if(!shown())sure=picked=why="";
+  if(!shown())sure=picked=why=said="";
   if(Date.now()-asked>=(shown()?2000:IDLE))void load();
   draw(true);
  }
@@ -204,7 +207,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
    if(!timer)timer=setInterval(()=>{if(Date.now()-asked>=(shown()?RELOAD:IDLE))void load();},1000);
    // The first list lights the banner; every clan command brings a fresh one.
    const r=state.result;
-   if(r?.command?.startsWith("clan-")&&answered!==r){answered=r;if(r.command.startsWith("clan-found"))form.name="";void load();}
+   if(r?.command?.startsWith("clan-")&&answered!==r){answered=r;said=r;if(r.command.startsWith("clan-found"))form.name="";void load();}
    else if(!asked)void load();
    draw();
   },

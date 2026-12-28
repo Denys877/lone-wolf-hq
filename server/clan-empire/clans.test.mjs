@@ -8,7 +8,9 @@ import {newHome} from "./lair/map.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {CLAN,chatPath,cleanClanName,isClanName,isClanPage,mayManage} from "../../release/clan-empire-preview/clan-world.mjs";
-import {CLAN_LEVELS,clanSize} from "../../release/clan-empire-preview/clan-world.mjs";
+import {readFile} from "node:fs/promises";
+import {helpable,teamNews} from "../../release/clan-empire-preview/clan-team.mjs";
+import {CLAN_LEVELS,CLAN_TASKS,HELP,TASK_IDS,clanSize,helpMs,taskState} from "../../release/clan-empire-preview/clan-world.mjs";
 import {freeCells} from "./district-fixture.mjs";
 const T=1800000000000,id=randomUUID(),cells=freeCells();
 test("a name is clean, polite and cannot imitate another",()=>{
@@ -80,4 +82,17 @@ test("the treasury raises the level, only for the leader, and the strongholds pa
  await assert.rejects(player({answer:{error:"clan_treasury_low"}}).act("clan-grow:2"),/clan_treasury_low/);
  const page=clanPage({...raw(),clans:[{...raw().clans[0],level:3}],mine:{...raw().mine,level:3}});assert.ok(isClanPage(page));assert.deepEqual([page.mine.level,page.clans[0].level,clanPage(raw()).mine.level],[3,3,1]);
  assert.ok(!isClanPage({...page,mine:{...page.mine,level:6}}));
+});
+test("help and the tasks of the week",async()=>{
+ assert.deepEqual(parseClan("clan-help"),{action:"help",data:{}});assert.deepEqual(parseClan("clan-prize:2973.beasts"),{action:"prize",data:{week:2973,task:"beasts"}});
+ for(const c of ["clan-help:1","clan-prize:2973","clan-prize:2973.gold","clan-prize:0.helps","clan-prize:2973.helps.1"])assert.equal(parseClan(c),null,c);
+ assert.deepEqual([helpMs({start:0,end:5*60000}),helpMs({start:0,end:480*60000}),helpMs({start:0,end:30*86400000})],[60000,288000,3600000]);
+ const sql=await readFile(new URL("./render-alpha-clan-work.sql",import.meta.url),"utf8");
+ for(const [task,{each}] of Object.entries(CLAN_TASKS))assert.ok(sql.includes(`when '${task}' then ${each}`),"the database keeps the same goal");
+ assert.ok(sql.includes(`>=${HELP.most} then continue`)&&sql.includes(`<=${HELP.least} then continue`));
+ const p=player();await assert.rejects(p.act("clan-help"),/lair_unavailable/,"before the migration");
+ const team={now:T,works:[{key:id,id:"den",to:4,start:T-1,end:T+9e6,n:2,done:false}],weeks:[0,1].map(n=>({week:2973-n,wolves:3,all:{places:18,beasts:0,helps:20},own:{places:1,beasts:0,helps:0},paid:n?["places"]:[]}))};
+ const page=clanPage(raw());page.mine.team=team;assert.ok(isClanPage(page));assert.ok(!isClanPage({...page,mine:{...page.mine,team:{...team,weeks:[team.weeks[0]]}}}));
+ assert.deepEqual(TASK_IDS.map(t=>taskState(team.weeks[0],t).ready),[true,false,false],"the goal and an own part");assert.equal(taskState(team.weeks[1],"places").ready,false);
+ assert.equal(helpable(page.mine).length,1);assert.ok(teamNews(page.mine));
 });

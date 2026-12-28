@@ -14,7 +14,7 @@ import {parseClan,politeClan} from "./clan.mjs";
 import {comeHome,fortBonus,fortWorld,payments,recall,saved as fortRows,sendTo,settleForts} from "./forts.mjs";
 import {FORT,fortOf,fortWalk,landOf} from "../../../release/clan-empire-preview/fort-world.mjs";
 import {parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
-import {CLAN} from "../../../release/clan-empire-preview/clan-world.mjs";
+import {CLAN,CLAN_TASKS} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
 import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
@@ -88,6 +88,19 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    };
    if(clan){
     if(typeof tx.changeClan!=="function"||clan.action==="found"&&(s.levels.den<CLAN.den||clan.price!==PRICES.clan))unavailable();
+    if(clan.action==="help"){
+     if(typeof tx.helpClan!=="function")unavailable();
+     const helped=await tx.helpClan();
+     if(!helped)unavailable();
+     return finish(s,{clan:true,helped});
+    }
+    if(clan.action==="prize"){
+     // The mark and the payment commit together, so a week is paid once.
+     if(typeof tx.claimClanPrize!=="function"||!await tx.claimClanPrize(clan.data.week,clan.data.task))unavailable();
+     const {gold,wood,dust}=CLAN_TASKS[clan.data.task];
+     if(gold)await tx.creditGold("lair:"+requestId,gold);
+     return finish({...addDust(s,dust),wood:s.wood+wood},{clan:true});
+    }
     if(!politeClan(clan))throw Error("clan_name_rude");
     if(clan.action==="grow"&&typeof tx.readForts==="function"){
      // The strongholds pay what they owe before the treasury is spent.
@@ -275,6 +288,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const {won,wounded,healthy,loot}=finishRaid(m,random()),hurt=total(wounded);
     if(loot.gold)await tx.creditGold("lair:"+requestId,loot.gold);
     for(const [k,n] of Object.entries(loot.materials))await tx.gainMaterial(k,n);
+    if(won&&typeof tx.countClanWork==="function")await tx.countClanWork(pointOf(m.p).kind==="beast"?"beasts":"places");
     const {state:base,gain}=won?foundDust(s,pointOf(m.p).level,now):{state:s,gain:null};
     return finish({...base,wood:s.wood+loot.wood,map,
      army:{...army,march:null,units:Object.fromEntries(UNITS.map(k=>[k,army.units[k]+healthy[k]])),

@@ -6,7 +6,7 @@ import {RATE_SQL} from "./runtime.mjs";
 import {SNAPSHOT_SQL} from "./snapshot-service.mjs";
 import {SNAPSHOT_V2_SQL,HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL} from "./snapshot-v2-service.mjs";
 import {DISTRICT_SQL} from "./lair/map.mjs";
-import {CLAN_SQL} from "./lair/clan.mjs";
+import {CLAN_SQL,CLAN_WORK_SQL} from "./lair/clan.mjs";
 import {FORTS_SQL} from "./lair/forts.mjs";
 import {FIRE_SQL} from "./lair/fire.mjs";
 import {ANSWER_SQL,INVITES_SQL,LEADERS_SQL,QUESTION_SQL,REFERRAL_SQL} from "./invites.mjs";
@@ -27,7 +27,7 @@ const statements=(...groups)=>new Set(groups.flatMap(g=>Object.values(g)));
 const reads=new Map([
  ["clan_empire_runtime",new Set([READ_SQL,REGISTER_SQL,RATE_SQL,FRIEND_SQL,REFERRAL_SQL,ANSWER_SQL,...Object.values(SESSION_SQL)])],
  ["clan_empire_snapshot_runtime",new Set([SNAPSHOT_SQL])],
- ["clan_empire_snapshot_v2_runtime",new Set([SNAPSHOT_V2_SQL,HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL,DISTRICT_SQL,LAIR_STRIKES_SQL,CLAN_SQL,FORTS_SQL,FIRE_SQL,PLAYERS_SQL,YARD_SQL,INVITES_SQL,LEADERS_SQL,QUESTION_SQL])]
+ ["clan_empire_snapshot_v2_runtime",new Set([SNAPSHOT_V2_SQL,HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL,DISTRICT_SQL,LAIR_STRIKES_SQL,CLAN_SQL,CLAN_WORK_SQL,FORTS_SQL,FIRE_SQL,PLAYERS_SQL,YARD_SQL,INVITES_SQL,LEADERS_SQL,QUESTION_SQL])]
 ]);
 const progress={event:ACHIEVEMENT_SQL.event,existing:ACHIEVEMENT_SQL.existing,counts:ACHIEVEMENT_SQL.counts,unlock:ACHIEVEMENT_SQL.unlock};
 const chronicle={insert:CHRONICLE_SQL.insert,existing:CHRONICLE_SQL.existing};
