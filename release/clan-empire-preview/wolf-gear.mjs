@@ -31,3 +31,12 @@ export function campLayers(items){
 export const campBag=stage=>"./assets/scenes/wolf/bag-"+stage+".webp";
 export const campWolf=(form,name)=>"./assets/scenes/wolf/"+(name.startsWith("weapon")?"":coat(form,(form==="marked"?/^(?:amulet|gloves|boots)/:/^(?:amulet|gloves)/).test(name))+"-")+name+".webp";
 export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+(/^(?:weapon|hand).*-g$/.test(name)?"black":coat(form,(form==="marked"?/^(?:amulet|boots|gloves|shield|helmet)/:/^(?:amulet|boots|gloves|shield)/).test(name)))+"/"+name+".webp";
+// In a fight the wolf stands ready to strike, a painting taken apart by slots. The
+// stance is painted in full plate, so an empty slot of armour, boots or gloves shows
+// the plain steel one; without a helmet the face is open, without a shield the left
+// hand is a fist, without a weapon the right one is empty.
+export function fightLayers(form,items){
+ const on=Object.fromEntries((items??[]).filter(i=>i.equipped&&rarities.includes(i.rarity)).map(i=>[i.slot,i.rarity])),gloves=on.gloves??"common";
+ return [["armor","armor_"+(on.armor??"common")],["boots","boots_"+(on.boots??"common")],["helmet",on.helmet?"helmet_"+on.helmet:"head_"+(["silver","shadow","marked"].includes(form)?form:"black")],["shield",on.shield?"shield_"+on.shield:"free_"+gloves],["weapon",on.weapon&&"weapon_"+on.weapon],["gloves","gloves_"+gloves]].filter(l=>l[1]).map(([slot,name])=>({slot,name}));
+}
+export const fightWolf=name=>"./assets/battle/hero/"+name+".webp";

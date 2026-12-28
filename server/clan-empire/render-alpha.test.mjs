@@ -28,7 +28,7 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
   assert.equal((await fetch(base+"/clan-empire-test/assets/ui/other.webp")).status,404);
   for(const [name,status] of [["frame",200],["frame-on",200],["arrow",200],["wolves",200],["other",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/players/"+name+".webp")).status,status);
   for(const good of ["black/hand-g",...["common","uncommon","rare","epic","legendary"].map(r=>"black/weapon_"+r+"-g"),"silver/armor_epic-h","black/body-h","black/helmet_rare","silver/shield_common","shadow/armor_rare-h","shadow/helmet_epic","marked/armor_epic","marked/hand"])assert.equal((await fetch(base+"/clan-empire-test/assets/characters/wolf/gear/"+good+".webp")).status,200);
-  for(const [name,status] of [["foe/hare",200],["foe/dark_lord",200],["place/throne",200],["foe/nobody_here",404],["other/hare",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/battle/"+name+".webp")).status,status);
+  for(const [name,status] of [["foe/hare",200],["foe/dark_lord",200],["place/throne",200],["hero/weapon_legendary",200],["hero/head_marked",200],["hero/sword",404],["foe/nobody_here",404],["other/hare",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/battle/"+name+".webp")).status,status);
   for(const [name,status] of [["shop-1",200],["shop",404],["fire",200],["lair-3",200],["lair-4",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/glow/"+name+".webp")).status,status);
   assert.equal((await fetch(base+"/clan-empire-test/assets/characters/wolf/gear/black/hand.webp")).headers.get("content-type"),"image/webp");
   assert.equal((await fetch(base+"/clan-empire-test/assets/characters/wolf/gear/silver/amulet_epic.webp")).status,200);

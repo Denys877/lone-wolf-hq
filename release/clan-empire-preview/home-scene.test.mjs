@@ -4,7 +4,7 @@ import {access,readFile} from "node:fs/promises";
 import {SCENE,SPOTS,GLOWS,campFrame,campGlow,campStage} from "./camp-scene.mjs";
 import {renderQuestBoard} from "./quest-view.mjs";
 import {TRAIL} from "./camp-guest.mjs";
-import {wolfLayers,campLayers,campWolf,campBag,portraitWolf} from "./wolf-gear.mjs";
+import {wolfLayers,campLayers,campWolf,campBag,portraitWolf,fightLayers,fightWolf} from "./wolf-gear.mjs";
 import {homeBadges,mountHome,showView} from "./home-scene.mjs";
 import {setupBackButton} from "./closed-alpha-bootstrap.mjs";
 test("badges point at a waiting gift, an unfinished hunt and open first steps",()=>{
@@ -126,4 +126,11 @@ test("a free track of the wolf shows a mark, and the trails have words in every 
  const hero=(points,used)=>homeBadges({snapshot:{lair:{founded:true,paths:{points,used}}},state:{},claimed:true,steps:[]}).hero;
  assert.deepEqual([hero(2,1),hero(2,2),hero(0,0)],["!","",""]);
  for(const l of ["ru","uk","en"]){assert.deepEqual(Object.keys(pathWords(l)).sort(),Object.keys(pathWords("ru")).sort());for(const id of Object.keys(SKILLS))assert.equal(pathWords(l)[id].length,2);assert.deepEqual(Object.keys(wardWords(l)),Object.keys(wardWords("ru")));}
+});
+test("in a fight the wolf stands in a stance of its own, dressed in what is equipped",async()=>{
+ const worn=(rarity,...slots)=>slots.map(slot=>({slot,rarity,equipped:true})),all=["armor","boots","helmet","shield","weapon","gloves"];
+ for(const form of ["black","silver","shadow","marked"])for(const set of [[],...["common","uncommon","rare","epic","legendary"].flatMap(r=>[worn(r,...all),worn(r,"gloves")])])for(const {name} of fightLayers(form,set))await access(new URL(fightWolf(name),import.meta.url));
+ assert.deepEqual(fightLayers("black",worn("epic",...all)).map(l=>l.name),["armor_epic","boots_epic","helmet_epic","shield_epic","weapon_epic","gloves_epic"]);
+ assert.deepEqual(fightLayers("silver",[]).map(l=>l.name),["armor_common","boots_common","head_silver","free_common","gloves_common"]);
+ assert.deepEqual(fightLayers("black",[{slot:"weapon",rarity:"rare",equipped:false}]).filter(l=>l.slot==="weapon"),[]);
 });
