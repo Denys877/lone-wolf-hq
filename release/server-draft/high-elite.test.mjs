@@ -13,6 +13,8 @@ assert.equal(progress({rank:"ELITA",points:5000}).target,0);
 assert.equal(progress({rank:"ELITA",points:600}).base,600);
 assert.equal(progress({rank:"VÉTÉRAN",points:100}).target,600);
 for(const [lang,title] of [["ru","ВЫСШАЯ ЭЛИТА"],["uk","ВИЩА ЕЛІТА"],["en","HIGH ELITE"]]){ctx.document.documentElement.lang=lang;assert.equal(ctx.rankTitle("HIGH_ELITE"),title);}
+for(const [lang,title] of [["ru","ЗАМЕСТИТЕЛЬ КОМАНДИРА"],["uk","ЗАСТУПНИК КОМАНДИРА"],["en","DEPUTY COMMANDER"]]){ctx.document.documentElement.lang=lang;assert.equal(ctx.rankTitle(rank({rank:"OFFICER",command_title:"WOLF_SECRETARY"})),title);assert.notEqual(ctx.rankTitle(rank({rank:"OFFICER"})),title);assert.notEqual(ctx.rankTitle(rank({rank:"RECRUE",command_title:"WOLF_SECRETARY"})),title);}
+assert.equal(ctx.lwRankKey("WOLF_SECRETARY"),"secretary");
 assert.equal(ctx.lwRankKey("HIGH_ELITE"),"high-elite");
 const html=readFileSync("index.html","utf8");assert.ok(html.indexOf('data-high-elite-description')<html.indexOf('🏅 ELITA'));
 console.log("PASS rank threshold, command roles, progress, three languages, hierarchy");
