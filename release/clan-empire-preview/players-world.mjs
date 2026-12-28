@@ -25,5 +25,5 @@ export function pickPlayers(players,tab,search=""){
  if(word)return players.filter(p=>plain(p.name).includes(word));
  return tab==="friends"?players.filter(p=>p.friend):tab==="online"?players.filter(p=>p.online):players;
 }
-// Place of the portrait in assets/players/wolves.webp: six columns, two rows.
+// Place of the portrait in assets/players/wolves.webp: six columns, a row for every look.
 export const portrait=p=>[p.armor?ARMOR.indexOf(p.armor)+1:0,FORMS.indexOf(p.form)];

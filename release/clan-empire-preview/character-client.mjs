@@ -1,5 +1,5 @@
 import {apiBase} from "./api-base.mjs";
-import {isForm,stage} from "./appearance.mjs";
+import {isForm,isFreeForm,stage} from "./appearance.mjs";
 // Browser transport: credentials are supplied just in time by a trusted auth adapter.
 // Never persist proofs, use URL parameters, or accept an API origin from user input.
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -22,7 +22,7 @@ export function createCharacterClient({apiOrigin,getCredentials,fetchImpl=fetch}
   const body={provider:c.provider,proof:c.proof};
   if(action==="register"){
    if(typeof nickname!=="string"||[...nickname.trim()].length<2||[...nickname.trim()].length>32||/[\u0000-\u001f\u007f-\u009f]/.test(nickname))throw Error("invalid_nickname");
-   if(!isForm(form))throw Error("invalid_form");
+   if(!isFreeForm(form))throw Error("invalid_form");
    body.nickname=nickname.trim();body.form=form;
   }
   let r;

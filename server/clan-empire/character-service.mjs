@@ -1,5 +1,5 @@
 import {allowedNickname} from "./nickname.mjs";
-import {isForm,stage} from "../../release/clan-empire-preview/appearance.mjs";
+import {isForm,isFreeForm,stage} from "../../release/clan-empire-preview/appearance.mjs";
 // Trusted server only. No endpoint, credentials, or live database connection.
 import {progression,restoreEnergy} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -38,7 +38,7 @@ export function createCharacterService({verifyTelegram,verifyWeb,verifyTelegramS
     async register(credentials,nickname,form){
       const ids=await identity(credentials);
       if(!allowedNickname(nickname))throw new Error("invalid_nickname");
-      if(!isForm(form))throw Error("invalid_form");
+      if(!isFreeForm(form))throw Error("invalid_form");
       await store.register({...ids,nickname:nickname.trim(),form});
       const result=await read(ids);
       if(!result)throw new Error("missing_character");

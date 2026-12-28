@@ -119,7 +119,7 @@ export function renderServices(root,{snapshot,state,language="ru",run,onMove}){
   const map=snapshot.lair.map,gift=!!map&&map.moved!==true,poor=!gift&&crystals<price;
   card("move",t.move,snapshot.lair.founded?t.moveText:t.moveText+" "+t.hut,gift?t.free:price+" 💎",to=>{const img=el("img","",null,to);img.alt="";img.loading="lazy";img.src=new URL("./assets/scenes/move.webp",import.meta.url).href;},poor?t.lack:t.pick,!map||poor,onMove);
  }
- const other=snapshot.character.form==="shadow"?"silver":"shadow",items=snapshot.inventory.items;
+ const other=snapshot.character.form==="marked"?"shadow":"marked",items=snapshot.inventory.items;
  for(const [kind,label,about,face] of hero?[["name",t.changeName,t.nameText,snapshot.character.form],["form",t.changeForm,t.formText,other]]:[])
   card(kind,label,about,hero[kind]+" 💎",to=>portrait(doc,face,items,to),crystals<hero[kind]?t.lack:label,crystals<hero[kind],()=>openHeroForm(doc,{kind,snapshot,language,run}));
 }

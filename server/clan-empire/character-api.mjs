@@ -1,4 +1,4 @@
-import {isForm} from "../../release/clan-empire-preview/appearance.mjs";
+import {isFreeForm} from "../../release/clan-empire-preview/appearance.mjs";
 // Fetch-compatible private API handler. No live endpoint is deployed.
 // The host must supply a trusted rate-limit key, not X-Forwarded-For from the client.
 // Rate limiting must be shared across production instances.
@@ -155,7 +155,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       const allowed=new Set(register?["provider","proof","nickname","form"]:["provider","proof"]);
       if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(k=>!allowed.has(k))||
          !(sessionService?["telegram_session","web"]:["telegram","web"]).includes(body.provider)||typeof body.proof!=="string"||!body.proof||body.proof.length>16384||
-         (register&&(typeof body.nickname!=="string"||!isForm(body.form))))return respond(400,{error:"invalid_request"});
+         (register&&(typeof body.nickname!=="string"||!isFreeForm(body.form))))return respond(400,{error:"invalid_request"});
       const credentials={provider:body.provider,proof:body.proof};
       const character=register?await service.register(credentials,body.nickname,body.form):await service.get(credentials);
       return respond(200,{character});

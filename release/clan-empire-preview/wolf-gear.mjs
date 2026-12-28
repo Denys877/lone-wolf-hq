@@ -14,8 +14,10 @@ export function wolfLayers(items){
  const layers=equipped(items),helmet=layers.some(l=>l.slot==="helmet"&&l.name);
  return layers.map(l=>l.slot==="armor"&&helmet?{...l,name:l.name+"-h"}:l);
 }
-// The black she-wolf has the figure of the silver one, so whatever shows no fur is shared.
-const coat=(form,shared)=>form==="shadow"?(shared?"silver":"shadow"):form==="silver"?"silver":"black";
+// The black she-wolf has the figure of the silver one and the marked wolf that of
+// the black one, so whatever shows no fur is shared.
+const figure={shadow:"silver",marked:"black"};
+const coat=(form,shared)=>figure[form]?(shared?figure[form]:form):form==="silver"?"silver":"black";
 // In the camp the wolf sits. The picture of the body has a version for worn boots
 // (b) and gloves (g), so bare paws never show from under them. The sword leans
 // on the backpack and is the same for both wolves. Helmet and shield are shown only
@@ -25,5 +27,5 @@ export function campLayers(items){
  return [{slot:"armor",name:on.armor+(worn&&"-"+worn)},{slot:"amulet",name:on.amulet},{slot:"boots",name:on.boots},{slot:"gloves",name:on.gloves},{slot:"weapon",name:on.weapon===bare.weapon?null:on.weapon}];
 }
 export const campBag=stage=>"./assets/scenes/wolf/bag-"+stage+".webp";
-export const campWolf=(form,name)=>"./assets/scenes/wolf/"+(name.startsWith("weapon")?"":coat(form,/^(?:amulet|gloves)/.test(name))+"-")+name+".webp";
-export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+coat(form,/^(?:amulet|boots|gloves|shield)/.test(name))+"/"+name+".webp";
+export const campWolf=(form,name)=>"./assets/scenes/wolf/"+(name.startsWith("weapon")?"":coat(form,(form==="marked"?/^(?:amulet|gloves|boots)/:/^(?:amulet|gloves)/).test(name))+"-")+name+".webp";
+export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+coat(form,(form==="marked"?/^(?:amulet|boots|gloves|shield|helmet)/:/^(?:amulet|boots|gloves|shield)/).test(name))+"/"+name+".webp";

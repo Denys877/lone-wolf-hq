@@ -1,4 +1,4 @@
-import {FORMS,labels,renderAppearance} from "./appearance.mjs";
+import {FREE_FORMS,labels,renderAppearance} from "./appearance.mjs";
 const words={ru:["Создание персонажа","Имя","Создать","Не удалось создать персонажа"],uk:["Створення персонажа","Ім’я","Створити","Не вдалося створити персонажа"],en:["Create character","Name","Create","Could not create character"]};
 export function renderAlphaRegistration(root,{session,language="ru",onReady=()=>{}}){
  root.replaceChildren();
@@ -8,7 +8,7 @@ export function renderAlphaRegistration(root,{session,language="ru",onReady=()=>
  const el=(tag,label)=>{const n=doc.createElement(tag);if(label)n.textContent=label;return n;};
  const form=el("form"),name=el("input"),label=el("label",t[1]),select=el("select"),preview=el("div"),submit=el("button",t[2]),status=el("p");
  name.required=true;name.minLength=2;name.maxLength=32;label.append(name);
- for(const [value,title] of FORMS.map(id=>[id,looks[id]])){const option=el("option",title);option.value=value;select.append(option);}
+ for(const [value,title] of FREE_FORMS.map(id=>[id,looks[id]])){const option=el("option",title);option.value=value;select.append(option);}
  const draw=()=>renderAppearance(doc,preview,select.value,1,language,{gear:[]});
  select.addEventListener("change",draw);draw();
  status.setAttribute("role","status");submit.type="submit";

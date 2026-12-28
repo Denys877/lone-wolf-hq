@@ -215,7 +215,7 @@ export function createHeroProbe(sql){
 // The game login may not name the table itself, so it is found in the catalog.
 export function createLooksProbe(sql){
  return async()=>{
-  const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_constraint k join pg_catalog.pg_class c on c.oid=k.conrelid join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relname='characters' and k.conname='characters_form_check' and pg_catalog.pg_get_constraintdef(k.oid) like '%shadow%') as ready");
+  const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_constraint k join pg_catalog.pg_class c on c.oid=k.conrelid join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relname='characters' and k.conname='characters_form_check' and pg_catalog.pg_get_constraintdef(k.oid) like '%marked%') as ready");
   return r?.ready===true;
  };
 }

@@ -5,7 +5,7 @@ import {createTelegramSessionService} from "./telegram-session.mjs";
 import {characterSnapshot} from "./character-service.mjs";
 import {createCharacterApi} from "./character-api.mjs";
 import {createSnapshotV2Service,SNAPSHOT_V2_SQL} from "./snapshot-v2-service.mjs";
-import {isForm} from "../../release/clan-empire-preview/appearance.mjs";
+import {isFreeForm} from "../../release/clan-empire-preview/appearance.mjs";
 const hash=proof=>createHash("sha256").update(proof).digest("hex");
 export function createDataApiRuntime({botToken,allowSubject,rateSecret,allowedOrigins,enableTraining=false,...config}={}){
  if(config.enabled!==true||typeof botToken!=="string"||!botToken||typeof allowSubject!=="function"||
@@ -32,7 +32,7 @@ export function createDataApiRuntime({botToken,allowSubject,rateSecret,allowedOr
   async register(c,nickname,form){
    const p_token_hash=await credential(c);
    if(typeof nickname!=="string"||[...nickname.trim()].length<2||[...nickname.trim()].length>32||/[\u0000-\u001f\u007f-\u009f]/.test(nickname))throw Error("invalid_nickname");
-   if(!isForm(form))throw Error("invalid_form");
+   if(!isFreeForm(form))throw Error("invalid_form");
    const row=await rpc("character_register",{p_token_hash,p_nickname:nickname.trim(),p_form:form});
    if(!row)throw Error("missing_character");
    return characterSnapshot(row);

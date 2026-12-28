@@ -2,6 +2,7 @@ import {foldCard} from "./fold.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {crestNode} from "./clan-view.mjs";
 import {mountYard} from "./camp-yard.mjs";
+import {FORMS} from "./appearance.mjs";
 import {TABS,pickPlayers,portrait} from "./players-world.mjs";
 // Other wolves of the server. In the camp: a strip of portraits at the bottom
 // with a search and three lists. In the "Pack" window: everybody, line by line.
@@ -58,7 +59,7 @@ export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{}
  const view=()=>doc.body?.dataset?.view,shown=()=>!closed&&(view()==="home"||view()==="pack");
  const wolf=key=>page?.players.find(p=>p.key===key)??null;
  function face(p,to){
-  const n=make("span","pl-face",to),[x,y]=portrait(p),img=make("span","pl-wolf",n);img.style.backgroundPosition=x*20+"% "+y*50+"%";
+  const n=make("span","pl-face",to),[x,y]=portrait(p),img=make("span","pl-wolf",n);img.style.backgroundPosition=x*20+"% "+y*100/(FORMS.length-1)+"%";
   if(p.online)make("i","pl-dot",n);
   return n;
  }
