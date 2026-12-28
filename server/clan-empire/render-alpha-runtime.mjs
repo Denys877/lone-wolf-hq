@@ -76,7 +76,7 @@ const auditSql=`select current_setting('server_version_num')::int as version,
  (select count(*)::int from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and not exists(select 1 from pg_catalog.pg_depend d join pg_catalog.pg_extension e on e.oid=d.refobjid where d.classid='pg_catalog.pg_proc'::regclass and d.objid=p.oid and d.deptype='e' and e.extname='pg_stat_statements')) as public_functions,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind in ('r','p')) as tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind in ('r','p') and not c.relrowsecurity) as missing_rls,
- (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname in ('clans','clan_members','clan_offers')) as clan_tables,
+ (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname in ('clans','clan_members','clan_offers','clan_helps','clan_weeks','clan_prizes')) as clan_tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname='friends') as friend_tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname in ('referrals','referral_answers')) as invite_tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname in ('wolf_memories','clan_events')) as fire_tables,
@@ -95,7 +95,7 @@ export async function auditRenderRuntime(sql,{requireTls=true}={}){
   if(r?.login!==LOGIN||r.role!==LOGIN||r.db!==DATABASE||r.rolcanlogin!==true||
      [r.rolsuper,r.rolinherit,r.rolcreaterole,r.rolcreatedb,r.rolreplication,r.rolbypassrls].some(v=>v!==false))throw Error("runtime_audit_failed");
   const [a]=await tx.unsafe(auditSql);
-  if(!a||a.version<170000||a.version>=180000||(requireTls&&a.tls!==true)||a.expected_memberships!==roles.length||a.memberships!==roles.length||![0,3].includes(a.clan_tables)||![0,1].includes(a.friend_tables)||![0,1,2].includes(a.invite_tables)||![0,2].includes(a.fire_tables)||![0,1].includes(a.fort_tables)||![0,3].includes(a.district_tables)||a.tables!==29+a.clan_tables+a.friend_tables+a.invite_tables+a.fire_tables+a.fort_tables+a.district_tables||a.private_snapshot!==1||
+  if(!a||a.version<170000||a.version>=180000||(requireTls&&a.tls!==true)||a.expected_memberships!==roles.length||a.memberships!==roles.length||![0,3,6].includes(a.clan_tables)||![0,1].includes(a.friend_tables)||![0,1,2].includes(a.invite_tables)||![0,2].includes(a.fire_tables)||![0,1].includes(a.fort_tables)||![0,3].includes(a.district_tables)||a.tables!==29+a.clan_tables+a.friend_tables+a.invite_tables+a.fire_tables+a.fort_tables+a.district_tables||a.private_snapshot!==1||
      [a.other_memberships,a.foreign_schemas,a.foreign_extensions,a.foreign_servers,a.public_objects,a.public_functions,a.missing_rls,a.direct_grants,a.direct_schema_grants].some(n=>n!==0))throw Error("runtime_audit_failed");
   return true;
  });
