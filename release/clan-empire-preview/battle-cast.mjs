@@ -8,15 +8,17 @@ const prey={pace:1.5,head:.07,tail:.5},dog={pace:1,head:.04,tail:.7},cat={pace:.
 // faces: wolves and foxes never turn their back on the player while they fight.
 const wolf=(size,extra)=>f(size,dog,{faces:1,...extra});
 export const FOES=Object.freeze({
- hare:f(92,prey),red_fox:f(107,dog,{faces:1}),deer:f(164,prey),raccoon:f(84,prey),badger:f(82,bear),forest_wolf:wolf(140),wild_boar:f(112,bear),lynx:f(126,cat),elk:f(184,prey),brown_bear:f(146,bear),
- white_wolf:wolf(144),black_wolf:wolf(140),silver_fox:f(116,dog,{faces:1}),white_lynx:f(132,cat),tusked_boar:f(124,bear),old_bear:f(154,bear),giant_elk:f(194,prey),pack_alpha:wolf(158),
+ hare:f(92,prey),red_fox:f(107,dog,{faces:1}),deer:f(164,prey),raccoon:f(84,prey),badger:f(82,bear),forest_wolf:wolf(140),wild_boar:f(112,bear),lynx:f(126,cat),elk:f(178,prey),brown_bear:f(146,bear),
+ white_wolf:wolf(144),black_wolf:wolf(140),silver_fox:f(116,dog,{faces:1}),white_lynx:f(132,cat),tusked_boar:f(124,bear),old_bear:f(154,bear),giant_elk:f(186,prey),pack_alpha:wolf(158),
  ghost_wolf:f(156,spirit,{faces:1,glow:"#6cc4ff"}),bear_lord:f(168,bear,{glow:"#ffb45a"}),moon_fox:f(128,spirit,{faces:1,glow:"#a9c4ff"}),elder_beast:f(170,bear,{glow:"#7dff86"}),black_fang:wolf(151,{glow:"#a04dff"}),wolf_king:wolf(175,{glow:"#ffd27a"}),
  forest_beast:f(142,bear,{does:["swipe","charge"]}),wild_wolf:wolf(144,{does:["bite","flurry"]}),dark_hunter:f(186,folk,{does:["arrow","volley"]}),pack_leader:wolf(158,{does:["flurry","pounce"]}),ancient_predator:f(136,cat,{does:["pounce","shade"],glow:"#ffb45a"}),
  forest_guardian:f(232,tree,{boss:1,does:["roots","quake"],glow:"#6dff7c"}),blood_fang:wolf(155,{boss:1,does:["gore","pounce"],glow:"#ff4a3a"}),cursed_werewolf:f(208,folk,{boss:1,does:["axes","crush"],glow:"#ff8a4a"}),ancient_alpha:wolf(188,{boss:1,does:["ghosts","charge"],glow:"#8fd2ff"}),dark_lord:f(212,folk,{boss:1,does:["hammer","charge"],glow:"#ff3b2a"}),
  unknown:wolf(140)
 });
-const lairs={forest_beast:"lake",wild_wolf:"snow",dark_hunter:"forest",pack_leader:"rocks",ancient_predator:"ruins",forest_guardian:"guardian",blood_fang:"blood",cursed_werewolf:"graves",ancient_alpha:"cliff",dark_lord:"throne"};
-const places={forest:"forest",thicket:"forest",meadow:"meadow",stream:"lake",swamp:"lake",lake:"lake",rocks:"rocks",cave:"cave",hut:"hut",oak:"oak",burnt:"burnt",ruins:"ruins",snow:"snow"};
+const lairs={forest_beast:"forest",wild_wolf:"snow",dark_hunter:"forest",pack_leader:"rocks",ancient_predator:"forest",forest_guardian:"guardian",blood_fang:"blood",cursed_werewolf:"graves",ancient_alpha:"cliff",dark_lord:"throne"};
+// The clearing with the oak, the arch and the waterfall is the ground of every hunt;
+// only a place with a landmark or a weather of its own has a picture of its own.
+const places={rocks:"rocks",cave:"cave",hut:"hut",burnt:"burnt",snow:"snow"};
 export const foeOf=id=>{const name=Object.hasOwn(FOES,id)?id:"unknown";return {name,...FOES[name],rig:rigs[name],src:"./assets/battle/foe/"+name+".webp"};};
 export const placeOf=(id,place)=>"./assets/battle/place/"+(lairs[id]??places[place]??"forest")+".webp";
 const tr=(k,a,b,c,d)=>{const s=(x,y)=>{const q=Math.min(1,Math.max(0,(k-x)/(y-x||1e-6)));return q*q*(3-2*q);};return s(a,b)*(1-s(c,d));};

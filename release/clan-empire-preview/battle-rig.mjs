@@ -12,7 +12,7 @@ export function bend(rig,pose,x,y){
  if(pose.legs&&rig.legs.length){
   let best=null,near=9;
   for(let i=0;i<rig.legs.length;i++){const d=Math.abs(x-rig.legs[i][0]*ratio);if(d<near){near=d;best=i;}}
-  const [lx,ly]=rig.legs[best],w=step(ly-.02,ly+.16,y)*(1-step(.09,.17,near)),a=(pose.legs[best]??0)*w;
+  const [lx,ly]=rig.legs[best],wide=rig.wide??1,w=step(ly-.02,ly+.16,y)*(1-step(.09*wide,.17*wide,near)),a=(pose.legs[best]??0)*w;
   if(a){const dx=x-lx*ratio,dy=y-ly;px=lx*ratio+dx*Math.cos(a)-dy*Math.sin(a);py=ly+dx*Math.sin(a)+dy*Math.cos(a);}
  }
  if(rig.tail&&pose.tail){
