@@ -41,7 +41,8 @@ export const MIGRATIONS=[
  {name:"forts",file:"render-alpha-forts.sql",digest:"95c0e732e5e4a89414a61fb15fc14137b3ba8f593e77547b61554a703fb2b243",installed:fn("read_forts_v1(text,text)")},
  {name:"district",file:"render-alpha-district.sql",digest:"0d3e62382ac199a0f45a4efd227dc30e70bd991aa73dc964afb885978dc959b4",installed:fn("read_district_v1(text,text,integer)"),move:moveDistrict},
  {name:"clan-levels",file:"render-alpha-clan-levels.sql",digest:"df0d3e928d29b96acc528ee9e305ad5f0d113d96c9141a0be231974985e49662",installed:fn("clan_size_v1(integer)")},
- {name:"clan-work",file:"render-alpha-clan-work.sql",digest:"9e9977442c71c8024120958936ef056481ebce8e35bddec60a0b938315891a25",installed:fn("read_clan_work_v1(text,text)")}
+ {name:"clan-work",file:"render-alpha-clan-work.sql",digest:"9e9977442c71c8024120958936ef056481ebce8e35bddec60a0b938315891a25",installed:fn("read_clan_work_v1(text,text)")},
+ {name:"guards",file:"render-alpha-guards.sql",digest:"a6f3667cdb39308316f6624cedc2ab0a96a5cef9ef2610ff608374a2da25a1da",installed:fn("save_guarded_v1(uuid,uuid,jsonb)")}
 ];
 // The move writes new cells into these two columns and proves by itself that
 // nothing else in them has changed.

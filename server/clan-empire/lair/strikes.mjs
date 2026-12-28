@@ -1,9 +1,9 @@
-import {UNITS,addHurt,isStrike,joinUnits,squadPower,total,wound} from "./army.mjs";
+import {UNITS,addHurt,isGuard,isStrike,joinUnits,squadPower,total,wound} from "./army.mjs";
 import {leadership} from "./leaders.mjs";
 import {quicker,talent} from "./paths.mjs";
 import {WOOD_CAP,settleLair} from "./rules.mjs";
 import {WALL_GUARD,caught,uncaught} from "../../../release/clan-empire-preview/wall-world.mjs";
-import {STRIKE,homeDefense,strikeChance,exposedWood,strikeLoad} from "../../../release/clan-empire-preview/map-world.mjs";
+import {STRIKE,helpedDefense,homeDefense,strikeChance,exposedWood,strikeLoad} from "../../../release/clan-empire-preview/map-world.mjs";
 // A raid belongs to the row of the attacker until somebody counts it. The
 // neighbour counts it with their next action, or the attacker when the squad
 // is home. Everything that decides it is fixed at departure or read from the
@@ -11,21 +11,30 @@ import {STRIKE,homeDefense,strikeChance,exposedWood,strikeLoad} from "../../../r
 export const LAIR_STRIKES_SQL="select clan_empire.read_lair_strikes_v1($1::text,$2::text) as strikes";
 export function strikeRows(raw){
  if(!Array.isArray(raw))throw Error("invalid_database_response");
- return raw.filter(r=>isStrike(r?.strike)).map(r=>({name:String(r.name),strike:r.strike})).sort((a,b)=>a.strike.there-b.strike.there);
+ // The same answer names the squads of clanmates; every raid carries them along.
+ const guards=guardRows(raw);
+ return raw.filter(r=>isStrike(r?.strike)).map(r=>({name:String(r.name),strike:r.strike,guards})).sort((a,b)=>a.strike.there-b.strike.there);
 }
+export const guardRows=raw=>(Array.isArray(raw)?raw:[]).filter(r=>isGuard(r?.guard)).map(r=>({...r.guard,name:String(r.name)})).sort((a,b)=>a.there-b.there||(a.id<b.id?-1:1));
+// Who stands in the lair at this moment and is still fit to fight. The host
+// keeps count of the wounded, map.helped {squad:wounded}, until the squad is home.
+export const wounds=(s,id)=>s.map?.helped?.[id]??0;
+export const guardsAt=(s,guards,at)=>guards.filter(g=>g.there<=at&&(g.gone===undefined||at<g.gone)).map(g=>{const all=total(g.units),fit=Math.max(0,all-wounds(s,g.id));return {...g,fit,force:Math.floor(g.defense*fit/all)};}).filter(g=>g.fit);
+export const guarded=(s,guards)=>helpedDefense(defenders(s),guards.reduce((n,g)=>n+g.force,0));
 export const defenders=s=>Math.floor(homeDefense(s.levels.den,squadPower(s.army.units,{attack:0,defense:0}).defense)*(100+talent(s,"ward")+WALL_GUARD*(s.levels.wall??0))/100);
 export const woodAtRisk=s=>exposedWood(s.wood,WOOD_CAP[s.levels.store-1]);
 const remember=(log,entry)=>[entry,...(log??[])].sort((a,b)=>b.at-a.at).slice(0,8);
 export function applyStrikes(saved,rows,now){
  let s=saved;
- for(const {name,strike:k} of rows){
+ for(const {name,strike:k,guards=[]} of rows){
   if(!s?.map||k.there>now||k.there<=(s.map.struck??0))continue;
   s=settleLair(s,k.there);
   // The traps snap before the battle, and whoever is caught neither fights nor carries.
   const squad=total(k.units),traps=caught(squad,s.traps??0),left=n=>uncaught(n,squad,traps);
-  const won=k.roll<100*strikeChance(left(k.attack),defenders(s)),count=total(s.army.units);
+  const helpers=guardsAt(s,guards,k.there),won=k.roll<100*strikeChance(left(k.attack),guarded(s,helpers)),count=total(s.army.units);
   const wood=won?Math.min(woodAtRisk(s),strikeLoad(left(k.carry))):0,{wounded,healthy}=wound(s.army.units,Math.floor(count*(won?.3:.1))),hurt=total(wounded);
-  s={...s,wood:s.wood-wood,...(traps?{traps:s.traps-traps}:{}),map:{...s.map,struck:k.there,shield:k.there+STRIKE.shield,log:remember(s.map.log,{at:k.there,name,in:true,won,wood,hurt,...(traps?{traps}:{})})},
+  const helped={...s.map.helped};for(const g of helpers)helped[g.id]=wounds(s,g.id)+Math.floor(g.fit*(won?.3:.1));
+  s={...s,wood:s.wood-wood,...(traps?{traps:s.traps-traps}:{}),map:{...s.map,...(helpers.length?{helped}:{}),struck:k.there,shield:k.there+STRIKE.shield,log:remember(s.map.log,{at:k.there,name,in:true,won,wood,hurt,...(traps?{traps}:{}),...(helpers.length?{help:helpers.reduce((n,g)=>n+g.fit,0)}:{})})},
    army:{...s.army,units:healthy,hurt:hurt?addHurt(s.army.hurt,{units:wounded,from:k.there,until:k.there+quicker(s,"herbs",leadership().heal)}):s.army.hurt}};
  }
  return s;
@@ -43,5 +52,8 @@ export function returnStrike(s,k,out,now){
  return {...s,wood:s.wood+out.loot.wood,map:{...s.map,log:remember(s.map.log,{at:k.there,name:k.name,in:false,won:out.won,wood:out.loot.wood,hurt,...(out.traps?{traps:out.traps}:{})})},
   army:{...s.army,strike:null,units:joinUnits(s.army.units,out.healthy),hurt:hurt?addHurt(s.army.hurt,{units:out.wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):s.army.hurt}};
 }
+// The squad is home again: the host forgets it and its owner heals the wounded.
+export function dismiss(host,id){const {[id]:_,...helped}=host.map.helped??{};return {...host,map:{...host.map,helped}};}
+export const guardsView=(s,guards,now)=>guards.filter(g=>g.gone===undefined||now<g.gone).map(g=>({name:g.name,n:Math.max(0,total(g.units)-wounds(s,g.id)),there:g.there}));
 export const threatsOf=(rows,now)=>rows.filter(r=>r.strike.there>now).map(r=>({name:r.name,there:r.strike.there}));
 export const unitList=u=>UNITS.map(id=>u[id]);

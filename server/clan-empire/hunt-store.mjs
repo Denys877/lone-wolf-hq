@@ -27,6 +27,7 @@ export const HUNT_SQL=Object.freeze({
  strikes:`select clan_empire.read_strikes_v1($1::uuid) as strikes`,
  rival:`select clan_empire.lock_rival_v1($1::uuid,$2::uuid) as rival`,
  saveRival:`select clan_empire.save_rival_v1($1::uuid,$2::uuid,$3::jsonb) as saved`,
+ saveGuarded:`select clan_empire.save_guarded_v1($1::uuid,$2::uuid,$3::jsonb) as saved`,
  hunters:`select clan_empire.read_hunters_v1($1::uuid) as hunters`,
  changeClan:`select clan_empire.change_clan_v1($1::uuid,$2,$3::jsonb) as answer`,
  helpClan:`select clan_empire.help_clan_v1($1::uuid) as helped`,
@@ -47,7 +48,7 @@ export const HUNT_SQL=Object.freeze({
  crystals:`select crystals from clan_empire.wallets where account_id=$1 for update`,
  insert:`insert into clan_empire.hunt_receipts(account_id,request_id,enemy_id,result) values($1,$2::uuid,$3,$4::jsonb) returning request_id`
 });
-export function createHuntStore(driver,{random,enableForge=false,persistBattles=false,persistWilds=false,persistLairs=false,persistMap=false,persistStrikes=false,persistBoss=false,persistClans=false,persistClanWork=false,persistForts=false,persistInvites=false,persistHero=false}={}){
+export function createHuntStore(driver,{random,enableForge=false,persistBattles=false,persistWilds=false,persistLairs=false,persistMap=false,persistStrikes=false,persistGuards=false,persistBoss=false,persistClans=false,persistClanWork=false,persistForts=false,persistInvites=false,persistHero=false}={}){
  if(typeof driver?.transaction!=="function")throw Error("invalid_driver");
  return {transaction(identity,fn){return driver.transaction(async query=>{
   let account=null,lockedLevel=null;
@@ -89,6 +90,7 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
    async lockRival(id){return (await one(HUNT_SQL.rival,[requireAccount(),id])).rival;},
    async saveRival(id,value){if((await one(HUNT_SQL.saveRival,[requireAccount(),id,value])).saved!==true)throw Error("unexpected_row_count");}
   }:{};
+  const guards=persistGuards?{async saveGuarded(id,value){if((await one(HUNT_SQL.saveGuarded,[requireAccount(),id,value])).saved!==true)throw Error("unexpected_row_count");}}:{};
   const hunters=persistBoss?{async readHunters(){return (await one(HUNT_SQL.hunters,[requireAccount()])).hunters;}}:{};
   const clans=persistClans?{
    async changeClan(action,data){return (await one(HUNT_SQL.changeClan,[requireAccount(),action,data])).answer;},
@@ -105,7 +107,7 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
   }:{};
   const invites=persistInvites?{async claimReferral(key,level){return (await one(HUNT_SQL.referral,[requireAccount(),key,level])).answer;}}:{};
   const hero=persistHero?{async changeHero(name,form){return (await one(HUNT_SQL.changeHero,[requireAccount(),name,form])).changed===true;}}:{};
-  return fn({...battles,...wilds,...lairs,...map,...strikes,...hunters,...clans,...work,...forts,...invites,...hero,
+  return fn({...battles,...wilds,...lairs,...map,...strikes,...guards,...hunters,...clans,...work,...forts,...invites,...hero,
    async lockCharacter(){if(account)throw Error("already_locked");const rows=await query(HUNT_SQL.lock,[identity.provider,identity.subject]);if(rows.length===0)return null;if(rows.length!==1)throw Error("unexpected_row_count");const r=rows[0];account=r.account_id;lockedLevel=progression(int(r.total_xp),rules(r.rules)).level;return {state:{totalXp:int(r.total_xp),health:int(r.health),energy:int(r.energy),energyAt:int(r.energy_at_ms),healthAt:int(r.health_at_ms)},rules:rules(r.rules)};},
    async readEquipmentBonuses(){const rows=await query(enableForge?HUNT_SQL.equipmentForge:HUNT_SQL.equipment,[requireAccount()]);const catalog=new Map(rows.map(r=>[enableForge?r.id:r.template_id,{slot:r.slot,rarity:r.rarity,minLevel:int(r.min_level),bonuses:enableForge?forgeBonuses(r.template_id,int(r.upgrade_rank)):{strength:int(r.strength),defense:int(r.defense),endurance:int(r.endurance)}}]));return equipmentBonuses(rows.map(r=>({id:r.id,templateId:enableForge?r.id:r.template_id,equipped:r.equipped})),catalog,lockedLevel);},
    async serverTime(){requireAccount();return int((await one(HUNT_SQL.time,[])).now_ms);},

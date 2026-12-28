@@ -140,13 +140,16 @@ export function strikeBlock(own,target,now){
 }
 // Walls strengthen the warriors at home, and even an empty lair has a watch.
 export const homeDefense=(level,sum)=>Math.floor(sum*(100+10*level)/100)+15*level;
+// Squads of clanmates in a lair: they count for no more than the lair itself, so help doubles a defense at most.
+export const GUARD=Object.freeze({most:3});
+export const helpedDefense=(own,help)=>own+Math.min(own,help);
 export const strikeChance=(attack,defense)=>Math.max(5,Math.min(95,Math.round(100*attack*attack/(attack*attack+defense*defense))));
 export const strikeGold=(level,left)=>Math.min(left,15*level);
 // A quarter of the storehouse is always safe, and a raid takes three tenths of the rest.
 export const exposedWood=(wood,cap)=>Math.floor(Math.max(0,wood-Math.floor(cap/4))*.3);
 export const strikeLoad=carry=>carry*4;
 // What the scouts saw: warriors at home, defense and wood within reach.
-export const isSpy=s=>s!==null&&typeof s==="object"&&isCell(s.home)&&Array.isArray(s.units)&&s.units.length===3&&[s.at,s.level,s.defense,s.wood,s.wall??0,s.traps??0,...s.units].every(n=>Number.isSafeInteger(n)&&n>=0);
+export const isSpy=s=>s!==null&&typeof s==="object"&&isCell(s.home)&&Array.isArray(s.units)&&s.units.length===3&&[s.at,s.level,s.defense,s.wood,s.wall??0,s.traps??0,s.help??0,...s.units].every(n=>Number.isSafeInteger(n)&&n>=0);
 // The world boss: one shared health for everybody, on a timetable of its own.
 // It wakes every second day at 06:00 UTC, stays for 36 hours and rests a night.
 // Health falls through five stages, so few hunters earn a part and many earn all.

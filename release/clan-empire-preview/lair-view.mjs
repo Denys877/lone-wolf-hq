@@ -35,11 +35,13 @@ function army(a){
  if(a.ward!==undefined)need(Array.isArray(a.ward)&&a.ward.every(h=>plain(h)&&Array.isArray(h.units)&&h.units.length===units.length&&[...h.units,h.from,h.until].every(int)&&h.until>=h.from));
  if(a.bonus.carry!==undefined)need(int(a.bonus.carry));
  if(a.fort!==undefined)need(plain(a.fort)&&!!fortOf(a.fort.f)&&[a.fort.n,a.fort.start,a.fort.there].every(int));
+ if(a.guard!==undefined)need(plain(a.guard)&&isCell(a.guard.home)&&typeof a.guard.name==="string"&&[a.guard.n,a.guard.start,a.guard.there,a.guard.end??0].every(int));
  need(a.raid===null||plain(a.raid)&&raids.includes(a.raid.id)&&[a.raid.n,a.raid.chance,a.raid.start,a.raid.end].every(int)&&a.raid.end>=a.raid.start&&(a.raid.lead===undefined||leaders.includes(a.raid.lead)));
 }
 function strikes(m){
  need(m.strikes===true&&int(m.shield)&&(m.spy===null||isSpy(m.spy))&&Array.isArray(m.threats)&&m.threats.every(t=>plain(t)&&typeof t.name==="string"&&int(t.there))&&
-  Array.isArray(m.log)&&m.log.every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&typeof e.in==="boolean"&&[e.at,e.wood,e.hurt,e.traps??0].every(int)));
+  Array.isArray(m.log)&&m.log.every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&typeof e.in==="boolean"&&[e.at,e.wood,e.hurt,e.traps??0,e.help??0].every(int))&&
+  (m.guards===undefined||Array.isArray(m.guards)&&m.guards.every(g=>plain(g)&&typeof g.name==="string"&&int(g.n)&&int(g.there))));
 }
 export function validateLair(l){
  need(plain(l)&&typeof l.founded==="boolean");

@@ -286,6 +286,16 @@ export function createClanWorkProbe(sql){
   return ready;
  };
 }
+export function createGuardProbe(sql){
+ let ready=false;
+ return async()=>{
+  if(!ready){
+   const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='save_guarded_v1' and has_function_privilege('render_alpha_hunt',p.oid,'EXECUTE')) as ready");
+   ready=r?.ready===true;
+  }
+  return ready;
+ };
+}
 export function createClanProbe(sql){
  let ready=false;
  return async()=>{
@@ -381,6 +391,8 @@ async function run(){
   console.log(await clansAvailable()?"CLANS_READY":"CLANS_MIGRATION_REQUIRED");
   const clanWorkAvailable=createClanWorkProbe(sql);
   console.log(await clanWorkAvailable()?"CLAN_WORK_READY":"CLAN_WORK_MIGRATION_REQUIRED");
+  const guardsAvailable=createGuardProbe(sql);
+  console.log(await guardsAvailable()?"GUARDS_READY":"GUARDS_MIGRATION_REQUIRED");
   const fortsAvailable=createFortProbe(sql);
   console.log(await fortsAvailable()?"FORTS_READY":"FORTS_MIGRATION_REQUIRED");
   const playersAvailable=createPlayerProbe(sql);
@@ -404,7 +416,7 @@ async function run(){
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
   const access=createAccess({listed:c.launch.allowSubject,blocked:c.blocked,invite:c.invite,limit:MAX_TESTERS,roleQuery:driver.roleQuery,
    countPlayers:async()=>(await sql.unsafe(PLAYERS_SQL))[0]?.players});
-  const handle=createClosedAlpha({clanWorkAvailable,fortsAvailable,fireAvailable,questsAvailable,yardsAvailable,pricesAvailable,enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,playersAvailable,invitesAvailable,inviterAvailable,heroAvailable,extended:true});
+  const handle=createClosedAlpha({clanWorkAvailable,guardsAvailable,fortsAvailable,fireAvailable,questsAvailable,yardsAvailable,pricesAvailable,enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,playersAvailable,invitesAvailable,inviterAvailable,heroAvailable,extended:true});
   const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,admit:access.admit,roleQuery:driver.roleQuery,refer:createReferral({roleQuery:driver.roleQuery,available:invitesAvailable})});
   const server=createRenderAlphaServer({enabled:true,origin:c.launch.origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
   await new Promise((ok,fail)=>{server.once("error",fail);server.listen(c.port,"0.0.0.0",ok);});

@@ -60,7 +60,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
  const a=snapshot.lair.army,w=wordsFor(language),{t,add,button,status,bar}=kit,loot=l=>lootText(l,language);
  if(!a.barracks.level)add("p",w.intro);
  else{
-  if(a.march||a.strike||a.boss)status("🗺 "+w.onMap+": "+((a.march?.n??0)+(a.strike?.n??0)+(a.boss?.n??0)));
+  if(a.march||a.strike||a.boss||a.guard)status("🗺 "+w.onMap+": "+((a.march?.n??0)+(a.strike?.n??0)+(a.boss?.n??0)+(a.guard?.n??0)));
   if(a.raid){
    const left=a.raid.end-now,[icon,name]=w.raids[a.raid.id];
    status(icon+" "+name+" · "+a.raid.n+" · "+w.chance+" "+a.raid.chance+"%"+(a.raid.lead?" · "+w.leads+" "+w.leaders[a.raid.lead][1]:"")+(left>0?" · "+w.left+" "+duration(left,t):""));

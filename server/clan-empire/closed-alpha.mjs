@@ -37,7 +37,7 @@ async function patiently(run){
 }
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,clanWorkAvailable=async()=>false,fortsAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,yardsAvailable=async()=>false,pricesAvailable=async()=>false}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,clanWorkAvailable=async()=>false,guardsAvailable=async()=>false,fortsAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,yardsAvailable=async()=>false,pricesAvailable=async()=>false}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
  // One adventure at a time: a wild hunt fixes health and gear until it ends.
@@ -72,7 +72,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   answerService:extended===true?async a=>{if(!await inviterAvailable())throw Error("answer_unavailable");return invites.answer(a);}:undefined,
   sessionService:{login:sessions.login,logout:async proof=>{await sessions.logout(proof);presence.leave(proof);}},allowedOrigins:[origin],rateLimit:rateLimit??createRateLimiter(runtimeQuery,rateSecret),
   snapshotService:createSnapshotService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
-  snapshotV2Service:extended===true?createSnapshotV2Service({bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,heroAvailable,fireAvailable,questsAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
+  snapshotV2Service:extended===true?createSnapshotV2Service({guardsAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,heroAvailable,fireAvailable,questsAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},
   shopService:{catalog:async(...a)=>{const fresh=await shop("catalog",...a),rows=await pricesAvailable()?fresh:FORMER_CATALOG;return await salesAvailable()?rows.map(r=>({...r,saleGold:saleGold(r.templateId)})):rows;},purchase:(...a)=>shop("purchase",...a)},
   // The snapshot already shows every quest, so only the reward has a route.
@@ -104,12 +104,12 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   }:undefined,
   lairService:extended===true?async a=>{
    if(!await lairsAvailable())throw Error("lair_unavailable");
-   const persistMap=await mapAvailable(),persistStrikes=persistMap&&await strikesAvailable(),persistBoss=persistMap&&await worldBossAvailable(),persistClans=await clansAvailable(),persistClanWork=persistClans&&await clanWorkAvailable(),persistForts=persistClans&&persistMap&&await fortsAvailable(),persistInvites=await invitesAvailable();
+   const persistMap=await mapAvailable(),persistStrikes=persistMap&&await strikesAvailable(),persistBoss=persistMap&&await worldBossAvailable(),persistClans=await clansAvailable(),persistClanWork=persistClans&&await clanWorkAvailable(),persistGuards=persistClans&&persistStrikes&&await guardsAvailable(),persistForts=persistClans&&persistMap&&await fortsAvailable(),persistInvites=await invitesAvailable();
    try{return await patiently(()=>action("hunt",a.proof,(verifySession,d)=>createLairService({verifySession,random,
     classicActive:(subject,now,tx)=>encounter.hasActive(subject,now,id=>tx.readReceipt(id),tx.readBattle),
-    store:createHuntStore(d,{enableForge:true,persistBattles:true,persistWilds:true,persistLairs:true,persistMap,persistStrikes,persistBoss,persistClans,persistClanWork,persistForts,persistInvites})})(a)));
+    store:createHuntStore(d,{enableForge:true,persistBattles:true,persistWilds:true,persistLairs:true,persistMap,persistStrikes,persistBoss,persistClans,persistClanWork,persistGuards,persistForts,persistInvites})})(a)));
    // A refusal such as a taken place also means the shown map is old.
-   }finally{if(/^(settle|move|march|collect|strike|regroup|hunt|rally|trophy|fort|clan)/.test(a.command))districts.stale(a.proof);}
+   }finally{if(/^(settle|move|march|collect|strike|regroup|hunt|rally|trophy|fort|clan|guard)/.test(a.command))districts.stale(a.proof);}
   }:undefined,
   potionService:extended===true?async a=>{const persistBattles=await battlesAvailable(),persistWilds=await wildsAvailable();return action("potion",a.proof,(verifySession,d)=>createPotionService({verifySession,store:createPotionStore(d,{persistBattles,persistWilds}),hasActiveHunt:encounter.hasActive})(a));}:undefined,
   craftingService:a=>action("craft",a.proof,(verifySession,d)=>createCraftingService({verifySession,store:createCraftingStore(d,{enableChronicle:true}),newItemId:randomUUID})(a)),

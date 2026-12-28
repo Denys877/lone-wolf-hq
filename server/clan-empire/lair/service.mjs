@@ -3,7 +3,7 @@ import {progression,restoreEnergy} from "../rules.mjs";
 import {combatStats} from "../combat-stats.mjs";
 import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,squadPower,raidOffer,finishRaid,addHurt,wound,joinUnits} from "./army.mjs";
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
-import {applyStrikes,defenders,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
+import {applyStrikes,dismiss,guardRows,guarded,guardsAt,wounds,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
 import {TRAPS_PER,isTrapOrder,trapCost} from "../../../release/clan-empire-preview/wall-world.mjs";
 import {addDust,dailyDust,foundDust,hurry} from "./dust.mjs";
 import {bossDust,isDustOrder} from "../../../release/clan-empire-preview/dust-world.mjs";
@@ -17,7 +17,7 @@ import {parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
 import {CLAN,CLAN_TASKS} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
-import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
+import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM} from "../prices.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
 import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
@@ -27,6 +27,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "raid:PLACE" | "raid:PLACE:COMMANDER" | "return" | "recruit:COMMANDER" |
 // "spy:CELL" | "strike:CELL:SCOUTS.GUARDS.FANGS" | "regroup" (raids on neighbours) |
 // "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
+// "guard:CELL:SCOUTS.GUARDS.FANGS" | "guard-back" | "guard-home" (a squad in the lair of a clanmate) |
 // "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-home" (strongholds) |
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
 // "traps:FROM:TO" (traps of the palisade) |
@@ -41,11 +42,12 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const clan=typeof command==="string"&&command.startsWith("clan-")?parseClan(command):null;
   const pack=parsePack(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="fort-back"||command==="fort-home"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
+  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
    action==="spy"&&isCell(Number(id))&&command==="spy:"+Number(id)||
+   action==="guard"&&isCell(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`guard:${Number(id)}:${level}`||
    action==="strike"&&isCell(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`strike:${Number(id)}:${level}`||
    action==="move"&&isCell(Number(id))&&(level===undefined?command==="move:"+Number(id):/^\d{1,4}$/.test(level)&&command===`move:${Number(id)}:${level}`)||
    action==="march"&&isPlace(id)&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`march:${id}:${level}`||
@@ -199,13 +201,13 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const theirLevel=levelOf(target,now),guard=guardOf(target,found.strikes,now),block=strikeBlock(s.levels.den,{level:theirLevel,...guard},now);
     if(action==="spy"){
      if(block&&block!=="shield"&&block!=="busy")unavailable();
-     const rival=await tx.lockRival(target.key),seen=settleLair(applyStrikes(cleanLair(rival.state),strikeRows(rival.strikes),now),now);
+     const rival=await tx.lockRival(target.key),seen=settleLair(applyStrikes(cleanLair(rival.state),strikeRows(rival.strikes),now),now),help=guardsAt(seen,guardRows(rival.strikes),now);
      await tx.debitGold("lair:"+requestId,STRIKE.spy);
-     const spy={home:cell,at:now,level:seen.levels.den,units:unitList(seen.army.units),defense:defenders(seen),wood:woodAtRisk(seen),wall:seen.levels.wall,traps:seen.traps??0};
+     const spy={home:cell,at:now,level:seen.levels.den,units:unitList(seen.army.units),defense:guarded(seen,help),wood:woodAtRisk(seen),wall:seen.levels.wall,traps:seen.traps??0,...(help.length?{help:help.reduce((n,g)=>n+g.fit,0)}:{})};
      return finish({...s,map:{...map,spy}},{spy});
     }
     const units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)]));
-    if(block||k||map.calm>now||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u]))unavailable();
+    if(block||k||army.guard?.v===target.key||map.calm>now||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u]))unavailable();
     const have=restoreEnergy(character.state,now,rules);
     if(have.energy<STRIKE.energy)throw Error("insufficient_energy");
     await tx.saveState({...character.state,...have,energy:have.energy-STRIKE.energy});
@@ -215,6 +217,37 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     return finish({...s,map:{...map,shield:0,day:spendDay(map.day,{gold,wood:0,materials:{}},now)},
      army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),
       strike:{v:target.key,home:cell,name:String(target.name),level:theirLevel,units,start:now,there,leave,end,attack,carry,roll:Math.min(9999,Math.floor(random()*10000)),gold}}},{end});
+   }
+   if(["guard","guard-back","guard-home"].includes(action)){
+    if(!s.map||typeof tx.saveGuarded!=="function"||typeof tx.readMates!=="function")unavailable();
+    const g=army.guard;
+    if(!g!==(action==="guard"))unavailable();
+    if(action==="guard-back"){
+     if(g.end!==undefined)unavailable();
+     // From the road it turns around at once, otherwise the way back is as long as the way there.
+     const end=now+Math.min(now-g.start,g.there-g.start);
+     return finish({...s,army:{...army,guard:{...g,gone:now,end}}},{end});
+    }
+    if(action==="guard-home"){
+     if(g.end===undefined||g.end>now)unavailable();
+     // The raids it has seen are counted first; a damaged lair simply lets the squad go.
+     const host=await tx.lockRival(g.v);
+     let n=0;
+     try{
+      const seen=applyStrikes(cleanLair(host?.state),strikeRows(host?.strikes??[]),now);
+      if(seen?.map){n=wounds(seen,g.id);await tx.saveGuarded(g.v,dismiss(seen,g.id));}
+     }catch(e){if(e?.message!=="invalid_lair_state")throw e;console.error("GUARDED_LAIR_INVALID");}
+     const {wounded,healthy}=wound(g.units,n),hurt=total(wounded);
+     return finish({...s,army:{...army,guard:null,units:joinUnits(army.units,healthy),hurt:hurt?addHurt(army.hurt,{units:wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):army.hurt}},{wounded:hurt,name:g.name});
+    }
+    const cell=Number(id),found=await tx.lockTarget(districtOf(s.map),cell),target=found&&worldRow(found.row),units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)]));
+    if(!target||!(await tx.readMates()).includes(target.key)||levelOf(target,now)<STRIKE.den||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u]))unavailable();
+    // The row of the host stays locked, so a fourth squad can never slip in.
+    const host=await tx.lockRival(target.key);
+    if(guardRows(host.strikes).filter(x=>x.gone===undefined).length>=GUARD.most)throw Error("clan_full");
+    const there=now+strikeWalk(s.map.home,cell);
+    return finish({...s,army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),
+     guard:{id:requestId.slice(0,8),v:target.key,home:cell,name:String(target.name),units,defense:squadPower(units,await lead()).defense,start:now,there}}},{end:there});
    }
    if(["fort-send","fort-back","fort-home"].includes(action)){
     if(!s.map||typeof tx.readForts!=="function")unavailable();
@@ -258,7 +291,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      const home=Number(id);
      // The first move is a gift; every next one costs crystals.
      const paid=map.moved;
-     if((level===undefined?paid:!paid||Number(level)!==PRICES.move)||army.march||army.strike||army.boss||army.fort||raids.some(r=>r.strike.there>now)||home===map.home||!canLive(home))unavailable();
+     if((level===undefined?paid:!paid||Number(level)!==PRICES.move)||army.march||army.strike||army.boss||army.fort||army.guard||raids.some(r=>r.strike.there>now)||home===map.home||!canLive(home))unavailable();
      if(tooClose(home,await tx.lockHomes(districtOf(map))))throw Error("cell_taken");
      if(paid)await tx.debitCrystals("move:"+requestId,PRICES.move);
      // Free or paid, whoever has just moved leaves the neighbours alone for a while.

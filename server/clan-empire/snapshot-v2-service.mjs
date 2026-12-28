@@ -4,7 +4,7 @@ import {buildAtomicSnapshot} from "./snapshot-service.mjs";
 import {BOSSES} from "./boss.mjs";
 import {hunterView} from "./wilds/view.mjs";
 import {cleanLair,lairView} from "./lair/rules.mjs";
-import {LAIR_STRIKES_SQL,applyStrikes,strikeRows,threatsOf} from "./lair/strikes.mjs";
+import {LAIR_STRIKES_SQL,applyStrikes,guardRows,guardsView,strikeRows,threatsOf} from "./lair/strikes.mjs";
 import {PRICES} from "./prices.mjs";
 import {QUESTS,questStatus} from "./quests.mjs";
 import {ACHIEVEMENT_IDS} from "./achievements.mjs";
@@ -66,7 +66,7 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
+export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async proof=>{
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -101,15 +101,16 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    const state=await query(LAIR_STATE_SQL,[hash,identity.subject]);
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
-   const map=await mapAvailable(),bosses=map&&await worldBossAvailable(),clans=await clansAvailable();let raids=null;
+   const map=await mapAvailable(),bosses=map&&await worldBossAvailable(),clans=await clansAvailable();let raids=null,guards;
    if(map&&await strikesAvailable()){
     const found=await query(LAIR_STRIKES_SQL,[hash,identity.subject]);
     if(found?.rows?.length!==1)throw Error("invalid_database_response");
     if(found.rows[0].strikes===null)throw Error("invalid_credentials");
     raids=strikeRows(found.rows[0].strikes);
+    if(clans&&await guardsAvailable())guards=found.rows[0].strikes;
    }
    // A damaged lair must never keep a player out of the rest of the game.
-   try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at):state.rows[0].state,at,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses,{map,bosses,clans,...(raids?{threats:threatsOf(raids,at)}:{})})};}
+   try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at):state.rows[0].state,at,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses,{map,bosses,clans,...(raids?{threats:threatsOf(raids,at),...(guards?{guards:s=>guardsView(s,guardRows(guards),at)}:{})}:{})})};}
    catch{console.error("LAIR_STATE_INVALID");}
   }
   return snapshot;

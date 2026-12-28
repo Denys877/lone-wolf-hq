@@ -20,5 +20,6 @@ test("the code of the game stays light",async()=>{
  const modules=await liveModules(),sizes=await Promise.all([...modules,"character.css","inventory.css","shop.css","home.css","skin.css"].map(async m=>gzipSync(await read(m)).length));
  const total=Math.ceil(sizes.reduce((a,n)=>a+n,0)/1024);
  assert.ok(modules.length<=110,"modules: "+modules.length);
- assert.ok(total<=360,"compressed KB: "+total);
+ // Raised from 360 for the help, the weekly tasks and the guards of a clan.
+ assert.ok(total<=365,"compressed KB: "+total);
 });
