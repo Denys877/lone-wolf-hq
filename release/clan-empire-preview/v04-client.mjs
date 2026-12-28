@@ -3,6 +3,7 @@ import {isBanner,isClanPage,ROLES} from "./clan-world.mjs";
 import {isInvitePage,parsePack,samePay} from "./invite-world.mjs";
 import {isFirePage} from "./fire-world.mjs";
 import {isPlayerPage,isYard} from "./players-world.mjs";
+import {isForts,FORT_WHY} from "./fort-world.mjs";
 import {isBoss,isCell,isSpy,pointOf} from "./map-world.mjs";
 // Private alpha transport only; never falls back to local rewards.
 export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
@@ -77,7 +78,7 @@ function validReceipt(key,r,args){
    &&count(r.goldPaid)&&r.goldPaid>0&&count(r.goldAfter);
   case "craft":return r.templateId===args.templateId&&r.item?.templateId===args.templateId
    &&typeof r.item.id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.item.id)&&record(r.materials)&&Object.values(r.materials).every(count);
-  case "lair":return r.command===args.command&&(r.command==="found"?r.founded===true:r.command.startsWith("clan-")?r.clan===true:parsePack(r.command)?samePay(r.loot,parsePack(r.command).loot):r.command==="rest"?count(r.healed)&&r.healed>0:r.command.startsWith("recruit:")?r.hired===true:r.command.startsWith("speed:")?count(r.end)&&count(r.crystals)&&r.crystals>0:r.command==="settle"||r.command.startsWith("move:")?isCell(r.home):r.command==="rally"?count(r.dmg)&&count(r.wounded):r.command.startsWith("trophy:")?count(r.stage)&&r.stage<=5&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):r.command.startsWith("spy:")?isSpy(r.spy)&&r.spy.home===Number(r.command.slice(4)):["return","collect","regroup"].includes(r.command)?typeof r.won==="boolean"&&count(r.wounded)&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):count(r.end));
+  case "lair":return r.command===args.command&&(r.command==="found"?r.founded===true:r.command.startsWith("clan-")?r.clan===true:parsePack(r.command)?samePay(r.loot,parsePack(r.command).loot):r.command==="rest"?count(r.healed)&&r.healed>0:r.command.startsWith("recruit:")?r.hired===true:r.command.startsWith("speed:")?count(r.end)&&count(r.crystals)&&r.crystals>0:r.command==="settle"||r.command.startsWith("move:")?isCell(r.home):r.command==="rally"?count(r.dmg)&&count(r.wounded):r.command.startsWith("trophy:")?count(r.stage)&&r.stage<=5&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):r.command==="fort-home"?FORT_WHY.includes(r.why)&&count(r.wounded):r.command.startsWith("spy:")?isSpy(r.spy)&&r.spy.home===Number(r.command.slice(4)):["return","collect","regroup"].includes(r.command)?typeof r.won==="boolean"&&count(r.wounded)&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):count(r.end));
   case "claim":return r.questId===args.questId&&typeof r.alreadyClaimed==="boolean"&&count(r.reward?.gold)&&r.reward.crystals===0&&count(r.reward.xp);
   case "clan":return isClanPage(r);
   case "fire":return isFirePage(r);
@@ -86,7 +87,7 @@ function validReceipt(key,r,args){
   case "answer":return r.key===args.key;
   case "yard":return isYard(r)&&r.key===args.key;
   case "friend":return r.key===args.key&&r.friend===(args.on==="yes");
-  case "map":return count(r.now)&&(r.clan===undefined||record(r.clan)&&(r.clan.role===null||ROLES.includes(r.clan.role)))&&(r.boss===undefined||isBoss(r.boss))&&Array.isArray(r.closed)&&r.closed.every(c=>Array.isArray(c)&&pointOf(c[0])&&count(c[1]))
+  case "map":return count(r.now)&&(r.clan===undefined||record(r.clan)&&(r.clan.role===null||ROLES.includes(r.clan.role)))&&(r.boss===undefined||isBoss(r.boss))&&(r.forts===undefined||isForts(r.forts))&&Array.isArray(r.closed)&&r.closed.every(c=>Array.isArray(c)&&pointOf(c[0])&&count(c[1]))
    &&Array.isArray(r.players)&&r.players.every(p=>record(p)&&typeof p.name==="string"&&isCell(p.home)&&Number.isInteger(p.level)&&p.level>=1&&p.level<=10
     &&(p.march===undefined||record(p.march)&&pointOf(p.march.p)&&["start","there","leave","end"].every(k=>count(p.march[k])))
     &&(p.hunt===undefined||record(p.hunt)&&["start","there","leave","end"].every(k=>count(p.hunt[k])))&&(p.clan===undefined||isBanner(p.clan))&&(p.shield===undefined||count(p.shield))&&(p.busy===undefined||p.busy===true)

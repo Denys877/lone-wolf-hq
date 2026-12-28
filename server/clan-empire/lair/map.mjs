@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {isBossRecord,readBoss} from "./world-boss.mjs";
 import {readBanners} from "./clan.mjs";
+import {fortsView,readForts} from "./forts.mjs";
 import {DAY,KINDS,STRIKE,goneAt,pointOf,isCell,isSpy} from "../../../release/clan-empire-preview/map-world.mjs";
 // The player's own part of the world map, kept inside the lair state:
 // {home, moved, calm (no raids by this player until then), day:{d,gold,wood,items}, used:[[point, open again at]]}. The world boss adds boss. Raids add shield (safe until),
@@ -52,7 +53,7 @@ export const WORLD_SQL="select clan_empire.read_world_v1($1::text,$2::text) as w
 export const WORLD_V2_SQL="select clan_empire.read_world_v2($1::text,$2::text) as world";
 // Shows names, den levels, homes and moving squads. Strength, loot and account
 // identifiers of other players never leave the server.
-export function createMapService({verifySession,query,strikes=false,bosses=false,clans=false}){
+export function createMapService({verifySession,query,strikes=false,bosses=false,clans=false,forts=false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async({proof})=>{
   const identity=await verifySession(proof);
@@ -65,7 +66,8 @@ export function createMapService({verifySession,query,strikes=false,bosses=false
   if(!whole(now))throw Error("invalid_database_response");
   const hunt=bosses?await readBoss(query,proof,identity.subject,now):null;
   const banners=clans?await readBanners(query,proof,identity.subject):null;
-  return {now,...(hunt?{boss:hunt.boss}:{}),...(banners?{clan:{role:banners.role}}:{}),closed:[...closedPoints(rows,now)],players:rows.map(r=>{
+  const holds=forts?fortsView(await readForts(query,proof,identity.subject),now):null;
+  return {now,...(hunt?{boss:hunt.boss}:{}),...(banners?{clan:{role:banners.role}}:{}),...(holds?{forts:holds}:{}),closed:[...closedPoints(rows,now)],players:rows.map(r=>{
    const m=r.march,k=r.strike,guard=strikes?guardOf(r,rows,now):null;
    return {name:String(r.name),home:r.home,level:levelOf(r,now),...(guard?.shield>now?{shield:guard.shield}:{}),...(guard?.busy?{busy:true}:{}),...(banners?.homes.has(r.home)?{clan:banners.homes.get(r.home)}:{}),...(hunt?.squads.has(r.home)?{hunt:hunt.squads.get(r.home)}:{}),
     ...(k&&k.end>now?{strike:{home:k.home,start:k.start,there:k.there,leave:k.leave,end:k.end}}:{}),...(r.me===true?{me:true}:{}),

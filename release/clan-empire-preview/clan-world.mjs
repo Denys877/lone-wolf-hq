@@ -24,7 +24,7 @@ const isSign=c=>plain(c)&&isKey(c.id)&&typeof c.name==="string"&&isCrest(c.crest
 export function isClanPage(p){
  const m=p?.mine;
  return plain(p)&&Array.isArray(p.clans)&&p.clans.every(isSign)&&Array.isArray(p.invites)&&p.invites.every(isSign)&&(p.asked===null||isKey(p.asked))&&
-  (m===null||plain(m)&&typeof m.name==="string"&&isCrest(m.crest)&&(m.link===null||isChatPath(m.link))&&count(m.gold)&&count(m.wood)&&ROLES.includes(m.role)&&
+  (m===null||plain(m)&&typeof m.name==="string"&&isCrest(m.crest)&&(m.link===null||isChatPath(m.link))&&count(m.gold)&&count(m.wood)&&(m.forts===undefined||Array.isArray(m.forts)&&m.forts.every(id=>Number.isInteger(id)&&id>=1&&id<=4))&&ROLES.includes(m.role)&&
    Array.isArray(m.members)&&m.members.every(w=>isWolf(w)&&ROLES.includes(w.role)&&count(w.gold)&&count(w.wood))&&
    [m.asks,m.invited].every(list=>Array.isArray(list)&&list.every(isWolf)));
 }

@@ -1,6 +1,7 @@
 import {sectionDisclosure} from "./inventory-view.mjs";
 import {materialName} from "./materials.mjs";
 import {isCell,isSpy,pointOf} from "./map-world.mjs";
+import {fortOf} from "./fort-world.mjs";
 // Shows the lair the server reported. Prices, times and effects come with the
 // snapshot; only the countdown and freshly sawn wood are advanced for display.
 export const all=["den","sawmill","store","barracks"];
@@ -28,6 +29,7 @@ function army(a){
  if(a.march!==undefined)need(plain(a.march)&&pointOf(a.march.p)&&[a.march.n,a.march.chance,a.march.start,a.march.there,a.march.leave,a.march.end].every(int));
  if(a.strike!==undefined)need(plain(a.strike)&&typeof a.strike.name==="string"&&isCell(a.strike.home)&&[a.strike.n,a.strike.start,a.strike.there,a.strike.leave,a.strike.end].every(int));
  if(a.boss!==undefined)need(plain(a.boss)&&[a.boss.n,a.boss.dmg,a.boss.start,a.boss.there,a.boss.leave,a.boss.end].every(int));
+ if(a.fort!==undefined)need(plain(a.fort)&&!!fortOf(a.fort.f)&&[a.fort.n,a.fort.start,a.fort.there].every(int));
  need(a.raid===null||plain(a.raid)&&raids.includes(a.raid.id)&&[a.raid.n,a.raid.chance,a.raid.start,a.raid.end].every(int)&&a.raid.end>=a.raid.start&&(a.raid.lead===undefined||leaders.includes(a.raid.lead)));
 }
 function strikes(m){

@@ -6,6 +6,8 @@ import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leader
 import {applyStrikes,defenders,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
 import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from "./world-boss.mjs";
 import {parseClan,politeClan} from "./clan.mjs";
+import {comeHome,fortBonus,fortWorld,payments,recall,saved as fortRows,sendTo,settleForts} from "./forts.mjs";
+import {FORT,fortOf,fortWalk,landOf} from "../../../release/clan-empire-preview/fort-world.mjs";
 import {parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
 import {CLAN} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {newHome,reopens,spendDay,remember,worldRows,closedPoints,guardOf,levelOf} from "./map.mjs";
@@ -19,6 +21,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "raid:PLACE" | "raid:PLACE:COMMANDER" | "return" | "recruit:COMMANDER" |
 // "spy:CELL" | "strike:CELL:SCOUTS.GUARDS.FANGS" | "regroup" (raids on neighbours) |
 // "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
+// "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-home" (strongholds) |
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
 // "settle" | "move:CELL" (the free one) | "move:CELL:CRYSTALS" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
@@ -29,7 +32,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const clan=typeof command==="string"&&command.startsWith("clan-")?parseClan(command):null;
   const pack=parsePack(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||
+  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="fort-back"||command==="fort-home"||
+   action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
    action==="spy"&&isCell(Number(id))&&command==="spy:"+Number(id)||
@@ -163,6 +167,34 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),
       strike:{v:target.key,home:cell,name:String(target.name),level:theirLevel,units,start:now,there,leave,end,attack,carry,roll:Math.min(9999,Math.floor(random()*10000)),gold}}},{end});
    }
+   if(["fort-send","fort-back","fort-home"].includes(action)){
+    if(!s.map||typeof tx.readForts!=="function")unavailable();
+    const mine=army.fort;
+    if(!mine!==(action==="fort-send"))unavailable();
+    const {world,income}=settleForts(fortWorld(await tx.readForts(true)),now),keep=next=>tx.saveForts({forts:fortRows(next),income:payments(income)});
+    if(action==="fort-back"){
+     const out=recall(world,now);
+     if(!out)unavailable();
+     await keep(out.world);
+     return finish(s,{end:out.end});
+    }
+    if(action==="fort-home"){
+     const out=comeHome(world,mine,now);
+     if(!out)unavailable();
+     const hurt=total(out.wounded);
+     await keep(out.world);
+     return finish({...s,army:{...army,fort:null,units:joinUnits(army.units,out.healthy),hurt:hurt?addHurt(army.hurt,{units:out.wounded,until:now+leadership().heal}):army.hurt}},{f:mine.f,why:out.why,wounded:hurt});
+    }
+    const f=Number(id),units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)]));
+    if(s.levels.den<FORT.den||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u]))unavailable();
+    const there=now+fortWalk(s.map.home,fortOf(f).cell),next=sendTo(world,f,{units,power:squadPower(units,await lead()),home:s.map.home,now,there,dice:Math.floor(random()*2147483646)});
+    if(!next)unavailable();
+    const have=restoreEnergy(character.state,now,rules);
+    if(have.energy<FORT.energy)throw Error("insufficient_energy");
+    await tx.saveState({...character.state,...have,energy:have.energy-FORT.energy});
+    await keep(next);
+    return finish({...s,army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),fort:{f,units,start:now,there}}},{end:there});
+   }
    if(["settle","move","march","collect"].includes(action)){
     if(typeof tx.lockWorld!=="function")unavailable();
     const {map}=s;
@@ -177,7 +209,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      const home=Number(id);
      // The first move is a gift; every next one costs crystals.
      const paid=map.moved;
-     if((level===undefined?paid:!paid||Number(level)!==PRICES.move)||army.march||army.strike||army.boss||raids.some(r=>r.strike.there>now)||home===map.home||!canLive(home)||worldRows(await tx.lockWorld()).some(r=>r.home===home))unavailable();
+     if((level===undefined?paid:!paid||Number(level)!==PRICES.move)||army.march||army.strike||army.boss||army.fort||raids.some(r=>r.strike.there>now)||home===map.home||!canLive(home)||worldRows(await tx.lockWorld()).some(r=>r.home===home))unavailable();
      if(paid)await tx.debitCrystals("move:"+requestId,PRICES.move);
      return finish({...s,map:{...map,home,moved:true,...(paid?{calm:now+MOVE_CALM}:{})}},{home});
     }
@@ -186,7 +218,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(!point||army.march||total(units)<MIN_SQUAD||UNITS.some(k=>units[k]>army.units[k]))unavailable();
      // Own finished work counts too: the place rests for everybody.
      if(closedPoints([...worldRows(await tx.lockWorld()),{used:map.used,march:null}],now).has(id))unavailable();
-     const {walk:road,work,energy,chance,loot}=marchOffer(point,map.home,squadPower(units,await lead()),leftToday(map.day,now),total(units),now);
+     const land=landOf(point.cell),bonus=land&&typeof tx.readForts==="function"?fortBonus(settleForts(fortWorld(await tx.readForts(false)),now).world,land):0;
+     const {walk:road,work,energy,chance,loot}=marchOffer(point,map.home,squadPower(units,await lead()),leftToday(map.day,now),total(units),now,bonus);
      if(energy){
       const have=restoreEnergy(character.state,now,rules);
       if(have.energy<energy)throw Error("insufficient_energy");

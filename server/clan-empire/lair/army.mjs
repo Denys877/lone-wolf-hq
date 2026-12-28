@@ -1,5 +1,6 @@
 import {cleanLeaders,leadership,leadersView} from "./leaders.mjs";
 import {odds,pointOf,isCell} from "../../../release/clan-empire-preview/map-world.mjs";
+import {fortOf} from "../../../release/clan-empire-preview/fort-world.mjs";
 // Pure rules of the barracks. The squad lives inside the lair state, so no
 // migration is needed. Time comes from the server and is settled when read.
 export const UNITS=Object.freeze(["scout","guard","fang"]);
@@ -25,7 +26,7 @@ const isSquad=u=>plain(u)&&Object.keys(u).length===UNITS.length&&UNITS.every(id=
 const isLoot=l=>plain(l)&&whole(l.gold)&&whole(l.wood)&&plain(l.materials)&&Object.values(l.materials).every(whole);
 export const total=u=>UNITS.reduce((n,id)=>n+u[id],0);
 const join=(a,b)=>each(id=>a[id]+b[id]);
-export const emptyArmy=()=>({units:each(()=>0),train:null,raid:null,march:null,strike:null,boss:null,hurt:[],leaders:{}});
+export const emptyArmy=()=>({units:each(()=>0),train:null,raid:null,march:null,strike:null,boss:null,fort:null,hurt:[],leaders:{}});
 // roll and attack are fixed at departure; v is the account of the neighbour.
 export const isStrike=k=>plain(k)&&typeof k.v==="string"&&/^[0-9a-f-]{36}$/.test(k.v)&&typeof k.name==="string"&&isCell(k.home)&&isSquad(k.units)&&total(k.units)>0&&
  [k.level,k.start,k.there,k.leave,k.end,k.attack,k.carry,k.roll,k.gold].every(whole)&&k.start<=k.there&&k.there<=k.leave&&k.leave<=k.end&&k.roll<10000;
@@ -39,10 +40,11 @@ export function cleanArmy(a){
   a.march!==undefined&&a.march!==null&&(!plain(a.march)||!pointOf(a.march.p)||!isSquad(a.march.units)||!whole(a.march.there)||!whole(a.march.leave)||!span(a.march)||!whole(a.march.chance)||a.march.chance>100||!isLoot(a.march.loot))||
   a.strike!==undefined&&a.strike!==null&&!isStrike(a.strike)||
   a.boss!==undefined&&a.boss!==null&&!isHunt(a.boss)||
+  a.fort!==undefined&&a.fort!==null&&(!plain(a.fort)||!fortOf(a.fort.f)||!isSquad(a.fort.units)||!whole(a.fort.start)||!whole(a.fort.there)||a.fort.there<a.fort.start)||
   a.train!==null&&(!plain(a.train)||!UNITS.includes(a.train.unit)||!whole(a.train.n)||!span(a.train))||
   a.raid!==null&&(!plain(a.raid)||!Object.hasOwn(RAIDS,a.raid.id)||!isSquad(a.raid.units)||!span(a.raid)||!whole(a.raid.chance)||a.raid.chance>95||
    !isLoot(a.raid.loot)||a.raid.lead!==undefined&&!Object.hasOwn(leaders,a.raid.lead)))throw Error("invalid_lair_state");
- return {...a,march:a.march??null,strike:a.strike??null,boss:a.boss??null,leaders};
+ return {...a,march:a.march??null,strike:a.strike??null,boss:a.boss??null,fort:a.fort??null,leaders};
 }
 export function settleArmy(a,now){
  let units=a.units,train=a.train;
@@ -57,7 +59,7 @@ export function addHurt(hurt,entry){
  if(hurt.length<8)return [...hurt,entry];
  const [a,b,...rest]=hurt;return [{units:join(a.units,b.units),until:Math.max(a.until,b.until)},...rest,entry];
 }
-export const headcount=a=>total(a.units)+(a.train?.n??0)+(a.raid?total(a.raid.units):0)+(a.march?total(a.march.units):0)+(a.strike?total(a.strike.units):0)+(a.boss?total(a.boss.units):0)+a.hurt.reduce((n,h)=>n+total(h.units),0);
+export const headcount=a=>total(a.units)+(a.train?.n??0)+(a.raid?total(a.raid.units):0)+(a.march?total(a.march.units):0)+(a.strike?total(a.strike.units):0)+(a.boss?total(a.boss.units):0)+(a.fort?total(a.fort.units):0)+a.hurt.reduce((n,h)=>n+total(h.units),0);
 export const capacity=(level,bonus)=>level?CAPACITY[level]+bonus.places:0;
 export function squadPower(units,bonus){
  const sum=key=>UNITS.reduce((n,id)=>n+units[id]*UNIT[id][key],0);
@@ -97,6 +99,7 @@ export function armyView(a,level,stats,wins){
   ...(a.march?{march:{p:a.march.p,n:total(a.march.units),chance:a.march.chance,start:a.march.start,there:a.march.there,leave:a.march.leave,end:a.march.end}}:{}),
   ...(a.strike?{strike:{home:a.strike.home,name:a.strike.name,n:total(a.strike.units),start:a.strike.start,there:a.strike.there,leave:a.strike.leave,end:a.strike.end}}:{}),
   ...(a.boss?{boss:{n:total(a.boss.units),dmg:a.boss.dmg,start:a.boss.start,there:a.boss.there,leave:a.boss.leave,end:a.boss.end}}:{}),
+  ...(a.fort?{fort:{f:a.fort.f,n:total(a.fort.units),start:a.fort.start,there:a.fort.there}}:{}),
   minSquad:MIN_SQUAD,raids:Object.keys(RAIDS).map(id=>({id,...raidOffer(id,a.units,bonus),
    led:Object.fromEntries(Object.keys(a.leaders).map(k=>{const o=raidOffer(id,a.units,bonus,leadership(k,a.leaders[k]));return [k,{ms:o.ms,chance:o.chance}];}))})),
   leaders:leadersView(a.leaders,level,wins)};

@@ -80,6 +80,7 @@ const auditSql=`select current_setting('server_version_num')::int as version,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname='friends') as friend_tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname in ('referrals','referral_answers')) as invite_tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname in ('wolf_memories','clan_events')) as fire_tables,
+ (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname='forts') as fort_tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind in ('r','p') and (has_table_privilege(session_user,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') or has_any_column_privilege(session_user,c.oid,'SELECT,INSERT,UPDATE'))) as direct_grants,
  (select count(*)::int from pg_catalog.pg_namespace n where n.nspname='clan_empire' and has_schema_privilege(session_user,n.oid,'USAGE,CREATE')) as direct_schema_grants,
  (select count(*)::int from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='read_atomic_snapshot_v2' and has_function_privilege('clan_empire_snapshot_v2_runtime',p.oid,'EXECUTE') and not has_function_privilege('anon',p.oid,'EXECUTE') and not has_function_privilege('authenticated',p.oid,'EXECUTE')) as private_snapshot`;
@@ -93,7 +94,7 @@ export async function auditRenderRuntime(sql,{requireTls=true}={}){
   if(r?.login!==LOGIN||r.role!==LOGIN||r.db!==DATABASE||r.rolcanlogin!==true||
      [r.rolsuper,r.rolinherit,r.rolcreaterole,r.rolcreatedb,r.rolreplication,r.rolbypassrls].some(v=>v!==false))throw Error("runtime_audit_failed");
   const [a]=await tx.unsafe(auditSql);
-  if(!a||a.version<170000||a.version>=180000||(requireTls&&a.tls!==true)||a.expected_memberships!==roles.length||a.memberships!==roles.length||![0,3].includes(a.clan_tables)||![0,1].includes(a.friend_tables)||![0,1,2].includes(a.invite_tables)||![0,2].includes(a.fire_tables)||a.tables!==29+a.clan_tables+a.friend_tables+a.invite_tables+a.fire_tables||a.private_snapshot!==1||
+  if(!a||a.version<170000||a.version>=180000||(requireTls&&a.tls!==true)||a.expected_memberships!==roles.length||a.memberships!==roles.length||![0,3].includes(a.clan_tables)||![0,1].includes(a.friend_tables)||![0,1,2].includes(a.invite_tables)||![0,2].includes(a.fire_tables)||![0,1].includes(a.fort_tables)||a.tables!==29+a.clan_tables+a.friend_tables+a.invite_tables+a.fire_tables+a.fort_tables||a.private_snapshot!==1||
      [a.other_memberships,a.foreign_schemas,a.foreign_extensions,a.foreign_servers,a.public_objects,a.public_functions,a.missing_rls,a.direct_grants,a.direct_schema_grants].some(n=>n!==0))throw Error("runtime_audit_failed");
   return true;
  });
@@ -260,6 +261,16 @@ export function createFireProbe(sql){
   return ready;
  };
 }
+export function createFortProbe(sql){
+ let ready=false;
+ return async()=>{
+  if(!ready){
+   const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='read_forts_v1' and has_function_privilege('clan_empire_snapshot_v2_runtime',p.oid,'EXECUTE')) as ready");
+   ready=r?.ready===true;
+  }
+  return ready;
+ };
+}
 export function createClanProbe(sql){
  let ready=false;
  return async()=>{
@@ -350,6 +361,8 @@ async function run(){
   console.log(await worldBossAvailable()?"WORLD_BOSS_READY":"WORLD_BOSS_MIGRATION_REQUIRED");
   const clansAvailable=createClanProbe(sql);
   console.log(await clansAvailable()?"CLANS_READY":"CLANS_MIGRATION_REQUIRED");
+  const fortsAvailable=createFortProbe(sql);
+  console.log(await fortsAvailable()?"FORTS_READY":"FORTS_MIGRATION_REQUIRED");
   const playersAvailable=createPlayerProbe(sql);
   console.log(await playersAvailable()?"PLAYERS_READY":"PLAYERS_MIGRATION_REQUIRED");
   const invitesAvailable=createInviteProbe(sql);
@@ -371,7 +384,7 @@ async function run(){
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
   const access=createAccess({listed:c.launch.allowSubject,blocked:c.blocked,invite:c.invite,limit:MAX_TESTERS,roleQuery:driver.roleQuery,
    countPlayers:async()=>(await sql.unsafe(PLAYERS_SQL))[0]?.players});
-  const handle=createClosedAlpha({fireAvailable,questsAvailable,yardsAvailable,pricesAvailable,enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,playersAvailable,invitesAvailable,inviterAvailable,heroAvailable,extended:true});
+  const handle=createClosedAlpha({fortsAvailable,fireAvailable,questsAvailable,yardsAvailable,pricesAvailable,enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,playersAvailable,invitesAvailable,inviterAvailable,heroAvailable,extended:true});
   const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,admit:access.admit,roleQuery:driver.roleQuery,refer:createReferral({roleQuery:driver.roleQuery,available:invitesAvailable})});
   const server=createRenderAlphaServer({enabled:true,origin:c.launch.origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
   await new Promise((ok,fail)=>{server.once("error",fail);server.listen(c.port,"0.0.0.0",ok);});

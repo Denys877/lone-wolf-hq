@@ -28,14 +28,14 @@ function world(n=1){
 }
 test("the land never changes under the homes of players",()=>{
  // Different numbers means places moved: extend the map, do not reshuffle it.
- assert.equal(SITES.length,120);assert.equal(ROCKS.length,33);
+ assert.equal(SITES.length,116);assert.equal(ROCKS.length,33);
  assert.deepEqual([pointOf("p0"),pointOf("p64"),ROCKS[0]].map(p=>[p.kind,p.cell]),[["beast",524],["beast",718],["mount",377]]);
  const cells=[...SITES,...ROCKS.map(p=>p.cell)];
  assert.equal(new Set([...cells,...BOSS_CELLS]).size,cells.length+4);
  for(const c of [...cells,...Array.from({length:65},(_,i)=>pointOf("p"+i).cell)])assert.equal(canLive(c),false);
 });
 test("places move in waves, never stand on each other and most of them are in the middle",()=>{
- assert.deepEqual(placesAt(T).slice(0,2).map(p=>[p.id,p.cell]),[["w0.146",557],["w4.146",257]]);
+ assert.deepEqual(placesAt(T).slice(0,2).map(p=>[p.id,p.cell]),[["w0.146",342],["w4.146",346]]);
  for(let i=0;i<200;i++){
   const now=T+i*WAVE/4,live=placesAt(now),next=placesAt(now+WAVE);
   assert.equal(live.length,52);assert.equal(new Set(live.map(p=>p.cell)).size,52);

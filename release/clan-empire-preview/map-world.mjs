@@ -23,6 +23,8 @@ export const isCell=n=>Number.isInteger(n)&&n>=0&&n<SIZE*SIZE;
 const near=(a,b)=>{const p=at(a),q=at(b);return Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));};
 // The four middle cells belong to the world boss.
 export const BOSS_CELLS=Object.freeze([434,435,464,465]);
+// Four strongholds around it, one for every quarter of the middle.
+export const FORT_CELLS=Object.freeze([12*SIZE+11,11*SIZE+18,19*SIZE+12,19*SIZE+18]);
 const land=(()=>{
  let seed=20261227;const pick=n=>(seed=seed*48271%2147483647)%n;
  const taken=[...BOSS_CELLS],points=[],rocks=[];
@@ -50,7 +52,7 @@ const SLOTS=[...spread(["vault",4],["beast",9],["mine",8],["wood",8],["ruins",3]
 const shuffle=(list,seed)=>{let s=seed%2147483646+1;s=s*48271%2147483647;const l=[...list];for(let i=l.length-1;i>0;i--){s=s*48271%2147483647;const j=s%(i+1);[l[i],l[j]]=[l[j],l[i]];}return l;};
 // In the middle no two sites share a side, and none touches a rock or the boss.
 const beside=(a,b)=>{const p=at(a),q=at(b);return Math.abs(p.x-q.x)+Math.abs(p.y-q.y)<2;};
-const middle=[...Array(SIZE*SIZE).keys()].filter(c=>zone(c)!=="green"&&(at(c).x+at(c).y)%2===1&&![...BOSS_CELLS,...ROCKS.map(r=>r.cell)].some(b=>beside(b,c)));
+const middle=[...Array(SIZE*SIZE).keys()].filter(c=>zone(c)!=="green"&&(at(c).x+at(c).y)%2===1&&!FORT_CELLS.includes(c)&&![...BOSS_CELLS,...ROCKS.map(r=>r.cell)].some(b=>beside(b,c)));
 const quiet=OLD.map(p=>p.cell).filter(c=>zone(c)==="green");
 export const SITES=Object.freeze([...middle,...quiet]);
 const share=(list,seed)=>{const l=shuffle(list,seed);return Array.from({length:GROUPS},(_,g)=>l.filter((_,i)=>i%GROUPS===g));};
@@ -102,12 +104,13 @@ export function leftToday(day,now){
 }
 // What one warrior brings from a mine: 3 gold at level 1, 4 at level 2, 5 at level 3.
 export const headGold=point=>Math.round((KINDS[point.kind].head??0)*RICH[point.level]);
-export function marchOffer(point,home,power,left,count,now){
- const k=KINDS[point.kind],rich=RICH[point.level],find=([base,share],max)=>Math.min(max,Math.floor((base+power.carry*share)*rich));
+// bonus: per cent more on the land of a stronghold of the own clan, within the same daily limit.
+export function marchOffer(point,home,power,left,count,now,bonus=0){
+ const k=KINDS[point.kind],rich=RICH[point.level]*(100+bonus)/100,find=([base,share],max)=>Math.min(max,Math.floor((base+power.carry*share)*rich));
  let items=left.items;const materials={};
  for(const [id,n] of Object.entries(k.materials)){const got=Math.min(items,Math.floor(power.carry*rich/n));if(got){materials[id]=got;items-=got;}}
  return {walk:moonRoad(walk(home,point.cell),now),work:k.work,energy:k.energy??0,chance:k.fight?odds(power,NEED[point.level]):100,
-  loot:{gold:k.head?Math.min(left.gold,count*headGold(point)):find(k.gold,left.gold),wood:find(k.wood,left.wood),materials}};
+  loot:{gold:k.head?Math.min(left.gold,Math.floor(count*headGold(point)*(100+bonus)/100)):find(k.gold,left.gold),wood:find(k.wood,left.wood),materials}};
 }
 // Raids on neighbours. Only grown lairs take part, nobody may be hit twice in
 // a row, and the storehouse keeps most of the wood. Gold and items of the

@@ -5,6 +5,8 @@ import {stageOf,progress,mountMap,threatText} from "./map-view.mjs";
 import {campStage} from "./camp-scene.mjs";
 import {KINDS,ROCKS,isSpy} from "./map-world.mjs";
 import {homeBadges} from "./home-scene.mjs";
+import {fortAlarm,fortReport,fortTrip,fortWords} from "./fort-view.mjs";
+import {FORT_WHY,isForts} from "./fort-world.mjs";
 test("a lair looks the same age on the map and in the camp",()=>{
  for(let level=1;level<=10;level++)assert.equal(stageOf(level),"den"+campStage({founded:true,buildings:[{id:"den",level}]}));
 });
@@ -14,7 +16,7 @@ test("a squad walks out, stays for the work and walks home",()=>{
  assert.deepEqual([50,200,350].map(now=>progress(m,now).back),[false,false,true]);
 });
 test("every place has its picture, and a page without the map markup keeps working",async()=>{
- for(const k of new Set([...Object.keys(KINDS),...ROCKS.map(r=>r.kind),"den0","den1","den2","den3","boss","ground","up0","up1","down0","down1"]))await access(new URL("./assets/map/"+k+".webp",import.meta.url));
+ for(const k of new Set([...Object.keys(KINDS),...ROCKS.map(r=>r.kind),"den0","den1","den2","den3","boss","fort","ground","up0","up1","down0","down1"]))await access(new URL("./assets/map/"+k+".webp",import.meta.url));
  assert.equal(mountMap({doc:{getElementById:()=>null},read(){},act(){},open(){}}),null);
 });
 test("a warning names the raider in every language, and the camp marks it",()=>{
@@ -25,4 +27,13 @@ test("a warning names the raider in every language, and the camp marks it",()=>{
 test("a scouting report is checked before it is shown",()=>{
  const spy={home:5,at:1,level:3,defense:60,wood:10,units:[1,2,3]};assert.equal(isSpy(spy),true);
  for(const bad of [null,{...spy,units:[1,2]},{...spy,home:-1},{...spy,wood:-5}])assert.equal(isSpy(bad),false);
+});
+test("the lines about a stronghold exist in every language and follow the squad",()=>{
+ const t={d:"d",h:"h",m:"m"},own={f:2,start:0,there:600000},list=[1,2,3,4].map(id=>({id,owner:id===2?{name:"Pack",crest:1,mine:true}:null,truce:0,guards:0,squads:[],coming:id===2?[{name:"Z",there:900000,clan:{name:"Reds",crest:2}},{name:"Q",there:1000,clan:{name:"Pack",crest:1,mine:true}}]:[],log:[]}));
+ for(const l of ["ru","uk","en"]){
+  assert.deepEqual(Object.keys(fortWords(l)).sort(),Object.keys(fortWords("ru")).sort());assert.deepEqual(Object.keys(fortWords(l).why).sort(),[...FORT_WHY].sort());assert.equal(fortWords(l).names.length,4);
+  assert.match(fortAlarm({list},0,l,t),/Reds.*15/);assert.equal(fortAlarm({list},900000,l,t),"");assert.equal(fortAlarm(undefined,0,l,t),"");assert.match(fortReport({why:"driven",wounded:3},l),/3/);
+  assert.match(fortTrip(own,null,0,l,t).text,/10/);assert.equal(fortTrip(own,{f:2,phase:"in",at:5},10,l,t).done,false);assert.equal(fortTrip(own,{f:2,phase:"back",at:5,why:"lost"},10,l,t).done,true);
+ }
+ assert.equal(isForts({list,moving:[],me:null}),true);assert.equal(isForts({list:list.slice(1),moving:[],me:null}),false);assert.equal(isForts({list,moving:[],me:{f:9,phase:"in",at:1}}),false);
 });

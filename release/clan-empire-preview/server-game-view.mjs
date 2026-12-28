@@ -82,6 +82,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   const why=state.error;
   if(command.startsWith("pack-")&&["reward_limit","lair_unavailable"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("move:")&&["lair_unavailable","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
+  if(command.startsWith("fort-")&&["lair_unavailable","insufficient_energy"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(closed||!command.startsWith("clan-")||state.pending||!clanError(why,language))return null;
   await session.refresh();return why;
  }
