@@ -73,11 +73,11 @@ test("the painting follows the den and fits any screen; the wolf wears exactly w
  const hold=(...on)=>wolfLayers(worn("rare").filter(i=>on.includes(i.slot))).find(l=>l.slot==="weapon").name;
  assert.equal(hold("weapon"),"weapon_rare");assert.equal(hold("weapon","helmet"),"weapon_rare");assert.equal(hold("weapon","gloves"),"weapon_rare-g");assert.equal(hold("weapon","armor"),"weapon_rare");assert.equal(hold("armor"),"hand");assert.equal(hold("gloves"),"hand-g");
  for(const form of ["black","silver","shadow","marked"])assert.equal(portraitWolf(form,"hand-g"),"./assets/characters/wolf/gear/black/hand-g.webp");
- assert.deepEqual(campLayers([]).map(l=>l.name),["body",null,null,null,null]);
- assert.deepEqual(campLayers(worn("epic")).map(l=>l.name),["armor_epic-bg","amulet_epic","boots_epic","gloves_epic","weapon_epic"]);
+ assert.deepEqual(campLayers([]).map(l=>l.name),["body",null,null,null,null,null]);
+ assert.deepEqual(campLayers(worn("epic")).map(l=>l.name),["armor_epic-bg","amulet_epic","boots_epic","lap-armor_epic-g","weapon_epic","gloves_epic-h"]);
  for(const form of ["black","silver","shadow","marked"])for(const rarity of ["common","uncommon","rare","epic","legendary"])for(let set=0;set<128;set++)
   for(const {name} of campLayers(worn(rarity).filter((_,i)=>set>>i&1)))if(name)await access(new URL(campWolf(form,name),import.meta.url));
- for(const n of [0,1,2,3])for(const path of ["./assets/scenes/camp-"+n+".webp",campBag(n)])await access(new URL(path,import.meta.url));
+ for(const n of [0,1,2,3])for(const path of ["./assets/scenes/camp-"+n+".webp",campBag])await access(new URL(path,import.meta.url));
 });
 
 test("the click flash of ordinary buttons never frames an object of the camp",async()=>{

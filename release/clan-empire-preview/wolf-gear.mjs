@@ -21,15 +21,17 @@ export function wolfLayers(items){
 const figure={shadow:"silver",marked:"black"};
 const coat=(form,shared)=>figure[form]?(shared?figure[form]:form):form==="silver"?"silver":"black";
 // In the camp the wolf sits. The picture of the body has a version for worn boots
-// (b) and gloves (g), so bare paws never show from under them. The sword leans
-// on the backpack and is the same for both wolves. Helmet and shield are shown only
-// on the hero screen: here the face stays open and a shield of true size has no room.
+// (b) and gloves (g), so bare paws never show from under them. An unarmed wolf rests
+// both arms on its knees. With a weapon it holds the sword upright, the tip on the
+// ground: the lap covers the lowered arm, then come the sword and the hand around it
+// (h). Helmet and shield are shown only on the hero screen: here the face stays open
+// and a shield of true size has no room.
 export function campLayers(items){
- const on=Object.fromEntries(equipped(items).map(({slot,name})=>[slot,name])),worn=(on.boots?"b":"")+(on.gloves?"g":"");
- return [{slot:"armor",name:on.armor+(worn&&"-"+worn)},{slot:"amulet",name:on.amulet},{slot:"boots",name:on.boots},{slot:"gloves",name:on.gloves},{slot:"weapon",name:on.weapon===bare.weapon?null:on.weapon}];
+ const on=Object.fromEntries(equipped(items).map(({slot,name})=>[slot,name])),worn=(on.boots?"b":"")+(on.gloves?"g":""),armed=on.weapon!==bare.weapon;
+ return [{slot:"armor",name:on.armor+(worn&&"-"+worn)},{slot:"amulet",name:on.amulet},{slot:"boots",name:on.boots},{slot:"lap",name:armed?"lap-"+on.armor+(on.gloves?"-g":""):null},{slot:"weapon",name:armed?on.weapon:null},{slot:"gloves",name:on.gloves?on.gloves+(armed?"-h":""):armed?"hand":null}];
 }
-export const campBag=stage=>"./assets/scenes/wolf/bag-"+stage+".webp";
-export const campWolf=(form,name)=>"./assets/scenes/wolf/"+(name.startsWith("weapon")?"":coat(form,(form==="marked"?/^(?:amulet|gloves|boots)/:/^(?:amulet|gloves)/).test(name))+"-")+name+".webp";
+export const campBag="./assets/scenes/wolf/bag.webp";
+export const campWolf=(form,name)=>"./assets/scenes/wolf/"+(name.startsWith("weapon")?"":coat(form,(form==="marked"?/^(?:amulet|gloves|boots|lap)/:/^(?:amulet|gloves|lap)/).test(name))+"-")+name+".webp";
 export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+(/^(?:weapon|hand).*-g$/.test(name)?"black":coat(form,(form==="marked"?/^(?:amulet|boots|gloves|shield|helmet)/:/^(?:amulet|boots|gloves|shield)/).test(name)))+"/"+name+".webp";
 // In a fight the wolf stands ready to strike, a painting taken apart by slots. The
 // stance is painted in full plate, so an empty slot of armour, boots or gloves shows

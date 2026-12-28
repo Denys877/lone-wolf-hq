@@ -32,8 +32,8 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
   for(const [name,status] of [["shop-1",200],["shop",404],["fire",200],["lair-3",200],["lair-4",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/glow/"+name+".webp")).status,status);
   assert.equal((await fetch(base+"/clan-empire-test/assets/characters/wolf/gear/black/hand.webp")).headers.get("content-type"),"image/webp");
   assert.equal((await fetch(base+"/clan-empire-test/assets/characters/wolf/gear/silver/amulet_epic.webp")).status,200);
-  for(const good of ["weapon_rare","silver-gloves_epic","black-amulet_rare","shadow-body-bg","shadow-boots_rare","marked-armor_rare-bg"])assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/"+good+".webp")).status,200);
-  for(const none of ["scenes/wolf/black-helmet_epic","scenes/wolf/shadow-gloves_epic","characters/wolf/gear/shadow/shield_rare","characters/wolf/gear/marked/helmet_rare","scenes/wolf/marked-boots_rare"])assert.equal((await fetch(base+"/clan-empire-test/assets/"+none+".webp")).status,404);
+  for(const good of ["weapon_rare","bag","shadow-hand","silver-lap-body","black-lap-armor_epic-g","silver-gloves_rare-h","silver-gloves_epic","black-amulet_rare","shadow-body-bg","shadow-boots_rare","marked-armor_rare-bg"])assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/"+good+".webp")).status,200);
+  for(const none of ["scenes/wolf/marked-lap-body","scenes/wolf/black-helmet_epic","scenes/wolf/shadow-gloves_epic","characters/wolf/gear/shadow/shield_rare","characters/wolf/gear/marked/helmet_rare","scenes/wolf/marked-boots_rare"])assert.equal((await fetch(base+"/clan-empire-test/assets/"+none+".webp")).status,404);
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/camp-4.webp")).status,404);
   // Invite links arrive with the parameter Telegram appends; nothing else is accepted.
   const invited=await fetch(base+"/clan-empire-test/?tgWebAppStartParam=Abc_123-xyzABCDE");assert.equal(invited.status,200);assert.equal(await invited.text(),html);

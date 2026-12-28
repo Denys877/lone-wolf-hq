@@ -13,8 +13,8 @@ import {TRAIL,mountGuest} from "./camp-guest.mjs";
 // its place: box = [left, top, right, bottom] is where a tap counts, at = the
 // centre of its mark ("!" or a gift), always on the 32-pixel grid (see SIZES.md).
 export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110});
-// The wolf sits on a log between the board and the fire, behind its own backpack.
-export const WOLF={left:16,top:664,width:480,height:640},BAG={left:0,top:1040,width:288,height:272};
+// The wolf sits on a log between the board and the fire, its backpack leans on the stump.
+export const WOLF={left:16,top:664,width:480,height:640},BAG={left:832,top:1056,width:184,height:206};
 // Light in the shape of an object, laid over the painting: [left, top, right, bottom].
 export const GLOWS=Object.freeze({guide:[108,360,324,588],map:[12,564,256,756],quests:[8,692,260,928],clan:[760,364,992,688],daily:[516,832,884,1004],fire:[412,908,688,1140],"craft-0":[608,952,944,1256],"craft-1":[600,944,936,1256],"craft-2":[576,956,968,1264],"craft-3":[580,956,980,1260],hunt:[220,512,392,716],"shop-0":[760,508,1024,972],"shop-1":[752,520,1024,980],"shop-2":[756,504,1024,972],"shop-3":[744,504,1024,972],"lair-0":[376,448,772,780],"lair-1":[376,448,772,780],"lair-2":[280,320,764,728],"lair-3":[308,196,872,696]});
 const EYES=[248,552,364,672];
@@ -32,7 +32,7 @@ export const SPOTS=[
  {id:"fire",box:[432,912,664,1116],at:[480,960]},
  {id:"craft",box:[640,964,928,1220]},
  {id:"hero",box:[56,680,488,1304],at:[352,768],shape:[[30,0],[64,0],[66,28],[86,40],[90,66],[100,100],[0,100],[0,52],[12,30],[30,24]]},
- {id:"bag",box:[8,1056,264,1312]}
+ {id:"bag",box:[840,1064,1008,1264]}
 ];
 const LIT=320;
 const words={
@@ -69,11 +69,11 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
  const offers=mountFlame({act,flash:()=>wish.classList.add("camp-lit"),redraw:()=>hearth.draw(),readFire,go:id=>open(id)});
  const hearth=mountHearth({doc,card:make("section","world-card camp-card",root),offers});
  const glows=new Map([...SPOTS.map(s=>s.id),"eyes"].map(id=>[id,make("div",id==="eyes"?"camp-eyes":"camp-glow",track)]));
- const figure=make("div","camp-wolf",track),pack=make("div","camp-pack",track),sword=make("div","camp-pack",track);
- const worn=new Map(campLayers().map(({slot})=>[slot,slot==="weapon"?sword:make("div","",figure)]));
+ const figure=make("div","camp-wolf",track),pack=make("div","camp-pack",track);
+ const worn=new Map(campLayers().map(({slot})=>[slot,make("div","",figure)]));
  const pct=(n,of)=>n/of*100+"%",W=SCENE.width,H=SCENE.height;
  const put=(n,[l,top,r,bottom])=>{n.style.left=pct(l,W);n.style.top=pct(top,H);n.style.width=pct(r-l,W);n.style.height=pct(bottom-top,H);};
- for(const [n,at] of [[figure,WOLF],[pack,BAG],[sword,WOLF]])put(n,[at.left,at.top,at.left+at.width,at.top+at.height]);
+ for(const [n,at] of [[figure,WOLF],[pack,BAG]])put(n,[at.left,at.top,at.left+at.width,at.top+at.height]);
  for(const n of track.querySelectorAll(".camp-sky,.camp-moon"))put(n,SKY.box);
  put(guest.trail,TRAIL.art);put(guestSpot,TRAIL.box);guestMark.style.left=pct(TRAIL.at[0],W);guestMark.style.top=pct(TRAIL.at[1],H);
  put(air,WIND.box);put(flame,FIRE.box);put(under,FIRE.box);
@@ -110,7 +110,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
  let t=words.ru,clans=false,world=false,badges={},place=0,timer=0,greeted=false;
  // What lights up for an object: the wolf and the backpack are pictures of their
  // own, everything else is a light over the painting.
- const lights={hero:[figure,sword],bag:[pack],moon:[moon.face],guest:[guest.trail]};
+ const lights={hero:[figure],bag:[pack],moon:[moon.face],guest:[guest.trail]};
  function light(id,on){for(const n of lights[id]??[glows.get(id)])n.classList.toggle("camp-lit",on);}
  const plain=()=>{for(const n of track.querySelectorAll(".camp-hello"))n.classList.remove("camp-hello");};
  function calm(){clearTimeout(timer);timer=0;hint.hidden=true;for(const id of [...spots.keys(),"moon","guest"])light(id,false);}
@@ -165,7 +165,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
    if(!on){calm();plain();fire.hide();wind.hide();moon.hide();guest.hide();hearth.hide();return;}
    // close() stops the observer, and the same camp can be shown again later.
    if(watch&&!watching){watching=true;watch.observe(root);}
-   place=campStage(snapshot.lair);clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){const stage=place;wind.picture("s",null);picture(back,scene,img=>wind.picture("s",img),()=>moon.picture(stage));}moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag(place));under.style.backgroundPosition=(place+1)*25+"% 0";choosePit(snapshot.wilds?.pits?.on??"common");fire.show(place);offers.show(snapshot.wilds?.flame,now,state,language,{fire:snapshot.wilds?.fire===true,meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(language);wind.show(place);
+   place=campStage(snapshot.lair);clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){const stage=place;wind.picture("s",null);picture(back,scene,img=>wind.picture("s",img),()=>moon.picture(stage));}moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag);under.style.backgroundPosition=(place+1)*25+"% 0";choosePit(snapshot.wilds?.pits?.on??"common");fire.show(place);offers.show(snapshot.wilds?.flame,now,state,language,{fire:snapshot.wilds?.fire===true,meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(language);wind.show(place);
    for(const [id,n] of glows){
     if(id==="fire"){shine();continue;}
     const name=["lair","shop","craft"].includes(id)?id+"-"+place:id,box=id==="eyes"?EYES:GLOWS[name];
