@@ -10,13 +10,12 @@ const words={ru:{miss:"Мимо",block:"Блок",dodge:"Уклон",aimed:"То
  uk:{miss:"Повз",block:"Блок",dodge:"Ухил",aimed:"Влучно!",counter:"Контрудар!",aim:"Ціль узято",trap:"Пастка!",win:"Перемога",loss:"Поразка",gone:"Бій завершено",skip:"Пропустити",lv:"рів."},
  en:{miss:"Miss",block:"Block",dodge:"Dodge",aimed:"Precise!",counter:"Counter!",aim:"Target locked",trap:"Trapped!",win:"Victory",loss:"Defeat",gone:"The fight is over",skip:"Skip",lv:"lv."}};
 const steel={common:"#e8edf5",uncommon:"#8df0a0",rare:"#7cc0ff",epic:"#c890ff",legendary:"#ffd36a"};
-const heroRig={w:512,h:768,head:[.5,.13,.2],neck:[.5,.27],legs:[[.37,.55],[.6,.55]],tail:[.72,.72,.22]};
-const elbow=[125/768,275/768],forearm=[[60,268],[160,268],[158,300],[140,335],[130,440],[60,440]];
-// The shield is carried in front of the chest: where its middle is in the picture
-// of the gear, and where it is in a fight. The lowered hand stays behind it.
-const shieldAt=[383,453],guardAt=[358/768,330/768],SHIELD=.9;
+const heroRig={w:512,h:768,head:[.53,.13,.2],neck:[.537,.285],legs:[[.377,.596],[.623,.58]],tail:[.74,.72,.2]};
+const elbow=[121/768,289/768],forearm=[[40,284],[166,276],[156,310],[146,345],[150,430],[40,440]];
+// The shield is a piece of its own, so that it can be pushed forward: its middle.
+const shieldAt=[372,305];
 // Paws of the player: x, y and width as shares of the picture.
-const soles=[[.243,.973,.12],[.627,.955,.14]];
+const soles=[[.26,.973,.12],[.64,.958,.16]];
 const HIT={strike:.52,power:.56};
 export function createStage(doc){
  const win=doc.defaultView,canvas=doc.createElement("canvas"),ctx=canvas.getContext?.("2d");
@@ -212,8 +211,8 @@ export function createStage(doc){
   ctx.save();ctx.translate(x,y+HERO*(1-soles[0][1]));if(p.flip)ctx.scale(-1,1);
   rigs.draw(ctx,hero.figure,bent,HERO,px,{alpha:p.alpha,flash:f});
   if(hero.shield){
-   const [sx,sy]=rigs.living?bend(heroRig,bent,...guardAt):guardAt,u=HERO/768;
-   ctx.save();ctx.globalAlpha=p.alpha;ctx.translate((sx-heroRig.w/heroRig.h/2)*HERO+7*p.guard,(sy-1)*HERO-3*p.guard-.5*breath);ctx.rotate(p.lean-.05*p.guard+.008*breath);ctx.scale(u*SHIELD,u);
+   const [sx,sy]=rigs.living?bend(heroRig,bent,shieldAt[0]/768,shieldAt[1]/768):shieldAt.map(v=>v/768),u=HERO/768;
+   ctx.save();ctx.globalAlpha=p.alpha;ctx.translate((sx-heroRig.w/heroRig.h/2)*HERO+7*p.guard,(sy-1)*HERO-3*p.guard-.5*breath);ctx.rotate(p.lean-.05*p.guard+.008*breath);ctx.scale(u,u);
    ctx.drawImage(hero.shield,-shieldAt[0],-shieldAt[1],512,768);ctx.restore();
   }
   // The arm hangs on the elbow, wherever the bending has taken it.
