@@ -14,7 +14,7 @@ export function renderLair(root,options){
  const kit=lairKit(root,options),{t,c,wood,add,button,status,bar}=kit,a=l.army,r=state.result;
  const scrolled=root.querySelector?.(".lair-detail"),at=scrolled?.dataset.of===chosen.get(root)?scrolled?.scrollTop:0;
  const done=()=>{kit.finish();const sheet=root.querySelector?.(".lair-detail");if(sheet&&at)sheet.scrollTop=at;if(focused)[...root.querySelectorAll("[data-key]")].find(n=>n.dataset.key===focused)?.focus({preventScroll:true});};
- const text=r?.command==="found"?t.founded:r?.command==="rest"?t.healed+" +"+r.healed:r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(typeof r?.command==="string"&&!/^(settle|move|clan-|pack-|path)/.test(r.command)?t.started:"");
+ const text=r?.command==="found"?t.founded:r?.command==="rest"?t.healed+" +"+r.healed:r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(r?.command==="dust-day"?t.got:r?.command?.startsWith?.("dust:")?t.sped:r?.command?.startsWith?.("build:")?t.started:"");
  if(kit.error||text)status(kit.error||text);
  const levels=l.founded?{...Object.fromEntries(l.buildings.map(b=>[b.id,b.level])),barracks:a?.barracks.level??0}:{den:0,sawmill:0,store:0,barracks:0};
  const ready=a?a.units.reduce((n,u)=>n+u.ready,0):0;
@@ -25,6 +25,10 @@ export function renderLair(root,options){
   if(levels.barracks)add("span","👥 "+a.used+" / "+a.capacity,"",top);
  }
  const ward=levels.barracks>0&&Array.isArray(a?.ward);
+ if(l.founded&&l.dust){
+  const row=add("div",undefined,"lair-dust");add("span","🌙 "+t.dust+": "+[["q","15 "+t.m],["h","1 "+t.h],["e","8 "+t.h]].map(([id,name])=>name+"\u00a0×"+l.dust[id]).join(" · "),"",row);
+  if(l.dust.day)button(t.take+" · +2","dust-day",false,row);
+ }
  const scene=add("div",undefined,"lair-scene");
  scene.append(sceneNode(root,levels,ready,(a?.leaders??[]).filter(x=>x.hired&&a.raid?.lead!==x.id).map(x=>x.id),ward));
  add("span",undefined,"lair-fire",scene).setAttribute("aria-hidden","true");
@@ -43,13 +47,14 @@ export function renderLair(root,options){
    add("span",label+" "+(left>0?duration(left,t):"✓"),"",box);
    if(left>0){const p=add("progress",undefined,"",box);p.max=Math.max(1,end-start);p.value=Math.max(0,now-start);p.setAttribute("aria-hidden","true");}
   };
-  if(l.build?.id===b.id)timer("🔨",l.build.start,l.build.end);
+  const work=[l.build,l.second].find(x=>x?.id===b.id);
+  if(work)timer("🔨",work.start,work.end);
   else if(b.id==="barracks"&&a.raid&&a.raid.end<=now)add("span","🐾 "+t.home,"lair-timer lair-home",spot);
   else if(b.id==="barracks"&&a.raid)timer("🐾 "+t.away,a.raid.start,a.raid.end);
   else if(b.id==="barracks"&&a.train)timer("⚔️ "+t.training,a.train.start,a.train.end);
   const label=add("span",undefined,"lair-label",spot);
   if(b.next&&!b.block&&kit.affordable(b.next))add("span","⬆","lair-up",label);
-  add("span",b.level||l.build?.id===b.id?t.names[i]:t.plot+": "+t.names[i],"",label);
+  add("span",b.level||work?t.names[i]:t.plot+": "+t.names[i],"",label);
   if(b.level)add("b",String(b.level),"",label);
   spot.onclick=()=>press(b.id);
  }
@@ -67,7 +72,7 @@ export function renderLair(root,options){
  const shut=add("button","✕","lair-close",detail);shut.type="button";shut.dataset.key="close";shut.setAttribute("aria-label",t.close);
  shut.onclick=()=>{chosen.set(root,null);renderLair(root,options);};
  if(open==="ward"){renderWard(kit,{ward:a.ward,language,now});done();return;}
- if(open==="barracks"&&l.build?.id==="barracks")inner.construction();
+ if(open==="barracks"&&[l.build,l.second].some(x=>x?.id==="barracks"))inner.construction();
  if(open==="barracks")renderArmy(inner,root,options,()=>renderLair(root,options));
  else{
   if(l.build)inner.construction();

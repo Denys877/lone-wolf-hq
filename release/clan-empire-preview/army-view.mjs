@@ -1,6 +1,7 @@
 import {foldCard} from "./fold.mjs";
-import {duration} from "./lair-view.mjs";
+import {duration,words as lairWords} from "./lair-view.mjs";
 import {materialDescription} from "./materials.mjs";
+import {dustText} from "./dust-world.mjs";
 import {names as bossNames} from "./boss-names.mjs";
 // The barracks, the squad and its raids, exactly as the server reported them.
 const words={
@@ -44,7 +45,7 @@ export function armyMessage(r,language){
  if(command.startsWith("recruit:")){const [icon,name]=w.leaders[command.slice(8)];return icon+" "+name+" "+w.joined;}
  const lead=r?.lead?" · "+w.leaders[r.lead][1]+": "+w.xp+" +"+r.xp+(r.promoted?", "+w.promoted+" "+r.level+"!":""):"";
  return command.startsWith("build:barracks")?w.built:command.startsWith("train")?w.trained:command.startsWith("raid")||command.startsWith("march")||command.startsWith("strike")||command.startsWith("hunt:")?w.sent:
-  ["return","collect","regroup"].includes(command)?(r.won?w.won:w.lost)+" "+lootText(r.loot,language,command!=="return")+(r.wounded?" · "+w.wounded+": "+r.wounded:"")+lead:"";
+  ["return","collect","regroup"].includes(command)?(r.won?w.won:w.lost)+" "+lootText(r.loot,language,command!=="return")+(r.dust?" · "+dustText(r.dust,lairWords[language]??lairWords.ru):"")+(r.wounded?" · "+w.wounded+": "+r.wounded:"")+lead:"";
 }
 export const unitNames=language=>Object.fromEntries(Object.entries(wordsFor(language).units).map(([id,[icon,name]])=>[id,icon+" "+name]));
 // brief leaves out what the squad would not bring at all.
@@ -70,6 +71,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
    const left=a.train.end-now;
    status(w.units[a.train.unit].join(" ")+" ×"+a.train.n+" · "+(left>0?w.left+" "+duration(left,t):w.done));
    bar(w.training,now-a.train.start,a.train.end-a.train.start,"wild-rank");
+   if(left>0)kit.dust("train");
   }
   const free=Math.max(0,a.capacity-a.used);
   add("p","👥 "+w.places+": "+a.used+" / "+a.capacity);

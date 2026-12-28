@@ -4,6 +4,8 @@ import {combatStats} from "../combat-stats.mjs";
 import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,squadPower,raidOffer,finishRaid,addHurt,wound,joinUnits} from "./army.mjs";
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
 import {applyStrikes,defenders,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
+import {addDust,dailyDust,foundDust,hurry} from "./dust.mjs";
+import {bossDust,isDustOrder} from "../../../release/clan-empire-preview/dust-world.mjs";
 import {forget,leading,learn,quicker} from "./paths.mjs";
 import {isPathOrder} from "../../../release/clan-empire-preview/path-world.mjs";
 import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from "./world-boss.mjs";
@@ -16,7 +18,7 @@ import {newHome,reopens,spendDay,remember,worldRows,closedPoints,guardOf,levelOf
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
 import {canLive,isCell,isLive,isPlace,pickHome,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM} from "../prices.mjs";
-import {ALL_BUILDINGS,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,nextCost,buildBlock,speedCost} from "./rules.mjs";
+import {ALL_BUILDINGS,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
@@ -25,6 +27,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
 // "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-home" (strongholds) |
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
+// "dust-day" | "dust:BUILDING.LEVEL|train|heal:SIZE" (moon dust) |
 // "path:SKILL:LEVEL" | "path-reset" (the trails of the wolf) |
 // "settle" | "move:CELL" (the free one) | "move:CELL:CRYSTALS" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
@@ -35,7 +38,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const clan=typeof command==="string"&&command.startsWith("clan-")?parseClan(command):null;
   const pack=parsePack(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="fort-back"||command==="fort-home"||command==="path-reset"||isPathOrder(String(command))||
+  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="fort-back"||command==="fort-home"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
@@ -103,6 +106,16 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    }
    const {army}=s,barracks=s.levels.barracks;
    const lead=async()=>leading(s,heroBonus(combatStats(character.state.totalXp,await tx.readEquipmentBonuses(),rules)));
+   if(action==="dust-day"){
+    const next=dailyDust(s,now);
+    if(!next)unavailable();
+    return finish(next,{dust:true});
+   }
+   if(action==="dust"){
+    const next=hurry(s,id,level,now);
+    if(!next)unavailable();
+    return finish(settleLair(next.state,now),{dust:true,end:next.end});
+   }
    if(action==="path"||action==="path-reset"){
     // The level in the request makes a doubled press harmless.
     const next=action==="path"?learn(s,id,Number(level),hero.level):forget(s,now);
@@ -124,7 +137,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      const loot=bossReward(won.stage,won.own);
      if(loot.gold)await tx.creditGold("lair:"+requestId,loot.gold);
      for(const [k,q] of Object.entries(loot.materials))await tx.gainMaterial(k,q);
-     return finish({...s,map:{...map,boss:markPaid(map.boss,n)}},{stage:won.stage,loot});
+     const dust=bossDust(won.stage);
+     return finish(addDust({...s,map:{...map,boss:markPaid(map.boss,n)}},dust),{stage:won.stage,loot,dust});
     }
     const units=Object.fromEntries(id.split(".").map((n,i)=>[UNITS[i],Number(n)])),there=now+moonRoad(walk(map.home,BOSS_CELLS[0]),now);
     if(h||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u])||there>=round.until||(roundOf(map.boss,round.n)?.hits.length??0)>=BOSS.tries||
@@ -243,9 +257,10 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const {won,wounded,healthy,loot}=finishRaid(m,random()),hurt=total(wounded);
     if(loot.gold)await tx.creditGold("lair:"+requestId,loot.gold);
     for(const [k,n] of Object.entries(loot.materials))await tx.gainMaterial(k,n);
-    return finish({...s,wood:s.wood+loot.wood,map:{...map,used:remember(map.used,[m.p,reopens(m)],now)},
+    const {state:base,gain}=won?foundDust(s,pointOf(m.p).level,now):{state:s,gain:null};
+    return finish({...base,wood:s.wood+loot.wood,map:{...map,used:remember(map.used,[m.p,reopens(m)],now)},
      army:{...army,march:null,units:Object.fromEntries(UNITS.map(k=>[k,army.units[k]+healthy[k]])),
-      hurt:hurt?addHurt(army.hurt,{units:wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):army.hurt}},{won,wounded:hurt,loot});
+      hurt:hurt?addHurt(army.hurt,{units:wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):army.hurt}},{won,wounded:hurt,loot,...(gain?{dust:gain}:{})});
    }
    if(action==="train"){
     const n=Number(level),unit=UNIT[id];
@@ -282,10 +297,11 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    }
    if(speed){
     // Names the construction, so a late press can never pay for the next one.
-    if(s.build?.id!==id||s.build.to!==Number(level))unavailable();
-    const crystals=speedCost(s.build,now);
+    const slot=["build","second"].find(k=>s[k]?.id===id&&s[k].to===Number(level));
+    if(!slot)unavailable();
+    const crystals=speedCost(s[slot],now);
     await tx.debitCrystals("lair:"+requestId,crystals);
-    return finish(settleLair({...s,build:{...s.build,end:now}},now),{end:now,crystals});
+    return finish(settleLair({...s,[slot]:{...s[slot],end:now}},now),{end:now,crystals});
    }
    if(build){
     // The level in the request makes a stale or doubled press harmless.
@@ -293,7 +309,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(to!==s.levels[id]+1||buildBlock(s,id,hero.level))unavailable();
     const wood=await pay(cost);
     const end=now+quicker(s,"builder",cost.ms);
-    return finish({...s,wood,build:{id,to,start:now,end}},{end});
+    return finish(startBuild({...s,wood},{id,to,start:now,end}),{end});
    }
    if(s.restAt>now||(await tx.readWild())?.run||await classicActive(identity.subject,now,tx))unavailable();
    const max=hero.stats.health,restored=restoreHealth(character.state,now,rules);

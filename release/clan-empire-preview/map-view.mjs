@@ -1,6 +1,7 @@
 import {SIZE,SITES,ROCKS,placesAt,goneAt,BOSS_CELLS,MIN_MARCH,at,zone,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeChance,strikeGold,strikeLoad,strikeWalk} from "./map-world.mjs";
 import {MOON,moonOf,moonRoad,moonWords} from "./moon.mjs";
 import {clanError,crestColor,crestNode,paintCrest} from "./clan-view.mjs";
+import {bossDust,dustText,mapDust} from "./dust-world.mjs";
 import {FORT,FORTS,fortOf,landOf} from "./fort-world.mjs";
 import {fortAlarm,fortCard,fortReport,fortTrip,fortWords} from "./fort-view.mjs";
 import {iconNode} from "./camp-art.mjs";
@@ -286,7 +287,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   const warning=danger?threatText(danger,now,language)+" "+v.home:fortAlarm(world?.forts,now,language,t);
   alarm.hidden=!warning;if(alarm.textContent!==warning)alarm.textContent=warning;
   const r=state.result;
-  const text=failed?t.offline:own()?.home===null?t.settling:back(r)&&seen!==r?r.command==="rally"?b.back+": "+r.dmg+(r.wounded?" · "+b.wounded+": "+r.wounded:""):r.command.startsWith("trophy:")?b.reward+": "+lootText(r.loot,language,true):r.command==="fort-home"?fortReport(r,language):armyMessage(r,language):refusal.startsWith("fort:")?fortWords(language)[refusal==="fort:insufficient_energy"?"tiredNow":"refused"]:r?.command?.startsWith("clan-invite:")&&seen!==r?f.sent:r?.command?.startsWith("move:")&&seen!==r?mv.done:["lair_unavailable","insufficient_crystals"].includes(refusal)?mv.refused:clanError(refusal,language);
+  const text=failed?t.offline:own()?.home===null?t.settling:back(r)&&seen!==r?r.command==="rally"?b.back+": "+r.dmg+(r.wounded?" · "+b.wounded+": "+r.wounded:""):r.command.startsWith("trophy:")?b.reward+": "+lootText(r.loot,language,true)+(r.dust?" · "+dustText(r.dust,t):""):r.command==="fort-home"?fortReport(r,language):armyMessage(r,language):refusal.startsWith("fort:")?fortWords(language)[refusal==="fort:insufficient_energy"?"tiredNow":"refused"]:r?.command?.startsWith("clan-invite:")&&seen!==r?f.sent:r?.command?.startsWith("move:")&&seen!==r?mv.done:["lair_unavailable","insufficient_crystals"].includes(refusal)?mv.refused:clanError(refusal,language);
   news.hidden=!text;if(news.textContent!==text)news.textContent=text;
   update(now);
   // A place that has just appeared or gone is drawn at once, and its card closes.
@@ -349,10 +350,11 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
     const team=sliders(add,units,()=>count());
     const send=button("",()=>{const sent=team.order();pick(null);void order("march:"+point.id+":"+sent);},false,"world-send");
     const land=landOf(point.cell),bonus=land&&holds()?.[land-1].owner?.mine?FORT.bonus:0;
+    const gift=Math.min(mapDust(point.level),snapshot.lair.dust?.left??0);
     const count=()=>{
      const n=team.show(),o=marchOffer(point,own().home,team.power(a.bonus),own().left,n,clock(),bonus),tired=snapshot.character.energy<o.energy;
      facts.textContent=t.path+" "+duration(o.walk,t)+mist()+" · "+t.work+" "+duration(o.work,t)+" · "+(o.chance===100?t.safe:t.chance+" "+o.chance+"%")+(o.energy?" · "+t.energy+" −"+o.energy:"");
-     const what=lootText(o.loot,language,true);loot.textContent=t.loot+": "+(what||t.none)+(bonus?" · 🏰 +"+bonus+"%":"");
+     const what=lootText(o.loot,language,true);loot.textContent=t.loot+": "+(what||t.none)+(bonus?" · 🏰 +"+bonus+"%":"")+(gift?" · "+dustText({q:gift},t):"");
      send.disabled=busy||n<MIN_MARCH||tired;send.textContent=tired?t.tired:n<MIN_MARCH?t.few+": "+n+" / "+MIN_MARCH:t.send+" · "+t.back+" "+duration(2*o.walk+o.work,t);
     };
     count();
@@ -431,7 +433,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   }
   if(l.top.length)add("p",b.top+": "+l.top.map((x,i)=>i+1+". "+(x.me?b.you:x.name)+" "+x.dmg).join(" · "),"world-facts");
   if(l.reward){
-   add("p","🏆 "+b.reward+" ("+b.stage+" "+l.reward.stage+" / "+BOSS.stages.length+"): "+lootText(bossReward(l.reward.stage,l.reward.own),language,true));
+   add("p","🏆 "+b.reward+" ("+b.stage+" "+l.reward.stage+" / "+BOSS.stages.length+"): "+lootText(bossReward(l.reward.stage,l.reward.own),language,true)+(snapshot.lair.dust?" · "+dustText(bossDust(l.reward.stage),t):""));
    button(b.claim,()=>{pick(null);void order("trophy:"+l.reward.n);},busy,"world-send");
   }
   if(!up)return;

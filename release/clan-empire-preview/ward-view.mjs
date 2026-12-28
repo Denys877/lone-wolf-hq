@@ -14,6 +14,7 @@ export function renderWard(kit,{ward,language,now}){
  else{
   const last=Math.max(...ward.map(h=>h.until));
   add("p",w.all+": "+ward.reduce((n,h)=>n+sum(h.units),0)+(last>now?" · "+w.last+" "+duration(last-now,t):""),"",card);
+  if(last>now)kit.dust("heal",card);
   for(const h of ward){
    const row=kit.into(add("div",undefined,"ward-row",card)),left=h.until-now;
    row.add("p",h.units.map((n,i)=>n?names[i]+" ×"+n:"").filter(Boolean).join(" · "));

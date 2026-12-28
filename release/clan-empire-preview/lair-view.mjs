@@ -2,6 +2,7 @@ import {sectionDisclosure} from "./inventory-view.mjs";
 import {materialName} from "./materials.mjs";
 import {isCell,isSpy,pointOf} from "./map-world.mjs";
 import {fortOf} from "./fort-world.mjs";
+import {DUST_IDS,SECOND_DEN,isDust} from "./dust-world.mjs";
 import {isPaths} from "./path-world.mjs";
 // Shows the lair the server reported. Prices, times and effects come with the
 // snapshot; only the countdown and freshly sawn wood are advanced for display.
@@ -43,7 +44,8 @@ export function validateLair(l){
  need(plain(l)&&typeof l.founded==="boolean");
  if(!l.founded)return freeze(l);
  need([l.wood,l.cap,l.rate,l.rest?.percent,l.rest?.readyAt].every(int)&&l.rate>0&&Array.isArray(l.buildings)&&l.buildings.length===ids.length);
- need(l.build===null||plain(l.build)&&all.includes(l.build.id)&&level(l.build.to,l.build.id)&&int(l.build.start)&&int(l.build.end)&&l.build.end>=l.build.start&&(l.build.crystalMs===undefined||int(l.build.crystalMs)&&l.build.crystalMs>0));
+ for(const b of [l.build,l.second??null])need(b===null||plain(b)&&all.includes(b.id)&&level(b.to,b.id)&&int(b.start)&&int(b.end)&&b.end>=b.start&&(b.crystalMs===undefined||int(b.crystalMs)&&b.crystalMs>0));
+ if(l.dust!==undefined)need(isDust(l.dust)&&typeof l.dust.day==="boolean"&&int(l.dust.left));
  l.buildings.forEach((b,i)=>building(b,ids[i],1));
  if(l.army!==undefined)army(l.army);
  if(l.map!==undefined)need(plain(l.map)&&(l.map.home===null||isCell(l.map.home)&&typeof l.map.moved==="boolean"&&[l.map.left?.gold,l.map.left?.wood,l.map.left?.items].every(int)));
@@ -61,6 +63,7 @@ export const words={
   hero:"Нужен герой ур.",den:"Сначала улучши логово",busy:"Сначала закончи стройку",max:"Максимальный уровень",building:"Идёт стройка",left:"осталось",ready:"Готово! Обнови игру",speed:"Закончить сразу",poor:"Мало кристаллов",hurried:"Стройка закончена сразу. Потрачено 💎",
   rest:"Отдохнуть",restIn:"Отдых через",healthy:"Здоровье полное",hunting:"Сначала закончи охоту",
   founded:"Логово основано. На складе уже лежит немного дерева.",started:"Стройка началась. Можно выйти из игры, она продолжится.",healed:"Ты отдохнул у огня. Здоровье",
+  dust:"Лунная пыль",take:"Взять пыль дня",taken:"Пыль дня уже взята. Её ещё дают мировой босс и точки ур. 3–4 на карте.",sped:"Лунная пыль сработала: ждать осталось меньше.",got:"Ты берёшь лунную пыль дня. Ею можно ускорить стройку, обучение и лечение.",second:"Вторая стройка одновременно откроется с логовом ур.",
   d:"д",h:"ч",m:"мин",
   errors:{lair_unavailable:"Сейчас это недоступно. Обнови игру.",insufficient_crystals:"Не хватает кристаллов.",insufficient_gold:"Не хватает золота.",insufficient_materials:"Не хватает материалов.",already_full:"Здоровье уже полное."}},
  uk:{title:"Лігво",intro:"Тут вовк відпочиває і набирається сил. Збудуй своє лігво: з нього почнеться твоя фортеця.",found:"Заснувати лігво · безкоштовно",close:"Закрити",tap:"Натисни на будівлю, щоб покращити її.",squad:"Загін",home:"Загін повернувся!",away:"Загін у дорозі",training:"Навчання",plot:"Збудувати",
@@ -69,6 +72,7 @@ export const words={
   hero:"Потрібен герой рів.",den:"Спершу покращ лігво",busy:"Спершу заверши будівництво",max:"Максимальний рівень",building:"Триває будівництво",left:"залишилось",ready:"Готово! Онови гру",speed:"Завершити одразу",poor:"Мало кристалів",hurried:"Будівництво завершено одразу. Витрачено 💎",
   rest:"Відпочити",restIn:"Відпочинок через",healthy:"Здоров’я повне",hunting:"Спершу заверши полювання",
   founded:"Лігво засновано. На складі вже є трохи деревини.",started:"Будівництво почалося. Можна вийти з гри, воно триватиме.",healed:"Ти відпочив біля вогню. Здоров’я",
+  dust:"Місячний пил",take:"Взяти пил дня",taken:"Пил дня вже взято. Його ще дають світовий бос і точки рів. 3–4 на мапі.",sped:"Місячний пил спрацював: чекати лишилося менше.",got:"Ти береш місячний пил дня. Ним можна прискорити будівництво, навчання й лікування.",second:"Друге будівництво одночасно відкриється з лігвом рів.",
   d:"д",h:"год",m:"хв",
   errors:{lair_unavailable:"Зараз це недоступно. Онови гру.",insufficient_crystals:"Бракує кристалів.",insufficient_gold:"Бракує золота.",insufficient_materials:"Бракує матеріалів.",already_full:"Здоров’я вже повне."}},
  en:{title:"Lair",intro:"A place where the wolf rests and grows strong. Build your own lair: your fortress starts here.",found:"Found the lair · free",close:"Close",tap:"Tap a building to upgrade it.",squad:"Squad",home:"The squad is back!",away:"Squad away",training:"Training",plot:"Build",
@@ -77,6 +81,7 @@ export const words={
   hero:"Requires hero Lv.",den:"Upgrade the den first",busy:"Finish the current building first",max:"Maximum level",building:"Under construction",left:"left",ready:"Done! Refresh the game",speed:"Finish now",poor:"Not enough crystals",hurried:"Finished at once. Spent 💎",
   rest:"Rest",restIn:"Rest again in",healthy:"Health is full",hunting:"Finish your hunt first",
   founded:"The lair is founded. A little wood is already in store.",started:"Building has begun. It continues even if you close the game.",healed:"You rested by the fire. Health",
+  dust:"Moon dust",take:"Take the dust of the day",taken:"The dust of the day is taken. The world boss and places of lv. 3–4 on the map give more.",sped:"The moon dust worked: less time to wait.",got:"You take the moon dust of the day. It speeds up building, training and healing.",second:"A second construction at the same time opens with a den of lv.",
   d:"d",h:"h",m:"min",
   errors:{lair_unavailable:"Not available right now. Refresh the game.",insufficient_crystals:"Not enough crystals.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough materials.",already_full:"Health is already full."}}
 };
@@ -122,19 +127,28 @@ export function lairKit(root,{snapshot,session,state,now,language="ru",onError=(
   }else add("p",t.max,"",card);
   return card;
  }
+ // One button for every kind of dust there is; nothing when there is nothing to hurry with.
+ function dust(target,to=body){
+  if(!l.dust||!DUST_IDS.some(id=>l.dust[id]))return;
+  add("p","🌙 "+t.dust,"lair-note",to);const row=add("div",undefined,"army-orders",to);
+  for(const id of DUST_IDS)if(l.dust[id])button("−"+(id==="q"?"15\u00a0"+t.m:(id==="h"?1:8)+"\u00a0"+t.h)+" ×"+l.dust[id],"dust:"+target+":"+id,false,row);
+ }
  function construction(){
-  if(!l.build)return;
-  const left=l.build.end-now,what=t.names[all.indexOf(l.build.id)];
-  status("🔨 "+what+" · "+t.level+" "+l.build.to+" · "+(left>0?t.left+" "+duration(left,t):t.ready));
-  bar(t.building,now-l.build.start,l.build.end-l.build.start,"wild-you");
-  if(left>0&&l.build.crystalMs){
+  for(const b of [l.build,l.second])if(b){
+  const left=b.end-now,what=t.names[all.indexOf(b.id)];
+  status("🔨 "+what+" · "+t.level+" "+b.to+" · "+(left>0?t.left+" "+duration(left,t):t.ready));
+  bar(t.building,now-b.start,b.end-b.start,"wild-you");
+  if(left>0)dust(b.id+"."+b.to);
+  if(left>0&&b.crystalMs){
    // The server counts again at the press; waiting only makes it cheaper.
-   const cost=Math.max(1,Math.ceil(left/l.build.crystalMs)),own=snapshot.wallet.crystals,poor=own<cost;
-   button("⚡ "+(poor?t.poor+" · 💎 "+own+" / "+cost:t.speed+" · 💎 "+cost),"speed:"+l.build.id+":"+l.build.to,poor);
+   const cost=Math.max(1,Math.ceil(left/b.crystalMs)),own=snapshot.wallet.crystals,poor=own<cost;
+   button("⚡ "+(poor?t.poor+" · 💎 "+own+" / "+cost:t.speed+" · 💎 "+cost),"speed:"+b.id+":"+b.to,poor);
   }
+  }
+  if(l.build&&l.dust&&l.buildings[0].level<SECOND_DEN)add("p",t.second+" "+SECOND_DEN+".","lair-note");
  }
  const error=t.errors[state.error]??"";
  // Whether a price can be paid right now.
  const affordable=cost=>have(cost).every(([,n,own])=>own>=n);
- return {t,l,c,wood,add,button,status,bar,price,building,construction,affordable,error,into(node){body=node;return this;},finish:()=>root.replaceChildren(fragment)};
+ return {t,l,c,wood,add,button,status,bar,price,building,construction,dust,affordable,error,into(node){body=node;return this;},finish:()=>root.replaceChildren(fragment)};
 }

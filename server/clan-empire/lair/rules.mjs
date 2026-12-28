@@ -1,5 +1,7 @@
 import {PRICES,MOVE_CALM} from "../prices.mjs";
 import {cleanMap} from "./map.mjs";
+import {cleanDust,dustView} from "./dust.mjs";
+import {SECOND_DEN} from "../../../release/clan-empire-preview/dust-world.mjs";
 import {cleanPaths,leading,pathsView,quicker} from "./paths.mjs";
 import {leftToday,BOSS,bossRound} from "../../../release/clan-empire-preview/map-world.mjs";
 import {cleanArmy,settleArmy,armyView,CAPACITY} from "./army.mjs";
@@ -56,10 +58,11 @@ export function newLair(now){
 // null means "not founded yet". Damaged state is refused, never replaced.
 export function cleanLair(raw){
  if(raw===null||raw===undefined||plain(raw)&&!Object.keys(raw).length)return null;
- const b=raw.build,barracks=raw.levels?.barracks??0,level=(n,id)=>Number.isInteger(n)&&n>=1&&n<=(id==="den"?DEN_LEVEL:MAX_LEVEL);
+ const barracks=raw.levels?.barracks??0,level=(n,id)=>Number.isInteger(n)&&n>=1&&n<=(id==="den"?DEN_LEVEL:MAX_LEVEL);
  if(!plain(raw)||raw.v!==1||!plain(raw.levels)||!BUILDINGS.every(id=>level(raw.levels[id],id))||!(barracks===0||level(barracks))||![raw.wood,raw.at,raw.restAt].every(whole)||
-    b!==null&&(!plain(b)||!ALL_BUILDINGS.includes(b.id)||b.to!==(raw.levels[b.id]??0)+1||!level(b.to,b.id)||!whole(b.start)||!whole(b.end)||b.end<b.start))throw Error("invalid_lair_state");
- cleanPaths(raw.paths);
+    [raw.build,raw.second??null].some(b=>b!==null&&(!plain(b)||!ALL_BUILDINGS.includes(b.id)||b.to!==(raw.levels[b.id]??0)+1||!level(b.to,b.id)||!whole(b.start)||!whole(b.end)||b.end<b.start))||
+    raw.second&&(!raw.build||raw.build.id===raw.second.id))throw Error("invalid_lair_state");
+ cleanPaths(raw.paths);cleanDust(raw.dust);
  return {...raw,levels:{...raw.levels,barracks},army:cleanArmy(raw.army),map:cleanMap(raw.map)};
 }
 function gather(s,until){
@@ -69,12 +72,17 @@ function gather(s,until){
  // A full storehouse stops the saws; the unfinished log is kept otherwise.
  return wood>=cap?{...s,wood:Math.max(s.wood,cap),at:until}:{...s,wood,at:s.at+(wood-s.wood)*span};
 }
+// The rows other players read know one construction, so the den always takes the first place.
+export function startBuild(s,b){return !s.build?{...s,build:b}:b.id==="den"?{...s,build:b,second:s.build}:{...s,second:b};}
 export function settleLair(state,now){
  let s=state;
- if(s.build&&s.build.end<=now){
-  const {id,to,end}=s.build;
+ // Two constructions finish in their own order; the one that is left moves to the first place.
+ for(;;){
+  const first=s.second&&s.second.end<(s.build?.end??0)?s.second:s.build;
+  if(!first||first.end>now)break;
+  const {id,to,end}=first;
   s=gather(s,end);
-  s={...s,levels:{...s.levels,[id]:to},build:null,at:Math.max(s.at,Math.min(end,now))};
+  s={...s,levels:{...s.levels,[id]:to},build:first===s.build?s.second??null:s.build,second:null,at:Math.max(s.at,Math.min(end,now))};
  }
  s=gather(s,now);
  return s.army?{...s,army:settleArmy(s.army,now)}:s;
@@ -83,7 +91,7 @@ export const nextCost=(s,id)=>COSTS[id][s.levels[id]-(id==="barracks"?0:1)]??nul
 export function buildBlock(s,id,heroLevel){
  const cost=nextCost(s,id);
  if(!cost)return "max";
- if(s.build)return "busy";
+ if(s.build&&(s.second||s.levels.den<SECOND_DEN||s.build.id===id))return "busy";
  if(cost.hero&&heroLevel<cost.hero)return "hero";
  if(cost.den?s.levels.den<cost.den:id!=="den"&&s.levels[id]>=s.levels.den)return "den";
  return null;
@@ -101,6 +109,7 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,bosses=
  return {founded:true,...(clans?{clans:true}:{}),prices:{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM},wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
   rest:{percent:REST_PERCENT[s.levels.den-1],readyAt:s.restAt},
   build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end,crystalMs:CRYSTAL_MS}:null,
+  ...(s.second?{second:{id:s.second.id,to:s.second.to,start:s.second.start,end:s.second.end,crystalMs:CRYSTAL_MS}}:{}),dust:dustView(s,now),
   // Absent until the shared map exists in the database.
   ...(map?{map:s.map?{home:s.map.home,moved:s.map.moved,...(s.map.calm>now?{calm:s.map.calm}:{}),left:leftToday(s.map.day,now),
    // Raids stay hidden until the database can count them.

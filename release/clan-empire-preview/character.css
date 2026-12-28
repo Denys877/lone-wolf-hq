@@ -233,6 +233,8 @@ body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
 .lair-panel .lair-spot-barracks{left:25%;top:58%;width:50%;height:32%;justify-content:flex-end}
 .lair-spot-barracks .lair-label{margin-top:0}
 .lair-panel .lair-spot-ward{right:8px;top:22%;width:30%;height:20%;align-items:flex-end}
+.lair-dust{display:grid;gap:8px;margin:0 0 8px;font-size:14px;color:#d9cdb6}
+.lair-note{color:#b9b09b;font-size:14px}
 .lair-panel .ward-row{display:grid;gap:4px;padding:8px 0;border-top:1px solid #5d5472}
 .ward-row p{margin:0}
 #wolf-paths:not([hidden]){display:grid;gap:8px;margin:12px 0 0}
