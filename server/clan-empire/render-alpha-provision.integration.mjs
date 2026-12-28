@@ -21,7 +21,7 @@ import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,create
 import {STORIES,GIFTS,PICKS} from "../../release/clan-empire-preview/guest.mjs";
 import {TALES,wishes} from "../../release/clan-empire-preview/flame.mjs";
 import {WORLD_SQL} from "./lair/map.mjs";
-import {POINTS,canLive,bossRound as roundAt} from "../../release/clan-empire-preview/map-world.mjs";
+import {placesAt,goneAt,canLive,bossRound as roundAt} from "../../release/clan-empire-preview/map-world.mjs";
 import {createAccess,inviteCode,PLAYERS_SQL} from "./access.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT);
@@ -529,7 +529,8 @@ try{
  await assert.rejects(owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{map,home}',to_jsonb($2::int)) where account_id=$1",[account.account_id,theirs.home]),{code:"23505"});
  const otherAccount=(await owner.unsafe("select account_id from clan_empire.identities where provider='telegram' and subject=$1",[allowedIds[1]]))[0].account_id;
  for(const x of [account.account_id,otherAccount])await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(lair_state,'{levels,barracks}','5'),'{army}','{\"units\":{\"scout\":9,\"guard\":9,\"fang\":0},\"train\":null,\"raid\":null,\"hurt\":[],\"leaders\":{}}') where account_id=$1",[x]);
- const spot=POINTS.find(p=>p.kind==="wood").id,marchId=randomUUID();
+ // Places of the last minutes of a wave would vanish in the middle of the check.
+ const placeOf=kind=>placesAt(Date.now()).find(p=>p.kind===kind&&goneAt(p.id)>Date.now()+1200000).id,spot=placeOf("wood"),marchId=randomUUID();
  // Everybody rushes to one place: a single squad gets it, however often it is sent.
  const rush=await Promise.allSettled([a.v04.lair(`march:${spot}:5.0.0`,marchId),b.v04.lair(`march:${spot}:5.0.0`,marchId),other.v04.lair(`march:${spot}:5.0.0`,randomUUID())]);
  const going=(await b.v04.map()).players.filter(p=>p.march);assert.equal(going.length,1);
@@ -544,7 +545,7 @@ try{
  const postLoot=await winner.readSnapshot();
  assert.deepEqual([got.won,got.wounded,postLoot.lair.wood-preLoot.lair.wood,postLoot.lair.army.units[0].ready],[true,0,got.loot.wood,9]);assert.ok(got.loot.wood>0);
  assert.ok((await loser.v04.map()).closed.some(([id])=>id===spot));
- const beast=POINTS.find(p=>p.kind==="beast").id,tired=await a.readSnapshot();
+ const beast=placeOf("beast"),tired=await a.readSnapshot();
  await a.v04.lair(`march:${beast}:4.4.0`,randomUUID());assert.ok(tired.character.energy-(await a.readSnapshot()).character.energy>=9);
  await owner.unsafe("update clan_empire.characters set lair_state=null where account_id=$1",[otherAccount]);
  await unthrottle();
@@ -570,7 +571,7 @@ try{
  assert.equal((await other.v04.map()).players.find(p=>p.me).busy,true);assert.ok(!JSON.stringify(await other.v04.map()).includes(account.account_id));
  // Arrival and return a moment ago; one certain victory.
  await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(lair_state,'{army,strike,start}','1'),'{army,strike,there}',to_jsonb($2::bigint)),'{army,strike,leave}',to_jsonb($2::bigint)),'{army,strike,end}',to_jsonb($2::bigint)),'{army,strike,roll}','0') where account_id=$1",[account.account_id,Date.now()-1000]);
- const backId=randomUUID(),[r1,r2]=await Promise.all([a.v04.lair("regroup",backId),b.v04.lair("regroup",backId),other.v04.lair(`march:${POINTS.filter(p=>p.kind==="wood").at(-1).id}:0.0.3`,randomUUID()),other.readSnapshot()]);
+ const backId=randomUUID(),[r1,r2]=await Promise.all([a.v04.lair("regroup",backId),b.v04.lair("regroup",backId),other.v04.lair(`march:${placeOf("mine")}:0.0.3`,randomUUID()),other.readSnapshot()]);
  assert.deepEqual(r1,r2);assert.equal(r1.won,true);assert.ok(r1.loot.wood>0&&r1.loot.gold>0);
  await assert.rejects(a.v04.lair("regroup",randomUUID()),/lair_unavailable/);
  const hitView=(await other.readSnapshot()).lair,own=(await a.readSnapshot()).lair;

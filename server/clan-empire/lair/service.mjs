@@ -10,7 +10,7 @@ import {parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
 import {CLAN} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {newHome,reopens,spendDay,remember,worldRows,closedPoints,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
-import {canLive,isCell,pickHome,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
+import {canLive,isCell,isLive,isPlace,pickHome,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM} from "../prices.mjs";
 import {ALL_BUILDINGS,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -35,7 +35,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    action==="spy"&&isCell(Number(id))&&command==="spy:"+Number(id)||
    action==="strike"&&isCell(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`strike:${Number(id)}:${level}`||
    action==="move"&&isCell(Number(id))&&(level===undefined?command==="move:"+Number(id):/^\d{1,4}$/.test(level)&&command===`move:${Number(id)}:${level}`)||
-   action==="march"&&!!pointOf(id)&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`march:${id}:${level}`||
+   action==="march"&&isPlace(id)&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`march:${id}:${level}`||
    (build||speed)&&ALL_BUILDINGS.includes(id)&&(id==="barracks"?/^[1-5]$/:id==="den"?/^([2-9]|10)$/:/^[2-5]$/).test(level??"")&&command===`${action}:${id}:${level}`||
    action==="train"&&UNITS.includes(id)&&/^[1-9]\d{0,2}$/.test(level??"")&&Number(level)<=MAX_ORDER&&command===`train:${id}:${level}`||
    action==="raid"&&Object.hasOwn(RAIDS,id??"")&&(level===undefined?command==="raid:"+id:LEADERS.includes(level)&&command===`raid:${id}:${level}`)||
@@ -182,8 +182,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      return finish({...s,map:{...map,home,moved:true,...(paid?{calm:now+MOVE_CALM}:{})}},{home});
     }
     if(action==="march"){
-     const units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)])),point=pointOf(id);
-     if(army.march||total(units)<MIN_SQUAD||UNITS.some(k=>units[k]>army.units[k]))unavailable();
+     const units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)])),point=isLive(id,now)?pointOf(id):null;
+     if(!point||army.march||total(units)<MIN_SQUAD||UNITS.some(k=>units[k]>army.units[k]))unavailable();
      // Own finished work counts too: the place rests for everybody.
      if(closedPoints([...worldRows(await tx.lockWorld()),{used:map.used,march:null}],now).has(id))unavailable();
      const {walk:road,work,energy,chance,loot}=marchOffer(point,map.home,squadPower(units,await lead()),leftToday(map.day,now),total(units),now);

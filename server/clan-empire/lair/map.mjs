@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {isBossRecord,readBoss} from "./world-boss.mjs";
 import {readBanners} from "./clan.mjs";
-import {DAY,KINDS,STRIKE,pointOf,isCell,isSpy} from "../../../release/clan-empire-preview/map-world.mjs";
+import {DAY,KINDS,STRIKE,goneAt,pointOf,isCell,isSpy} from "../../../release/clan-empire-preview/map-world.mjs";
 // The player's own part of the world map, kept inside the lair state:
 // {home, moved, calm (no raids by this player until then), day:{d,gold,wood,items}, used:[[point, open again at]]}. The world boss adds boss. Raids add shield (safe until),
 // struck (the last raid already counted), log (recent battles) and spy.
@@ -19,7 +19,8 @@ export function cleanMap(m){
  return m;
 }
 export const newHome=home=>({home,moved:false,day:null,used:[]});
-export const reopens=m=>m.leave+KINDS[pointOf(m.p).kind].rest;
+// A taken place is gone for the rest of its wave.
+export const reopens=m=>goneAt(m.p)||m.leave+KINDS[pointOf(m.p).kind].rest;
 export function spendDay(day,loot,now){
  const d=Math.floor(now/DAY),old=day?.d===d?day:{gold:0,wood:0,items:0};
  return {d,gold:old.gold+loot.gold,wood:old.wood+loot.wood,items:old.items+Object.values(loot.materials).reduce((a,n)=>a+n,0)};

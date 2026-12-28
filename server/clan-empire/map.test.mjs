@@ -7,10 +7,10 @@ import {createLairService} from "./lair/service.mjs";
 import {createMapService,worldRows,closedPoints,reopens} from "./lair/map.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {SIZE,DAY,POINTS,ROCKS,BOSS_CELLS,KINDS,DAILY,NEED,canLive,pickHome,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
+import {SIZE,DAY,WAVE,SITES,ROCKS,BOSS_CELLS,KINDS,DAILY,NEED,placesAt,isLive,goneAt,pointOf,canLive,pickHome,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
 import {moonOf,moonRoad} from "../../release/clan-empire-preview/moon.mjs";
 const T=1800000000000,army=(units,extra={})=>({...emptyArmy(),units:{scout:0,guard:0,fang:0,...units},...extra});
-const find=(kind,level=1)=>POINTS.find(p=>p.kind===kind&&p.level===level);
+const find=(kind,level=1,now=T)=>placesAt(now).find(p=>p.kind===kind&&p.level===level);
 // Rows of all players come from their saved lairs, exactly as in the SQL.
 function world(n=1){
  const w={now:T,roll:0,players:Array.from({length:n},()=>({lair:null,gold:1000,energy:50,stock:{}}))};
@@ -28,12 +28,33 @@ function world(n=1){
 }
 test("the land never changes under the homes of players",()=>{
  // Different numbers means places moved: extend the map, do not reshuffle it.
- assert.equal(POINTS.length,65);assert.equal(ROCKS.length,33);
- assert.deepEqual([POINTS[0],POINTS[64],ROCKS[0]].map(p=>[p.kind,p.cell]),[["beast",524],["beast",718],["mount",377]]);
- const cells=[...POINTS,...ROCKS].map(p=>p.cell);
+ assert.equal(SITES.length,120);assert.equal(ROCKS.length,33);
+ assert.deepEqual([pointOf("p0"),pointOf("p64"),ROCKS[0]].map(p=>[p.kind,p.cell]),[["beast",524],["beast",718],["mount",377]]);
+ const cells=[...SITES,...ROCKS.map(p=>p.cell)];
  assert.equal(new Set([...cells,...BOSS_CELLS]).size,cells.length+4);
- for(const c of cells)assert.equal(canLive(c),false);
- for(const p of POINTS)assert.equal(zone(p.cell),{1:"green",2:"green",3:"yellow",4:"red"}[p.level]);
+ for(const c of [...cells,...Array.from({length:65},(_,i)=>pointOf("p"+i).cell)])assert.equal(canLive(c),false);
+});
+test("places move in waves, never stand on each other and most of them are in the middle",()=>{
+ assert.deepEqual(placesAt(T).slice(0,2).map(p=>[p.id,p.cell]),[["w0.146",557],["w4.146",257]]);
+ for(let i=0;i<200;i++){
+  const now=T+i*WAVE/4,live=placesAt(now),next=placesAt(now+WAVE);
+  assert.equal(live.length,52);assert.equal(new Set(live.map(p=>p.cell)).size,52);
+  assert.equal(live.filter(p=>zone(p.cell)!=="green").length,32);
+  for(const p of live){
+   assert.ok(SITES.includes(p.cell)&&isLive(p.id,now)&&pointOf(p.id)===p&&goneAt(p.id)>now&&goneAt(p.id)<=now+WAVE);
+   assert.equal(isLive(p.id,goneAt(p.id)-1),true);assert.equal(isLive(p.id,goneAt(p.id)),false);
+   assert.ok(zone(p.cell)==="green"?p.level<3:p.kind==="vault"?p.level>2:p.level>1);if(zone(p.cell)==="red")assert.equal(p.level,4);
+  }
+  assert.ok(next.every(p=>!live.some(o=>o.cell===p.cell)));
+ }
+ for(const id of ["w52.1","w01.1","w1.01","w1.-1","w1.1000000","w1","p65","",null])assert.equal(pointOf(id),null,String(id));
+ assert.equal(isLive("p5",T),false);assert.equal(goneAt("p5"),0);
+});
+test("a squad that left before the places began to move comes home with its loot",async()=>{
+ const w=world(),[a]=w.players;await a.start({scout:5});
+ a.lair.army.march={p:"p1",units:{scout:4,guard:0,fang:0},start:T-9,there:T-5,leave:T+5,end:T+9,chance:100,loot:{gold:7,wood:0,materials:{}}};a.lair.army.units.scout=1;
+ await assert.rejects(a.act("march:p2:3.0.0"),/invalid_request/);
+ w.now=T+9;const back=await a.act("collect");assert.equal(back.loot.gold,7);assert.equal(a.lair.army.units.scout,5);
 });
 test("three hundred players find different homes with work nearby",()=>{
  const homes=[];let s=1;const random=()=>(s=s*48271%2147483647)/2147483647;
@@ -45,7 +66,7 @@ test("the page counts a squad exactly like the server",()=>{
  const units={scout:3,guard:7,fang:2},bonus={attack:13,defense:9};
  assert.deepEqual(squadOf(UNITS.map(id=>({n:units[id],...UNIT[id]})),bonus),squadPower(units,bonus));
 });
-test("a march walks, works, returns and is paid once; the place rests for everybody",async()=>{
+test("a march walks, works, returns and is paid once; the place is gone for everybody",async()=>{
  const w=world(2),[a,b]=w.players,p=find("wood"),id=randomUUID();
  await a.start({scout:10,guard:2});w.roll=.5;await b.start({scout:10});
  assert.notEqual(a.lair.map.home,b.lair.map.home);
@@ -61,8 +82,10 @@ test("a march walks, works, returns and is paid once; the place rests for everyb
  assert.equal(back.won,true);assert.equal(back.wounded,0);assert.equal(back.loot.wood,m.loot.wood);assert.ok(m.loot.wood>0&&a.lair.wood>=wood+m.loot.wood);
  assert.deepEqual([a.lair.army.units.scout,a.lair.army.march],[10,null]);
  await assert.rejects(a.act("collect"),/lair_unavailable/);
- w.now=reopens(m)-1;for(const x of [a,b])await assert.rejects(x.act(`march:${p.id}:5.0.0`),/lair_unavailable/);
- w.now++;await b.act(`march:${p.id}:5.0.0`);
+ assert.equal(reopens(m),goneAt(p.id));
+ for(const now of [w.now,goneAt(p.id)-1,goneAt(p.id)]){w.now=now;for(const x of [a,b])await assert.rejects(x.act(`march:${p.id}:5.0.0`),/lair_unavailable/);}
+ // The next wave brings the same kind of place, on another cell.
+ const next=pointOf(p.id.replace(/\d+$/,n=>+n+1));assert.notEqual(next.cell,p.cell);assert.equal(next.kind,p.kind);await b.act(`march:${next.id}:5.0.0`);
 });
 test("a beast costs energy, a lost fight only wounds, and the raid keeps its own warriors",async()=>{
  const w=world(),[a]=w.players,p=find("beast");
@@ -73,13 +96,13 @@ test("a beast costs energy, a lost fight only wounds, and the raid keeps its own
  assert.equal(back.won,false);assert.ok(back.wounded>0&&back.wounded<6);
  assert.equal(a.lair.army.units.scout+a.lair.army.units.guard+back.wounded,6);
  a.energy=9;a.lair.army=army({guard:5});w.now+=DAY;a.energy=9;
- await assert.rejects(a.act(`march:${p.id}:0.5.0`),/insufficient_energy/);assert.equal(a.lair.army.march,null);
+ await assert.rejects(a.act(`march:${find("beast",1,w.now).id}:0.5.0`),/insufficient_energy/);assert.equal(a.lair.army.march,null);
 });
 test("bad orders are refused before anything changes",async()=>{
  const w=world(2),[a,b]=w.players;await a.start({scout:4});w.roll=.5;await b.start({});
  const before=JSON.stringify(a.lair),p=find("mine").id;
- for(const c of ["march:p99:3.0.0",`march:${p}:3.0`,`march:${p}:03.0.0`,`march:${p}:-3.0.0`,"move:900","move:07","move:","move:5:","move:5:x","move:5:05000","settle:1","collect:x"])await assert.rejects(a.act(c),/invalid_request/,c);
- for(const c of [`march:${p}:2.0.0`,`march:${p}:5.0.0`,`march:${p}:3.1.0`,"move:"+b.lair.map.home,"move:"+BOSS_CELLS[0],"move:"+find("mine").cell])await assert.rejects(a.act(c),/lair_unavailable/,c);
+ for(const c of ["march:p99:3.0.0","march:p1:3.0.0","march:w1.9999999:3.0.0",`march:${p}:3.0`,`march:${p}:03.0.0`,`march:${p}:-3.0.0`,"move:900","move:07","move:","move:5:","move:5:x","move:5:05000","settle:1","collect:x"])await assert.rejects(a.act(c),/invalid_request/,c);
+ for(const c of [`march:${p}:2.0.0`,`march:${find("mine",1,T+WAVE).id}:3.0.0`,`march:w1.999999:3.0.0`,`march:${p}:5.0.0`,`march:${p}:3.1.0`,"move:"+b.lair.map.home,"move:"+BOSS_CELLS[0],"move:"+find("mine").cell])await assert.rejects(a.act(c),/lair_unavailable/,c);
  assert.equal(JSON.stringify(a.lair),before);
  const free=pickHome([a.lair.map.home,b.lair.map.home],()=>.3);
  assert.equal((await a.act("move:"+free)).home,free);
@@ -89,12 +112,12 @@ test("bad orders are refused before anything changes",async()=>{
 });
 test("the misty moon shortens marches both ways, the road is fixed at departure",async()=>{
  const fog=[...Array(12).keys()].map(i=>T+i*DAY).find(n=>moonOf(n)==="fog"),w=world(),[a]=w.players;w.now=fog;await a.start({scout:5});
- const p=find("mine"),road=walk(a.lair.map.home,p.cell);await a.act(`march:${p.id}:5.0.0`);const m=a.lair.army.march;
+ const p=find("mine",1,fog),road=walk(a.lair.map.home,p.cell);await a.act(`march:${p.id}:5.0.0`);const m=a.lair.army.march;
  assert.equal(m.there-m.start,moonRoad(road,fog));assert.ok(m.there-m.start<road);assert.equal(m.end-m.leave,m.there-m.start);
  assert.equal(marchOffer(p,a.lair.map.home,{attack:1,defense:1,carry:1},leftToday(null,fog),5,fog).walk,m.there-m.start);
 });
 test("a mine pays for every warrior, whoever is sent",async()=>{
- const left=leftToday(null,T),mine=level=>POINTS.find(p=>p.kind==="mine"&&p.level===level),gold=(level,n,l=left)=>marchOffer(mine(level),0,{attack:0,defense:0,carry:n},l,n).loot.gold;
+ const left=leftToday(null,T),mine=level=>placesAt(T).find(p=>p.kind==="mine"&&p.level===level),gold=(level,n,l=left)=>marchOffer(mine(level),0,{attack:0,defense:0,carry:n},l,n).loot.gold;
  assert.deepEqual([1,2,3].map(l=>headGold(mine(l))),[3,4,5]);assert.deepEqual([gold(1,3),gold(1,20),gold(2,20),gold(3,20)],[9,60,80,100]);
  assert.deepEqual([gold(1,200),gold(1,20,{...left,gold:40})],[500,40]);assert.equal(headGold(find("wood")),0);
  const w=world(),[a]=w.players;await a.start({scout:4,guard:6});const p=mine(1);
@@ -103,7 +126,7 @@ test("a mine pays for every warrior, whoever is sent",async()=>{
 });
 test("the daily limit of the map holds and returns the next day",()=>{
  const power={attack:9999,defense:9999,carry:9999},left=leftToday(null,T);
- for(const p of POINTS){const {loot,chance}=marchOffer(p,0,power,left,100);assert.ok(loot.gold<=DAILY.gold&&loot.wood<=DAILY.wood&&Object.values(loot.materials).reduce((a,n)=>a+n,0)<=DAILY.items);assert.equal(chance,KINDS[p.kind].fight?95:100);}
+ for(const p of placesAt(T)){const {loot,chance}=marchOffer(p,0,power,left,100);assert.ok(loot.gold<=DAILY.gold&&loot.wood<=DAILY.wood&&Object.values(loot.materials).reduce((a,n)=>a+n,0)<=DAILY.items);assert.equal(chance,KINDS[p.kind].fight?95:100);}
  const day={d:Math.floor(T/DAY),gold:500,wood:800,items:20};
  assert.deepEqual(leftToday(day,T),{gold:0,wood:0,items:0});assert.deepEqual(leftToday(day,T+DAY),DAILY);
  assert.deepEqual(marchOffer(find("wood"),0,power,leftToday(day,T)).loot,{gold:0,wood:0,materials:{}});

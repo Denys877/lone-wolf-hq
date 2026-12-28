@@ -1,11 +1,11 @@
 // The world map, shared by the server and the page: the same numbers decide a
-// march and draw it. The land is fixed: changing SEED or the counts would move
-// places under the homes of players, so extend the lists instead.
+// march and draw it. Mountains and homes never move: changing the seed or the
+// counts of the land would put them under each other.
 import {moonRoad} from "./moon.mjs";
 export const SIZE=30,CELL_MS=30000,DAY=86400000,HOUR=3600000,ENERGY=10,MIN_MARCH=3;
 export const DAILY=Object.freeze({gold:500,wood:800,items:20});
 const minute=60000;
-// work = time on the spot, rest = how long the place stays closed afterwards.
+// work = time on the spot, rest = how long a place of the first map stays closed.
 // Loot: a fixed find plus a share per carried load; head = gold for every warrior sent; materials: one piece per that many loads.
 export const KINDS=Object.freeze({
  mine:{work:40*minute,rest:HOUR,head:3,gold:[0,0],wood:[0,0],materials:{ore:25},fight:false},
@@ -32,16 +32,55 @@ const land=(()=>{
  for(const [where,n] of [["red",1],["yellow",6],["green",26]])for(let i=0;i<n;i++)rocks.push({cell:place(where,1),kind:i%3===1?"lake":"mount"});
  return {points:points.map((p,i)=>Object.freeze({id:"p"+i,...p})),rocks};
 })();
-export const POINTS=Object.freeze(land.points),ROCKS=Object.freeze(land.rocks);
-const byId=new Map(POINTS.map(p=>[p.id,p])),solid=new Set([...BOSS_CELLS,...POINTS.map(p=>p.cell),...ROCKS.map(r=>r.cell)]);
-export const pointOf=id=>byId.get(id)??null;
+// The first map had its places fixed for ever. They only matter for squads
+// that left before the places began to move, and nobody may live on them.
+const OLD=Object.freeze(land.points);
+export const ROCKS=Object.freeze(land.rocks);
+const byId=new Map(OLD.map(p=>[p.id,p])),solid=new Set([...BOSS_CELLS,...OLD.map(p=>p.cell),...ROCKS.map(r=>r.cell)]);
+// Places come in waves: every place lives for WAVE and then stands somewhere
+// else. A taken place is gone until the next wave of its group. The time alone
+// decides where everything stands, so all players see the same without a table.
+// Most places are drawn to the middle, the rest stay near the homes. An id is
+// "w<slot>.<wave>": changing anything here moves places under squads on the road.
+export const WAVE=3*HOUR;
+const EPOCH=Date.UTC(2026,11,28),GROUPS=4,LAST=999999;
+const spread=(...kinds)=>kinds.flatMap(([kind,n])=>Array(n).fill(kind));
+const SLOTS=[...spread(["vault",4],["beast",9],["mine",8],["wood",8],["ruins",3]).map(kind=>({kind,mid:true})),
+ ...spread(["beast",6],["mine",6],["wood",6],["ruins",2]).map((kind,i)=>({kind,level:1+(i>>2)%2}))].map((s,i)=>({...s,i,group:i%GROUPS}));
+const shuffle=(list,seed)=>{let s=seed%2147483646+1;s=s*48271%2147483647;const l=[...list];for(let i=l.length-1;i>0;i--){s=s*48271%2147483647;const j=s%(i+1);[l[i],l[j]]=[l[j],l[i]];}return l;};
+// In the middle no two sites share a side, and none touches a rock or the boss.
+const beside=(a,b)=>{const p=at(a),q=at(b);return Math.abs(p.x-q.x)+Math.abs(p.y-q.y)<2;};
+const middle=[...Array(SIZE*SIZE).keys()].filter(c=>zone(c)!=="green"&&(at(c).x+at(c).y)%2===1&&![...BOSS_CELLS,...ROCKS.map(r=>r.cell)].some(b=>beside(b,c)));
+const quiet=OLD.map(p=>p.cell).filter(c=>zone(c)==="green");
+export const SITES=Object.freeze([...middle,...quiet]);
+const share=(list,seed)=>{const l=shuffle(list,seed);return Array.from({length:GROUPS},(_,g)=>l.filter((_,i)=>i%GROUPS===g));};
+const sites=[share(middle,5),share(quiet,11)],waves=Array.from({length:GROUPS},()=>[]);
+const depth=(c,kind)=>{const r=ring(c),level=r>=12?4:r>=10?3:2;return kind==="vault"?Math.max(3,level):level;};
+function waveOf(group,n){
+ const known=waves[group];
+ while(known.length<=n){
+  // Never the same site twice in a row, or a taken place would seem to return.
+  const k=known.length,before=new Set((known[k-1]??[]).map(p=>p.cell)),[mid,edge]=sites.map((s,j)=>shuffle(s[group].filter(c=>!before.has(c)),(k*GROUPS+group)*2+j+77));
+  known.push(SLOTS.filter(s=>s.group===group).map(s=>{const cell=(s.mid?mid:edge).pop();return Object.freeze({id:"w"+s.i+"."+k,cell,kind:s.kind,level:s.level??depth(cell,s.kind)});}));
+ }
+ return known[n];
+}
+const start=(group,n)=>EPOCH+group*WAVE/GROUPS+n*WAVE,current=(group,now)=>Math.max(0,Math.floor((now-start(group,0))/WAVE));
+export const placesAt=now=>waves.flatMap((_,g)=>waveOf(g,current(g,now)));
+const parse=id=>{const m=typeof id==="string"&&/^w(\d|[1-9]\d)\.(0|[1-9]\d{0,5})$/.exec(id),slot=m&&SLOTS[m[1]],n=m&&Number(m[2]);return slot&&n<=LAST?{slot,n}:null;};
+// Cheap, for orders that nobody has checked yet: pointOf counts every wave before.
+export const isPlace=id=>!!parse(id);
+export const pointOf=id=>{const p=parse(id);return p?waveOf(p.slot.group,p.n).find(x=>x.id===id):byId.get(id)??null;};
+export const isLive=(id,now)=>{const p=parse(id);return !!p&&current(p.slot.group,now)===p.n;};
+// When a place of this wave gives way to the next one; 0 for the first map.
+export const goneAt=id=>{const p=parse(id);return p?start(p.slot.group,p.n+1):0;};
 // A home may stand on any open cell of the quiet edge.
 export const canLive=cell=>isCell(cell)&&zone(cell)==="green"&&!solid.has(cell);
 export function pickHome(homes,random){
  const open=[];for(let c=0;c<SIZE*SIZE;c++)if(canLive(c)&&!homes.includes(c))open.push(c);
  // First choice: air on every side, off the rim, three places close by. Each step gives up the least important.
  const roomy=open.filter(c=>homes.every(h=>near(h,c)>1)),clear=roomy.filter(c=>ring(c)>0&&[...solid].every(s=>near(s,c)>1));
- const good=clear.filter(c=>POINTS.filter(p=>near(p.cell,c)<=4).length>=3);
+ const good=clear.filter(c=>SITES.filter(s=>near(s,c)<=4).length>=3);
  const list=[good,clear,roomy,open].find(l=>l.length)??[];
  return list.length?list[Math.min(list.length-1,Math.floor(random()*list.length))]:null;
 }

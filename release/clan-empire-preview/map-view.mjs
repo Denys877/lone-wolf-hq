@@ -1,4 +1,4 @@
-import {SIZE,KINDS,POINTS,ROCKS,BOSS_CELLS,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeChance,strikeGold,strikeLoad,strikeWalk} from "./map-world.mjs";
+import {SIZE,SITES,ROCKS,placesAt,goneAt,BOSS_CELLS,MIN_MARCH,at,zone,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeChance,strikeGold,strikeLoad,strikeWalk} from "./map-world.mjs";
 import {MOON,moonOf,moonRoad,moonWords} from "./moon.mjs";
 import {clanError,crestNode,paintCrest} from "./clan-view.mjs";
 import {iconNode} from "./camp-art.mjs";
@@ -11,25 +11,25 @@ import {armyMessage,lootText,unitNames} from "./army-view.mjs";
 const CELL=128,WORLD=SIZE*CELL,RELOAD=20000;
 const size={den0:136,den1:168,den2:208,den3:232,mine:148,wood:148,vault:148,ruins:140,beast:144,boss:240,firs:120,trees:128,fir:76,bush:80,rock:112,stones:88,mount:196,lake:176,log:96,down0:76,down1:76,up0:76,up1:76};
 const words={
- ru:{home:"К логову",land:"Карта мира",level:"ур.",units:"Воины",
+ ru:{home:"К логову",land:"Карта мира",area:"Район 1",heart:"в центр",fades:"Точка исчезнет через",level:"ур.",units:"Воины",
   kinds:{mine:["Железный рудник","Отряд добывает золото и руду. Здесь безопасно."],wood:["Лесная делянка","Отряд заготовит дерево для построек. Здесь безопасно."],beast:["Логово зверей","Стаю придётся победить. Можно добыть мясо, шкуры и когти."],ruins:["Забытый храм","Внутри золото и материалы. Бывают засады."],vault:["Рунное хранилище","Самая ценная добыча под охраной."]},
   boss:["Логово мирового босса","Он проснётся позже: охотиться на него будут все вместе."],mine:["Твоё логово","Отсюда отряды уходят на карту."],free:"Свободное место",
   moveOnce:"Один раз логово можно перенести бесплатно: нажми на свободное место в зелёных землях.",move:"Перенести логово сюда · бесплатно, один раз",enter:"В лагерь",
-  neighbour:"Сосед. Нападать друг на друга пока нельзя.",closed:"Место занято. Откроется через",away:"Твой отряд уже в пути. Одновременно по карте ходит один.",few:"Нужно свободных воинов",hire:"Нанять воинов",
+  neighbour:"Сосед. Нападать друг на друга пока нельзя.",closed:"Сюда уже идёт отряд. Потом точка исчезнет, а новая появится в другом месте.",away:"Твой отряд уже в пути. Одновременно по карте ходит один.",few:"Нужно свободных воинов",hire:"Нанять воинов",
   path:"В одну сторону",work:"на месте",back:"вернётся через",chance:"Шанс успеха",safe:"без риска",loot:"Добыча",head:"Золота за каждого воина",today:"осталось на сегодня",none:"на сегодня карта отдала всё",energy:"Энергия",send:"Отправить отряд",tired:"Не хватает энергии",
   going:"дойдёт через",there:"на месте ещё",coming:"дома через",collect:"Отряд вернулся! Забрать добычу",offline:"Карта не загрузилась. Повторяю…",settling:"Выбираем место для логова…",close:"Закрыть",d:"д",h:"ч",m:"мин"},
- uk:{home:"До лігва",land:"Мапа світу",level:"рів.",units:"Воїни",
+ uk:{home:"До лігва",land:"Мапа світу",area:"Район 1",heart:"до центру",fades:"Точка зникне через",level:"рів.",units:"Воїни",
   kinds:{mine:["Залізна копальня","Загін видобуває золото й руду. Тут безпечно."],wood:["Лісова ділянка","Загін заготує деревину для будівель. Тут безпечно."],beast:["Лігво звірів","Зграю доведеться перемогти. Можна здобути м’ясо, шкури та кігті."],ruins:["Забутий храм","Усередині золото й матеріали. Бувають засідки."],vault:["Рунне сховище","Найцінніша здобич під охороною."]},
   boss:["Лігво світового боса","Він прокинеться пізніше: полюватимуть на нього всі разом."],mine:["Твоє лігво","Звідси загони вирушають на мапу."],free:"Вільне місце",
   moveOnce:"Один раз лігво можна перенести безкоштовно: натисни на вільне місце в зелених землях.",move:"Перенести лігво сюди · безкоштовно, один раз",enter:"До табору",
-  neighbour:"Сусід. Нападати одне на одного поки не можна.",closed:"Місце зайняте. Відкриється через",away:"Твій загін уже в дорозі. Мапою одночасно ходить один.",few:"Потрібно вільних воїнів",hire:"Найняти воїнів",
+  neighbour:"Сусід. Нападати одне на одного поки не можна.",closed:"Сюди вже йде загін. Потім точка зникне, а нова з’явиться в іншому місці.",away:"Твій загін уже в дорозі. Мапою одночасно ходить один.",few:"Потрібно вільних воїнів",hire:"Найняти воїнів",
   path:"В один бік",work:"на місці",back:"повернеться через",chance:"Шанс успіху",safe:"без ризику",loot:"Здобич",head:"Золота за кожного воїна",today:"залишилося на сьогодні",none:"на сьогодні мапа віддала все",energy:"Енергія",send:"Відправити загін",tired:"Бракує енергії",
   going:"дійде через",there:"на місці ще",coming:"вдома через",collect:"Загін повернувся! Забрати здобич",offline:"Мапа не завантажилася. Повторюю…",settling:"Обираємо місце для лігва…",close:"Закрити",d:"д",h:"год",m:"хв"},
- en:{home:"To my lair",land:"World map",level:"lv.",units:"Warriors",
+ en:{home:"To my lair",land:"World map",area:"District 1",heart:"to the centre",fades:"This place vanishes in",level:"lv.",units:"Warriors",
   kinds:{mine:["Iron mine","The squad digs gold and ore. It is safe here."],wood:["Timber plot","The squad gathers wood for buildings. It is safe here."],beast:["Beast den","The pack must be beaten. It yields meat, hides and claws."],ruins:["Forgotten temple","Gold and materials inside. Beware of ambushes."],vault:["Rune vault","The best loot, and it is guarded."]},
   boss:["Den of the world boss","It wakes later: everybody will hunt it together."],mine:["Your lair","Squads leave for the map from here."],free:"Open ground",
   moveOnce:"You may move your lair once for free: tap open ground in the green lands.",move:"Move my lair here · free, once",enter:"To the camp",
-  neighbour:"A neighbour. Attacks are not possible yet.",closed:"This place is taken. It opens in",away:"Your squad is already on the road. Only one walks the map at a time.",few:"Free warriors needed",hire:"Hire warriors",
+  neighbour:"A neighbour. Attacks are not possible yet.",closed:"A squad is already on its way here. Then this place vanishes and a new one appears elsewhere.",away:"Your squad is already on the road. Only one walks the map at a time.",few:"Free warriors needed",hire:"Hire warriors",
   path:"One way",work:"on site",back:"returns in",chance:"Chance of success",safe:"no risk",loot:"Loot",head:"Gold for every warrior",today:"left for today",none:"the map has nothing more for today",energy:"Energy",send:"Send the squad",tired:"Not enough energy",
   going:"arrives in",there:"on site for",coming:"home in",collect:"The squad is back! Collect the loot",offline:"The map did not load. Trying again…",settling:"Choosing a place for your lair…",close:"Close",d:"d",h:"h",m:"min"}
 };
@@ -73,7 +73,8 @@ export const threatText=(threat,now,language)=>{const v=war[language]??war.ru;re
 export const stageOf=level=>level<2?"den0":level<4?"den1":level<10?"den2":"den3";
 const middle=cell=>{const p=at(cell);return {x:(p.x+.5)*CELL,y:(p.y+.5)*CELL};};
 const boss={cell:BOSS_CELLS[0],x:WORLD/2,y:WORLD/2+40,kind:"boss"};
-const places=[...POINTS.map(p=>({...p,...middle(p.cell)})),boss];
+// Nothing tall grows on the quiet sites; in the middle woods step aside for a place.
+const clearings=[...SITES.filter(c=>zone(c)==="green").map(middle),boss];
 // How far a squad is along its road, 0 at home and 1 on the spot.
 export function progress(m,now){
  if(now<m.there)return {k:Math.max(0,(now-m.start)/Math.max(1,m.there-m.start)),back:false};
@@ -89,7 +90,7 @@ function nature(){
   const x=24+rnd()*(WORLD-48),y=48+rnd()*(WORLD-64),wood=Math.sin(x/210)+Math.cos(y/250+x/480),q=rnd();
   if(wood<0&&q>.14)continue;
   const k=wood>.25?(q<.42?"firs":q<.72?"trees":q<.92?"fir":"log"):(q<.05?"bush":q<.08?"stones":q<.1?"rock":"fir"),r=size[k]*.36;
-  if(places.some(p=>Math.hypot(p.x-x,(p.y-y)*1.2)<(p.kind==="boss"?130:78)+r)||grown.some(n=>Math.hypot(n.x-x,(n.y-y)*1.4)<(n.r+r)*.8))continue;
+  if(clearings.some(p=>Math.hypot(p.x-x,(p.y-y)*1.2)<(p.kind==="boss"?130:78)+r)||grown.some(n=>Math.hypot(n.x-x,(n.y-y)*1.4)<(n.r+r)*.8))continue;
   grown.push({k,x,y,r});
  }
  return grown;
@@ -138,10 +139,11 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
  canvas.setAttribute("role","img");
  const log=make("div","world-log",root),news=make("p","world-news",log),mine=make("button","world-march",log),target=make("button","world-home",root),card=make("section","world-card",root);
  news.setAttribute("role","status");mine.type="button";target.type="button";target.append(iconNode(doc,"home"));
+ const area=make("button","world-march world-area",log);area.type="button";area.onclick=()=>center(boss,.8);log.prepend(area);
  for(const n of [news,mine,card])n.hidden=true;
  const calm=win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
  const alarm=make("p","world-news world-alarm",log),raid=make("button","world-march",log),pack=make("button","world-march",log);pack.type="button";pack.hidden=true;
- log.prepend(alarm);alarm.setAttribute("role","status");raid.type="button";alarm.hidden=raid.hidden=true;
+ area.after(alarm);alarm.setAttribute("role","status");raid.type="button";alarm.hidden=raid.hidden=true;
  let mv=moving.ru,sv=serviceWords("ru"),v=war.ru,b=hunt.ru,f=banner.ru,refusal="",readAt=0;
  const READ="clan-empire:raids-read";
  // Which report was read is only a convenience of this device.
@@ -161,7 +163,14 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   if(Number.isInteger(own()?.home)){const m=march(),k=strike(),h=squad();const clan=(world?.players??[]).find(p=>p.me)?.clan;list.push({me:true,...(clan?{clan}:{}),name:snapshot.character.nickname,home:own().home,level:snapshot.lair.buildings.find(b=>b.id==="den")?.level??1,...(m&&m.end>clock()?{march:m}:{}),...(k&&k.end>clock()?{strike:k}:{}),...(h&&h.end>clock()?{hunt:h}:{})});}
   return list;
  }
- const until=id=>{const now=clock(),m=march(),all=new Map(world?.closed??[]);return Math.max(m?.p===id?m.leave+KINDS[pointOf(id).kind].rest:0,all.get(id)??0)>now?Math.max(m?.p===id?m.leave+KINDS[pointOf(id).kind].rest:0,all.get(id)??0):0;};
+ // Until when a squad keeps a place busy. After that the place is gone.
+ const until=id=>{const now=clock();return players().reduce((n,p)=>p.march?.p===id&&p.march.leave>now?Math.max(n,p.march.leave):n,0);};
+ // What stands on the map now: free places of this wave and those with a squad.
+ function spots(){
+  const now=clock(),taken=new Set((world?.closed??[]).filter(c=>c[1]>now).map(c=>c[0])),busy=new Set(players().filter(p=>p.march?.leave>now).map(p=>p.march.p));
+  if(march())taken.add(march().p);
+  return [...placesAt(now).filter(p=>!taken.has(p.id)&&!busy.has(p.id)),...[...busy].map(pointOf)].map(p=>({...p,...middle(p.cell)}));
+ }
  const wake=()=>{dirty=true;if(!frame&&shown())frame=win.requestAnimationFrame(paint);};
  function pictures(){
   if(ground!==null)return;
@@ -210,8 +219,8 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   c.setTransform(dpr*view.z,0,0,dpr*view.z,dpr*(w/2-view.x*view.z),dpr*(h/2-view.y*view.z));
   c.fillStyle=ground;c.fillRect(0,0,WORLD,WORLD);
   const x0=view.x-w/2/view.z-130,x1=view.x+w/2/view.z+130,y0=view.y-h/2/view.z-60,y1=view.y+h/2/view.z+260,on=o=>o.x>x0&&o.x<x1&&o.y>y0&&o.y<y1;
-  const homes=list.map(p=>({...p,...middle(p.home)})),items=[];
-  for(const n of nature())if(on(n)&&!homes.some(p=>Math.abs(p.x-n.x)<100&&n.y>p.y-70&&n.y<p.y+110))items.push({y:n.y,f:()=>sprite(n.k,n.x,n.y)});
+  const homes=list.map(p=>({...p,...middle(p.home)})),places=[...spots(),boss],items=[],crowd=[...homes,...places.filter(p=>p.id)];
+  for(const n of nature())if(on(n)&&!crowd.some(p=>Math.abs(p.x-n.x)<100&&n.y>p.y-70&&n.y<p.y+110))items.push({y:n.y,f:()=>sprite(n.k,n.x,n.y)});
   const base=(o,k)=>{if(o.cell===picked?.cell||o.me){c.strokeStyle=o.cell===picked?.cell?"#ffe29a":"#d6b66eaa";c.lineWidth=o.cell===picked?.cell?4:2;c.beginPath();c.ellipse(o.x,o.y+4,size[k]*.56,size[k]*.27,0,0,7);c.stroke();}};
   for(const p of places)if(on(p)){
    const shut=p.kind==="boss"?!awake(now):p.id&&until(p.id),r=p.kind==="boss"?220:150;
@@ -264,11 +273,15 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   const text=failed?t.offline:own()?.home===null?t.settling:back(r)&&seen!==r?r.command==="rally"?b.back+": "+r.dmg+(r.wounded?" · "+b.wounded+": "+r.wounded:""):r.command.startsWith("trophy:")?b.reward+": "+lootText(r.loot,language,true):armyMessage(r,language):r?.command?.startsWith("clan-invite:")&&seen!==r?f.sent:r?.command?.startsWith("move:")&&seen!==r?mv.done:["lair_unavailable","insufficient_crystals"].includes(refusal)?mv.refused:clanError(refusal,language);
   news.hidden=!text;if(news.textContent!==text)news.textContent=text;
   update(now);
+  // A place that has just appeared or gone is drawn at once, and its card closes.
+  const here=spots().map(p=>p.id),sign=here.join();
+  if(sign!==standing){standing=sign;wake();}
+  if(picked?.id&&!here.includes(picked.id)){picked=null;draw(true);}
  }
  const back=r=>["collect","regroup","rally"].includes(r?.command)||!!r?.command?.startsWith("trophy:");
  function pick(p){picked=p;refusal="";if(back(state.result)||/^(clan-invite|move):/.test(state.result?.command??""))seen=state.result;draw(true);wake();}
  // A paid move: free ground answers a tap only while a place is being chosen.
- let choosing=false;
+ let choosing=false,standing="";
  const price=()=>snapshot?.lair?.prices?.move??0,tied=()=>!!(march()||strike()||squad()||threatsAt(clock()).length);
  function choose(){
   if(!Number.isInteger(own()?.home)){open("map");return;}
@@ -307,10 +320,11 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
    const point=pointOf(picked.id),[name,about]=t.kinds[point.kind],units=a?.units??[],ready=units.reduce((n,u)=>n+u.ready,0),closedAt=until(point.id);
    add("h2",name+" · "+t.level+" "+point.level);add("p",about);if(headGold(point)&&!m&&!closedAt)add("p",t.head+": "+headGold(point)+" · "+t.today+": "+own().left.gold,"world-facts");
    if(m)add("p",t.away);
-   else if(closedAt){const p=add("p","");update=now=>{p.textContent=t.closed+" "+left(closedAt,now);};}
+   else if(closedAt)add("p",t.closed);
    else if(ready<MIN_MARCH){add("p",t.few+": "+ready+" / "+MIN_MARCH);button(t.hire,()=>open("barracks"));}
    else{
-    const facts=add("p","","world-facts"),loot=add("p","","world-facts");
+    const facts=add("p","","world-facts"),loot=add("p","","world-facts"),fades=add("p","","world-facts");
+    update=now=>{fades.textContent=t.fades+" "+left(goneAt(point.id),now);};
     const team=sliders(add,units,()=>count());
     const send=button("",()=>{const sent=team.order();pick(null);void order("march:"+point.id+":"+sent);},false,"world-send");
     const count=()=>{
@@ -461,7 +475,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
  canvas.onpointerup=e=>{
   const known=fingers.delete(e.pointerId);gap=0;if(!known||moved>8||!view)return;
   const [px,py]=spot(e),x=view.x+(px-w/2)/view.z,y=view.y+(py-h/2)/view.z;
-  const things=[...places.map(p=>({...p,s:size[p.kind]})),...players().map(p=>({...middle(p.home),cell:p.home,name:p.name,level:p.level,...(p.me?{me:true}:{}),s:size[stageOf(p.level)]}))];
+  const things=[...[...spots(),boss].map(p=>({...p,s:size[p.kind]})),...players().map(p=>({...middle(p.home),cell:p.home,name:p.name,level:p.level,...(p.me?{me:true}:{}),s:size[stageOf(p.level)]}))];
   const hit=things.filter(p=>Math.abs(p.x-x)<p.s*.5&&y<p.y+66&&y>p.y+40-p.s*.85).sort((a,b)=>b.y-a.y)[0];
   if(hit){const {cell,id,kind,name,level,me}=hit;pick({cell,id,kind,name,level,me});return;}
   const cell=Math.floor(y/CELL)*SIZE+Math.floor(x/CELL);
@@ -479,7 +493,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   render(next){
    const before=state.result,home=own()?.home;
    ({snapshot,state,language,now:clock}=next);t=words[language]??words.ru;v=war[language]??war.ru;mv=moving[language]??moving.ru;sv=serviceWords(language);b=hunt[language]??hunt.ru;f=banner[language]??banner.ru;
-   canvas.setAttribute("aria-label",t.land);target.setAttribute("aria-label",t.home);
+   canvas.setAttribute("aria-label",t.land+". "+t.area);area.textContent=t.area+" · "+t.heart;target.setAttribute("aria-label",t.home);
    enter();if(!shown())return;
    if(own()?.home!==home&&Number.isInteger(own()?.home))center(middle(own().home),.8);
    if(state.result&&state.result!==before)void load();
