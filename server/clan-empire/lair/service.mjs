@@ -4,6 +4,8 @@ import {combatStats} from "../combat-stats.mjs";
 import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,squadPower,raidOffer,finishRaid,addHurt,wound,joinUnits} from "./army.mjs";
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
 import {applyStrikes,defenders,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
+import {forget,leading,learn,quicker} from "./paths.mjs";
+import {isPathOrder} from "../../../release/clan-empire-preview/path-world.mjs";
 import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from "./world-boss.mjs";
 import {parseClan,politeClan} from "./clan.mjs";
 import {comeHome,fortBonus,fortWorld,payments,recall,saved as fortRows,sendTo,settleForts} from "./forts.mjs";
@@ -23,6 +25,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
 // "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-home" (strongholds) |
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
+// "path:SKILL:LEVEL" | "path-reset" (the trails of the wolf) |
 // "settle" | "move:CELL" (the free one) | "move:CELL:CRYSTALS" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
 export function createLairService({verifySession,store,random,classicActive=async()=>false}){
@@ -32,7 +35,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const clan=typeof command==="string"&&command.startsWith("clan-")?parseClan(command):null;
   const pack=parsePack(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="fort-back"||command==="fort-home"||
+  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="fort-back"||command==="fort-home"||command==="path-reset"||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
@@ -99,14 +102,20 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     return finish({...s,wood:s.wood+loot.wood},{loot});
    }
    const {army}=s,barracks=s.levels.barracks;
-   const lead=async()=>heroBonus(combatStats(character.state.totalXp,await tx.readEquipmentBonuses(),rules));
+   const lead=async()=>leading(s,heroBonus(combatStats(character.state.totalXp,await tx.readEquipmentBonuses(),rules)));
+   if(action==="path"||action==="path-reset"){
+    // The level in the request makes a doubled press harmless.
+    const next=action==="path"?learn(s,id,Number(level),hero.level):forget(s,now);
+    if(!next)unavailable();
+    return finish(next,{path:true});
+   }
    if(["hunt","rally","trophy"].includes(action)){
     if(!s.map||typeof tx.readHunters!=="function")unavailable();
     const {map}=s,h=army.boss,round=bossRound(now);
     if(action==="rally"){
      if(!h||h.end>now)unavailable();
      const {wounded,healthy}=wound(h.units,h.hurt),hurt=total(wounded);
-     return finish({...s,army:{...army,boss:null,units:joinUnits(army.units,healthy),hurt:hurt?addHurt(army.hurt,{units:wounded,until:now+leadership().heal}):army.hurt}},{dmg:h.dmg,wounded:hurt});
+     return finish({...s,army:{...army,boss:null,units:joinUnits(army.units,healthy),hurt:hurt?addHurt(army.hurt,{units:wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):army.hurt}},{dmg:h.dmg,wounded:hurt});
     }
     const others=bossRecords(await tx.readHunters());
     if(action==="trophy"){
@@ -183,7 +192,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(!out)unavailable();
      const hurt=total(out.wounded);
      await keep(out.world);
-     return finish({...s,army:{...army,fort:null,units:joinUnits(army.units,out.healthy),hurt:hurt?addHurt(army.hurt,{units:out.wounded,until:now+leadership().heal}):army.hurt}},{f:mine.f,why:out.why,wounded:hurt});
+     return finish({...s,army:{...army,fort:null,units:joinUnits(army.units,out.healthy),hurt:hurt?addHurt(army.hurt,{units:out.wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):army.hurt}},{f:mine.f,why:out.why,wounded:hurt});
     }
     const f=Number(id),units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)]));
     if(s.levels.den<FORT.den||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u]))unavailable();
@@ -236,13 +245,13 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     for(const [k,n] of Object.entries(loot.materials))await tx.gainMaterial(k,n);
     return finish({...s,wood:s.wood+loot.wood,map:{...map,used:remember(map.used,[m.p,reopens(m)],now)},
      army:{...army,march:null,units:Object.fromEntries(UNITS.map(k=>[k,army.units[k]+healthy[k]])),
-      hurt:hurt?addHurt(army.hurt,{units:wounded,until:now+leadership().heal}):army.hurt}},{won,wounded:hurt,loot});
+      hurt:hurt?addHurt(army.hurt,{units:wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):army.hurt}},{won,wounded:hurt,loot});
    }
    if(action==="train"){
     const n=Number(level),unit=UNIT[id];
     if(army.train||barracks<unit.opens||headcount(army)+n>capacity(barracks,await lead()))unavailable();
     const wood=await pay({gold:unit.gold*n,wood:unit.wood*n,materials:Object.fromEntries(Object.entries(unit.materials).map(([k,v])=>[k,v*n]))});
-    const end=now+unit.ms*n;
+    const end=now+quicker(s,"teacher",unit.ms)*n;
     return finish({...s,wood,army:{...army,train:{unit:id,n,start:now,end}}},{end});
    }
    if(action==="raid"){
@@ -268,7 +277,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const units=Object.fromEntries(UNITS.map(k=>[k,army.units[k]+healthy[k]]));
     // Loot is never lost to a full storehouse; the saws just wait.
     return finish({...s,wood:s.wood+loot.wood,army:{...army,units,raid:null,leaders:guide?{...army.leaders,[guide]:grown}:army.leaders,
-     hurt:hurt?addHurt(army.hurt,{units:wounded,until:now+led.heal}):army.hurt}},
+     hurt:hurt?addHurt(army.hurt,{units:wounded,from:now,until:now+quicker(s,"herbs",led.heal)}):army.hurt}},
      {won,wounded:hurt,loot,...(guide?{lead:guide,xp:grown-xp,level:leaderLevel(grown),promoted:leaderLevel(grown)>leaderLevel(xp)}:{})});
    }
    if(speed){
@@ -283,7 +292,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const to=Number(level),cost=nextCost(s,id);
     if(to!==s.levels[id]+1||buildBlock(s,id,hero.level))unavailable();
     const wood=await pay(cost);
-    const end=now+cost.ms;
+    const end=now+quicker(s,"builder",cost.ms);
     return finish({...s,wood,build:{id,to,start:now,end}},{end});
    }
    if(s.restAt>now||(await tx.readWild())?.run||await classicActive(identity.subject,now,tx))unavailable();

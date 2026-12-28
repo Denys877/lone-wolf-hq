@@ -95,7 +95,7 @@ export function odds(power,need){
 // The same sums as the server keeps for raids, for the warriors on the page.
 export function squadOf(units,bonus){
  const sum=key=>units.reduce((n,u)=>n+u.n*u[key],0);
- return {attack:Math.floor(sum("attack")*(100+bonus.attack)/100),defense:Math.floor(sum("defense")*(100+bonus.defense)/100),carry:sum("carry")};
+ return {attack:Math.floor(sum("attack")*(100+bonus.attack)/100),defense:Math.floor(sum("defense")*(100+bonus.defense)/100),carry:Math.floor(sum("carry")*(100+(bonus.carry??0))/100)};
 }
 // What is left of the daily limit of the map; raids have none of it.
 export function leftToday(day,now){

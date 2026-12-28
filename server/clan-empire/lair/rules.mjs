@@ -1,5 +1,6 @@
 import {PRICES,MOVE_CALM} from "../prices.mjs";
 import {cleanMap} from "./map.mjs";
+import {cleanPaths,leading,pathsView,quicker} from "./paths.mjs";
 import {leftToday,BOSS,bossRound} from "../../../release/clan-empire-preview/map-world.mjs";
 import {cleanArmy,settleArmy,armyView,CAPACITY} from "./army.mjs";
 // Pure rules of the personal lair. Time always comes from the server; nothing
@@ -58,6 +59,7 @@ export function cleanLair(raw){
  const b=raw.build,barracks=raw.levels?.barracks??0,level=(n,id)=>Number.isInteger(n)&&n>=1&&n<=(id==="den"?DEN_LEVEL:MAX_LEVEL);
  if(!plain(raw)||raw.v!==1||!plain(raw.levels)||!BUILDINGS.every(id=>level(raw.levels[id],id))||!(barracks===0||level(barracks))||![raw.wood,raw.at,raw.restAt].every(whole)||
     b!==null&&(!plain(b)||!ALL_BUILDINGS.includes(b.id)||b.to!==(raw.levels[b.id]??0)+1||!level(b.to,b.id)||!whole(b.start)||!whole(b.end)||b.end<b.start))throw Error("invalid_lair_state");
+ cleanPaths(raw.paths);
  return {...raw,levels:{...raw.levels,barracks},army:cleanArmy(raw.army),map:cleanMap(raw.map)};
 }
 function gather(s,until){
@@ -94,7 +96,7 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,bosses=
   const c=nextCost(s,id);
   const effect=l=>id==="den"?REST_PERCENT[l-1]:id==="sawmill"?WOOD_RATE[l-1]:id==="store"?WOOD_CAP[l-1]:CAPACITY[l];
   return {id,level:s.levels[id],effect:effect(s.levels[id]),block:buildBlock(s,id,heroLevel),
-   next:c?{to:s.levels[id]+1,gold:c.gold,wood:c.wood,materials:{...c.materials},ms:c.ms,hero:c.hero??0,effect:effect(s.levels[id]+1),...(c.den?{den:c.den}:{})}:null};
+   next:c?{to:s.levels[id]+1,gold:c.gold,wood:c.wood,materials:{...c.materials},ms:quicker(s,"builder",c.ms),hero:c.hero??0,effect:effect(s.levels[id]+1),...(c.den?{den:c.den}:{})}:null};
  };
  return {founded:true,...(clans?{clans:true}:{}),prices:{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM},wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
   rest:{percent:REST_PERCENT[s.levels.den-1],readyAt:s.restAt},
@@ -107,5 +109,5 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,bosses=
     reward:[s.map.boss,s.map.boss.prev].some(r=>r&&!r.paid&&r.n>=bossRound(now).n-1&&now>=BOSS.epoch+r.n*BOSS.period+BOSS.awake)}:{n:0,tries:0,reward:false}}:{}),
    ...(threats?{strikes:true,threats,shield:s.map.shield??0,log:(s.map.log??[]).slice(0,5),spy:s.map.spy??null}:{})}:{home:null}}:{}),
   // Kept apart from "buildings": pages opened before the barracks expect three.
-  buildings:BUILDINGS.map(building),army:{barracks:building("barracks"),...armyView(s.army,s.levels.barracks,stats,wins)}};
+  buildings:BUILDINGS.map(building),army:{barracks:building("barracks"),...armyView(s.army,s.levels.barracks,b=>leading(s,b),ms=>quicker(s,"teacher",ms),stats,wins)},paths:pathsView(s,heroLevel)};
 }

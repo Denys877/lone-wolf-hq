@@ -2,6 +2,7 @@ import {localReset} from "./local-time.mjs";
 import {watchProgress} from "./watch-progress.mjs";
 import {renderServerShop} from "./server-shop-view.mjs";
 import {renderHeroServices} from "./services.mjs";
+import {renderPaths} from "./paths-view.mjs";
 import {forestActions} from "./forest-actions.mjs";
 import {guideSteps,renderGuide} from "./guide-view.mjs";
 import {renderQuestBoard} from "./quest-view.mjs";
@@ -81,6 +82,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   await session.execute("lair",command);
   const why=state.error;
   if(command.startsWith("pack-")&&["reward_limit","lair_unavailable"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
+  if(command.startsWith("path")&&why==="lair_unavailable"&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("move:")&&["lair_unavailable","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("fort-")&&["lair_unavailable","insufficient_energy"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(closed||!command.startsWith("clan-")||state.pending||!clanError(why,language))return null;
@@ -146,6 +148,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
    disabled:!!(display.busy||display.pending||display.refreshRequired)}:null);
   renderServerCharacter(doc,snapshot,language);
   renderHeroServices(doc.getElementById("hero-services"),{snapshot,state:display,language,run:heroOrder});
+  renderPaths(doc.getElementById("wolf-paths"),{snapshot,state:display,language,now:clock(),act:order,onError:report});
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,now:clock(),
    busy:!snapshot||display.busy||!!display.pending||display.refreshRequired,
    onChange:(id,action)=>session.changeEquipment(id,action).catch(report),

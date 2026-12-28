@@ -9,8 +9,8 @@ import {homeBadges,mountHome,showView} from "./home-scene.mjs";
 import {setupBackButton} from "./closed-alpha-bootstrap.mjs";
 test("badges point at a waiting gift, an unfinished hunt and open first steps",()=>{
  const daily={utcDay:"2026-12-26",lastClaim:null};
- assert.deepEqual(homeBadges({snapshot:{daily},state:{},claimed:false,steps:[true,false]}),{clan:"",lair:"",daily:"🎁",quests:"",guide:"!",map:"",fire:"",hunt:""});
- assert.deepEqual(homeBadges({snapshot:{daily,wilds:{run:{}}},state:{},claimed:true,steps:[true]}),{clan:"",lair:"",daily:"",quests:"",guide:"",map:"",fire:"",hunt:"!"});
+ assert.deepEqual(homeBadges({snapshot:{daily},state:{},claimed:false,steps:[true,false]}),{hero:"",clan:"",lair:"",daily:"🎁",quests:"",guide:"!",map:"",fire:"",hunt:""});
+ assert.deepEqual(homeBadges({snapshot:{daily,wilds:{run:{}}},state:{},claimed:true,steps:[true]}),{hero:"",clan:"",lair:"",daily:"",quests:"",guide:"",map:"",fire:"",hunt:"!"});
  assert.equal(homeBadges({snapshot:{},state:{result:{ongoing:true}},claimed:false,steps:[]}).hunt,"!");
  assert.equal(homeBadges({snapshot:{},state:{},claimed:false,steps:[],clan:true}).clan,"!");
  assert.equal(homeBadges({snapshot:{},state:{},claimed:false,steps:[]}).daily,"");
@@ -115,4 +115,10 @@ test("no moving part of the camp takes a name of the shared shader head",async()
   for(const [,list] of (await readFile(new URL(file,here),"utf8")).matchAll(/uniform \w+ ([^;]+);/g)){seen++;for(const n of list.split(","))assert.ok(!shared.includes(n.trim()),file+": "+n);}
  }
  assert.equal(seen,2);
+});
+test("a free track of the wolf shows a mark, and the trails have words in every language",async()=>{
+ const {pathWords}=await import("./paths-view.mjs"),{SKILLS}=await import("./path-world.mjs"),{wardWords}=await import("./ward-view.mjs");
+ const hero=(points,used)=>homeBadges({snapshot:{lair:{founded:true,paths:{points,used}}},state:{},claimed:true,steps:[]}).hero;
+ assert.deepEqual([hero(2,1),hero(2,2),hero(0,0)],["!","",""]);
+ for(const l of ["ru","uk","en"]){assert.deepEqual(Object.keys(pathWords(l)).sort(),Object.keys(pathWords("ru")).sort());for(const id of Object.keys(SKILLS))assert.equal(pathWords(l)[id].length,2);assert.deepEqual(Object.keys(wardWords(l)),Object.keys(wardWords("ru")));}
 });

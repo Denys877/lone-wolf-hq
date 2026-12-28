@@ -1,5 +1,6 @@
 import {all,words,icons,lairKit,duration} from "./lair-view.mjs";
 import {renderArmy,armyMessage} from "./army-view.mjs";
+import {renderWard,wardWords} from "./ward-view.mjs";
 import {sceneNode} from "./lair-scene.mjs";
 // The lair screen: a drawn scene with one button per building, and the card
 // of the chosen building below it. Rules and prices come from the server.
@@ -13,7 +14,7 @@ export function renderLair(root,options){
  const kit=lairKit(root,options),{t,c,wood,add,button,status,bar}=kit,a=l.army,r=state.result;
  const scrolled=root.querySelector?.(".lair-detail"),at=scrolled?.dataset.of===chosen.get(root)?scrolled?.scrollTop:0;
  const done=()=>{kit.finish();const sheet=root.querySelector?.(".lair-detail");if(sheet&&at)sheet.scrollTop=at;if(focused)[...root.querySelectorAll("[data-key]")].find(n=>n.dataset.key===focused)?.focus({preventScroll:true});};
- const text=r?.command==="found"?t.founded:r?.command==="rest"?t.healed+" +"+r.healed:r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(typeof r?.command==="string"&&!/^(settle|move|clan-|pack-)/.test(r.command)?t.started:"");
+ const text=r?.command==="found"?t.founded:r?.command==="rest"?t.healed+" +"+r.healed:r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(typeof r?.command==="string"&&!/^(settle|move|clan-|pack-|path)/.test(r.command)?t.started:"");
  if(kit.error||text)status(kit.error||text);
  const levels=l.founded?{...Object.fromEntries(l.buildings.map(b=>[b.id,b.level])),barracks:a?.barracks.level??0}:{den:0,sawmill:0,store:0,barracks:0};
  const ready=a?a.units.reduce((n,u)=>n+u.ready,0):0;
@@ -23,12 +24,17 @@ export function renderLair(root,options){
   add("span","🪵 "+wood+" / "+l.cap+(wood>=l.cap?"":" · +"+l.rate+"/"+t.h),wood>=l.cap?"lair-full":"",top);
   if(levels.barracks)add("span","👥 "+a.used+" / "+a.capacity,"",top);
  }
+ const ward=levels.barracks>0&&Array.isArray(a?.ward);
  const scene=add("div",undefined,"lair-scene");
- scene.append(sceneNode(root,levels,ready,(a?.leaders??[]).filter(x=>x.hired&&a.raid?.lead!==x.id).map(x=>x.id)));
+ scene.append(sceneNode(root,levels,ready,(a?.leaders??[]).filter(x=>x.hired&&a.raid?.lead!==x.id).map(x=>x.id),ward));
  add("span",undefined,"lair-fire",scene).setAttribute("aria-hidden","true");
  if(!l.founded){add("p",t.intro);button(t.found,"found",false);done();return;}
  const buildings=[...l.buildings,...(a?[a.barracks]:[])];
- let open=buildings.some(b=>b.id===chosen.get(root))?chosen.get(root):null;
+ let open=buildings.some(b=>b.id===chosen.get(root))||ward&&chosen.get(root)==="ward"?chosen.get(root):null;
+ const press=id=>{
+  chosen.set(root,open===id?null:id);renderLair(root,options);
+  root.querySelector(".lair-detail")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});
+ };
  for(const b of buildings){
   const i=all.indexOf(b.id),spot=add("button",undefined,"lair-spot lair-spot-"+b.id,scene);
   spot.type="button";spot.dataset.key="spot:"+b.id;spot.setAttribute("aria-expanded",String(open===b.id));
@@ -45,16 +51,22 @@ export function renderLair(root,options){
   if(b.next&&!b.block&&kit.affordable(b.next))add("span","⬆","lair-up",label);
   add("span",b.level||l.build?.id===b.id?t.names[i]:t.plot+": "+t.names[i],"",label);
   if(b.level)add("b",String(b.level),"",label);
-  spot.onclick=()=>{
-   chosen.set(root,open===b.id?null:b.id);renderLair(root,options);
-   root.querySelector(".lair-detail")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});
-  };
+  spot.onclick=()=>press(b.id);
+ }
+ // The infirmary is no building to pay for: it stands beside the barracks.
+ if(ward){
+  const spot=add("button",undefined,"lair-spot lair-spot-ward",scene),hurt=a.ward.reduce((n,h)=>n+h.units.reduce((x,y)=>x+y,0),0),last=Math.max(0,...a.ward.map(h=>h.until));
+  spot.type="button";spot.dataset.key="spot:ward";spot.setAttribute("aria-expanded",String(open==="ward"));
+  if(hurt)add("span","🩹 "+hurt+" · "+(last>now?duration(last-now,t):"✓"),"lair-timer",spot);
+  add("span",wardWords(language).title,"",add("span",undefined,"lair-label",spot));
+  spot.onclick=()=>press("ward");
  }
  if(!open){if(l.buildings.every(b=>b.level<2))add("p",t.tap,"lair-hint");done();return;}
  const detail=add("div",undefined,"lair-detail"),b=buildings.find(x=>x.id===open),inner=kit.into(detail);
  detail.dataset.of=open;
  const shut=add("button","✕","lair-close",detail);shut.type="button";shut.dataset.key="close";shut.setAttribute("aria-label",t.close);
  shut.onclick=()=>{chosen.set(root,null);renderLair(root,options);};
+ if(open==="ward"){renderWard(kit,{ward:a.ward,language,now});done();return;}
  if(open==="barracks"&&l.build?.id==="barracks")inner.construction();
  if(open==="barracks")renderArmy(inner,root,options,()=>renderLair(root,options));
  else{
