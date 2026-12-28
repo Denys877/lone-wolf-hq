@@ -5,9 +5,12 @@ import {randomUUID} from "node:crypto";
 import {newLair,lairView,cleanLair,WOOD_CAP} from "./lair/rules.mjs";
 import {emptyArmy,total} from "./lair/army.mjs";
 import {newHome,createMapService,WORLD_V2_SQL} from "./lair/map.mjs";
-import {applyStrikes,threatsOf,woodAtRisk} from "./lair/strikes.mjs";
+import {applyStrikes,defenders,threatsOf,woodAtRisk} from "./lair/strikes.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
+import {TRAPS_PER,WALL_GUARD,caught,isTrapOrder,raidChance,trapCost} from "../../release/clan-empire-preview/wall-world.mjs";
+import {COSTS,settleLair} from "./lair/rules.mjs";
+import {isDustOrder} from "../../release/clan-empire-preview/dust-world.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
 import {DAILY,STRIKE,canLive,strikeWalk,strikeBlock,strikeChance,homeDefense,exposedWood} from "../../release/clan-empire-preview/map-world.mjs";
 const T=1800000000000,HOUR=3600000,cells=[...Array(900).keys()].filter(canLive);
@@ -23,7 +26,7 @@ function world(...setups){
   const save=(o,v)=>{assert.ok(Buffer.byteLength(JSON.stringify(v))<3900);o.lair=JSON.parse(JSON.stringify(v));};
   const tx={lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:T,energy:p.energy,energyAt:w.now},rules:DEFAULT_RULES}),serverTime:async()=>w.now,
    readLair:async()=>structuredClone(p.lair),saveLair:async v=>save(p,v),saveState:async s=>{p.energy=s.energy;},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),
-   creditGold:async(k,g)=>{p.gold+=g;},debitGold:async(k,g)=>{if(p.gold<g)throw Error("insufficient_gold");p.gold-=g;},readStock:async()=>({}),gainMaterial:async()=>{},
+   creditGold:async(k,g)=>{p.gold+=g;},debitGold:async(k,g)=>{if(p.gold<g)throw Error("insufficient_gold");p.gold-=g;},readStock:async()=>({...p.stock}),spendMaterial:async(k,n)=>{p.stock[k]-=n;},gainMaterial:async()=>{},
    debitCrystals:async(k,n)=>{assert.match(k,/^move:/);if((p.crystals??0)<n)throw Error("insufficient_crystals");p.crystals-=n;},
    lockWorld:async()=>w.rows(p),lockWorldWithNames:async()=>w.rows(p),readStrikes:async()=>strikesOn(p.key),
    lockRival:async key=>{const o=w.players.find(q=>q.key===key);return {state:structuredClone(o?.lair??null),strikes:strikesOn(key)};},
@@ -142,4 +145,36 @@ test("the first move is free, the next ones cost crystals and hold new raids for
  // Others may still attack whoever has moved, and then nobody moves away.
  await b.act(hit(a,"0.0.5"));await assert.rejects(a.act("move:"+cells[202]+":5"),/lair_unavailable/);assert.equal(a.crystals,7);
  const d=world({units:{fang:20}},{units:{fang:20}}),[e,g]=d.players;e.lair.map.calm=T+1;await assert.rejects(e.act(hit(g,"0.0.5")),/lair_unavailable/);d.now=T+1;await e.act(hit(g,"0.0.5"));
+});
+test("the palisade is built like any other building and strengthens the lair",async()=>{
+ const w=world({den:4,wood:2000}),[a]=w.players;delete a.lair.levels.wall;assert.deepEqual([a.view().wall.level,a.view().wall.effect,a.view().wall.room],[0,0,0]);
+ await assert.rejects(a.act("build:wall:1"),/insufficient_materials/);a.stock.bone=99;
+ const {end}=await a.act("build:wall:1");assert.equal(end,T+COSTS.wall[0].ms);assert.equal(a.view().build.id,"wall");assert.equal(isDustOrder("dust:wall.1:q"),true);
+ w.now=end;assert.deepEqual([a.view().wall.level,a.view().wall.effect,a.view().wall.next.effect,a.view().wall.room],[1,WALL_GUARD,2*WALL_GUARD,TRAPS_PER]);
+ await assert.rejects(a.act("build:wall:1"),/lair_unavailable/);await assert.rejects(a.act("build:wall:6"),/invalid_request/);
+ const bare={...cleanLair(a.lair),levels:{...a.lair.levels,wall:0}},full={...bare,levels:{...bare.levels,wall:5}};assert.equal(defenders(full),Math.floor(defenders(bare)*1.3));
+ for(const bad of [{traps:11},{traps:-1},{traps:.5},{levels:{...a.lair.levels,wall:6}}])assert.throws(()=>cleanLair({...a.lair,...bad}),/invalid_lair_state/);
+ for(const c of COSTS.wall)assert.ok(c.wood<=WOOD_CAP[Math.min(5,c.den)-1]);
+ const young=world({den:2,wood:200}).players[0];young.stock.bone=99;await assert.rejects(young.act("build:wall:1"),/lair_unavailable/);
+});
+test("traps are paid once, never more than there is room for",async()=>{
+ const w=world({wood:2000}),[a]=w.players;a.lair.levels.wall=2;a.stock.ore=9;const gold=a.gold,id=randomUUID();
+ const r=await a.act("traps:0:3",id);assert.deepEqual(await a.act("traps:0:3",id),r);assert.deepEqual([a.lair.traps,a.lair.wood,gold-a.gold],[3,2000-trapCost(3).wood,trapCost(3).gold]);
+ for(const c of ["traps:0:1","traps:3:5","traps:2:4"])await assert.rejects(a.act(c),/lair_unavailable/,c);
+ for(const c of ["traps:3:3","traps:4:3","traps:3:11","traps:3","traps:3:4:5","traps:03:4"]){assert.equal(isTrapOrder(c),false);await assert.rejects(a.act(c),/invalid_request/,c);}
+ a.stock.ore=0;await assert.rejects(a.act("traps:3:4"),/insufficient_materials/);assert.equal(a.lair.traps,3);
+});
+test("traps catch raiders before the battle, are spent, and both reports tell",async()=>{
+ for(const first of ["victim","raider"]){
+  const w=world({units:{fang:12}},{wood:2500,units:{guard:9}}),[a,b]=w.players;b.lair.levels.wall=5;b.lair.traps=10;
+  const {spy}=await a.act("spy:"+b.lair.map.home);assert.deepEqual([spy.wall,spy.traps],[5,10]);a.view();
+  await a.act(hit(b,"0.0.12"));const k=a.lair.army.strike,p=raidChance(k.attack,12,spy);assert.ok(p<raidChance(k.attack,12,{...spy,traps:0}));
+  // The chance the page shows is the chance the server counts with.
+  k.roll=100*p;w.now=k.end;if(first==="victim")await b.act("traps:6:7").catch(()=>{});
+  const back=await a.act("regroup");assert.deepEqual([back.won,back.traps,back.wounded],[false,4,4+3]);
+  assert.deepEqual([b.lair.traps,b.view().map.log[0].traps,a.view().map.log[0].traps],[6,4,4]);assert.equal(a.lair.army.units.fang,5);
+  const x=world({units:{fang:12}},{wood:2500,units:{guard:9}});Object.assign(x.players[1].lair,{traps:10,levels:{...x.players[1].lair.levels,wall:5}});await x.players[0].act(hit(x.players[1],"0.0.12"));
+  const y=x.players[0].lair.army.strike;y.roll=100*p-1;x.now=y.end;const won=await x.players[0].act("regroup");assert.deepEqual([won.won,won.wounded,won.loot.wood<=8*8],[true,4+1,true]);
+ }
+ assert.deepEqual([caught(2,9),caught(3,9),caught(99,4),caught(99,0)],[0,1,4,0]);
 });

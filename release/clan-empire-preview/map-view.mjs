@@ -1,6 +1,7 @@
-import {SIZE,SITES,ROCKS,placesAt,goneAt,BOSS_CELLS,MIN_MARCH,at,zone,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeChance,strikeGold,strikeLoad,strikeWalk} from "./map-world.mjs";
+import {SIZE,SITES,ROCKS,placesAt,goneAt,BOSS_CELLS,MIN_MARCH,at,zone,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeGold,strikeLoad,strikeWalk} from "./map-world.mjs";
 import {MOON,moonOf,moonRoad,moonWords} from "./moon.mjs";
 import {clanError,crestColor,crestNode,paintCrest} from "./clan-view.mjs";
+import {raidChance} from "./wall-world.mjs";
 import {bossDust,dustText,mapDust} from "./dust-world.mjs";
 import {FORT,FORTS,fortOf,landOf} from "./fort-world.mjs";
 import {fortAlarm,fortCard,fortReport,fortTrip,fortWords} from "./fort-view.mjs";
@@ -47,15 +48,15 @@ const war={
  ru:{own:"Набеги откроются, когда твоё логово дорастёт до ур. 3.",young:"Это логово ещё маленькое. До ур. 3 на него нападать нельзя.",weak:"Этот волк слишком слаб для тебя. Нападать можно, если его логово ниже твоего не больше чем на 2 ур.",shield:"Логово под щитом ещё",busy:"К этому логову уже идёт чей-то отряд.",
   open:"Можно совершить набег: забрать часть дерева и получить золото за победу.",spy:"Разведать",again:"Разведать ещё раз",poor:"Не хватает золота",seen:"Разведка",ago:"назад",now:"только что",units:"Воины дома",power:"Оборона",wood:"Можно унести дерева до",blind:"сначала разведай",
   path:"Дойдёт через",attack:"Начать набег",away:"Твой отряд уже в набеге.",lose:"Твой щит исчезнет.",going:"Набег",
-  coming:"К твоему логову идёт отряд",at:"будет через",home:"Держи воинов дома: они защищают логово.",mine:"Твой щит действует ещё",logs:"Последние набеги",hitWon:"твоё логово разграблено",hitLost:"нападение отбито",weWon:"победа",weLost:"набег не удался",taken:"дерево",hurt:"ранено",safe:"Воины дома защищают логово. Склад всегда бережёт четверть своего места."},
+  coming:"К твоему логову идёт отряд",at:"будет через",home:"Держи воинов дома: они защищают логово.",mine:"Твой щит действует ещё",logs:"Последние набеги",hitWon:"твоё логово разграблено",hitLost:"нападение отбито",weWon:"победа",weLost:"набег не удался",taken:"дерево",traps:"капканы",hurt:"ранено",safe:"Воины дома защищают логово. Склад всегда бережёт четверть своего места."},
  uk:{own:"Набіги відкриються, коли твоє лігво доросте до рів. 3.",young:"Це лігво ще маленьке. До рів. 3 на нього нападати не можна.",weak:"Цей вовк заслабкий для тебе. Нападати можна, якщо його лігво нижче твого не більше ніж на 2 рів.",shield:"Лігво під щитом ще",busy:"До цього лігва вже йде чийсь загін.",
   open:"Можна здійснити набіг: забрати частину деревини й отримати золото за перемогу.",spy:"Розвідати",again:"Розвідати ще раз",poor:"Бракує золота",seen:"Розвідка",ago:"тому",now:"щойно",units:"Воїни вдома",power:"Оборона",wood:"Можна забрати деревини до",blind:"спершу розвідай",
   path:"Дійде через",attack:"Почати набіг",away:"Твій загін уже в набігу.",lose:"Твій щит зникне.",going:"Набіг",
-  coming:"До твого лігва йде загін",at:"буде через",home:"Тримай воїнів удома: вони захищають лігво.",mine:"Твій щит діє ще",logs:"Останні набіги",hitWon:"твоє лігво пограбовано",hitLost:"напад відбито",weWon:"перемога",weLost:"набіг не вдався",taken:"деревина",hurt:"поранено",safe:"Воїни вдома захищають лігво. Склад завжди береже чверть свого місця."},
+  coming:"До твого лігва йде загін",at:"буде через",home:"Тримай воїнів удома: вони захищають лігво.",mine:"Твій щит діє ще",logs:"Останні набіги",hitWon:"твоє лігво пограбовано",hitLost:"напад відбито",weWon:"перемога",weLost:"набіг не вдався",taken:"деревина",traps:"капкани",hurt:"поранено",safe:"Воїни вдома захищають лігво. Склад завжди береже чверть свого місця."},
  en:{own:"Raids open when your lair reaches lv. 3.",young:"This lair is still small. It cannot be attacked before lv. 3.",weak:"This wolf is too weak for you. A target may be at most 2 levels below your lair.",shield:"The lair is shielded for",busy:"Somebody's squad is already on the way here.",
   open:"You can raid it: take some of the wood and earn gold for a victory.",spy:"Scout",again:"Scout again",poor:"Not enough gold",seen:"Scouted",ago:"ago",now:"just now",units:"Warriors at home",power:"Defense",wood:"Wood to carry off, up to",blind:"scout first",
   path:"Arrives in",attack:"Start the raid",away:"Your squad is already raiding.",lose:"Your shield will be gone.",going:"Raid",
-  coming:"A squad is marching on your lair",at:"arrives in",home:"Keep warriors at home: they defend the lair.",mine:"Your shield lasts another",logs:"Recent raids",hitWon:"your lair was plundered",hitLost:"attack beaten off",weWon:"victory",weLost:"the raid failed",taken:"wood",hurt:"wounded",safe:"Warriors at home defend the lair. The storehouse always keeps a quarter of its room safe."}
+  coming:"A squad is marching on your lair",at:"arrives in",home:"Keep warriors at home: they defend the lair.",mine:"Your shield lasts another",logs:"Recent raids",hitWon:"your lair was plundered",hitLost:"attack beaten off",weWon:"victory",weLost:"the raid failed",taken:"wood",traps:"traps",hurt:"wounded",safe:"Warriors at home defend the lair. The storehouse always keeps a quarter of its room safe."}
 };
 // Clans on the map.
 const banner={
@@ -390,7 +391,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   if(shield>now)add("p","🛡 "+v.mine+" "+duration(shield-now,t),"world-facts");
   if(!log.length)return;
   const box=add("p","","world-facts");add("b",v.logs,"",box);
-  for(const e of log)add("span",(e.in?(e.won?"🔥 ":"🛡 ")+e.name+": "+(e.won?v.hitWon:v.hitLost):(e.won?"🏆 ":"💢 ")+e.name+": "+(e.won?v.weWon:v.weLost))+(e.wood?" · "+v.taken+" "+(e.in?"−":"+")+e.wood:"")+(e.hurt?" · "+v.hurt+" "+e.hurt:"")+" · "+since(e.at,now),"world-log-line",box);
+  for(const e of log)add("span",(e.in?(e.won?"🔥 ":"🛡 ")+e.name+": "+(e.won?v.hitWon:v.hitLost):(e.won?"🏆 ":"💢 ")+e.name+": "+(e.won?v.weWon:v.weLost))+(e.wood?" · "+v.taken+" "+(e.in?"−":"+")+e.wood:"")+(e.traps?" · 🪤 "+v.traps+" "+e.traps:"")+(e.hurt?" · "+v.hurt+" "+e.hurt:"")+" · "+since(e.at,now),"world-log-line",box);
   markRead(Math.max(...log.map(e=>e.at)));
  }
  // Whose banner flies over this lair, and an invitation from those who may send it.
@@ -409,7 +410,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   const spy=own().spy?.home===cell?own().spy:null;
   if(spy){
    const names=unitNames(language);
-   add("p","👁 "+v.seen+" ("+since(spy.at,now)+"): "+v.power+" "+spy.defense+" · "+v.wood+" "+spy.wood,"world-facts");
+   add("p","👁 "+v.seen+" ("+since(spy.at,now)+"): "+v.power+" "+spy.defense+(spy.traps?" · 🪤 "+v.traps+" "+spy.traps:"")+" · "+v.wood+" "+spy.wood,"world-facts");
    add("p",v.units+": "+a.units.map((u,i)=>names[u.id]+" "+spy.units[i]).join(" · "),"world-facts");
   }
   const calm=own().calm>now?own().calm:0;
@@ -426,7 +427,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   const send=button("",()=>{const units=team.order();pick(null);void order("strike:"+cell+":"+units);},false,"world-send"),road=strikeWalk(own().home,cell);
   const count=()=>{
    const n=team.show(),power=team.power(a.bonus),tired=snapshot.character.energy<STRIKE.energy;
-   facts.textContent=v.path+" "+duration(road,t)+" · "+t.chance+": "+(spy?strikeChance(power.attack,spy.defense)+"%":v.blind)+" · "+t.loot+": 💰\u00a0"+strikeGold(target.level,own().left.gold)+", 🪵\u00a0≤\u00a0"+(spy?Math.min(spy.wood,strikeLoad(power.carry)):strikeLoad(power.carry))+" · "+t.energy+" −"+STRIKE.energy+(own().shield>now?" · "+v.lose:"");
+   facts.textContent=v.path+" "+duration(road,t)+" · "+t.chance+": "+(spy?raidChance(power.attack,n,spy)+"%":v.blind)+" · "+t.loot+": 💰\u00a0"+strikeGold(target.level,own().left.gold)+", 🪵\u00a0≤\u00a0"+(spy?Math.min(spy.wood,strikeLoad(power.carry)):strikeLoad(power.carry))+" · "+t.energy+" −"+STRIKE.energy+(own().shield>now?" · "+v.lose:"");
    send.disabled=busy||n<MIN_MARCH||tired;send.textContent=tired?t.tired:n<MIN_MARCH?t.few+": "+n+" / "+MIN_MARCH:v.attack+" · "+t.back+" "+duration(2*road+STRIKE.fight,t);
   };
   count();

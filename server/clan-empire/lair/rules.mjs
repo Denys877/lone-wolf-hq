@@ -2,6 +2,7 @@ import {PRICES,MOVE_CALM} from "../prices.mjs";
 import {cleanMap} from "./map.mjs";
 import {cleanDust,dustView} from "./dust.mjs";
 import {SECOND_DEN} from "../../../release/clan-empire-preview/dust-world.mjs";
+import {TRAPS_PER,WALL_GUARD} from "../../../release/clan-empire-preview/wall-world.mjs";
 import {cleanPaths,leading,pathsView,quicker} from "./paths.mjs";
 import {leftToday,BOSS,bossRound} from "../../../release/clan-empire-preview/map-world.mjs";
 import {cleanArmy,settleArmy,armyView,CAPACITY} from "./army.mjs";
@@ -9,7 +10,9 @@ import {cleanArmy,settleArmy,armyView,CAPACITY} from "./army.mjs";
 // here runs in the background: wood and buildings catch up when they are read.
 export const BUILDINGS=Object.freeze(["den","sawmill","store"]);
 // Barracks start unbuilt, so lairs saved before them simply read as level zero.
-export const ALL_BUILDINGS=Object.freeze([...BUILDINGS,"barracks"]);
+export const ALL_BUILDINGS=Object.freeze([...BUILDINGS,"barracks","wall"]);
+// Buildings that start from nothing: index 0 of their price is the first level.
+export const LATER=Object.freeze(["barracks","wall"]);
 // The den is the long road to the fortress; everything else stops at five.
 export const MAX_LEVEL=5,DEN_LEVEL=10,HOUR=3600000,REST_COOLDOWN=6*HOUR,START_WOOD=50,DAY=24*HOUR;
 // One crystal finishes this much of a construction; a started part costs a whole one.
@@ -48,7 +51,14 @@ export const COSTS=Object.freeze({
   {gold:400,wood:150,materials:{hide:10},ms:45*minute,den:2},
   {gold:1000,wood:300,materials:{ore:10},ms:4*HOUR,den:3},
   {gold:2500,wood:600,materials:{fang:20},ms:DAY,den:4},
-  {gold:6000,wood:1200,materials:{ore:40},ms:3*DAY,den:5}]
+  {gold:6000,wood:1200,materials:{ore:40},ms:3*DAY,den:5}],
+ // Raids begin with a den of level three, and so does the palisade.
+ wall:[
+  {gold:300,wood:120,materials:{bone:10},ms:30*minute,den:3},
+  {gold:900,wood:350,materials:{hide:20},ms:3*HOUR,den:3},
+  {gold:2200,wood:800,materials:{ore:20},ms:12*HOUR,den:4},
+  {gold:5000,wood:1300,materials:{fang:35},ms:2*DAY,den:5},
+  {gold:10000,wood:2000,materials:{ore:70},ms:4*DAY,den:6}]
 });
 const whole=n=>Number.isSafeInteger(n)&&n>=0;
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
@@ -58,12 +68,12 @@ export function newLair(now){
 // null means "not founded yet". Damaged state is refused, never replaced.
 export function cleanLair(raw){
  if(raw===null||raw===undefined||plain(raw)&&!Object.keys(raw).length)return null;
- const barracks=raw.levels?.barracks??0,level=(n,id)=>Number.isInteger(n)&&n>=1&&n<=(id==="den"?DEN_LEVEL:MAX_LEVEL);
- if(!plain(raw)||raw.v!==1||!plain(raw.levels)||!BUILDINGS.every(id=>level(raw.levels[id],id))||!(barracks===0||level(barracks))||![raw.wood,raw.at,raw.restAt].every(whole)||
+ const barracks=raw.levels?.barracks??0,wall=raw.levels?.wall??0,level=(n,id)=>Number.isInteger(n)&&n>=1&&n<=(id==="den"?DEN_LEVEL:MAX_LEVEL);
+ if(!plain(raw)||raw.v!==1||!plain(raw.levels)||!BUILDINGS.every(id=>level(raw.levels[id],id))||![barracks,wall].every(n=>n===0||level(n))||!whole(raw.traps??0)||(raw.traps??0)>TRAPS_PER*MAX_LEVEL||![raw.wood,raw.at,raw.restAt].every(whole)||
     [raw.build,raw.second??null].some(b=>b!==null&&(!plain(b)||!ALL_BUILDINGS.includes(b.id)||b.to!==(raw.levels[b.id]??0)+1||!level(b.to,b.id)||!whole(b.start)||!whole(b.end)||b.end<b.start))||
     raw.second&&(!raw.build||raw.build.id===raw.second.id))throw Error("invalid_lair_state");
  cleanPaths(raw.paths);cleanDust(raw.dust);
- return {...raw,levels:{...raw.levels,barracks},army:cleanArmy(raw.army),map:cleanMap(raw.map)};
+ return {...raw,levels:{...raw.levels,barracks,wall},army:cleanArmy(raw.army),map:cleanMap(raw.map)};
 }
 function gather(s,until){
  const rate=WOOD_RATE[s.levels.sawmill-1],cap=WOOD_CAP[s.levels.store-1],span=HOUR/rate;
@@ -87,7 +97,7 @@ export function settleLair(state,now){
  s=gather(s,now);
  return s.army?{...s,army:settleArmy(s.army,now)}:s;
 }
-export const nextCost=(s,id)=>COSTS[id][s.levels[id]-(id==="barracks"?0:1)]??null;
+export const nextCost=(s,id)=>COSTS[id][s.levels[id]-(LATER.includes(id)?0:1)]??null;
 export function buildBlock(s,id,heroLevel){
  const cost=nextCost(s,id);
  if(!cost)return "max";
@@ -102,7 +112,7 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,bosses=
  const s=settleLair(saved,now);
  const building=id=>{
   const c=nextCost(s,id);
-  const effect=l=>id==="den"?REST_PERCENT[l-1]:id==="sawmill"?WOOD_RATE[l-1]:id==="store"?WOOD_CAP[l-1]:CAPACITY[l];
+  const effect=l=>id==="den"?REST_PERCENT[l-1]:id==="sawmill"?WOOD_RATE[l-1]:id==="store"?WOOD_CAP[l-1]:id==="wall"?WALL_GUARD*l:CAPACITY[l];
   return {id,level:s.levels[id],effect:effect(s.levels[id]),block:buildBlock(s,id,heroLevel),
    next:c?{to:s.levels[id]+1,gold:c.gold,wood:c.wood,materials:{...c.materials},ms:quicker(s,"builder",c.ms),hero:c.hero??0,effect:effect(s.levels[id]+1),...(c.den?{den:c.den}:{})}:null};
  };
@@ -118,5 +128,5 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,bosses=
     reward:[s.map.boss,s.map.boss.prev].some(r=>r&&!r.paid&&r.n>=bossRound(now).n-1&&now>=BOSS.epoch+r.n*BOSS.period+BOSS.awake)}:{n:0,tries:0,reward:false}}:{}),
    ...(threats?{strikes:true,threats,shield:s.map.shield??0,log:(s.map.log??[]).slice(0,5),spy:s.map.spy??null}:{})}:{home:null}}:{}),
   // Kept apart from "buildings": pages opened before the barracks expect three.
-  buildings:BUILDINGS.map(building),army:{barracks:building("barracks"),...armyView(s.army,s.levels.barracks,b=>leading(s,b),ms=>quicker(s,"teacher",ms),stats,wins)},paths:pathsView(s,heroLevel)};
+  buildings:BUILDINGS.map(building),wall:{...building("wall"),traps:s.traps??0,room:TRAPS_PER*s.levels.wall},army:{barracks:building("barracks"),...armyView(s.army,s.levels.barracks,b=>leading(s,b),ms=>quicker(s,"teacher",ms),stats,wins)},paths:pathsView(s,heroLevel)};
 }

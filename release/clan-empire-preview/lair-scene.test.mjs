@@ -8,7 +8,7 @@ import {armyMessage} from "./army-view.mjs";
 test("every building stands on its place with a served picture, whatever the levels",async()=>{
  const {image}=await import("../../server/clan-empire/render-alpha.mjs"),used=new Set();
  for(let den=0;den<=10;den++)for(let other=0;other<=5;other++){
-  const levels={den,sawmill:other,store:other,barracks:other},s=sceneMarkup(levels,other,Object.keys(LEADERS),true);
+  const levels={den,sawmill:other,store:other,barracks:other,wall:other},s=sceneMarkup(levels,other,Object.keys(LEADERS),true);
   assert.equal(s,sceneMarkup(levels,other,Object.keys(LEADERS),true));assert.doesNotMatch(s,/NaN|undefined|null|style=|<script|on\w+=/);
   for(const [,href,x,y,w,h] of s.matchAll(/href="\.\/([^"]+)" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)){
    used.add(href);assert.ok(+x>=0&&+y>=0&&+x+ +w<=SCENE.width&&+y+ +h<=SCENE.height,href);

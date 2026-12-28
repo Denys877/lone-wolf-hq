@@ -14,7 +14,7 @@ export function cleanMap(m){
  if(m===undefined||m===null)return null;
  const d=m?.day;
  if(!plain(m)||!isCell(m.home)||typeof m.moved!=="boolean"||d!==null&&(!plain(d)||![d.d,d.gold,d.wood,d.items].every(whole))||
-  ![m.shield??0,m.struck??0,m.calm??0].every(whole)||!Array.isArray(m.log??[])||(m.log??[]).length>8||!(m.log??[]).every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&[e.at,e.wood,e.hurt].every(whole))||
+  ![m.shield??0,m.struck??0,m.calm??0].every(whole)||!Array.isArray(m.log??[])||(m.log??[]).length>8||!(m.log??[]).every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&[e.at,e.wood,e.hurt,e.traps??0].every(whole))||
   m.boss!==undefined&&m.boss!==null&&!isBossRecord(m.boss)||m.spy!==undefined&&m.spy!==null&&!isSpy(m.spy)||
   !Array.isArray(m.used)||m.used.length>20||!m.used.every(u=>Array.isArray(u)&&u.length===2&&pointOf(u[0])&&whole(u[1])))throw Error("invalid_lair_state");
  return m;

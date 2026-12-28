@@ -129,7 +129,7 @@ export const strikeGold=(level,left)=>Math.min(left,15*level);
 export const exposedWood=(wood,cap)=>Math.floor(Math.max(0,wood-Math.floor(cap/4))*.3);
 export const strikeLoad=carry=>carry*4;
 // What the scouts saw: warriors at home, defense and wood within reach.
-export const isSpy=s=>s!==null&&typeof s==="object"&&isCell(s.home)&&Array.isArray(s.units)&&s.units.length===3&&[s.at,s.level,s.defense,s.wood,...s.units].every(n=>Number.isSafeInteger(n)&&n>=0);
+export const isSpy=s=>s!==null&&typeof s==="object"&&isCell(s.home)&&Array.isArray(s.units)&&s.units.length===3&&[s.at,s.level,s.defense,s.wood,s.wall??0,s.traps??0,...s.units].every(n=>Number.isSafeInteger(n)&&n>=0);
 // The world boss: one shared health for everybody, on a timetable of its own.
 // It wakes every second day at 06:00 UTC, stays for 36 hours and rests a night.
 // Health falls through five stages, so few hunters earn a part and many earn all.

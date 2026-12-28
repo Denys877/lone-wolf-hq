@@ -219,20 +219,21 @@ body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
 /* The drawn lair:one SVG, HTML buttons above it placed in percent. */
 .lair-stock{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-weight:700;color:#e5c582!important}
 .lair-stock .lair-full{color:#f3b09d}
-.lair-scene{position:relative;aspect-ratio:1045/1400;overflow:hidden;border:1px solid #5d5472;border-radius:12px;background:#121a20}
+.lair-scene{position:relative;aspect-ratio:1045/1560;overflow:hidden;border:1px solid #5d5472;border-radius:12px;background:#121a20}
 .lair-scene svg{display:block;width:100%;height:100%}
-.lair-fire{position:absolute;left:49.8%;top:54%;width:28%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#ffb44a55,#e8792b1f 45%,#e8792b00 70%);pointer-events:none;animation:lair-fire 2.6s ease-in-out infinite alternate}
+.lair-fire{position:absolute;left:49.8%;top:48.5%;width:28%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#ffb44a55,#e8792b1f 45%,#e8792b00 70%);pointer-events:none;animation:lair-fire 2.6s ease-in-out infinite alternate}
 @keyframes lair-fire{0%{opacity:.35}40%{opacity:.85}65%{opacity:.55}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.lair-fire{animation:none}}
 .lair-panel .lair-spot{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;margin:0;padding:0;min-height:44px;border:0;border-radius:12px;background:none;box-shadow:none;color:#f0d9a6;font:700 .75rem Georgia,serif;touch-action:manipulation;-webkit-tap-highlight-color:#c9a56233}
 .lair-panel .lair-spot[aria-expanded=true] .lair-label{background:#2b1e3d;border-color:#b58cf2}
 .lair-panel .lair-spot:focus-visible{outline:2px solid #b58cf2;outline-offset:-2px}
-.lair-panel .lair-spot-den{left:24%;top:3%;width:52%;height:42%}
-.lair-panel .lair-spot-sawmill{left:0;top:39%;width:35%;height:27%}
-.lair-panel .lair-spot-store{right:0;top:39%;width:35%;height:27%}
-.lair-panel .lair-spot-barracks{left:25%;top:58%;width:50%;height:32%;justify-content:flex-end}
+.lair-panel .lair-spot-den{left:24%;top:3%;width:52%;height:37.5%}
+.lair-panel .lair-spot-sawmill{left:4px;top:35%;width:35%;height:24.2%}
+.lair-panel .lair-spot-store{right:0;top:47.5%;width:35%;height:23%}
+.lair-panel .lair-spot-barracks{left:2%;top:61%;width:45%;height:21.7%;justify-content:flex-end}
 .lair-spot-barracks .lair-label{margin-top:0}
-.lair-panel .lair-spot-ward{right:8px;top:22%;width:30%;height:20%;align-items:flex-end}
+.lair-panel .lair-spot-ward{right:8px;top:24.5%;width:30%;height:22.5%;align-items:flex-end}
+.lair-panel .lair-spot-wall{left:20%;top:80%;width:65%;height:19%}
 .lair-dust{display:grid;gap:8px;margin:0 0 8px;font-size:14px;color:#d9cdb6}
 .lair-note{color:#b9b09b;font-size:14px}
 .lair-panel .ward-row{display:grid;gap:4px;padding:8px 0;border-top:1px solid #5d5472}

@@ -4,6 +4,7 @@ import {combatStats} from "../combat-stats.mjs";
 import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,squadPower,raidOffer,finishRaid,addHurt,wound,joinUnits} from "./army.mjs";
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
 import {applyStrikes,defenders,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
+import {TRAPS_PER,isTrapOrder,trapCost} from "../../../release/clan-empire-preview/wall-world.mjs";
 import {addDust,dailyDust,foundDust,hurry} from "./dust.mjs";
 import {bossDust,isDustOrder} from "../../../release/clan-empire-preview/dust-world.mjs";
 import {forget,leading,learn,quicker} from "./paths.mjs";
@@ -18,7 +19,7 @@ import {newHome,reopens,spendDay,remember,worldRows,closedPoints,guardOf,levelOf
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
 import {canLive,isCell,isLive,isPlace,pickHome,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM} from "../prices.mjs";
-import {ALL_BUILDINGS,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
+import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
@@ -27,6 +28,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
 // "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-home" (strongholds) |
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
+// "traps:FROM:TO" (traps of the palisade) |
 // "dust-day" | "dust:BUILDING.LEVEL|train|heal:SIZE" (moon dust) |
 // "path:SKILL:LEVEL" | "path-reset" (the trails of the wolf) |
 // "settle" | "move:CELL" (the free one) | "move:CELL:CRYSTALS" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
@@ -38,7 +40,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const clan=typeof command==="string"&&command.startsWith("clan-")?parseClan(command):null;
   const pack=parsePack(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="fort-back"||command==="fort-home"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isPathOrder(String(command))||
+  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="fort-back"||command==="fort-home"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
@@ -46,7 +48,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    action==="strike"&&isCell(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`strike:${Number(id)}:${level}`||
    action==="move"&&isCell(Number(id))&&(level===undefined?command==="move:"+Number(id):/^\d{1,4}$/.test(level)&&command===`move:${Number(id)}:${level}`)||
    action==="march"&&isPlace(id)&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`march:${id}:${level}`||
-   (build||speed)&&ALL_BUILDINGS.includes(id)&&(id==="barracks"?/^[1-5]$/:id==="den"?/^([2-9]|10)$/:/^[2-5]$/).test(level??"")&&command===`${action}:${id}:${level}`||
+   (build||speed)&&ALL_BUILDINGS.includes(id)&&(LATER.includes(id)?/^[1-5]$/:id==="den"?/^([2-9]|10)$/:/^[2-5]$/).test(level??"")&&command===`${action}:${id}:${level}`||
    action==="train"&&UNITS.includes(id)&&/^[1-9]\d{0,2}$/.test(level??"")&&Number(level)<=MAX_ORDER&&command===`train:${id}:${level}`||
    action==="raid"&&Object.hasOwn(RAIDS,id??"")&&(level===undefined?command==="raid:"+id:LEADERS.includes(level)&&command===`raid:${id}:${level}`)||
    action==="recruit"&&LEADERS.includes(id)&&command==="recruit:"+id;
@@ -106,6 +108,11 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    }
    const {army}=s,barracks=s.levels.barracks;
    const lead=async()=>leading(s,heroBonus(combatStats(character.state.totalXp,await tx.readEquipmentBonuses(),rules)));
+   if(action==="traps"){
+    const from=Number(id),to=Number(level);
+    if((s.traps??0)!==from||to>TRAPS_PER*s.levels.wall)unavailable();
+    return finish({...s,wood:await pay(trapCost(to-from)),traps:to},{traps:to-from});
+   }
    if(action==="dust-day"){
     const next=dailyDust(s,now);
     if(!next)unavailable();
@@ -166,7 +173,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      }catch(e){if(e?.message!=="invalid_lair_state")throw e;console.error("STRIKE_RIVAL_INVALID");}
      const out=strikeOutcome(k,theirs);
      if(out.loot.gold)await tx.creditGold("lair:"+requestId,out.loot.gold);
-     return finish(returnStrike(s,k,out,now),{won:out.won,wounded:total(out.wounded),loot:out.loot,name:k.name});
+     return finish(returnStrike(s,k,out,now),{won:out.won,wounded:total(out.wounded),loot:out.loot,name:k.name,...(out.traps?{traps:out.traps}:{})});
     }
     const cell=Number(id),rows=worldRows(await tx.lockWorldWithNames()),target=rows.find(r=>r.home===cell);
     if(!target||typeof tx.readMates==="function"&&(await tx.readMates()).includes(target.key))unavailable();
@@ -175,7 +182,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(block&&block!=="shield"&&block!=="busy")unavailable();
      const rival=await tx.lockRival(target.key),seen=settleLair(applyStrikes(cleanLair(rival.state),strikeRows(rival.strikes),now),now);
      await tx.debitGold("lair:"+requestId,STRIKE.spy);
-     const spy={home:cell,at:now,level:seen.levels.den,units:unitList(seen.army.units),defense:defenders(seen),wood:woodAtRisk(seen)};
+     const spy={home:cell,at:now,level:seen.levels.den,units:unitList(seen.army.units),defense:defenders(seen),wood:woodAtRisk(seen),wall:seen.levels.wall,traps:seen.traps??0};
      return finish({...s,map:{...map,spy}},{spy});
     }
     const units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)]));
