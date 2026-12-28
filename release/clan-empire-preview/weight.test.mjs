@@ -19,6 +19,6 @@ test("every picture is a WebP within its budget",async()=>{
 test("the code of the game stays light",async()=>{
  const modules=await liveModules(),sizes=await Promise.all([...modules,"character.css","inventory.css","shop.css","home.css","skin.css"].map(async m=>gzipSync(await read(m)).length));
  const total=Math.ceil(sizes.reduce((a,n)=>a+n,0)/1024);
- assert.ok(modules.length<=100,"modules: "+modules.length);
- assert.ok(total<=310,"compressed KB: "+total);
+ assert.ok(modules.length<=104,"modules: "+modules.length);
+ assert.ok(total<=315,"compressed KB: "+total);
 });

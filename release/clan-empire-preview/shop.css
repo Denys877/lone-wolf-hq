@@ -51,3 +51,9 @@
 @media(max-width:359px){.sale-confirm .hero-look{font-size:12px}}
 .hero-look .hero-face img{left:-32%;width:170%;max-width:none}
 .sale-confirm .hero-look span:last-child{display:block;margin-top:4px;white-space:pre-line}
+
+/* What the player already has, and the two windows of a purchase. */
+.shop-owned{color:#a8dba0;font-weight:700}
+.sale-confirm.purchase .item-artwork{width:112px;margin:0 auto 8px}
+.sale-confirm .purchase-name{color:#ffe8b4;font-weight:700}
+.sale-confirm .purchase-owned{padding:8px;border:1px solid #c98a3a;border-radius:8px;color:#ffcf8a}
