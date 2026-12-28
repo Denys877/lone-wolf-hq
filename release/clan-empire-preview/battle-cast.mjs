@@ -3,15 +3,16 @@
 import {rigs} from "./battle-rigs.mjs";
 // size: height of the picture on a stage 300 units high. mood: pace of the idle.
 const f=(size,mood,extra={})=>({size,mood,...extra});
-const prey={pace:1.5,head:.07,tail:.5},dog={pace:1,head:.04,tail:.7},cat={pace:.8,head:.03,tail:1},bear={pace:.6,head:.05,tail:.1,sway:1},spirit={pace:.7,head:.04,tail:.9,hover:5},folk={pace:.8,head:.03,tail:.8},tree={pace:.5,head:.03,tail:0};
-const wolf=(size,extra)=>f(size,dog,extra);
+const prey={pace:1.5,head:.07,tail:.5},dog={pace:1,head:.04,tail:.7},cat={pace:.8,head:.03,tail:1},bear={pace:.6,head:.05,tail:.1,sway:1},spirit={pace:.7,head:.04,tail:.9},folk={pace:.8,head:.03,tail:.8},tree={pace:.5,head:.03,tail:0};
+// faces: wolves and foxes never turn their back on the player while they fight.
+const wolf=(size,extra)=>f(size,dog,{faces:1,...extra});
 export const FOES=Object.freeze({
- hare:f(92,prey),red_fox:f(118,dog),deer:f(188,prey),raccoon:f(84,prey),badger:f(82,bear),forest_wolf:wolf(140),wild_boar:f(112,bear),lynx:f(126,cat),elk:f(204,prey),brown_bear:f(146,bear),
- white_wolf:wolf(148),black_wolf:wolf(148),silver_fox:f(124,dog),white_lynx:f(132,cat),tusked_boar:f(124,bear),old_bear:f(154,bear),giant_elk:f(218,prey),pack_alpha:wolf(158),
- ghost_wolf:f(156,spirit,{glow:"#6cc4ff"}),bear_lord:f(168,bear,{glow:"#ffb45a"}),moon_fox:f(136,spirit,{glow:"#a9c4ff"}),elder_beast:f(170,bear,{glow:"#7dff86"}),black_fang:wolf(162,{glow:"#a04dff"}),wolf_king:wolf(172,{glow:"#ffd27a"}),
- forest_beast:f(142,bear,{does:["swipe","charge"]}),wild_wolf:wolf(142,{does:["bite","flurry"]}),dark_hunter:f(186,folk,{does:["arrow","volley"]}),pack_leader:wolf(162,{does:["flurry","pounce"]}),ancient_predator:f(136,cat,{does:["pounce","shade"],glow:"#ffb45a"}),
+ hare:f(92,prey),red_fox:f(118,dog,{faces:1}),deer:f(188,prey),raccoon:f(84,prey),badger:f(82,bear),forest_wolf:wolf(148),wild_boar:f(112,bear),lynx:f(126,cat),elk:f(204,prey),brown_bear:f(146,bear),
+ white_wolf:wolf(148),black_wolf:wolf(148),silver_fox:f(124,dog,{faces:1}),white_lynx:f(132,cat),tusked_boar:f(124,bear),old_bear:f(154,bear),giant_elk:f(218,prey),pack_alpha:wolf(158),
+ ghost_wolf:f(156,spirit,{faces:1,glow:"#6cc4ff"}),bear_lord:f(168,bear,{glow:"#ffb45a"}),moon_fox:f(136,spirit,{faces:1,glow:"#a9c4ff"}),elder_beast:f(170,bear,{glow:"#7dff86"}),black_fang:wolf(162,{glow:"#a04dff"}),wolf_king:wolf(172,{glow:"#ffd27a"}),
+ forest_beast:f(142,bear,{does:["swipe","charge"]}),wild_wolf:wolf(148,{does:["bite","flurry"]}),dark_hunter:f(186,folk,{does:["arrow","volley"]}),pack_leader:wolf(162,{does:["flurry","pounce"]}),ancient_predator:f(136,cat,{does:["pounce","shade"],glow:"#ffb45a"}),
  forest_guardian:f(232,tree,{boss:1,does:["roots","quake"],glow:"#6dff7c"}),blood_fang:wolf(180,{boss:1,does:["gore","pounce"],glow:"#ff4a3a"}),cursed_werewolf:f(208,folk,{boss:1,does:["axes","crush"],glow:"#ff8a4a"}),ancient_alpha:wolf(188,{boss:1,does:["ghosts","charge"],glow:"#8fd2ff"}),dark_lord:f(212,folk,{boss:1,does:["hammer","charge"],glow:"#ff3b2a"}),
- unknown:wolf(140)
+ unknown:wolf(148)
 });
 const lairs={forest_beast:"lake",wild_wolf:"snow",dark_hunter:"forest",pack_leader:"rocks",ancient_predator:"ruins",forest_guardian:"guardian",blood_fang:"blood",cursed_werewolf:"graves",ancient_alpha:"cliff",dark_lord:"throne"};
 const places={forest:"forest",thicket:"forest",meadow:"meadow",stream:"lake",swamp:"lake",lake:"lake",rocks:"rocks",cave:"cave",hut:"hut",oak:"oak",burnt:"burnt",ruins:"ruins",snow:"snow"};
@@ -36,7 +37,7 @@ export const MOVES=Object.freeze({
  zigzag:c(880,[.5],(k,r)=>({x:-r*tr(k,0,.44,.58,1),y:-18*Math.abs(wave(k,2.5)),lean:.1*wave(k,2.5),run:2})),
  circle:c(980,[.56],(k,r)=>({x:-r*tr(k,.1,.5,.62,1),y:12*hop(k,0,.5)-6*hop(k,.5,1),size:1+.08*hop(k,0,.5),head:-.12*tr(k,0,.2,.5,.6),run:1}),{sound:"bite"}),
  vanish:c(900,[],k=>({alpha:1-.9*tr(k,.15,.45,.7,1),crouch:.08*tr(k,0,.3,.7,1),x:16*wave(k,1)}),{smoke:1}),
- pounce:c(820,[.52],(k,r)=>({x:-r*tr(k,.14,.5,.64,1),y:-76*hop(k,.14,.54),rot:.32*tr(k,.1,.24,.32,.5)-.2*tr(k,.36,.5,.54,.66),crouch:.09*tr(k,0,.09,.12,.2),spread:.6*tr(k,.14,.3,.5,.6)}),{heavy:1,mark:"claws"}),
+ pounce:c(820,[.52],(k,r)=>({x:-r*tr(k,.14,.5,.64,1),y:-46*hop(k,.14,.54),rot:.32*tr(k,.1,.24,.32,.5)-.2*tr(k,.36,.5,.54,.66),crouch:.09*tr(k,0,.09,.12,.2),spread:.6*tr(k,.14,.3,.5,.6)}),{heavy:1,mark:"claws"}),
  howl:c(1150,[],k=>({head:.62*tr(k,.08,.3,.76,1),crouch:.03*tr(k,.1,.3,.7,1)}),{sound:"howl",rings:.28}),
  bristle:c(840,[.62],(k,r)=>({x:2.5*wave(k,9)*tr(k,0,.1,.4,.5)-r*tr(k,.42,.6,.68,1),size:1+.07*tr(k,.05,.25,.7,1),run:1}),{sound:"growl"}),
  burrow:c(960,[],k=>({y:34*tr(k,.1,.4,.62,1),crouch:.2*tr(k,.05,.35,.6,1),x:2*wave(k,8)*tr(k,.1,.2,.5,.6)}),{dust:1}),

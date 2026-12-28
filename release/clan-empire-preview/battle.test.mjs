@@ -50,3 +50,13 @@ test("the stage only shows: it neither decides nor sends anything",async()=>{
   assert.doesNotMatch(code,/session\.|fetch\(|execute\(|sessionStorage/,f);
  }
 });
+
+test("everyone stands on the ground and the wolves keep their eyes on the player",()=>{
+ for(const id of Object.keys(FOES)){
+  const {rig,faces}=foeOf(id);
+  assert.ok(rig.feet.length>0,id);
+  for(const [x,y,w] of rig.feet)assert.ok(x>0&&x<1&&y>.9&&y<=1&&w>0,id);
+  if(/wolf$|fox$|alpha$|leader$|fang$|king$/.test(id)&&id!=="cursed_werewolf"){assert.equal(faces,1,id);assert.ok(rig.head[0]<.25&&rig.mouth[0]<.1,id+" is seen from the side");}
+ }
+ assert.ok(!Object.values(FOES).some(f=>f.mood.hover));
+});
