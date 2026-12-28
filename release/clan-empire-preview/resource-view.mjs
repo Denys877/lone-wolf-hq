@@ -4,7 +4,7 @@ import {woodNow} from "./lair-view.mjs";
 // Everything that is gathered, at the top of the backpack. Display only: the
 // numbers come from the snapshot and take none of the twenty places.
 const text={
- ru:{title:"Ресурсы",hint:"Нажми на ресурс, чтобы узнать, где его взять. Места в рюкзаке они не занимают.",things:"Вещи",wood:"Дерево",food:"Готовая еда",of:"из",about:{
+ ru:{title:"Ресурсы",hint:"Нажми на ресурс, чтобы узнать, где его взять.",things:"Вещи",wood:"Дерево",food:"Готовая еда",of:"из",about:{
   hide:"Добывают на охоте и в вылазках отряда. Нужна для вещей, логова и стражей.",
   bone:"Добывают на охоте и в вылазках отряда. Нужна для вещей и построек.",
   fang:"Дают кабаны, волки и боссы. Нужен для украшений, воинов и построек.",
@@ -15,7 +15,7 @@ const text={
   trophy:"Изредка достаётся от сильных зверей. Нужен, чтобы нанять командира.",
   wood:"Пилит лесопилка, приносит отряд. Лежит на складе. Нужно для построек и воинов.",
   food:"Готовят на костре из мяса. Возвращает энергию. Съесть можно у костра."}},
- uk:{title:"Ресурси",hint:"Натисни на ресурс, щоб дізнатися, де його взяти. Місця в рюкзаку вони не займають.",things:"Речі",wood:"Деревина",food:"Готова їжа",of:"з",about:{
+ uk:{title:"Ресурси",hint:"Натисни на ресурс, щоб дізнатися, де його взяти.",things:"Речі",wood:"Деревина",food:"Готова їжа",of:"з",about:{
   hide:"Здобувають на полюванні та у вилазках загону. Потрібна для речей, лігва й вартових.",
   bone:"Здобувають на полюванні та у вилазках загону. Потрібна для речей і будівель.",
   fang:"Дають кабани, вовки й боси. Потрібне для прикрас, воїнів і будівель.",
@@ -26,7 +26,7 @@ const text={
   trophy:"Зрідка дістається від сильних звірів. Потрібен, щоб найняти командира.",
   wood:"Пиляє тартак, приносить загін. Лежить на складі. Потрібна для будівель і воїнів.",
   food:"Готують на багатті з м’яса. Повертає енергію. З’їсти можна біля багаття."}},
- en:{title:"Resources",hint:"Tap a resource to see where to get it. They take no room in the backpack.",things:"Items",wood:"Wood",food:"Ready food",of:"of",about:{
+ en:{title:"Resources",hint:"Tap a resource to see where to get it.",things:"Items",wood:"Wood",food:"Ready food",of:"of",about:{
   hide:"From hunting and squad raids. Used for gear, the den and guards.",
   bone:"From hunting and squad raids. Used for gear and buildings.",
   fang:"From boars, wolves and bosses. Used for jewellery, warriors and buildings.",

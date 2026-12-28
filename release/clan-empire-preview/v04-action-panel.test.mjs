@@ -12,12 +12,12 @@ test("pending action disables new purchases and requires refresh before retry",a
  const session={refresh:async()=>calls.push("refresh"),retry:async()=>calls.push("retry"),execute:async(...a)=>calls.push(a)};
  const actions=[{kind:"forge",args:["item"],label:"Upgrade"}];
  renderV04ActionPanel(root,{session,state:{pending:{},refreshRequired:true},actions,language:"en"});
- assert.equal(root.children[1].textContent,"Refresh data");
+ assert.equal(root.children[1].textContent,"Refresh the game");
  assert.equal(root.children[2].disabled,true);
  assert.equal(root.children[3].disabled,true);
  await root.children[1].onclick();assert.deepEqual(calls,["refresh"]);
  renderV04ActionPanel(root,{session,state:{pending:{},refreshRequired:false},actions,language:"uk"});
- assert.equal(root.children[1].textContent,"Повторити запит");
+ assert.equal(root.children[1].textContent,"Повторити");
  await root.children[1].onclick();assert.deepEqual(calls,["refresh","retry"]);
 });
 test("ready action forwards only descriptor arguments",async()=>{
@@ -45,13 +45,13 @@ test("daily replays show the actual UTC date without suggesting another credit",
   const result={day:"2026-12-31",step:7,alreadyClaimed:true,gold:60};
   renderV04ActionPanel(root,{state:{result},actions:[],language});
   const text=root.children[1].textContent;
-  assert.ok(text.includes(label)&&text.includes("2026-12-31 UTC")&&text.includes("7/7")&&text.includes("60"));
+  assert.ok(text.includes(label)&&text.includes("2026-12-31")&&text.includes("7/7")&&text.includes("60"));
   assert.ok(!text.includes("+60"));
  }
 });
 
 test("confirmed actions with throttled refresh do not offer a mutation retry",()=>{
- for(const [language,completed] of [["ru","Действие выполнено"],["uk","Дію виконано"],["en","Action completed"]]){
+ for(const [language,completed] of [["ru","Готово"],["uk","Готово"],["en","Done"]]){
   const root=fixture();
   renderV04ActionPanel(root,{state:{refreshRequired:true,wait:60,error:"action_completed_refresh_required"},actions:[],language});
   assert.equal(root.children.length,2);

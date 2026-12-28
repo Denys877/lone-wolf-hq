@@ -6,22 +6,22 @@ const initialStages=new Map([["/v1/session/login","LOGIN"],["/v1/character/read"
 const stateErrors=new Map([["authentication_required","AUTH"],["rate_limited","RATE"],["invalid_response","INVALID"],["invalid_request","REQUEST"],["service_unavailable","SERVICE"]]);
 function entryErrorMessage(doc){
  const lang=doc.getElementById("lang")?.value;
- return ({ru:"Вход не завершён. Откройте игру заново из тестового бота. Код: ",uk:"Вхід не завершено. Відкрийте гру знову з тестового бота. Код: ",en:"Sign-in incomplete. Reopen the game from the test bot. Code: "})[lang]??"Вход не завершён. Откройте игру заново из тестового бота. Код: ";
+ return ({ru:"Вход не завершён. Открой игру заново из тестового бота. Код: ",uk:"Вхід не завершено. Відкрий гру знову з тестового бота. Код: ",en:"Sign-in incomplete. Reopen the game from the test bot. Code: "})[lang]??"Вход не завершён. Открой игру заново из тестового бота. Код: ";
 }
 function showFailure(doc,status,code,hint,telegram){
  const messages={
   INVITE:{ru:"В игру пускают по приглашению. Попроси у друга ссылку: в игре есть кнопка «Пригласить волка». Твой номер Telegram:",uk:"До гри пускають за запрошенням. Попроси в друга посилання: у грі є кнопка «Запросити вовка». Твій номер Telegram:",en:"You need an invitation to play. Ask a friend for a link: the game has an \"Invite a wolf\" button. Your Telegram number:"},
   FULL:{ru:"Мест в тесте пока нет. Попробуй зайти по этой ссылке позже.",uk:"Місць у тесті поки немає. Спробуй зайти за цим посиланням пізніше.",en:"The test is full right now. Try this link again later."},
-  REPLAY:{ru:"Для входа нужен новый запуск через Telegram. Если игра не откроется, закройте её и нажмите Play в боте.",uk:"Дані входу вже використано. Закрийте гру й відкрийте її з бота.",en:"Sign-in data already used. Close the game and reopen it from the bot."},
-  ACTIVE:{ru:"Достигнут лимит активных сеансов.",uk:"Досягнуто ліміту активних сеансів.",en:"Active session limit reached."},
+  REPLAY:{ru:"Открой игру через Telegram ещё раз. Если игра не откроется, закрой её и нажми Play в боте.",uk:"Цей вхід уже використано. Закрий гру й відкрий її з бота.",en:"This sign-in was already used. Close the game and reopen it from the bot."},
+  ACTIVE:{ru:"Игра уже открыта на нескольких устройствах.",uk:"Гра вже відкрита на кількох пристроях.",en:"The game is already open on several devices."},
   WINDOW:{ru:"Слишком много входов за 10 минут.",uk:"Забагато входів за 10 хвилин.",en:"Too many sign-ins in 10 minutes."}
  };
  const selector=doc.getElementById("lang");
  function render(){
-  const unavailable={ru:"Закрытая альфа недоступна. Откройте игру через тестового бота Telegram.",uk:"Закрита альфа недоступна. Відкрийте гру через тестового бота Telegram.",en:"Closed alpha unavailable. Open the game from the Telegram test bot."};
+  const unavailable={ru:"Закрытая альфа недоступна. Открой игру через тестового бота Telegram.",uk:"Закрита альфа недоступна. Відкрий гру через тестового бота Telegram.",en:"Closed alpha unavailable. Open the game from the Telegram test bot."};
   if(hint){
    const lang=["ru","uk","en"].includes(selector?.value)?selector.value:"ru";
-   const wait={ru:"Откройте игру из бота через",uk:"Відкрийте гру з бота через",en:"Reopen from the bot in"};
+   const wait={ru:"Открой игру из бота через",uk:"Відкрий гру з бота через",en:"Reopen from the bot in"};
    const unit={ru:"мин.",uk:"хв.",en:"min."};
    status.textContent=messages[hint.reason][lang]+(hint.minutes?" "+wait[lang]+" "+hint.minutes+" "+unit[lang]:"")+" "+code+"-"+hint.reason;
    const id=telegram?.initDataUnsafe?.user?.id;
@@ -194,8 +194,8 @@ if(typeof document!=="undefined")void bootClosedAlpha({doc:document,telegram:glo
 
 function setupMusic(toggle){
  const lang=document.getElementById("lang");
- const label=document.getElementById("music-label");
- const translate=()=>{label.textContent=({ru:"Музыка",uk:"Музика",en:"Music"})[lang.value]||"Music";};
+ const label=document.getElementById("music-label"),speech=document.querySelector("label[for=lang]");
+ const translate=()=>{speech.textContent=({ru:"Язык",uk:"Мова",en:"Language"})[lang.value]||"Language";label.textContent=({ru:"Музыка",uk:"Музика",en:"Music"})[lang.value]||"Music";};
  translate();
  lang.addEventListener("change",translate);
  const track=new Audio();

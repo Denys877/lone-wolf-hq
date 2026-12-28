@@ -1,3 +1,4 @@
+import {localReset} from "./local-time.mjs";
 // DOM-only view; never calculates or credits rewards.
 const labels={
  ru:{title:"Задания стаи",daily:"Ежедневные",weekly:"Еженедельные",daily_hunts:"Охота",daily_wins:"Победы",weekly_hunts:"Недельная охота",weekly_wins:"Недельные победы",gold:"Золото",crystals:"Кристаллы",xp:"Опыт",claim:"Получить награду",done:"Получено",pending:"В процессе",busy:"Загрузка…",error:"Не удалось обновить задания"},
@@ -29,9 +30,9 @@ export function renderQuests(root,{lang="ru",quests=[],busy=false,error=false,on
 // The notes of the camp board: how far every quest is and what it pays. The
 // server counts and pays; the board never promises more than gold and experience.
 const board={
- ru:{note:"Счёт идёт сам, пока ты охотишься. Забери награду до обновления: потом счёт начнётся заново.",off:"Счёт идёт сам, пока ты охотишься. Награды за задания пока не включены.",daily:"Обновление каждый день в 00:00 UTC",weekly:"Обновление по понедельникам в 00:00 UTC",full:"Выполнено",paid:"Получено",take:"Забрать",gold:"золота",xp:"опыта",fight:"Сначала закончи бой."},
- uk:{note:"Лічба йде сама, поки ти полюєш. Забери нагороду до оновлення: потім лічба почнеться заново.",off:"Лічба йде сама, поки ти полюєш. Нагороди за завдання поки не ввімкнено.",daily:"Оновлення щодня о 00:00 UTC",weekly:"Оновлення щопонеділка о 00:00 UTC",full:"Виконано",paid:"Отримано",take:"Забрати",gold:"золота",xp:"досвіду",fight:"Спершу закінчи бій."},
- en:{note:"It counts by itself while you hunt. Take the reward before the reset: then the count starts again.",off:"It counts by itself while you hunt. Quest rewards are not switched on yet.",daily:"Resets every day at 00:00 UTC",weekly:"Resets on Mondays at 00:00 UTC",full:"Done",paid:"Claimed",take:"Claim",gold:"gold",xp:"XP",fight:"Finish the fight first."}
+ ru:{note:"Забери награду до обновления: потом счёт начнётся заново.",off:"Счёт идёт сам, пока ты охотишься. Награды за задания пока не включены.",daily:"Новые каждый день в {t}",weekly:"Новая неделя: {w}",full:"Выполнено",paid:"Получено",take:"Забрать",gold:"золота",xp:"опыта",fight:"Сначала закончи бой."},
+ uk:{note:"Забери нагороду до оновлення: потім лічба почнеться заново.",off:"Лічба йде сама, поки ти полюєш. Нагороди за завдання поки не ввімкнено.",daily:"Нові щодня о {t}",weekly:"Новий тиждень: {w}",full:"Виконано",paid:"Отримано",take:"Забрати",gold:"золота",xp:"досвіду",fight:"Спершу закінчи бій."},
+ en:{note:"Take the reward before the reset: then the count starts again.",off:"It counts by itself while you hunt. Quest rewards are not switched on yet.",daily:"New ones every day at {t}",weekly:"New week: {w}",full:"Done",paid:"Claimed",take:"Claim",gold:"gold",xp:"XP",fight:"Finish the fight first."}
 };
 export const questReady=snapshot=>snapshot?.wilds?.quests===true&&!!snapshot.quests?.some(q=>q.complete&&!q.claimed);
 // claim: {disabled,fighting,run} exists only when the server pays rewards.
@@ -54,7 +55,7 @@ export function renderQuestBoard(root,quests,language,claim=null){
    take.onclick=()=>{if(take.disabled)return;take.disabled=true;void claim.run(q.id);};
    if(claim.fighting)add(li,"small",b.fight);
   }
-  add(root,"small",b[period]);
+  add(root,"small",b[period].replace("{t}",localReset(language)).replace("{w}",localReset(language,true)));
  }
  add(root,"p",claim?b.note:b.off);
 }

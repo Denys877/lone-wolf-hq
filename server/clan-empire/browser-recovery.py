@@ -203,11 +203,11 @@ def check_view(browser):
        inventoryRoot:document.querySelector('#inventory-panel'),actionRoot:document.querySelector('#action-panel')});
       await view.refresh();
     }""")
-    page.get_by_text("Хранилище недоступно", exact=False).wait_for()
+    page.get_by_text("Телефон не даёт игре", exact=False).wait_for()
     assert page.get_by_text("Тренировка · 5 энергии", exact=True).is_disabled()
     assert page.locator(".wallet-gold dd").inner_text() == "500"
     page.evaluate("void allowStorage()")
-    page.get_by_text("Обновить данные", exact=True).click()
+    page.get_by_text("Обновить игру", exact=True).click()
     page.wait_for_function("!document.querySelector('#action-panel button').disabled")
     for language in ["ru", "uk", "en"]:
         page.evaluate("language=>view.setLanguage(language)", language)
@@ -216,7 +216,7 @@ def check_view(browser):
     assert page.get_by_text("Wild wolf · Lv. 5", exact=True).is_disabled()
     assert page.get_by_text("Forest beast · 10 energy", exact=True).is_enabled()
     page.evaluate("window.gold=450")
-    page.get_by_text("Refresh data", exact=True).click()
+    page.get_by_text("Refresh the game", exact=True).click()
     page.wait_for_function("document.querySelector('.wallet-gold dd')?.textContent==='450'")
     before = page.evaluate("window.gold=425;reads")
     peer.evaluate("""key=>{
@@ -232,11 +232,11 @@ def check_view(browser):
     page.evaluate("window.gold=400")
     peer.evaluate("""key=>localStorage.setItem(key,JSON.stringify({
        kind:'training',args:[],requestId:crypto.randomUUID()}))""", KEY)
-    page.get_by_text("Retry request", exact=True).wait_for()
+    page.get_by_text("Try again", exact=True).wait_for()
     assert page.locator(".wallet-gold dd").inner_text() == "400"
     assert page.get_by_text("Training · 5 energy", exact=True).is_disabled()
     peer.evaluate("key=>localStorage.removeItem(key)", KEY)
-    page.get_by_text("Retry request", exact=True).wait_for(state="detached")
+    page.get_by_text("Try again", exact=True).wait_for(state="detached")
     page.evaluate("window.gold=350;dispatchEvent(new Event('online'))")
     page.wait_for_function("document.querySelector('.wallet-gold dd')?.textContent==='350'")
     page.evaluate("window.active=false")
@@ -330,8 +330,8 @@ def check_alpha(browser, atomic=False):
     # First a successful training whose follow-up wallet read is throttled.
     page.evaluate("route=>window.limitNext=route", 'snapshot/read-v2' if atomic == 2 else ('snapshot/read' if atomic else 'wallet/read'))
     page.get_by_text("Training · 5 energy", exact=True).click()
-    page.get_by_text("Action completed.", exact=False).wait_for()
-    refresh = page.get_by_text("Refresh data", exact=True)
+    page.get_by_text("Done. Refresh the game.", exact=False).wait_for()
+    refresh = page.get_by_text("Refresh the game", exact=True)
     assert refresh.is_disabled()
     assert page.evaluate("localStorage.length===0 && ids.length===4")
     before = page.evaluate("paths.length")
@@ -344,10 +344,10 @@ def check_alpha(browser, atomic=False):
     # A rejected mutation retains its original UUID and needs a manual retry.
     page.evaluate("window.limitNext='training/resolve'")
     page.get_by_text("Training · 5 energy", exact=True).click()
-    page.get_by_text("Request limit reached", exact=False).wait_for()
+    page.get_by_text("Too fast. Wait", exact=False).wait_for()
     assert page.evaluate("localStorage.length===1 && ids.length===5")
     refresh.click()
-    page.get_by_text("Retry request", exact=True).click()
+    page.get_by_text("Try again", exact=True).click()
     page.wait_for_function("document.querySelector('#meter-energy')?.value===65")
     # Snapshot rendering precedes asynchronous journal clearing (Web Locks).
     # Wait for the settled receipt, then check the exact retry count and UUID.

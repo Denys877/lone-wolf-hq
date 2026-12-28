@@ -1,3 +1,4 @@
+import {localReset} from "./local-time.mjs";
 import {watchProgress} from "./watch-progress.mjs";
 import {renderServerShop} from "./server-shop-view.mjs";
 import {renderHeroServices} from "./services.mjs";
@@ -18,9 +19,9 @@ import {renderServerInventory} from "./server-inventory-view.mjs";
 import {renderV04ActionPanel} from "./v04-action-panel.mjs";
 const dailyGold=[10,15,20,25,30,40,60];
 const dailyText={
- ru:["Ежедневный вход","День","Сегодня получено","Награда за сегодня","Новый день в 00:00 UTC. Пропуск сбрасывает серию.","день","Забрать","Сначала закончи бой."],
- uk:["Щоденний вхід","День","Сьогодні отримано","Нагорода за сьогодні","Новий день о 00:00 UTC. Пропуск скидає серію.","день","Забрати","Спершу закінчи бій."],
- en:["Daily check-in","Day","Claimed today","Today's reward","Resets at 00:00 UTC. Missing a day resets the streak.","day","Claim","Finish the fight first."]
+ ru:["Ежедневный вход","День","Сегодня получено","Награда за сегодня","Новый день в {t}. Пропустишь день, и серия начнётся сначала.","день","Забрать","Сначала закончи бой."],
+ uk:["Щоденний вхід","День","Сьогодні отримано","Нагорода за сьогодні","Новий день о {t}. Пропустиш день, і серія почнеться спочатку.","день","Забрати","Спершу закінчи бій."],
+ en:["Daily check-in","Day","Claimed today","Today's reward","New day at {t}. Miss a day and the streak starts over.","day","Claim","Finish the fight first."]
 };
 export function dailyProgress({utcDay,lastClaim}){
  const age=lastClaim?(Date.parse(utcDay)-Date.parse(lastClaim.day))/86400000:Infinity;
@@ -61,7 +62,7 @@ export function renderDailyCalendar(root,daily,language,claim){
   b.onclick=()=>{if(b.disabled)return;b.disabled=true;void claim.run();};
   if(claim.fighting)add(root,"p",t[7]);
  }
- add(root,"small",t[4]);
+ add(root,"small",t[4].replace("{t}",localReset(language)));
 }
 
 export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,language="ru",getActions=()=>[],onError=()=>{}}){
@@ -210,7 +211,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(closed||snapshot!==updated||state.busy||state.error||state.pending||remaining()>0)return;
   const message=doc.createElement("p");
   message.setAttribute("role","status");
-  message.textContent=({ru:"Данные персонажа обновлены",uk:"Дані персонажа оновлено",en:"Character data updated"})[language]+" · "+new Date().toLocaleTimeString(language);
+  message.textContent=({ru:"Игра обновлена",uk:"Гру оновлено",en:"Game refreshed"})[language]+" · "+new Date().toLocaleTimeString(language);
   actionRoot.append(message);
  }
  async function refresh(){

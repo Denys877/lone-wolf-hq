@@ -47,7 +47,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  if(!collapsible)root.append(el("h2","inventory-title",w[9]));
  const cell=(item,slot)=>{
  const n=el("div","inventory-cell");
- n.append(el("span","inventory-slot",slot?w[slots.indexOf(slot)]:w[16]));
+ n.append(el("span","inventory-slot",slot?w[slots.indexOf(slot)]:""));if(!item)n.classList?.add("cell-empty");
  if(item){
  n.dataset.rarity=item.rarity;
  n.append(el("span","inventory-rarity",w[17+rarities.indexOf(item.rarity)]));
@@ -74,12 +74,12 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  const t=({ru:["Все","Тип предмета","Редкость","Нет подходящих предметов"],uk:["Усі","Тип предмета","Рідкість","Немає відповідних предметів"],en:["All","Item type","Rarity","No matching items"]})[language]??["All","Item type","Rarity","No matching items"];
  const controls=el("div","inventory-filters");
  const count=el("p","inventory-filter-count");
- function drawBag(){const visible=filterBag(inventory.items,filter.slot,filter.rarity);const all=filter.slot==="all"&&filter.rarity==="all";grid.replaceChildren();for(let i=0;i<(all?20:visible.length);i++)grid.append(cell(visible[i],visible[i]?.slot));if(!all&&!visible.length)grid.append(el("p","",t[3]));count.textContent=visible.length+"/"+bag.length;}
+ function drawBag(){const visible=filterBag(inventory.items,filter.slot,filter.rarity);const all=filter.slot==="all"&&filter.rarity==="all";grid.replaceChildren();for(let i=0;i<(all?20:visible.length);i++)grid.append(cell(visible[i],visible[i]?.slot));if(!all&&!visible.length)grid.append(el("p","",t[3]));count.textContent=visible.length+" / "+bag.length;count.hidden=all;}
  for(const [key,options,offset,label] of [["slot",slots,0,t[1]],["rarity",rarities,17,t[2]]]){const wrapper=el("label","",label),select=el("select","");for(const [i,value] of ["all",...options].entries()){const option=el("option","",i===0?t[0]:w[offset+i-1]);option.value=value;select.append(option);}select.value=filter[key];select.onchange=()=>{filter[key]=select.value;drawBag();};wrapper.append(select);controls.append(wrapper);}
  if(typeof salePrice==="function"&&bag.some(item=>salePrice(item.templateId)===null)){
   bagRoot.append(el("p","sale-notice",saleLabels(language)[3]));
  }
- bagRoot.append(controls,count,grid);drawBag();
+ controls.hidden=!bag.length;bagRoot.append(controls,count,grid);drawBag();
  const layout=collapsible&&doc.getElementById?.("equipment-layout");
  if(layout)renderWolfSlots(layout,inventory,language,(slot,index,item)=>{
   const section=(item?gearRoot:bagRoot).parentElement;
@@ -92,7 +92,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
    rarity.value="all";
    drawBag();
   }
-  const target=item?gear.children[index]:controls;
+  const target=item?gear.children[index]:bag.length?controls:grid;
   target.tabIndex=-1;
   target.focus({preventScroll:true});
   target.scrollIntoView({block:"center"});

@@ -47,13 +47,16 @@ function maybePreload(doc,record,level){
  record.preloaded.decoding="async";
  record.preloaded.src=stageImagePath(record.id+1,512,record.form);
 }
+const rarityWords={ru:["Обычный","Необычный","Редкий","Эпический","Легендарный","Мифический","Вечный"],uk:["Звичайний","Незвичайний","Рідкісний","Епічний","Легендарний","Міфічний","Вічний"]};
+const rarityOrder=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Eternal"];
+export const rarityName=(id,language)=>rarityWords[language]?.[rarityOrder.indexOf(RARITIES[id-1])]??RARITIES[id-1];
 // The portrait in the clothes the player really wears; the level only gives the title.
 function renderDressed(doc,container,form,id,lang,gear,gameId){
  const layers=wolfLayers(gear).filter(l=>l.name),t=labels(lang),previous=rendered.get(container);
  const key=["gear",gameId,form,id,lang,...layers.map(l=>l.name)].join(":");
  if(previous?.key===key&&container.childNodes?.length===2)return;
  const title=doc.createElement("p"),frame=doc.createElement("div"),missing=doc.createElement("span"),name=stageName(form,id,lang);
- title.className="appearance-title";title.textContent=name+" · "+RARITIES[id-1];
+ title.className="appearance-title";title.textContent=name+" · "+rarityName(id,lang);
  if(gameId&&previous?.dressed===gameId&&previous.form===form&&id>previous.id){title.setAttribute("role","status");title.textContent=t.risen+": "+title.textContent;}
  frame.className="appearance-frame appearance-gear";missing.textContent=t.missing;missing.hidden=true;
  frame.append(missing,...layers.map((l,i)=>{
@@ -77,7 +80,7 @@ export function renderAppearance(doc,container,form,level,lang,{server=false,app
  const advance=server&&previous?.server&&previous.gameId===gameId&&!!gameId&&previous.form===form&&id>previous.id&&container.childNodes?.length===2;
  const title=doc.createElement("p"),frame=doc.createElement("div"),placeholder=doc.createElement("span"),img=doc.createElement("img");
  const name=stageName(form,id,lang);
- title.textContent=name+" · "+RARITIES[id-1];
+ title.textContent=name+" · "+rarityName(id,lang);
  title.className="appearance-title";
  if(advance){title.setAttribute("role","status");title.textContent=t.unlocked+": "+title.textContent;}
  frame.className="appearance-frame";placeholder.textContent=t.missing;img.alt=name;img.hidden=true;

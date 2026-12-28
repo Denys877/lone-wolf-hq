@@ -68,7 +68,7 @@ An old hare with a white mark sits in the centre. A lost earring shines by its p
 @fox_tallgrass Fox in the Tall Grass
 The grass is waist high. A red tail flickers left, then right, as if there were two foxes.
 - Watch where crickets fall silent | The silence gave it away. | The crickets fell silent around you.
-- Throw a stone aside | It turned to the noise. | The fox leapt at you, not at the stone.
+- Throw a stone aside | It turned to the noise. | The fox saw the throw and leapt at you.
 - Tread a path and wait | Foxes like an easy road. The trap is set. | It sat beside you a while and took another road.
 @fox_henhouse Thief in the Night
 Three nights running, hens vanish from widow Martha's yard. There is a fresh burrow and red fur under the barn wall.
@@ -137,14 +137,14 @@ Something is in the reeds. A splash, a snuffle, silence. Another splash. You can
 - String a line and make noise | It rushed right at you, but the line is ready.
 @wolf_trail Wolf Tracks
 The tracks run straight as a thread. A hundred paces on, there are twice as many.
-- Walk beside the trail, not on it | The trail led to a lone pine. | The wolf was doing the same, only behind you.
+- Walk to the side of the trail | The trail led to a lone pine. | The wolf was doing the same, only behind you.
 - Cut across to the water | You got there first. | A bed by the water is already cooling.
 - Leave a snare on the trail | It will come back over its own tracks. | It came back before you tied the knot.
 @@pine
 A courier's torn bag lies under the pine. The letter is whole, the seal broken. The wolf is close: the needles still sway.
 - Rush where the needles sway | You caught it off guard. | That was a squirrel. The wolf was on the left.
 - Read the letter aloud | "It hates the human voice." The courier was right.
-- Search the bag | A trap and a few coins. | What jumped out was no coin but a wolf.
+- Search the bag | A trap and a few coins. | A wolf jumped out from behind it.
 @stream_hunter Predator by the Stream
 Fog lies on the water. A paw print on a wet stone is filling with water right now.
 - Freeze and listen | Breathing on the right, five paces away. | Breathing on the back of your neck.

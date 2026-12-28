@@ -50,7 +50,7 @@ export function renderLair(root,options){
    root.querySelector(".lair-detail")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});
   };
  }
- if(!open){add("p",t.tap,"lair-hint");done();return;}
+ if(!open){if(l.buildings.every(b=>b.level<2))add("p",t.tap,"lair-hint");done();return;}
  const detail=add("div",undefined,"lair-detail"),b=buildings.find(x=>x.id===open),inner=kit.into(detail);
  detail.dataset.of=open;
  const shut=add("button","✕","lair-close",detail);shut.type="button";shut.dataset.key="close";shut.setAttribute("aria-label",t.close);

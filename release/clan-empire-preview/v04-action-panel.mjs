@@ -148,37 +148,37 @@ const sections={
  training:{ru:"Тренировка",uk:"Тренування",en:"Training"}
 };
 const strings={
- ru:{busy:"Выполняется…",refresh:"Обновить данные",retry:"Повторить запрос",pending:"Есть незавершённая операция",error:"Не удалось завершить действие"},
- uk:{busy:"Виконується…",refresh:"Оновити дані",retry:"Повторити запит",pending:"Є незавершена операція",error:"Не вдалося завершити дію"},
- en:{busy:"Working…",refresh:"Refresh data",retry:"Retry request",pending:"An operation is pending",error:"Could not complete action"}
+ ru:{busy:"Выполняется…",refresh:"Обновить игру",retry:"Повторить",pending:"Прошлое действие ещё не завершено",error:"Не получилось. Попробуй ещё раз"},
+ uk:{busy:"Виконується…",refresh:"Оновити гру",retry:"Повторити",pending:"Попередня дія ще не завершена",error:"Не вийшло. Спробуй ще раз"},
+ en:{busy:"Working…",refresh:"Refresh the game",retry:"Try again",pending:"The last action is not finished yet",error:"It did not work. Try again"}
 };
 // The caller supplies server-derived action descriptors, never local reward calculations.
 export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefresh=()=>session.refresh(),language="ru",onError=()=>{}}){
  const t=strings[language]??strings.ru,doc=root.ownerDocument;
  const fragment=doc.createDocumentFragment();
- function button(label,disabled,fn,parent=fragment){
-  const b=doc.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;
+ function button(label,disabled,fn,parent=fragment,cls=""){
+  const b=doc.createElement("button");b.type="button";b.textContent=label;if(cls)b.className=cls;b.disabled=disabled;
   b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){onError(e);}finally{b.disabled=disabled;}};
   parent.append(b);
  }
  const status=doc.createElement("p");status.setAttribute("role","status");
  const reconnect={ru:"Связь прервалась. Восстанавливаю, ничего не нажимай…",uk:"Зв’язок перервався. Відновлюю, нічого не натискай…",en:"Connection lost. Restoring it, no need to press anything…"};
  const expired=state.error==="authentication_required";
- const login={ru:"Откройте игру заново в Telegram для повторного входа.",uk:"Відкрийте гру знову в Telegram для повторного входу.",en:"Reopen the game in Telegram to sign in again."};
+ const login={ru:"Открой игру заново в Telegram.",uk:"Відкрий гру знову в Telegram.",en:"Reopen the game in Telegram."};
  status.textContent=state.reconnecting?reconnect[language]??reconnect.ru:state.busy?t.busy:expired?(login[language]??login.ru):state.pending?t.pending:state.error?t.error:"";
  if(!state.busy&&["invalid_pending_operation","storage_unavailable"].includes(state.error)){
   const messages={
-   ru:["Не удалось прочитать запись об операции. Действия приостановлены.","Хранилище недоступно. Проверьте доступ и обновите данные."],
-   uk:["Не вдалося прочитати запис про операцію. Дії призупинено.","Сховище недоступне. Перевірте доступ і оновіть дані."],
-   en:["Cannot read the saved operation. Actions are paused.","Storage unavailable. Check access and refresh data."]
+   ru:["Не получилось прочитать прошлое действие. Открой игру заново.","Телефон не даёт игре сохраняться. Обнови игру."],
+   uk:["Не вийшло прочитати попередню дію. Відкрий гру знову.","Телефон не дає грі зберігатися. Онови гру."],
+   en:["The last action could not be read. Reopen the game.","The phone does not let the game save. Refresh the game."]
   };
   status.textContent=(messages[language]??messages.ru)[state.error==="storage_unavailable"?1:0];
  }
  if(!state.busy&&!expired){
   const words={
-   ru:["Действие выполнено. Обновите данные.","Лимит запросов. Пауза до обновления","с","Можно обновить данные."],
-   uk:["Дію виконано. Оновіть дані.","Ліміт запитів. Пауза до оновлення","с","Можна оновити дані."],
-   en:["Action completed. Refresh your data.","Request limit reached. Wait before refreshing","s","You can refresh your data."]
+   ru:["Готово. Обнови игру.","Слишком быстро. Подожди","с","Теперь можно обновить игру."],
+   uk:["Готово. Онови гру.","Зашвидко. Зачекай","с","Тепер можна оновити гру."],
+   en:["Done. Refresh the game.","Too fast. Wait","s","You can refresh the game now."]
   };
   const labels=words[language]??words.ru;
   const completed=state.error==="action_completed_refresh_required";
@@ -192,7 +192,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  const story=stories[language]??stories.ru;
  const active=(r?.ongoing||r?.scouting&&!dismissed.has(r))&&actions.find(a=>a.kind==="hunt"&&a.args[0]===r.enemyId);
  if(state.error==="hunt_unavailable"){
-  status.textContent=({ru:"Охота недоступна или истекло время боя. Обнови данные и выбери цель заново.",uk:"Онови дані й обери ціль знову.",en:"Hunt unavailable or expired. Refresh and pick a target again."})[language];
+  status.textContent=({ru:"Время боя вышло. Обнови игру и выбери цель заново.",uk:"Час бою вийшов. Онови гру й обери ціль знову.",en:"The fight has run out of time. Refresh and pick a target again."})[language];
  }
  // The snapshot carries the unfinished wild hunt, so it survives a reload.
  const wildRun=snapshot?.wilds?.run;
@@ -243,7 +243,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   };
   const labels=words[language]??words.ru;
   const result=doc.createElement("p");
-  result.textContent=[labels[Number(r.alreadyClaimed)],r.day+" UTC",labels[2]+" "+r.step+"/7",labels[3]+": "+r.gold].join(" · ");
+  result.textContent=[labels[Number(r.alreadyClaimed)],r.day,labels[2]+" "+r.step+"/7",labels[3]+": "+r.gold].join(" · ");
   fragment.append(result);
  }
  const made=craftMessage(r,language);
@@ -276,7 +276,8 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>session.execute(action.kind,...action.args),groups.get(action.kind));
  }
  if(snapshot&&!state.refreshRequired&&!state.pending&&typeof session?.refresh==="function"){
-  button(t.refresh,!!state.busy,onRefresh);
+  // Everything refreshes by itself; the spare key waits in the settings.
+  button(t.refresh,!!state.busy,onRefresh,undefined,"refresh-spare");
  }
  root.replaceChildren(fragment);
 }

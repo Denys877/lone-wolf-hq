@@ -16,7 +16,8 @@ body:is([data-view=home],[data-view=map]) .game-layout,
 body[data-view]:not([data-view=hero]) #character-panel,
 body[data-view]:not([data-view=hero],[data-view=bag]) #inventory-panel,
 body[data-view]:not([data-view=shop]) #shop-panel,
-body[data-view]:not([data-view=hunt],[data-view=craft]) #action-panel,
+body[data-view]:not([data-view=hunt],[data-view=craft],[data-view=settings]) #action-panel,
+body[data-view=settings] #action-panel>:not(.refresh-spare),body[data-view]:not([data-view=settings]) .refresh-spare,
 body[data-view=craft] #action-panel>.section-disclosure:not([data-section=craft]),
 body[data-view=hunt] #action-panel>[data-section=craft],
 body:is([data-view=home],[data-view=map]) #view-bar,
@@ -321,3 +322,13 @@ body{--pl-face:64px}
 .pl-text{display:grid;min-width:0}
 .pl-text b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl-text small{color:#b9b2a5;font-size:.875rem}
+
+/* Settings: one window with a line for each switch, the spare refresh key below. */
+body[data-view=settings] main>header{position:relative;display:grid;gap:4px;margin:8px 0 12px;padding:24px 24px 16px;border:1px solid transparent;border-image:url(./assets/ui/window.webp) 182 181 167 180 fill/51px 51px 47px 50px stretch}
+body[data-view=settings] main>header :is(.brand,.subtitle){display:none}
+body[data-view=settings] main>header label[for=lang]{position:static;clip-path:none;width:auto;height:auto;font-size:1rem;text-align:left}
+body[data-view=settings] main>header select{width:100%;margin-bottom:8px}
+body[data-view=settings] main>header label:not([for]){display:flex;flex-direction:row-reverse;justify-content:space-between;min-height:48px;padding:0;border-top:1px solid #3b3347;font-size:1rem}
+body[data-view=settings] main>header input[type=checkbox]{width:24px;height:24px;accent-color:#8f5be0}
+body[data-view=settings] #gameid{margin:8px 0 0;font-size:.75rem;overflow-wrap:anywhere}
+body[data-view=settings] #action-panel{padding:0;border:0;border-image:none}body[data-view=settings] #action-panel::before{display:none}
