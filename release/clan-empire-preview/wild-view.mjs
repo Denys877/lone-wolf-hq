@@ -1,3 +1,4 @@
+import {dangerArt,huntPicture,placeArt,targetButton} from "./hunt-art.mjs";
 import {renderFound} from "./loot-view.mjs";
 import {getText} from "./wilds/text.mjs";
 import {materialDescription} from "./materials.mjs";
@@ -12,7 +13,8 @@ const storyKey=(run,where,scene)=>where==="event"?"!"+scene:run.quest+"/"+scene;
 function kit(doc,parent){
  return (tag,text,cls,to=parent)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;to.append(n);return n;};
 }
-function header(add,t,run){
+function header(add,t,run,doc,card){
+ const picture=huntPicture(doc,placeArt(run.place),"hunt-scene");if(picture)card.append(picture);
  add("strong",t.titles[run.quest]??t.ui.title);
  const line=add("p",undefined,"wild-tags");
  for(const [text,cls] of [[t.danger[run.danger-1],"wild-danger-"+run.danger],[t.places[run.place]],[t.weather[run.weather]],...(run.dark?[[t.night]]:[])])add("span",text,cls,line);
@@ -54,7 +56,7 @@ export function renderWildRun(doc,parent,{run,language,busy,session,onError}){
   const b=add("button",undefined,cls);b.type="button";b.disabled=busy||disabled;b.onclick=onclick;
   add("span",label,"wild-label",b);if(hint)add("small",hint,"",b);return b;
  }
- header(add,t,run);
+ header(add,t,run,doc,card);
  whatHappened(add,t,run);
  if(run.phase==="fight"){
   const f=run.fight,condition=run.condition?t.conditions[run.condition]:"";
@@ -96,7 +98,7 @@ export function renderWildResult(doc,parent,{result:r,items,language}){
  }
  const card=doc.createElement("section"),add=kit(doc,card),[title,text]=t.outcomes[r.outcome];
  card.className="panel hunt-story wild-story wild-"+r.outcome;parent.append(card);
- header(add,t,r);
+ header(add,t,r,doc,card);
  whatHappened(add,t,r);
  add("p",title+" · "+beastName(t,r)).setAttribute("role","status");
  add("p",text);
@@ -115,22 +117,21 @@ export function renderWildResult(doc,parent,{result:r,items,language}){
 export function renderWildCamp(doc,parent,{hunter,character,stock,language,disabled,session,onError}){
  const t=getText(language),add=kit(doc,parent);
  if(!t){add("p","…");return;}
- add("p",t.ui.hint);
  if(Number.isSafeInteger(character.serverTime))add("p",moonLine(character.serverTime,language),"wild-moon");
  const bless=flameLeft(hunter.flame,character.serverTime,language);
  if(bless)add("p",bless,"wild-moon");
  add("p",t.ui.rank+" "+hunter.rank+" · "+t.ui.xp+": "+hunter.xp+(hunter.next===null?"":" / "+hunter.next)+" · "+t.ui.species+": "+hunter.species+" / "+hunter.speciesTotal);
  if(hunter.next!==null){const p=add("progress",undefined,"boss-health wild-rank");p.max=hunter.next-hunter.from;p.value=hunter.xp-hunter.from;p.setAttribute("aria-label",t.ui.xp);}
- function button(label,command,off){
-  const b=add("button",label);b.type="button";b.disabled=disabled||off;
+ function button(label,command,off,art=null){
+  const b=targetButton(doc,label,art);parent.append(b);b.disabled=disabled||off;
   b.onclick=async()=>{b.disabled=true;try{await session.execute("hunt",command);}catch(e){onError(e);}finally{b.disabled=disabled||off;}};
  }
  for(const x of hunter.tiers){
   const low=character.level<x.level,novice=hunter.rank<x.rank;
-  button(t.danger[x.id-1]+" · "+(low?t.ui.level+" "+x.level:novice?t.ui.needRank+" "+x.rank:x.energy+" ⚡"),"wild:start:"+x.id,low||novice||!(character.health>0&&character.energy>=x.energy));
+  button(t.danger[x.id-1]+" · "+(low?t.ui.level+" "+x.level:novice?t.ui.needRank+" "+x.rank:x.energy+" ⚡"),"wild:start:"+x.id,low||novice||!(character.health>0&&character.energy>=x.energy),dangerArt(x.id));
  }
  const n=id=>stock?.[id]??0;
- add("p","🎒 "+t.ui.supplies+": "+["meat","claw","trophy"].map(id=>t.ui[id]+" "+n(id)).join(" · "));
+ add("p",t.ui.supplies+": "+["meat","claw","trophy"].map(id=>t.ui[id]+" "+n(id)).join(" · "));
  button("🍖 "+t.ui.cook,"wild:camp:cook",n("meat")<5||character.health>=character.maxHealth);
  button("🏆 "+t.ui.trade,"wild:camp:trade",n("trophy")<1);
 }

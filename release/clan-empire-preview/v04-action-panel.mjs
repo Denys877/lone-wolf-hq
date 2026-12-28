@@ -3,6 +3,7 @@ import {materialDescription} from "./materials.mjs";
 import {moonGiftLine} from "./moon.mjs";
 import {renderWildRun,renderWildResult,renderWildCamp,renderHunterBook,bookWords} from "./wild-view.mjs";
 import {lootWords,renderFound,renderLootList} from "./loot-view.mjs";
+import {foeArt,huntPicture,targetButton} from "./hunt-art.mjs";
 import {sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 
 const stories={
@@ -99,6 +100,7 @@ function encounterPanel(doc,parent,action,result,language,session,onError,cancel
  const t=stories[language]??stories.ru,id=result?.enemyId??action.args[0];
  const card=doc.createElement("section");
  card.className="panel hunt-story";
+ const picture=huntPicture(doc,foeArt(id),"hunt-scene");if(picture)card.append(picture);
  function line(tag,content){const el=doc.createElement(tag);el.textContent=content;card.append(el);return el;}
  line("strong",action.label.split(" · ")[0]);
  const last=result?.rounds.at(-1);
@@ -156,8 +158,8 @@ const strings={
 export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefresh=()=>session.refresh(),language="ru",onError=()=>{}}){
  const t=strings[language]??strings.ru,doc=root.ownerDocument;
  const fragment=doc.createDocumentFragment();
- function button(label,disabled,fn,parent=fragment,cls=""){
-  const b=doc.createElement("button");b.type="button";b.textContent=label;if(cls)b.className=cls;b.disabled=disabled;
+ function button(label,disabled,fn,parent=fragment,cls="",art=null){
+  const b=targetButton(doc,label,art);if(cls)b.className=cls;b.disabled=disabled;
   b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){onError(e);}finally{b.disabled=disabled;}};
   parent.append(b);
  }
@@ -254,7 +256,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  if(usesSectionDisclosures(root)){
   for(const [kind,titles] of Object.entries(sections)){
    if(kind==="wild"?snapshot?.wilds:actions.some(action=>(action.group??action.kind)===kind)){
-    groups.set(kind,sectionDisclosure(root,kind,titles[language]??titles.ru,fragment));
+    groups.set(kind,sectionDisclosure(root,kind,titles[language]??titles.ru,fragment,kind==="wild"));
    }
   }
  }
@@ -270,7 +272,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   if(!["training","hunt","boss","potion","forge","craft","daily"].includes(action.kind)||!Array.isArray(action.args))throw Error("invalid_action");
   if(action.kind==="hunt"){
    button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),
-    ()=>session.execute("hunt",action.args[0]+":4:1"),groups.get(action.group??"hunt"));
+    ()=>session.execute("hunt",action.args[0]+":4:1"),groups.get(action.group??"hunt"),"",usesSectionDisclosures(root)?foeArt(action.args[0]):null);
    continue;
   }
   button(action.label,!!(state.busy||state.pending||state.refreshRequired||action.disabled),()=>session.execute(action.kind,...action.args),groups.get(action.kind));

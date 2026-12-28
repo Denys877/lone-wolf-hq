@@ -213,8 +213,8 @@ def check_view(browser):
         page.evaluate("language=>view.setLanguage(language)", language)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), language
         assert page.evaluate("Array.from(document.querySelectorAll('#action-panel button')).every(b=>b.offsetHeight>=44 && b.scrollWidth<=b.clientWidth)")
-    assert page.get_by_text("Wild wolf · Lv. 5", exact=True).is_disabled()
-    assert page.get_by_text("Forest beast · 10 energy", exact=True).is_enabled()
+    assert page.get_by_role("button", name="Wild wolf · Lv. 5", exact=True).is_disabled()
+    assert page.get_by_role("button", name="Forest beast · 10 energy", exact=True).is_enabled()
     page.evaluate("window.gold=450")
     page.get_by_text("Refresh the game", exact=True).click()
     page.wait_for_function("document.querySelector('.wallet-gold dd')?.textContent==='450'")
@@ -321,7 +321,7 @@ def check_alpha(browser, atomic=False):
     page.get_by_text("Тренування · 5 енергії", exact=True).click()
     page.get_by_text("Тренування завершено", exact=False).wait_for()
     page.select_option("#lang", "en")
-    page.get_by_text("Forest Guardian · 20 ⚡", exact=True).click()
+    page.get_by_role("button", name="Forest Guardian · 20 ⚡", exact=True).click()
     page.get_by_text("Battle log", exact=True).click()
     page.get_by_text("Round 1", exact=False).wait_for()
     assert page.locator(".wallet-gold dd").inner_text() == "55"
