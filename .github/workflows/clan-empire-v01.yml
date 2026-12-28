@@ -439,6 +439,39 @@ jobs:
       - name: Rehearse fresh disconnected database (no remote access)
         run: bash server/clan-empire/device-alpha-rehearsal.sh
 
+  render-alpha-district:
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [render-alpha-district, render-alpha-thousand]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: empire_alpha_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d empire_alpha_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install locked runtime driver
+        working-directory: server/clan-empire
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Move old lairs to the big district, return, and play with a thousand lairs
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+          PG_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+          CHECK: ${{ matrix.check }}
+        run: |
+          docker exec "$PG_CONTAINER" psql -X -U postgres -d empire_alpha_test -v ON_ERROR_STOP=1 -c "create role empire_alpha_owner login createrole noinherit nosuperuser nocreatedb noreplication nobypassrls password 'local-owner-only'; alter database empire_alpha_test owner to empire_alpha_owner;"
+          node "server/clan-empire/$CHECK.integration.mjs"
   render-alpha-rehearsal:
     strategy:
       fail-fast: false

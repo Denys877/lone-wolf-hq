@@ -63,9 +63,9 @@ test("forged/outside proofs never reach DB/handler, login and separate sessions 
 test("unknown-token floods are bounded; verified logins and newly issued sessions still work",async()=>{
  let n=0,calls=0,time=0;
  const ingress=createRenderAlphaIngress({origin,botToken:token,allowSubject:s=>ids.includes(s),now:()=>time,roleQuery:async()=>{n++;return {rows:[{subject:null}]};},handle:async()=>{calls++;return Response.json({session:{token:session}});}});
- for(let i=0;i<600;i++)assert.equal((await ingress(req("snapshot/read-v2",i.toString(36).padStart(43,"a")))).status,401);
- assert.equal((await ingress(req("snapshot/read-v2",second))).status,429);assert.equal(n,600);assert.equal(calls,0);
+ for(let i=0;i<2000;i++)assert.equal((await ingress(req("snapshot/read-v2",i.toString(36).padStart(43,"a")))).status,401);
+ assert.equal((await ingress(req("snapshot/read-v2",second))).status,429);assert.equal(n,2000);assert.equal(calls,0);
  assert.equal((await ingress(req("session/login",proof(ids[0])))).status,200);
  assert.equal((await ingress(req("snapshot/read-v2",session))).status,200);
- time=60000;assert.equal((await ingress(req("snapshot/read-v2",second))).status,401);assert.equal(n,601);
+ time=60000;assert.equal((await ingress(req("snapshot/read-v2",second))).status,401);assert.equal(n,2001);
 });

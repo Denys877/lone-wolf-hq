@@ -101,6 +101,7 @@ test("the camp board has two buttons that never share a point; the notes pay onl
   const ran=[];renderQuestBoard(root,list,lang,{run:id=>ran.push(id)});const [take,...none]=all(root).filter(n=>n.tag==="button");assert.equal(none.length,0);take.onclick();take.onclick();assert.deepEqual(ran,["daily_hunts"]);
   assert.ok(!all(root).some(n=>/Крист|Крис|rystal|💎/.test(n.textContent)));
   for(const claim of [{run(){},fighting:true},{run(){},disabled:true}]){renderQuestBoard(root,list,lang,claim);assert.equal(all(root).find(n=>n.tag==="button").disabled,true);}
+  assert.ok(!all(root).some(n=>/🌙/.test(n.textContent)));renderQuestBoard(root,list,lang,{run(){},dust:true});assert.equal(all(root).filter(n=>/🌙 (15|1) /.test(n.textContent)).length,list.length);
   renderQuestBoard(root,list.map(q=>({...q,claimed:true})),lang,{run(){}});assert.equal(all(root).filter(n=>n.tag==="button").length,0);assert.ok(!nodes.some(n=>/Крист|Крис|Crystal/.test(n.textContent)));
  }
  renderQuestBoard(root,undefined,"ru");assert.equal(root.hidden,true);assert.equal(root.children.length,0);

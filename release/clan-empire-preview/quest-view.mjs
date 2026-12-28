@@ -28,14 +28,14 @@ export function renderQuests(root,{lang="ru",quests=[],busy=false,error=false,on
  root.replaceChildren(frag);
 }
 // The notes of the camp board: how far every quest is and what it pays. The
-// server counts and pays; the board never promises more than gold and experience.
+// server counts and pays: gold, experience and, for a wolf with a lair, moon dust.
 const board={
- ru:{note:"Забери награду до обновления: потом счёт начнётся заново.",off:"Счёт идёт сам, пока ты охотишься. Награды за задания пока не включены.",daily:"Новые каждый день в {t}",weekly:"Новая неделя: {w}",full:"Выполнено",paid:"Получено",take:"Забрать",gold:"золота",xp:"опыта",fight:"Сначала закончи бой."},
- uk:{note:"Забери нагороду до оновлення: потім лічба почнеться заново.",off:"Лічба йде сама, поки ти полюєш. Нагороди за завдання поки не ввімкнено.",daily:"Нові щодня о {t}",weekly:"Новий тиждень: {w}",full:"Виконано",paid:"Отримано",take:"Забрати",gold:"золота",xp:"досвіду",fight:"Спершу закінчи бій."},
- en:{note:"Take the reward before the reset: then the count starts again.",off:"It counts by itself while you hunt. Quest rewards are not switched on yet.",daily:"New ones every day at {t}",weekly:"New week: {w}",full:"Done",paid:"Claimed",take:"Claim",gold:"gold",xp:"XP",fight:"Finish the fight first."}
+ ru:{dust:{daily:"15 мин",weekly:"1 ч"},note:"Забери награду до обновления: потом счёт начнётся заново.",off:"Счёт идёт сам, пока ты охотишься. Награды за задания пока не включены.",daily:"Новые каждый день в {t}",weekly:"Новая неделя: {w}",full:"Выполнено",paid:"Получено",take:"Забрать",gold:"золота",xp:"опыта",fight:"Сначала закончи бой."},
+ uk:{dust:{daily:"15 хв",weekly:"1 год"},note:"Забери нагороду до оновлення: потім лічба почнеться заново.",off:"Лічба йде сама, поки ти полюєш. Нагороди за завдання поки не ввімкнено.",daily:"Нові щодня о {t}",weekly:"Новий тиждень: {w}",full:"Виконано",paid:"Отримано",take:"Забрати",gold:"золота",xp:"досвіду",fight:"Спершу закінчи бій."},
+ en:{dust:{daily:"15 min",weekly:"1 h"},note:"Take the reward before the reset: then the count starts again.",off:"It counts by itself while you hunt. Quest rewards are not switched on yet.",daily:"New ones every day at {t}",weekly:"New week: {w}",full:"Done",paid:"Claimed",take:"Claim",gold:"gold",xp:"XP",fight:"Finish the fight first."}
 };
 export const questReady=snapshot=>snapshot?.wilds?.quests===true&&!!snapshot.quests?.some(q=>q.complete&&!q.claimed);
-// claim: {disabled,fighting,run} exists only when the server pays rewards.
+// claim: {disabled,fighting,dust,run} exists only when the server pays rewards.
 export function renderQuestBoard(root,quests,language,claim=null){
  if(!root)return;
  root.hidden=!quests;root.replaceChildren();
@@ -46,7 +46,7 @@ export function renderQuestBoard(root,quests,language,claim=null){
   add(root,"h3",t[period]);
   const list=add(root,"ul");
   for(const q of quests.filter(q=>q.id.startsWith(period+"_"))){
-   const li=add(list,"li"),line=add(li,"div"),bar=add(li,"progress"),full=q.progress>=q.target,pay="+"+q.reward.gold+" "+b.gold+" · +"+q.reward.xp+" "+b.xp;
+   const li=add(list,"li"),line=add(li,"div"),bar=add(li,"progress"),full=q.progress>=q.target,pay="+"+q.reward.gold+" "+b.gold+" · +"+q.reward.xp+" "+b.xp+(claim?.dust?" · 🌙 "+b.dust[period]:"");
    add(line,"span",t[q.id]);add(line,"b",(full?"✓ "+b.full+" · ":"")+q.progress+" / "+q.target).className=full?"quest-full":"";
    bar.max=q.target;bar.value=q.progress;bar.setAttribute("aria-label",t[q.id]);
    if(!claim)continue;

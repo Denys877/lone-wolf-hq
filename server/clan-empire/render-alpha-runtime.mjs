@@ -313,7 +313,7 @@ export function createRenderAlphaIngress({handle,botToken,origin,allowSubject,ad
    else{
     cache.delete(key);
     if(time-windowStarted>=60000){windowStarted=time;lookups=0;}
-    if(lookups>=600||inflight>=64)return reply(429,"rate_limited");
+    if(lookups>=2000||inflight>=256)return reply(429,"rate_limited");
     lookups++;inflight++;
     try{const r=await roleQuery("clan_empire_runtime",SESSION_SQL.read,[key]);if(r?.rows?.length!==1)return reply(503,"service_unavailable");subject=r.rows[0].subject;}
     catch{return reply(503,"service_unavailable");}finally{inflight--;}

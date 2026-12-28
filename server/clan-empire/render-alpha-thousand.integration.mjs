@@ -96,7 +96,7 @@ async function play(){
   // A hundred lairs move to forty free cells.
   const free=[];for(let c=0;free.length<40;c+=17)if(canLive(c)&&!tooClose(c,homes)&&!tooClose(c,free))free.push(c);
   const movers=everyone(100).map(i=>i+1),crystals=async()=>Number((await owner.unsafe("select sum(crystals)::text as n from clan_empire.wallets"))[0].n),rich=await crystals();
-  const move=await together("100 lairs move at once to 40 cells",movers,(i,k)=>order(i,"move:"+free[movers.indexOf(i)%40]));assert.equal(move.out.filter(r=>!r.error).length,40);assert.ok(move.out.every(r=>!r.error||r.error==="cell_taken"));assert.equal(await crystals(),rich);await move.done();
+  const move=await together("100 lairs move at once to 40 cells",movers,(i,k)=>order(i,"move:"+free[movers.indexOf(i)%40]));assert.equal(move.out.filter(r=>!r.error).length,40);assert.ok(move.out.every(r=>!r.error||r.error==="cell_taken"),JSON.stringify([...bad]));assert.equal(await crystals(),rich);await move.done();
   const settled=(await owner.unsafe("select (lair_state#>>'{map,home}')::int as h from clan_empire.characters")).map(r=>r.h);assert.equal(new Set(settled).size,CAPACITY);for(const [i,h] of settled.entries())assert.ok(!tooClose(h,settled.filter((_,j)=>j!==i)));
   // A hundred wolves of five clans go for one stronghold.
   const army=[...Array(100).keys()].map(i=>200+i),siege=await together("100 squads for one stronghold",army,i=>order(i,"fort-send:1:0.10.10"));assert.ok(siege.out.filter(r=>!r.error).length>=20,JSON.stringify([...bad]));await siege.done({joined:siege.out.filter(r=>!r.error).length});

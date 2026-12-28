@@ -147,7 +147,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   renderDailyCalendar(calendar,snapshot?.daily,language,home?{run:claimDaily,fighting:!!(display.result?.ongoing||display.result?.scouting),
    disabled:!!(display.busy||display.pending||display.refreshRequired)}:undefined);
   renderGuide(guideRoot,snapshot,language);
-  renderQuestBoard(questRoot,snapshot?.quests,language,snapshot?.wilds?.quests===true?{run:claimQuest,fighting:!!(display.result?.ongoing||display.result?.scouting),
+  renderQuestBoard(questRoot,snapshot?.quests,language,snapshot?.wilds?.quests===true?{run:claimQuest,dust:!!(snapshot?.lair?.founded&&snapshot.lair.dust),fighting:!!(display.result?.ongoing||display.result?.scouting),
    disabled:!!(display.busy||display.pending||display.refreshRequired)}:null);
   renderServerCharacter(doc,snapshot,language);
   renderHeroServices(doc.getElementById("hero-services"),{snapshot,state:display,language,run:heroOrder});

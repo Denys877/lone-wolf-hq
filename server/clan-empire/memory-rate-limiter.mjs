@@ -1,7 +1,7 @@
 // Request limits of the single test server process, counted per clock minute.
 // The database limiter allows 300 requests a minute for everybody together,
-// which is too few for fifty players; this one needs no migration.
-export const PLAYER_LIMIT=60,GLOBAL_LIMIT=3000;
+// which is too few for fifty players at once; this one needs no migration.
+export const PLAYER_LIMIT=60,GLOBAL_LIMIT=6000;
 export function createMemoryRateLimiter({now=Date.now,player=PLAYER_LIMIT,global=GLOBAL_LIMIT}={}){
  let minute=-1,all=0;const hits=new Map();
  return async({key})=>{

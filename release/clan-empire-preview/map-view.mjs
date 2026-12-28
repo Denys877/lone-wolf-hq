@@ -109,7 +109,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  const readUntil=()=>{try{return Math.max(readAt,Number(win.localStorage.getItem(READ))||0);}catch{return readAt;}};
  const markRead=at=>{if(at<=readUntil())return;readAt=at;try{win.localStorage.setItem(READ,String(at));}catch{}};
  let snapshot=null,state={},language="ru",t=words.ru,clock=()=>0,world=null,failed=false,loading=false,asked=0,tried=false,closed=false,seen=null;
- let everybody=0,homes=[],loaded=null,glide=null,wish=0,view=null,w=0,h=0,dpr=1,frame=0,last=0,dirty=true,picked=null,chosen={},drawn="",update=()=>{},timer=0,ground=null;
+ let sharp=2,slow=0,everybody=0,homes=[],loaded=null,glide=null,wish=0,view=null,w=0,h=0,dpr=1,frame=0,last=0,dirty=true,picked=null,chosen={},drawn="",update=()=>{},timer=0,ground=null;
  const img={},routes=new Map(),halo={};
  const shown=()=>!closed&&!root.hidden&&doc.body?.dataset?.view==="map";
  const own=()=>snapshot?.lair?.map??null,march=()=>snapshot?.lair?.army?.march??null,strike=()=>snapshot?.lair?.army?.strike??null,squad=()=>snapshot?.lair?.army?.boss??null;
@@ -155,7 +155,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  function fit(){
   if(!shown())return;
   const nw=root.clientWidth,nh=root.clientHeight;if(!nw||!nh)return;
-  const d=Math.min(2,win.devicePixelRatio||1);
+  const d=Math.min(sharp,win.devicePixelRatio||1);
   if(nw!==w||nh!==h||d!==dpr){w=nw;h=nh;dpr=d;canvas.width=w*dpr;canvas.height=h*dpr;}
   if(!view)center(Number.isInteger(own()?.home)?middle(own().home):boss,marks.zoom()??.8);
   clamp();wake();
@@ -190,6 +190,8 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   // Squads walk slowly: thirty pictures a second are plenty, a finger gets all.
   const list=players(),sieges=(world?.forts?.moving??[]).filter(m=>m.end>clock());let moving=false;
   if(!dirty&&stamp-last<(calm?1000:32)){frame=win.requestAnimationFrame(paint);return;}
+  // A phone that cannot keep up while the land is moving gets fewer pixels, not fewer trees.
+  if(dirty&&(fingers.size||glide)&&stamp-last<250){slow=Math.max(0,slow+(stamp-last>40?1:-1));if(slow>15&&sharp>1){sharp-=.5;slow=0;fit();}}
   last=stamp;dirty=false;const now=clock();
   c.setTransform(dpr*view.z,0,0,dpr*view.z,dpr*(w/2-view.x*view.z),dpr*(h/2-view.y*view.z));
   c.fillStyle=ground;c.fillRect(0,0,WORLD,WORLD);
@@ -247,7 +249,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   sign=null;if(!Number.isInteger(own()?.home))return;
   const p=middle(own().home),dx=(p.x-view.x)*view.z,dy=(p.y-view.y)*view.z;
   if(Math.abs(dx)<w/2&&Math.abs(dy)<h/2)return;
-  const k=Math.min((w/2-36)/Math.abs(dx||1),(h/2-72)/Math.abs(dy||1)),x=w/2+dx*k,y=h/2+dy*k,far=near(own().home,placeOf(view.x,view.y));sign={x,y};
+  const k=Math.min((w/2-36)/Math.abs(dx||1),(h/2-(dy<0?96:36))/Math.abs(dy||1)),x=w/2+dx*k,y=h/2+dy*k,far=near(own().home,placeOf(view.x,view.y));sign={x,y};
   c.setTransform(dpr,0,0,dpr,dpr*x,dpr*y);c.fillStyle="#14110ce6";c.strokeStyle="#ffe29a";c.lineWidth=2;c.beginPath();c.arc(0,0,20,0,7);c.fill();c.stroke();
   c.save();c.rotate(Math.atan2(dy,dx));c.fillStyle="#ffe29a";c.beginPath();c.moveTo(31,0);c.lineTo(20,-8);c.lineTo(20,8);c.fill();c.restore();
   c.fillStyle="#ffe29a";c.font="700 14px Georgia,serif";c.textAlign="center";c.textBaseline="middle";c.fillText(String(far),0,1);

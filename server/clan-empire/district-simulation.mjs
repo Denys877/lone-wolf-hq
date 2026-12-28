@@ -1,5 +1,5 @@
 // Fills a district with players exactly as the game does and reports what is left.
-// Run: node server/clan-empire/district-simulation.mjs
+// Run: node server/clan-empire/district-simulation.mjs [share of settlers who move]
 import {pathToFileURL} from "node:url";
 import {resolve} from "node:path";
 import {CAPACITY,GAP,SECTORS,SIZE,SLOTS,canLive,crowdOf,groundOf,isCell,near,pickHome,placesAt,tooClose,walk,at} from "../../release/clan-empire-preview/map-world.mjs";
@@ -31,5 +31,5 @@ export function report(homes,now=T){
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  console.log(`district ${SIZE}x${SIZE}, ${SECTORS} sectors, ${land.length} cells to live on, capacity ${CAPACITY}`);
- for(const moves of [0,.3,1])for(const n of [100,250,500,750,1000])for(const seed of [1,2,3])console.log(JSON.stringify({moves,seed,...report(fill(n,{seed,moves}))}));
+ for(const moves of process.argv[2]?[Number(process.argv[2])]:[0,.3,1])for(const n of [100,250,500,750,1000])for(const seed of [1,2,3])console.log(JSON.stringify({moves,seed,...report(fill(n,{seed,moves}))}));
 }
