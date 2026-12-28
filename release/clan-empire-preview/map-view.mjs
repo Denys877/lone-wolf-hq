@@ -517,7 +517,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  const fingers=new Map();let moved=0,gap=0,speed=null;
  function zoom(k,x,y){const X=view.x+(x-w/2)/view.z,Y=view.y+(y-h/2)/view.z;view.z*=k;clamp();view.x=X-(x-w/2)/view.z;view.y=Y-(y-h/2)/view.z;clamp();wake();}
  const spot=e=>{const b=canvas.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top];};
- canvas.onpointerdown=e=>{try{canvas.setPointerCapture(e.pointerId);}catch{}fingers.set(e.pointerId,spot(e));moved=fingers.size===1?0:99;gap=0;glide=speed=null;};
+ canvas.onpointerdown=e=>{try{canvas.setPointerCapture(e.pointerId);}catch{}fingers.set(e.pointerId,spot(e));moved=fingers.size===1?0:Infinity;gap=0;glide=speed=null;};
  canvas.onpointermove=e=>{
   const was=fingers.get(e.pointerId);if(!was||!view)return;
   const now=spot(e);fingers.set(e.pointerId,now);
@@ -529,7 +529,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   const known=fingers.delete(e.pointerId);gap=0;
   if(view&&!fingers.size)marks.keepZoom(view.z);
   // The land keeps rolling a little after a quick push.
-  if(known&&moved>8&&moved<99&&view&&speed&&!calm&&win.performance.now()-speed.at<60&&Math.hypot(speed.x,speed.y)>4){glide={x:speed.x/view.z,y:speed.y/view.z,at:win.performance.now()};wake();}
+  if(known&&moved>8&&moved<Infinity&&view&&speed&&!calm&&win.performance.now()-speed.at<60&&Math.hypot(speed.x,speed.y)>4){const top=Math.min(1,50/Math.hypot(speed.x,speed.y));glide={x:speed.x*top/view.z,y:speed.y*top/view.z,at:win.performance.now()};wake();}
   if(!known||moved>8||!view)return;
   const [px,py]=spot(e);
   if(sign&&Math.hypot(px-sign.x,py-sign.y)<28){center(middle(own().home),near1());return;}

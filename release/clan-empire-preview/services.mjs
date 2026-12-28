@@ -38,8 +38,8 @@ export function confirmPay(doc,{title,lines=[],price,extra="",crystals,language,
  const t=serviceWords(language),dialog=openDialog(doc,"pay-confirm"),el=maker(doc),poor=crystals<price;
  el("h3","",title,dialog);for(const line of lines)el("p","",line,dialog);
  const free=price===0&&freeAction;
- if(!free)el("p","pay-sum",t.cost+": "+extra+price+" 💎 · "+t.have+": "+crystals+" 💎",dialog);
- const no=el("button","",labels.no??t.no,dialog),yes=el("button","",poor?t.lack:free||(labels.yes??t.pay)+" · "+extra+price+" 💎",dialog);no.type=yes.type="button";yes.disabled=true;
+ if(!free)el("p","pay-sum",t.cost+": "+extra+price+"\u{a0}💎 · "+t.have+": "+crystals+"\u{a0}💎",dialog);
+ const no=el("button","",labels.no??t.no,dialog),yes=el("button","",poor?t.lack:free||(labels.yes??t.pay)+" · "+extra+price+"\u{a0}💎",dialog);no.type=yes.type="button";yes.disabled=true;
  // A second tap of a hurried finger must not land on the answer.
  if(!poor)setTimeout(()=>{yes.disabled=false;},500);
  no.autofocus=true;
