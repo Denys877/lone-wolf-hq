@@ -5,7 +5,7 @@ import {gzipSync} from "node:zlib";
 import {liveModules,read,root} from "./live-files.mjs";
 // The image checker and the optimizer: budgets in kilobytes. A budget is only
 // raised on purpose. Explained in .claude/agents/clan-images.md, clan-speed.md.
-const budget={"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/ground":270,"map/":64,"hall/ground":180,"hall/":60,"hunt/":25,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
+const budget={"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/ground":270,"map/land-":200,"map/":64,"hall/ground":180,"hall/":60,"hunt/":25,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
 const pictures=(await readdir(new URL("assets/",root),{recursive:true})).filter(f=>/\.(webp|png|jpe?g)$/.test(f)).sort();
 test("every picture is a WebP within its budget",async()=>{
  const wrong=[];
@@ -21,5 +21,6 @@ test("the code of the game stays light",async()=>{
  const total=Math.ceil(sizes.reduce((a,n)=>a+n,0)/1024);
  assert.ok(modules.length<=110,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
- assert.ok(total<=365,"compressed KB: "+total);
+ // 372 since the land of the map grows on the phone itself.
+ assert.ok(total<=372,"compressed KB: "+total);
 });

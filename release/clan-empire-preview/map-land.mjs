@@ -1,0 +1,175 @@
+import {CELL,natureOf,sectorsIn,size} from "./map-ground.mjs";
+import {GREEN,RED,SIZE} from "./map-world.mjs";
+// The face of the land: grass, moss, bare soil and forest litter that grow into each
+// other. It is painted in square pieces, each one once, and a phone keeps only the
+// pieces it needs. Nothing here decides anything in the game.
+export const PIECE=576,TILE=384,LEVELS=Object.freeze([3,1.5,.75,.375,.1875]),SPARE=8,BUDGET=4,STRIP=PIECE/4;
+const GRID=128,LAYERS=["land-grass","land-moss","land-soil","land-litter"],ATLAS=96;
+// The coarsest level that still looks sharp when one unit of land takes s pixels.
+export function levelFor(s){let k=0;while(k<LEVELS.length-1&&LEVELS[k+1]>=s*.72)k++;return k;}
+export const spanOf=k=>PIECE/LEVELS[k];
+// Smooth noise from one table: the same on every phone, repeating far beyond the map.
+const T=256,table=new Float32Array(T*T);{let s=20261228;for(let i=0;i<table.length;i++)table[i]=(s=s*48271%2147483647)/2147483647;}
+export function noise(x,y){
+ const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v),l=i&255,r=i+1&255,t=(j&255)*T,d=(j+1&255)*T;
+ return (table[t+l]*(1-a)+table[t+r]*a)*(1-b)+(table[d+l]*(1-a)+table[d+r]*a)*b;
+}
+const soft=(x,y)=>noise(x,y)*.62+noise(x*2.1+31,y*2.1+7)*.26+noise(x*4.3+11,y*4.3+53)*.12;
+const step=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+const woods={firs:1,trees:1,fir:.85,log:.6,bush:.45},stony={mount:1,rock:.9,stones:.8,lake:.7};
+// How strongly wood and stone are felt on a grid of points from (x0,y0), d apart.
+// From afar the map hides small trees, so the ground does not remember them either.
+export function feel(x0,y0,d,n=GRID+2,least=0){
+ const wood=new Float32Array(n*n),stone=new Float32Array(n*n),M=170,cell=v=>Math.min(SIZE-1,Math.max(0,Math.floor(v/CELL)));
+ for(const s of sectorsIn({x0:cell(x0-M),y0:cell(y0-M),x1:cell(x0+n*d+M),y1:cell(y0+n*d+M)}))for(const o of natureOf(s)){
+  const map=woods[o.k]?wood:stony[o.k]?stone:null;if(!map||o.r<=least)continue;
+  const power=woods[o.k]??stony[o.k],R=size[o.k]*(woods[o.k]?.92:.7),cy=o.y-size[o.k]*.1;
+  if(o.x+R<x0||o.x-R>x0+n*d||cy+R<y0||cy-R>y0+n*d)continue;
+  const i0=Math.max(0,Math.ceil((o.x-R-x0)/d)),i1=Math.min(n-1,Math.floor((o.x+R-x0)/d)),j0=Math.max(0,Math.ceil((cy-R*.72-y0)/d)),j1=Math.min(n-1,Math.floor((cy+R*.72-y0)/d));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=Math.hypot(x0+i*d-o.x,(y0+j*d-cy)/.72)/R;if(q<1){const v=power*(1-q*q),k=j*n+i;map[k]+=v*(1-map[k]);}}
+ }
+ return {wood,stone};
+}
+// What covers one point: shares of moss, soil and litter over the grass. The height of
+// each picture (0..1) lets leaves and pebbles stick out at the border.
+export function cover(x,y,wood,stone,h){
+ const edge=Math.min(x,y,SIZE*CELL-x,SIZE*CELL-y)/CELL,dry=step(GREEN-3,GREEN+4,edge)*.09+step(RED-3,RED+4,edge)*.1;
+ const wide=soft(x/430,y/430),patch=soft(x/210+90,y/210+40),fine=noise(x/17,y/17)-.5;
+ return {
+  moss:step(.5,.64,patch+wood*.2+stone*.24-dry+(h.moss-.5)*.4+fine*.24+(noise(x/6,y/6)-.5)*.14),
+  soil:step(.6,.72,1.04-wide-wood*.1+stone*.3+dry+(h.soil-.5)*.3+fine*.2),
+  litter:step(.42,.62,wood*.9+(patch-.5)*.3+(h.litter-.5)*.42+fine*.16)
+ };
+}
+// Tufts and pebbles: the same ones on every phone, drawn into the land itself. They
+// stand in groups with quiet ground between them, as grass does.
+export function growth(x0,y0,x1,y1,few=1){
+ const G=22,list=[];
+ for(let j=Math.floor(y0/G);j<=Math.floor(y1/G);j++)for(let i=Math.floor(x0/G);i<=Math.floor(x1/G);i++){
+  const r=n=>table[(j*7+n*61&255)*T+(i*13+n*97+j*31&255)],x=(i+r(1))*G,y=(j+r(2))*G,wide=soft(x/430,y/430),bare=wide<.44;
+  const green=step(.5,.7,noise(x/75+130,y/75+15)),stony=step(.62,.8,noise(x/90+40,y/90+170)),stone=r(3)<(bare?.5:.1);
+  if(r(0)>(stone?stony*(bare?.6:.35):green*(bare?.35:.85)+.03)*few)continue;
+  // Many small ones around a few big ones.
+  list.push({x,y,stone,n:Math.floor(r(4)*8),s:stone?7+15*r(5)**2.5:15+19*r(5)**1.6,flip:!stone&&r(6)>.5});
+ }
+ return list.sort((a,b)=>a.y-b.y);
+}
+export function createLand({doc,load,wake}){
+ const make=(a,b=a)=>{const o=doc.createElement("canvas");o.width=a;o.height=b;return o;},pic={},high={},sheets=new Map(),kept=new Map();
+ let left=LAYERS.length+1,turn=0,job=null,work=null,mask=null;
+ for(const name of [...LAYERS,"growth"])pic[name]=load(name,()=>{left--;if(!left)wake();});
+ // Each picture is made smaller step by step, so far land does not sparkle.
+ function sheet(name,k){
+  const key=name+k;if(sheets.has(key))return sheets.get(key);
+  const want=TILE*LEVELS[k],from=k?sheet(name,k-1).o:pic[name],o=make(want),g=o.getContext("2d");
+  g.imageSmoothingQuality="high";g.drawImage(from,0,0,want,want);
+  const s={o,fill:g.createPattern(o,"repeat")};sheets.set(key,s);return s;
+ }
+ function heights(name){
+  if(high[name])return high[name];
+  const o=make(GRID),g=o.getContext("2d",{willReadFrequently:true});g.imageSmoothingQuality="high";g.drawImage(sheet(name,3).o,0,0,GRID,GRID);
+  const d=g.getImageData(0,0,GRID,GRID).data,h=new Float32Array(GRID*GRID);let low=255,top=0;
+  for(let i=0;i<h.length;i++){h[i]=d[i*4]*.3+d[i*4+1]*.6+d[i*4+2]*.1;low=Math.min(low,h[i]);top=Math.max(top,h[i]);}
+  for(let i=0;i<h.length;i++)h[i]=(h[i]-low)/(top-low||1);
+  return high[name]=h;
+ }
+ // A piece grows in small steps, so the finger never waits for the land.
+ function* grow(k,X,Y){
+  const D=LEVELS[k],W=spanOf(k),x0=X*W,y0=Y*W,o=make(PIECE),g=o.getContext("2d",{alpha:false}),n=GRID+2,d=W/GRID,{wood,stone}=feel(x0-d/2,y0-d/2,d,n,k>2?40:0);
+  yield;for(const name of LAYERS)if(!high[name]){heights(name);yield;}for(const name of LAYERS)if(!sheets.has(name+k)){sheet(name,k);yield;}
+  work??=make(PIECE,STRIP);mask??=make(n);const wg=work.getContext("2d"),mg=mask.getContext("2d",{willReadFrequently:true});
+  // The pattern starts at the corner of the world, whatever the piece.
+  const lay=(to,name,turned)=>{
+   const s=TILE*D,mod=v=>((v*D)%s+s)%s;to.save();
+   if(turned){to.translate(PIECE,0);to.scale(-1,1);const a=mod(-(x0+W)+TILE*.37),b=mod(y0+TILE*.61);to.translate(-a,-b);to.fillStyle=sheet(name,k).fill;to.fillRect(a,b,PIECE,PIECE);}
+   else{const a=mod(x0),b=mod(y0);to.translate(-a,-b);to.fillStyle=sheet(name,k).fill;to.fillRect(a,b,PIECE,PIECE);}
+   to.restore();
+  };
+  const H=Object.fromEntries(LAYERS.map(l=>[l,heights(l)])),shares={turned:new Uint8ClampedArray(n*n),moss:new Uint8ClampedArray(n*n),soil:new Uint8ClampedArray(n*n),litter:new Uint8ClampedArray(n*n)},tone=mg.createImageData(n,n),per=GRID/TILE;
+  yield;
+  for(let j=0;j<n;j++){if(j%8===7)yield;for(let i=0;i<n;i++){
+   const x=x0+(i-.5)*d,y=y0+(j-.5)*d,q=j*n+i,u=(Math.floor(y*per)&GRID-1)*GRID+(Math.floor(x*per)&GRID-1);
+   const c=cover(x,y,wood[q],stone[q],{moss:H["land-moss"][u],soil:H["land-soil"][u],litter:H["land-litter"][u]});
+   shares.moss[q]=c.moss*235;shares.soil[q]=c.soil*245;shares.litter[q]=c.litter*250;
+   shares.turned[q]=255*step(.42,.58,noise(x/150+60,y/150+20)+(H["land-grass"][u]-.5)*.2);
+   // Wide, quiet light and shade hide what is left of the repeating.
+   const m=soft(x/640+17,y/640+71)-.5,s=noise(x/95+5,y/95+9)-.5,v=m*1.5+s*.5,p=q*4;
+   if(v>0){tone.data[p]=126;tone.data[p+1]=140;tone.data[p+2]=74;tone.data[p+3]=v*110;}else{tone.data[p]=6;tone.data[p+1]=20;tone.data[p+2]=30;tone.data[p+3]=-v*210;}
+  }}
+  // One pixel of the mask more on every side keeps the borders of the pieces unseen.
+  const rim=PIECE/GRID,spread=(to,from)=>{to.imageSmoothingEnabled=true;to.drawImage(from,-rim,-rim,PIECE+2*rim,PIECE+2*rim);};
+  lay(g,"land-grass",false);
+  for(const [name,share,turned] of [["land-grass","turned",true],["land-moss","moss"],["land-soil","soil"],["land-litter","litter"]]){
+   const a=shares[share];let any=false;const im=mg.createImageData(n,n);for(let i=0;i<a.length;i++)if(a[i]){im.data[i*4+3]=a[i];any=true;}
+   if(!any)continue;
+   mg.putImageData(im,0,0);
+   for(let top=0;top<PIECE;top+=STRIP){wg.setTransform(1,0,0,1,0,-top);wg.globalCompositeOperation="copy";lay(wg,name,turned);wg.globalCompositeOperation="destination-in";spread(wg,mask);g.drawImage(work,0,top);yield;}
+  }
+  mg.putImageData(tone,0,0);spread(g,mask);yield;
+  if(k<4){
+   const M=40;g.setTransform(D,0,0,D,-x0*D,-y0*D);g.imageSmoothingQuality="high";
+   for(const t of growth(x0-M,y0-M,x0+W+M,y0+W+M,k===3?.5:1)){
+    g.save();g.translate(t.x,t.y);if(t.flip)g.scale(-1,1);g.drawImage(pic.growth,t.n*ATLAS,t.stone?ATLAS:0,ATLAS,ATLAS,-t.s/2,-t.s*.86,t.s,t.s);g.restore();
+   }
+   g.setTransform(1,0,0,1,0,0);
+  }
+  return o;
+ }
+ const id=(k,X,Y)=>k+":"+X+":"+Y;
+ // Paints the land under the view. Returns true while pieces are still missing.
+ function draw(c,{x,y,z,w,h,dpr},now=()=>performance.now()){
+  if(left)return false;
+  turn++;const s=z*dpr,k=levelFor(s),W=spanOf(k),L=x-w/2/z,U=y-h/2/z,X0=Math.floor(L/W),Y0=Math.floor(U/W),X1=Math.floor((L+w/z)/W),Y1=Math.floor((U+h/z)/W),start=now();let miss=false;
+  c.save();c.imageSmoothingQuality="low";
+  const px=v=>Math.round((v-L)*s),py=v=>Math.round((v-U)*s),want=[],M=.4,most=Math.ceil(SIZE*CELL/W)-1;
+  // The pieces just outside the view are made last, before the finger gets there.
+  for(let Y=Math.max(0,Math.floor(U/W-M));Y<=Math.min(most,Math.floor((U+h/z)/W+M));Y++)for(let X=Math.max(0,Math.floor(L/W-M));X<=Math.min(most,Math.floor((L+w/z)/W+M));X++)want.push([X,Y,Math.hypot((X+.5)*W-x,(Y+.5)*W-y),X>=X0&&X<=X1&&Y>=Y0&&Y<=Y1]);
+  want.sort((a,b)=>b[3]-a[3]||a[2]-b[2]);
+  // A rough picture of the whole neighbourhood comes first: it fills in for whatever is late.
+  const far=Math.min(LEVELS.length-1,k+2),V=spanOf(far),base=[],end=Math.ceil(SIZE*CELL/V)-1,around=v=>Math.min(end,Math.max(0,Math.floor(v/V)));
+  if(far>k)for(let Y=around(U-h/z*.5);Y<=around(U+h/z*1.5);Y++)for(let X=around(L-w/z*.5);X<=around(L+w/z*1.5);X++)base.push([X,Y]);
+  const list=[...base.map(([X,Y])=>[far,X,Y]),...want.map(([X,Y])=>[k,X,Y])];
+  for(const n of list){const e=kept.get(id(...n));if(e)e.t=turn;else miss=true;}
+  if(job&&!list.some(n=>id(...n)===job.key))job=null;
+  do{
+   if(!job){const next=list.find(n=>!kept.has(id(...n)));if(!next)break;job={key:id(...next),run:grow(...next)};}
+   const step=job.run.next();if(step.done){kept.set(job.key,{o:step.value,t:turn});job=null;}
+  }while(now()-start<BUDGET);
+  c.setTransform(1,0,0,1,0,0);
+  for(const [X,Y,,seen] of want){
+   const e=kept.get(id(k,X,Y));
+   if(!seen)continue;
+   const a=px(X*W),b=py(Y*W),aw=px((X+1)*W)-a,bh=py((Y+1)*W)-b;
+   if(e){c.drawImage(e.o,a,b,aw,bh);continue;}
+   // Until it is ready, the piece of another level stands in for it.
+   let found=false;
+   for(let up=1;k+up<LEVELS.length&&!found;up++){const f=2**up,P=kept.get(id(k+up,Math.floor(X/f),Math.floor(Y/f)));if(P){P.t=turn;const q=PIECE/f;c.drawImage(P.o,(X-Math.floor(X/f)*f)*q,(Y-Math.floor(Y/f)*f)*q,q,q,a,b,aw,bh);found=true;}}
+   if(!found&&k)for(let i=0;i<4;i++){const P=kept.get(id(k-1,2*X+i%2,2*Y+(i>>1)));if(P){P.t=turn;const l=px((X+i%2/2)*W),t=py((Y+(i>>1)/2)*W);c.drawImage(P.o,l,t,px((X+(i%2+1)/2)*W)-l,py((Y+((i>>1)+1)/2)*W)-t);}}
+  }
+  c.restore();
+  if(kept.size>list.length+SPARE)for(const [key,e] of [...kept].sort((a,b)=>a[1].t-b[1].t).slice(0,kept.size-list.length-SPARE))if(e.t<turn){e.o.width=0;kept.delete(key);}
+  return miss;
+ }
+ // A trodden yard for a lair or a place: soil that fades into the grass.
+ let yard=null;
+ function patch(c,x,y,r){
+  if(left)return;
+  if(!yard){
+   yard=make(256,160);const g=yard.getContext("2d"),im=g.createImageData(256,160);
+   for(let j=0;j<160;j++)for(let i=0;i<256;i++){const q=Math.hypot((i-128)/128,(j-80)/80);im.data[(j*256+i)*4+3]=235*(1-step(.5,.92,q+(noise(i/14,j/11)-.5)*.42+(noise(i/5+9,j/4)-.5)*.16));}
+   g.putImageData(im,0,0);g.globalCompositeOperation="source-in";g.fillStyle=sheet("land-soil",2).fill;g.fillRect(0,0,256,160);
+  }
+  c.drawImage(yard,x-r,y-r*.625,2*r,r*1.25);
+ }
+ return {draw,patch,ready:()=>!left,kept:()=>kept.size};
+}
+// The shadow of a picture: its own outline, laid on the ground away from the moon.
+export function castShadow(doc,i,width){
+ const W=96,q=i.naturalHeight/i.naturalWidth,small=doc.createElement("canvas");small.width=W*2;small.height=W;
+ const g=small.getContext("2d");g.imageSmoothingQuality="high";g.setTransform(.5,0,-.36,.24,W*.5,W*.6);
+ g.drawImage(i,0,-W*q,W,W*q);g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="source-in";g.fillStyle="#050b12";g.fillRect(0,0,W*2,W);
+ const o=doc.createElement("canvas");o.width=W;o.height=W/2;const f=o.getContext("2d");f.imageSmoothingQuality="high";
+ // Several faint copies side by side are a blur every phone can do.
+ f.globalAlpha=.2;for(const [a,b] of [[0,0],[1.5,0],[-1.5,0],[0,1],[0,-1],[2.5,1],[-2.5,-1],[1,-1.5],[-1,1.5]])f.drawImage(small,a,b,W,W/2);
+ return {o,w:width*2,h:width};
+}

@@ -1,4 +1,5 @@
 import {SECTORS,SIZE,GREEN,RED,HALF,GAP,placesIn,openIn,tooClose,isLive,sectorOf,near,goneAt,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeGold,strikeLoad,strikeWalk} from "./map-world.mjs";
+import {castShadow,createLand} from "./map-land.mjs";
 import {CELL,WORLD,along,boss,middle,natureOf,placeOf,route,sectorsIn,size} from "./map-ground.mjs";
 import {guardCard,guardList,guardRefusal,guardReport,guardTrip,helpNote} from "./guard-view.mjs";
 import {createMarks,createSmallMap,guideCard,guideWords,point as spell} from "./map-guide.mjs";
@@ -110,8 +111,8 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  const readUntil=()=>{try{return Math.max(readAt,Number(win.localStorage.getItem(READ))||0);}catch{return readAt;}};
  const markRead=at=>{if(at<=readUntil())return;readAt=at;try{win.localStorage.setItem(READ,String(at));}catch{}};
  let snapshot=null,state={},language="ru",t=words.ru,clock=()=>0,world=null,failed=false,loading=false,asked=0,tried=false,closed=false,seen=null;
- let sharp=2,slow=0,everybody=0,homes=[],loaded=null,glide=null,wish=0,view=null,w=0,h=0,dpr=1,frame=0,last=0,dirty=true,picked=null,chosen={},drawn="",update=()=>{},timer=0,ground=null;
- const img={},routes=new Map(),halo={};
+ let sharp=2,slow=0,everybody=0,homes=[],loaded=null,glide=null,wish=0,view=null,w=0,h=0,dpr=1,frame=0,last=0,dirty=true,picked=null,chosen={},drawn="",update=()=>{},timer=0,land=null;
+ const img={},shade={},routes=new Map(),halo={};
  const shown=()=>!closed&&!root.hidden&&doc.body?.dataset?.view==="map";
  const own=()=>snapshot?.lair?.map??null,march=()=>snapshot?.lair?.army?.march??null,strike=()=>snapshot?.lair?.army?.strike??null,squad=()=>snapshot?.lair?.army?.boss??null,post=()=>snapshot?.lair?.army?.guard??null;
  const denLevel=()=>snapshot?.lair?.buildings?.find(b=>b.id==="den")?.level??1;
@@ -139,11 +140,10 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  }
  const wake=()=>{dirty=true;if(!frame&&shown())frame=win.requestAnimationFrame(paint);};
  function pictures(){
-  if(ground!==null)return;
-  ground="#22382c";
+  if(land)return;
   const load=(name,done)=>{const i=doc.createElement("img");i.onload=()=>{done?.(i);wake();};i.src=new URL("./assets/map/"+name+".webp",import.meta.url).href;return i;};
-  for(const name of Object.keys(size))img[name]=load(name);
-  load("ground",i=>{ground=c.createPattern(i,"repeat");});
+  for(const name of Object.keys(size))img[name]=load(name,i=>{shade[name]=castShadow(doc,i,size[name]);});
+  land=createLand({doc,load,wake});
   for(const [name,color] of [["fire","#ffa64a55"],["cold","#4aa0c855"],["boss","#ff3a2060"]]){
    const o=halo[name]=doc.createElement("canvas");o.width=o.height=160;const g=o.getContext("2d"),r=g.createRadialGradient(80,80,6,80,80,80);
    r.addColorStop(0,color);r.addColorStop(1,color.slice(0,7)+"00");g.fillStyle=r;g.fillRect(0,0,160,160);
@@ -166,6 +166,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   const sw=size[k],sh=sw*i.naturalHeight/i.naturalWidth;
   if(flip){c.save();c.translate(x,0);c.scale(-1,1);c.drawImage(i,-sw/2,y-sh,sw,sh);c.restore();}else c.drawImage(i,x-sw/2,y-sh,sw,sh);
  }
+ function shadow(k,x,y){const s=shade[k];if(s)c.drawImage(s.o,x-s.w*.5,y-s.h*.62,s.w,s.h);}
  function tag(text,x,y,color,crest){
   const f=Math.max(1,.85/view.z);c.font="700 "+14*f+"px Forum,Georgia,serif";
   const tw=c.measureText(text).width+16*f;c.fillStyle="#14110cd9";c.beginPath();
@@ -195,7 +196,8 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(dirty&&(fingers.size||glide)&&stamp-last<250){slow=Math.max(0,slow+(stamp-last>40?1:-1));if(slow>15&&sharp>1){sharp-=.5;slow=0;fit();}}
   last=stamp;dirty=false;const now=clock();
   c.setTransform(dpr*view.z,0,0,dpr*view.z,dpr*(w/2-view.x*view.z),dpr*(h/2-view.y*view.z));
-  c.fillStyle=ground;c.fillRect(0,0,WORLD,WORLD);
+  c.fillStyle="#2b3a26";c.fillRect(0,0,WORLD,WORLD);
+  if(land.draw(c,{...view,w,h,dpr}))dirty=true;
   // The land of a stronghold wears the colour of its clan.
   const belt=(edge,color)=>{c.fillStyle=color;c.fillRect(edge*CELL,edge*CELL,(SIZE-2*edge)*CELL,(SIZE-2*edge)*CELL);};
   belt(GREEN,"#c9a23a17");belt(RED,"#b8322a22");
@@ -210,15 +212,16 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(choosing){c.fillStyle="#5a14147a";c.fillRect(GREEN*CELL,GREEN*CELL,(SIZE-2*GREEN)*CELL,(SIZE-2*GREEN)*CELL);c.fillStyle="#5a14144d";for(const p of list)if(!p.me){const m=middle(p.home),k=(GAP-.5)*CELL;c.fillRect(m.x-k,m.y-k,2*k,2*k);}}
   const x0=view.x-w/2/view.z-130,x1=view.x+w/2/view.z+130,y0=view.y-h/2/view.z-60,y1=view.y+h/2/view.z+260,on=o=>o.x>x0&&o.x<x1&&o.y>y0&&o.y<y1;
   const dens=list.map(p=>({...p,...middle(p.home)})),places=[...spots(),...(holds()?strongholds:[]),boss],items=[],crowd=[...dens,...places.filter(p=>p.kind!=="boss")].filter(on);
-  for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&(view.z>.24||n.r>40)&&!crowd.some(p=>Math.abs(p.x-n.x)<100&&n.y>p.y-70&&n.y<p.y+110))items.push({y:n.y,f:()=>sprite(n.k,n.x,n.y)});
+  for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&(view.z>.24||n.r>40)&&!crowd.some(p=>Math.abs(p.x-n.x)<100&&n.y>p.y-70&&n.y<p.y+110)){if(view.z>.24)shadow(n.k,n.x,n.y);items.push({y:n.y,f:()=>sprite(n.k,n.x,n.y)});}
+  for(const p of crowd)land.patch(c,p.x,p.y+2,p.home===undefined?96:128);
   const base=(o,k)=>{if(o.cell===picked?.cell||o.me){c.strokeStyle=o.cell===picked?.cell?"#ffe29a":"#d6b66eaa";c.lineWidth=o.cell===picked?.cell?4:2;c.beginPath();c.ellipse(o.x,o.y+4,size[k]*.56,size[k]*.27,0,0,7);c.stroke();}};
   for(const p of places)if(on(p)){
    const shut=p.kind==="boss"?!awake(now):p.id&&until(p.id),r=p.kind==="boss"?220:p.kind==="fort"?190:150;
    if(!shut)c.drawImage(halo[p.kind==="boss"?"boss":p.kind==="vault"||p.kind==="ruins"||p.kind==="fort"?"cold":"fire"],p.x-r,p.y-24-r,2*r,2*r);
-   base(p,p.kind);
+   shadow(p.kind,p.x,p.y+40);base(p,p.kind);
    items.push({y:p.y+32,f:()=>{c.globalAlpha=shut?.5:1;sprite(p.kind,p.x,p.y+40);c.globalAlpha=1;}});
   }
-  for(const p of dens)if(on(p)){p.cell=p.home;c.drawImage(halo.fire,p.x-160,p.y-184,320,320);if(!p.me&&p.clan?.mine){c.strokeStyle="#ffd36b";c.lineWidth=5;c.beginPath();c.ellipse(p.x,p.y+4,100,48,0,0,7);c.stroke();}base(p,stageOf(p.level));items.push({y:p.y+32,f:()=>sprite(stageOf(p.level),p.x,p.y+40)});}
+  for(const p of dens)if(on(p)){p.cell=p.home;c.drawImage(halo.fire,p.x-160,p.y-184,320,320);if(!p.me&&p.clan?.mine){c.strokeStyle="#ffd36b";c.lineWidth=5;c.beginPath();c.ellipse(p.x,p.y+4,100,48,0,0,7);c.stroke();}shadow(stageOf(p.level),p.x,p.y+40);base(p,stageOf(p.level));items.push({y:p.y+32,f:()=>sprite(stageOf(p.level),p.x,p.y+40)});}
   if(picked?.free){const p=middle(picked.cell);c.strokeStyle="#ffe29a";c.lineWidth=4;c.setLineDash([12,10]);c.strokeRect(p.x-60,p.y-60,120,120);c.setLineDash([]);}
   const squads=[];
   for(const p of dens)for(const m of [p.march,p.strike,p.hunt,sieges.find(x=>x.home===p.home)])if(m&&now<m.end){
