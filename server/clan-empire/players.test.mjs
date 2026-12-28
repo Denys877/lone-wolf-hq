@@ -11,7 +11,7 @@ test("the page tells looks and place only",()=>{
  assert.deepEqual(p.players[0],{key:key(1),name:"Волк 1",form:"black",level:3,me:true,online:true});
  assert.deepEqual(p.players[1],{key:key(2),name:"Ёжик Луна",form:"silver",level:1,armor:"epic",friend:true,clan:{name:"Стая",crest:2},home:5,den:4});
  assert.deepEqual(p.players[2],{key:key(3),name:"Волк 3",form:"black",level:1});
- for(const bad of [{armor:"../x"},{key:"1"},{form:"red"},{clan:{name:"x",crest:99}},{home:9999,den:1},{name:""}])assert.throws(()=>playerPage({...raw(),players:[row(1,bad)]}),/invalid_database_response/);
+ for(const bad of [{armor:"../x"},{key:"1"},{form:"red"},{clan:{name:"x",crest:99}},{home:99999,den:1},{name:""}])assert.throws(()=>playerPage({...raw(),players:[row(1,bad)]}),/invalid_database_response/);
  assert.deepEqual(p.players.map(portrait),[[0,0],[4,1],[0,0]]);assert.deepEqual(portrait({...p.players[1],form:"shadow"}),[4,2]);
 });
 test("tabs and search pick the right wolves",()=>{

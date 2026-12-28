@@ -4,31 +4,31 @@ import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {newLair,lairView,cleanLair,WOOD_CAP} from "./lair/rules.mjs";
 import {emptyArmy,total} from "./lair/army.mjs";
-import {newHome,createMapService,WORLD_V2_SQL} from "./lair/map.mjs";
+import {newHome,createMapService} from "./lair/map.mjs";
 import {applyStrikes,defenders,threatsOf,woodAtRisk} from "./lair/strikes.mjs";
+import {districtRows,districtTx,freeCells,memoryOf} from "./district-fixture.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {TRAPS_PER,WALL_GUARD,caught,isTrapOrder,raidChance,trapCost} from "../../release/clan-empire-preview/wall-world.mjs";
 import {COSTS,settleLair} from "./lair/rules.mjs";
 import {isDustOrder} from "../../release/clan-empire-preview/dust-world.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {DAILY,STRIKE,canLive,strikeWalk,strikeBlock,strikeChance,homeDefense,exposedWood} from "../../release/clan-empire-preview/map-world.mjs";
-const T=1800000000000,HOUR=3600000,cells=[...Array(900).keys()].filter(canLive);
+import {DAILY,STRIKE,strikeWalk,strikeBlock,strikeChance,homeDefense,exposedWood} from "../../release/clan-empire-preview/map-world.mjs";
+const T=1800000000000,HOUR=3600000,cells=freeCells();
 const warriors=u=>({...emptyArmy(),units:{scout:0,guard:0,fang:0,...u}});
 // Players on one shared map; every row is read exactly as the SQL does.
 function world(...setups){
  const w={now:T,roll:.5,players:[]};
  w.players=setups.map((x,i)=>({key:randomUUID(),name:"P"+i,gold:1000,energy:100,stock:{},
-  lair:JSON.parse(JSON.stringify({...newLair(T),levels:{den:x.den??5,sawmill:1,store:5,barracks:5},wood:x.wood??0,army:warriors(x.units),map:newHome(cells[i*9])}))}));
+  lair:JSON.parse(JSON.stringify({...newLair(T),levels:{den:x.den??5,sawmill:1,store:5,barracks:5},wood:x.wood??0,army:warriors(x.units),map:newHome(cells[i])}))}));
  const strikesOn=key=>w.players.filter(o=>o.lair?.army?.strike?.v===key).map(o=>({name:o.name,strike:structuredClone(o.lair.army.strike)}));
- w.rows=p=>w.players.filter(o=>o!==p&&o.lair?.map).map(o=>({key:o.key,name:o.name,den:o.lair.levels.den,build:o.lair.build,home:o.lair.map.home,used:o.lair.map.used,shield:o.lair.map.shield??null,struck:o.lair.map.struck??null,march:o.lair.army.march??null,strike:o.lair.army.strike??null}));
  w.players.forEach(p=>{
   const save=(o,v)=>{assert.ok(Buffer.byteLength(JSON.stringify(v))<3900);o.lair=JSON.parse(JSON.stringify(v));};
   const tx={lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:T,energy:p.energy,energyAt:w.now},rules:DEFAULT_RULES}),serverTime:async()=>w.now,
    readLair:async()=>structuredClone(p.lair),saveLair:async v=>save(p,v),saveState:async s=>{p.energy=s.energy;},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),
    creditGold:async(k,g)=>{p.gold+=g;},debitGold:async(k,g)=>{if(p.gold<g)throw Error("insufficient_gold");p.gold-=g;},readStock:async()=>({...p.stock}),spendMaterial:async(k,n)=>{p.stock[k]-=n;},gainMaterial:async()=>{},
    debitCrystals:async(k,n)=>{assert.match(k,/^move:/);if((p.crystals??0)<n)throw Error("insufficient_crystals");p.crystals-=n;},
-   lockWorld:async()=>w.rows(p),lockWorldWithNames:async()=>w.rows(p),readStrikes:async()=>strikesOn(p.key),
+   ...districtTx(w,p),readStrikes:async()=>strikesOn(p.key),
    lockRival:async key=>{const o=w.players.find(q=>q.key===key);return {state:structuredClone(o?.lair??null),strikes:strikesOn(key)};},
    saveRival:async(key,v)=>{const o=w.players.find(q=>q.key===key),k=p.lair.army.strike;assert.ok(k.v===key&&k.there<=w.now);save(o,v);}};
   const act=createLairService({random:()=>w.roll,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(p.old?{...tx,readStrikes:undefined,lockRival:undefined}:tx)}});
@@ -97,8 +97,8 @@ test("scouting costs gold and shows only what stands at home",async()=>{
 });
 test("bad orders change nothing",async()=>{
  const w=world({units:{fang:9}},{}),[a,b]=w.players,before=JSON.stringify(w.players.map(p=>p.lair)),home=b.lair.map.home;
- for(const c of ["strike:900:0.0.3","strike:x:0.0.3",`strike:${home}:0.3`,`strike:${home}:0.0.03`,"spy:-1","spy:","regroup:1"])await assert.rejects(a.act(c),/invalid_request/,c);
- for(const c of [`strike:${home}:0.0.2`,`strike:${home}:0.0.10`,`strike:${a.lair.map.home}:0.0.3`,`strike:${cells[500]}:0.0.3`,"regroup"])await assert.rejects(a.act(c),/lair_unavailable/,c);
+ for(const c of ["strike:40000:0.0.3","strike:x:0.0.3",`strike:${home}:0.3`,`strike:${home}:0.0.03`,"spy:-1","spy:","regroup:1"])await assert.rejects(a.act(c),/invalid_request/,c);
+ for(const c of [`strike:${home}:0.0.2`,`strike:${home}:0.0.10`,`strike:${a.lair.map.home}:0.0.3`,`strike:${cells[300]}:0.0.3`,"regroup"])await assert.rejects(a.act(c),/lair_unavailable/,c);
  a.energy=STRIKE.energy-1;await assert.rejects(a.act(hit(b,"0.0.3")),/insufficient_energy/);
  a.energy=100;a.old=true;for(const c of [hit(b,"0.0.3"),"spy:"+home])await assert.rejects(a.act(c),/lair_unavailable/);
  assert.equal(JSON.stringify(w.players.map(p=>p.lair)),before);
@@ -117,26 +117,27 @@ test("a long absence counts several raids in order and the state stays small",as
  w.now=c.lair.army.strike.end;await c.act("regroup");await a.act("regroup");assert.equal(b.lair.map.log.length,2);
  for(let i=0;i<10;i++){w.now=Math.max(w.now+STRIKE.shield,b.lair.map.shield);a.energy=100;await a.act(hit(b,"0.0.3"));w.now=a.lair.army.strike.end;await a.act("regroup");}
  assert.equal(b.lair.map.log.length,8);assert.equal(b.view().map.log.length,5);
- b.lair.map.used=Array.from({length:20},(_,i)=>["p"+(i+40),w.now+9*HOUR]);await b.act("found").catch(()=>{});await b.act("spy:"+a.lair.map.home);
+ b.lair.map.used=Array.from({length:20},(_,i)=>["s"+i+".1.999999",w.now+9*HOUR]);await b.act("found").catch(()=>{});await b.act("spy:"+a.lair.map.home);
 });
 test("the numbers stay fair and the shared map keeps the accounts secret",async()=>{
  assert.deepEqual([strikeChance(100,100),strikeChance(1000,1),strikeChance(1,1000),exposedWood(2500,2500),exposedWood(600,2500)],[50,95,5,562,0]);
  assert.equal(strikeBlock(5,{level:7,shield:0,busy:false},T),null);
  const w=world({units:{fang:20}},{},{});const [a,b]=w.players;await a.act(hit(b,"0.0.5"));
- const read=createMapService({strikes:true,verifySession:async()=>({provider:"telegram",subject:"7"}),query:async sql=>{assert.equal(sql,WORLD_V2_SQL);return {rows:[{world:{now:w.now,players:w.rows(null)}}]};}});
- const v=await read({proof:"x"}),text=JSON.stringify(v);
+ const read=createMapService({verifySession:async()=>({provider:"telegram",subject:"7"}),memory:memoryOf(()=>districtRows(w))});
+ const v=await read({proof:"x",area:"0.0.99.99"}),text=JSON.stringify(v);
  for(const p of w.players)assert.ok(!text.includes(p.key));for(const secret of ["roll","units","attack","gold"])assert.ok(!text.includes(secret),secret);
  assert.deepEqual([v.players[0].strike.home,v.players[1].busy,v.players[2].busy],[b.lair.map.home,true,undefined]);
- w.now=a.lair.army.strike.there;assert.equal((await read({proof:"x"})).players[1].shield,w.now+STRIKE.shield);
+ w.now=a.lair.army.strike.there;assert.equal((await read({proof:"x",area:"0.0.99.99"})).players[1].shield,w.now+STRIKE.shield);
 });
 test("the first move is free, the next ones cost crystals and hold new raids for a while",async()=>{
  const w=world({units:{fang:20}},{units:{fang:20}},{}),[a,b,c]=w.players,busy=c.lair.map.home;
- for(const x of ["move:"+cells[200]+":5","move:"+busy])await assert.rejects(a.act(x),/lair_unavailable/);
- await a.act("move:"+cells[200]);assert.equal(a.lair.map.calm,undefined,"a gift brings no pause");
+ for(const x of ["move:"+cells[200]+":5","move:"+busy])await assert.rejects(a.act(x),x==="move:"+busy?/cell_taken/:/lair_unavailable/);
+ await assert.rejects(a.act("move:"+(busy+3)),/cell_taken|lair_unavailable/);assert.equal(a.lair.map.moved,false,"a refusal keeps the gift");
+ await a.act("move:"+cells[200]);assert.equal(a.lair.map.calm,T+MOVE_CALM,"a gift brings the same pause");
  a.crystals=4;const before=JSON.stringify(a.lair);
  await assert.rejects(a.act("move:"+cells[201]+":5"),/insufficient_crystals/);
  a.crystals=12;
- for(const x of ["move:"+cells[201],"move:"+cells[201]+":4","move:"+busy+":5","move:"+cells[200]+":5"])await assert.rejects(a.act(x),/lair_unavailable/,x);
+ for(const x of ["move:"+cells[201],"move:"+cells[201]+":4","move:"+busy+":5","move:"+cells[200]+":5"])await assert.rejects(a.act(x),x==="move:"+busy+":5"?/cell_taken/:/lair_unavailable/,x);
  assert.equal(JSON.stringify(a.lair),before);assert.equal(a.crystals,12);
  const {last,...rest}=structuredClone(a.lair);await a.act("move:"+cells[201]+":5");
  assert.equal(a.crystals,7);const calm=T+MOVE_CALM,{last:_,...after}=a.lair;assert.deepEqual(after,{...rest,map:{...rest.map,home:cells[201],moved:true,calm}},"only the place changes");

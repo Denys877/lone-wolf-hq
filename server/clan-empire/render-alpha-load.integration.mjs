@@ -61,7 +61,7 @@ try{
   await wait(i*60);
   for(let n=0;Date.now()<end;n++){
    if(n<4){await p.training.train(randomUUID());trained++;}
-   await p.readSnapshot();if(n%8===0)await p.v04.online();if(n%4===0)await p.v04.map();
+   await p.readSnapshot();if(n%8===0)await p.v04.online();if(n%4===0)await p.v04.map("0.0.99.99");
    await wait(2500+Math.random()*2000);
   }
  }));
@@ -69,7 +69,7 @@ try{
  const q=(a,x)=>Math.round(a.sort((m,n)=>m-n)[Math.floor((a.length-1)*x)]);
  console.log(JSON.stringify({players:players.length,online,requestsPerMinute:Math.round(times.length*60/seconds),median:q(times,.5),p95:q(times,.95),max:q(times,1),startMax:q(setup,1),errors:Object.fromEntries(bad)}));
  assert.equal(online,ids.length);assert.equal(bad.size,0);
- const homes=(await players[0].v04.map()).players.map(p=>p.home);assert.equal(new Set(homes).size,ids.length);
+ const homes=(await players[0].v04.map("0.0.99.99:all")).homes;assert.equal(new Set(homes).size,ids.length);
  const [row]=await owner.unsafe("select count(*)::int as n from clan_empire.training_receipts");
  assert.equal(row.n,trained);
  console.log("PASS "+trained+" rewards saved exactly once, no refused request.");

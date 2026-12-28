@@ -3,14 +3,15 @@ import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {newLair,cleanLair,lairView} from "./lair/rules.mjs";
 import {emptyArmy,headcount} from "./lair/army.mjs";
+import {NO_FORTS,districtRows,districtTx,freeCells,memoryOf} from "./district-fixture.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {createMapService} from "./lair/map.mjs";
 import {clanForts,fortWorld,fortsView,guardsOf,settleForts} from "./lair/forts.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
 import {FORT,FORTS,fortWalk,isForts,landOf} from "../../release/clan-empire-preview/fort-world.mjs";
-import {BOSS_CELLS,ROCKS,SITES,canLive,placesAt,marchOffer,leftToday,zone} from "../../release/clan-empire-preview/map-world.mjs";
-const T=1800000000000,HOUR=3600000,cells=[...Array(900).keys()].filter(canLive),A=randomUUID(),B=randomUUID();
+import {BOSS_CELLS,SECTORS,SIZE,canLive,groundOf,placesAt,marchOffer,leftToday,zone} from "../../release/clan-empire-preview/map-world.mjs";
+const T=1800000000000,HOUR=3600000,cells=freeCells(),A=randomUUID(),B=randomUUID();
 // Everything the database keeps; players only through the real service.
 function world(clans){
  const w={now:T,roll:.5,rows:[1,2,3,4].map(id=>({id,state:{}})),clans:[{id:A,name:"Серые",crest:1,gold:0,wood:0},{id:B,name:"Reds",crest:2,gold:0,wood:0}],locks:0};
@@ -19,7 +20,7 @@ function world(clans){
   const p={key:randomUUID(),clan,name:"W"+i,energy:100,lair:{...newLair(T),levels:{den:3,sawmill:1,store:1,barracks:5},army:{...emptyArmy(),units:{scout:0,guard:20,fang:20}},map:{home:cells[i*7],moved:true,day:null,used:[]}}};
   const tx={lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:T,energy:p.energy,energyAt:w.now},rules:DEFAULT_RULES}),serverTime:async()=>w.now,readLair:async()=>structuredClone(p.lair),
    saveLair:async v=>{assert.ok(JSON.stringify(v).length<4096);p.lair=JSON.parse(JSON.stringify(v));},saveState:async s=>{p.energy=s.energy;},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),
-   lockWorld:async()=>[],readForts:async lock=>{if(lock)w.locks++;return w.raw(p);},
+   ...districtTx(w,p),readForts:async lock=>{if(lock)w.locks++;return w.raw(p);},
    saveForts:async({forts,income})=>{assert.equal(forts.length,4);w.rows=JSON.parse(JSON.stringify(forts));for(const i of income){const c=w.clans.find(x=>x.id===i.c);c.gold+=i.gold;c.wood+=i.wood;}}};
   if(w.closed)delete tx.readForts;
   const act=createLairService({random:()=>w.roll,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(tx)}});
@@ -35,7 +36,8 @@ const all="0.20.20";
 const winning=chance=>{for(let i=0;;i++){const r=1+i,x=r*48271%2147483647;if(x%100<chance)return i/2147483646;}},losing=(()=>{for(let i=0;;i++){if((1+i)*48271%2147483647%100>=95)return i/2147483646;}})();
 test("four strongholds stand in the middle, clear of everything, each with its quarter",()=>{
  assert.equal(FORTS.length,4);assert.deepEqual(FORTS.map(f=>landOf(f.cell)),[1,2,3,4]);
- for(const f of FORTS)assert.ok(zone(f.cell)!=="green"&&![...SITES,...BOSS_CELLS,...ROCKS.map(r=>r.cell)].includes(f.cell));
+ const busy=new Set([...BOSS_CELLS,...Array.from({length:SECTORS},(_,s)=>groundOf(s)).flatMap(g=>[...g.sites.flat(),...g.rocks.map(r=>r.cell)])]);
+ for(const f of FORTS)assert.ok(zone(f.cell)!=="green"&&!busy.has(f.cell));
  assert.ok(cells.every(c=>landOf(c)===0));assert.ok(placesAt(T).filter(p=>zone(p.cell)!=="green").every(p=>landOf(p.cell)>0));
 });
 test("a pack takes a stronghold, reinforces it, earns for the treasury and comes home whole",async()=>{
@@ -105,8 +107,8 @@ test("the land of the own stronghold gives a quarter more, within the daily limi
 test("the snapshot and the map answer pass the checks of the page; old saves open unchanged",async()=>{
  const w=world([A]),[a]=w.players;assert.equal(cleanLair(newLair(T)).army.fort,null);
  await a.act("fort-send:4:0.3.0");assert.deepEqual(validateLair(lairView(a.lair,w.now,1,undefined,undefined,{map:true})).army.fort,{f:4,n:3,start:T,there:a.lair.army.fort.there});
- const read=createMapService({forts:true,verifySession:async()=>({provider:"telegram",subject:"7"}),query:async sql=>({rows:[sql.includes("forts")?{forts:w.raw(a)}:{world:{now:w.now,players:[]}}]})});
- assert.ok(isForts((await read({proof:"x"})).forts));assert.throws(()=>fortWorld({}),/invalid_database_response/);
+ const read=createMapService({verifySession:async()=>({provider:"telegram",subject:"7"}),memory:memoryOf(()=>({...districtRows(w),forts:w.raw(a)}))});
+ assert.ok(isForts((await read({proof:"x",area:"75.75.124.124"})).forts));assert.throws(()=>fortWorld({}),/invalid_database_response/);
  assert.throws(()=>cleanLair({...a.lair,army:{...a.lair.army,fort:{f:9}}}),/invalid_lair_state/);
  // A long siege keeps the rows small: twenty squads and a full log.
  const big=fortWorld(w.raw(a));assert.equal(guardsOf(big.forts[0]),150);assert.equal(settleForts(big,T).income.size,0);

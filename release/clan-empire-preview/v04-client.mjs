@@ -4,7 +4,7 @@ import {isInvitePage,parsePack,samePay} from "./invite-world.mjs";
 import {isFirePage} from "./fire-world.mjs";
 import {isPlayerPage,isYard} from "./players-world.mjs";
 import {isForts,FORT_WHY} from "./fort-world.mjs";
-import {isBoss,isCell,isSpy,pointOf} from "./map-world.mjs";
+import {SECTORS,isBoss,isCell,isSpy,pointOf} from "./map-world.mjs";
 // Private alpha transport only; never falls back to local rewards.
 export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  const base=apiBase(apiOrigin);
@@ -34,7 +34,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  craft:(templateId,requestId)=>call("craft/create","craft",{templateId,requestId}),
  lair:(command,requestId)=>call("lair/act","lair",{command,requestId}),
  quest:(questId,requestId)=>call("quests/claim","claim",{questId}),
- map:()=>call("map/read","map"),
+ map:area=>call("map/read","map",{area}),
  clan:()=>call("clan/read","clan"),
  fire:()=>call("fire/read","fire"),
  players:()=>call("players/read","players"),
@@ -52,7 +52,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
 // arbitrary response strings as local controller signals.
 const conflicts=new Set(["request_conflict","upgrade_unavailable","potion_limit","potion_unavailable","potion_in_battle",
  "already_full","craft_unavailable","bag_full","insufficient_gold","boss_unavailable",
- "character_recovering","insufficient_energy","insufficient_materials","insufficient_crystals","lair_unavailable","clan_name_taken","clan_name_rude","clan_full","players_unavailable","player_unavailable","friends_full","invites_unavailable","reward_limit","answer_unavailable","quest_incomplete","quests_unavailable"]);
+ "character_recovering","insufficient_energy","insufficient_materials","insufficient_crystals","lair_unavailable","clan_name_taken","clan_name_rude","clan_full","players_unavailable","player_unavailable","friends_full","invites_unavailable","reward_limit","answer_unavailable","quest_incomplete","quests_unavailable","cell_taken","place_taken","district_full","clan_treasury_low"]);
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 function validBattle(r){
@@ -87,7 +87,7 @@ function validReceipt(key,r,args){
   case "answer":return r.key===args.key;
   case "yard":return isYard(r)&&r.key===args.key;
   case "friend":return r.key===args.key&&r.friend===(args.on==="yes");
-  case "map":return count(r.now)&&(r.clan===undefined||record(r.clan)&&(r.clan.role===null||ROLES.includes(r.clan.role)))&&(r.boss===undefined||isBoss(r.boss))&&(r.forts===undefined||isForts(r.forts))&&Array.isArray(r.closed)&&r.closed.every(c=>Array.isArray(c)&&pointOf(c[0])&&count(c[1]))
+  case "map":return count(r.now)&&(r.clan===undefined||record(r.clan)&&(r.clan.role===null||ROLES.includes(r.clan.role)))&&(r.boss===undefined||isBoss(r.boss))&&(r.forts===undefined||isForts(r.forts))&&Array.isArray(r.crowd)&&r.crowd.length===SECTORS&&r.crowd.every(count)&&Array.isArray(r.mates)&&r.mates.every(m=>record(m)&&typeof m.name==="string"&&isCell(m.home))&&(r.homes===undefined||Array.isArray(r.homes)&&r.homes.every(isCell))&&Array.isArray(r.closed)&&r.closed.every(c=>Array.isArray(c)&&pointOf(c[0])&&count(c[1]))
    &&Array.isArray(r.players)&&r.players.every(p=>record(p)&&typeof p.name==="string"&&isCell(p.home)&&Number.isInteger(p.level)&&p.level>=1&&p.level<=10
     &&(p.march===undefined||record(p.march)&&pointOf(p.march.p)&&["start","there","leave","end"].every(k=>count(p.march[k])))
     &&(p.hunt===undefined||record(p.hunt)&&["start","there","leave","end"].every(k=>count(p.hunt[k])))&&(p.clan===undefined||isBanner(p.clan))&&(p.shield===undefined||count(p.shield))&&(p.busy===undefined||p.busy===true)

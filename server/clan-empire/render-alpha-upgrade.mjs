@@ -10,8 +10,11 @@ import {resolve} from "node:path";
 import {renderInstallConfig} from "./render-alpha-install.mjs";
 import {DATABASE,OWNER,LOGIN} from "./render-alpha-provision.mjs";
 import {giftOrder,giveGift} from "./render-alpha-gift.mjs";
+import {moveDistrict,restoreSmallMap} from "./lair/move-district.mjs";
 import {auditRenderRuntime} from "./render-alpha-runtime.mjs";
 export const CONFIRM="UPGRADE_EMPIRE_ALPHA_WITHOUT_BACKUP";
+// The way back to the small map, for the owner and only if the big one must be undone.
+export const UNDO="RETURN_EMPIRE_ALPHA_TO_SMALL_MAP";
 const fn=signature=>`to_regprocedure('clan_empire.${signature}') is not null`;
 // Order matters; "installed" makes a repeated start harmless.
 export const MIGRATIONS=[
@@ -35,10 +38,15 @@ export const MIGRATIONS=[
  {name:"yard",file:"render-alpha-yard.sql",digest:"6cb891b16ee967d4740b4708cad4cc1952e44cba5ff6ff3bf8ff7a90f657c9bf",installed:fn("read_yard_v1(text,text,text)")},
  {name:"prices",file:"render-alpha-prices.sql",digest:"84474d60393016ccc8fd9e6b09a78a395dbeb4222366df0af4445d19b76cb55d",installed:"(select prosrc like '%27000%' from pg_catalog.pg_proc where oid=to_regprocedure('clan_empire.debit_shop_gold(uuid,uuid,text)'))"},
  {name:"marked",file:"render-alpha-marked.sql",digest:"e0bfe1dab1f2c55c93d264c7b40f141fab171d2d03becedd00ea76345ea6664b",installed:"exists(select 1 from pg_catalog.pg_constraint where conrelid='clan_empire.characters'::regclass and conname='characters_form_check' and pg_catalog.pg_get_constraintdef(oid) like '%marked%')"},
- {name:"forts",file:"render-alpha-forts.sql",digest:"95c0e732e5e4a89414a61fb15fc14137b3ba8f593e77547b61554a703fb2b243",installed:fn("read_forts_v1(text,text)")}
+ {name:"forts",file:"render-alpha-forts.sql",digest:"95c0e732e5e4a89414a61fb15fc14137b3ba8f593e77547b61554a703fb2b243",installed:fn("read_forts_v1(text,text)")},
+ {name:"district",file:"render-alpha-district.sql",digest:"0d3e62382ac199a0f45a4efd227dc30e70bd991aa73dc964afb885978dc959b4",installed:fn("read_district_v1(text,text,integer)"),move:moveDistrict},
+ {name:"clan-levels",file:"render-alpha-clan-levels.sql",digest:"df0d3e928d29b96acc528ee9e305ad5f0d113d96c9141a0be231974985e49662",installed:fn("clan_size_v1(integer)")}
 ];
+// The move writes new cells into these two columns and proves by itself that
+// nothing else in them has changed.
+const MOVED={characters:"lair_state",forts:"state"};
 export function upgradeConfig(env){
- if(env.ALPHA_UPGRADE_CONFIRM!==CONFIRM||Object.hasOwn(env,"ALPHA_PROVISION_CONFIRM")||Object.hasOwn(env,"ALPHA_POTIONS_UPGRADE_CONFIRM"))throw Error("missing_upgrade_confirmation");
+ if(![CONFIRM,UNDO].includes(env.ALPHA_UPGRADE_CONFIRM)||Object.hasOwn(env,"ALPHA_PROVISION_CONFIRM")||Object.hasOwn(env,"ALPHA_POTIONS_UPGRADE_CONFIRM"))throw Error("missing_upgrade_confirmation");
  // Reuses the exact service, host, database, owner and TLS checks only.
  return renderInstallConfig({...env,ALPHA_PROVISION_CONFIRM:"INITIALIZE_EMPTY_EMPIRE_ALPHA_TEST"});
 }
@@ -54,9 +62,10 @@ export async function loadMigration({file,digest}){
  return source.replace(/^begin;$/m,"").replace(/^commit;$/m,"");
 }
 // Rows and hashes of every table over the columns that existed at the start.
-async function fingerprint(tx,columns){
+async function fingerprint(tx,columns,skip={}){
  const result={};
- for(const {name,list} of columns){
+ for(const {name,list:all} of columns){
+  const list=all.split(",").filter(c=>c!==skip[name]).join(",");
   const [row]=await tx.unsafe(`select count(*)::int as n,md5(coalesce(string_agg(r,E'\\n' order by r),'')) as hash from (select (row(${list}))::text as r from clan_empire.${name}) t`);
   result[name]=row.n+":"+row.hash;
  }
@@ -71,22 +80,57 @@ export async function applyAlphaUpgrade(sql,{beforeCommit}={}){
   if(id?.db!==DATABASE||id.login!==OWNER||id.role!==OWNER)throw Error("wrong_database_identity");
   await tx.unsafe("set local lock_timeout='15s'");
   const columns=await tx.unsafe("select c.relname as name,string_agg(quote_ident(a.attname),',' order by a.attnum) as list from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace join pg_catalog.pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped where n.nspname='clan_empire' and c.relkind='r' group by c.relname order by c.relname");
-  // 29 tables of the first release, three more once clans exist, one for friends, two for invitations, two for the fire, one for the strongholds.
-  if(![29,32,33,34,35,37,38].includes(columns.length)||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
+  // 29 tables of the first release, three more once clans exist, one for friends, two for invitations, two for the fire, one for the strongholds, three for the district.
+  if(![29,32,33,34,35,37,38,41].includes(columns.length)||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
   // The previous server is still running: no player write may slip in between.
   await tx.unsafe("lock table "+columns.map(c=>"clan_empire."+c.name).join(",")+" in access exclusive mode");
-  const before=await fingerprint(tx,columns),applied=[];
+  const moving=[];for(const m of MIGRATIONS)if(m.move&&(await tx.unsafe(`select ${m.installed} as ok`))[0].ok!==true)moving.push(m.name);
+  const skip=moving.length?MOVED:{},before=await fingerprint(tx,columns,skip),applied=[];
   for(const m of MIGRATIONS){
    const check=async()=>(await tx.unsafe(`select ${m.installed} as ok`))[0].ok===true;
    if(await check())continue;
    await tx.unsafe(sources.get(m.name)).simple();
+   if(m.move)await m.move(tx);
    if(!await check())throw Error("migration_incomplete");
    applied.push(m.name);
   }
-  const after=await fingerprint(tx,columns);
+  const after=await fingerprint(tx,columns,skip);
   if(JSON.stringify(after)!==JSON.stringify(before))throw Error("player_data_changed");
   await beforeCommit?.(tx,applied);
   return applied;
+ });
+}
+// Lairs return to their former cells and keep everything earned since; the
+// functions of the small map come from the reviewed files that made them.
+export async function undoDistrict(sql,{beforeCommit}={}){
+ const former=[];
+ for(const [name,wanted] of [["map",["lock_world_v1","read_world_v1"]],["strikes",["lock_world_v2","read_world_v2"]],["forts",["lock_forts_v1"]]]){
+  const source=await loadMigration(MIGRATIONS.find(m=>m.name===name));
+  for(const f of wanted){
+   const [body,...more]=source.match(new RegExp("^create function clan_empire\\."+f+"\\([\\s\\S]*?^(?:end )?\\$\\$;$","gm"))??[];
+   if(!body||more.length)throw Error("migration_incomplete");
+   former.push(body.replace("create function","create or replace function"));
+  }
+ }
+ return sql.begin(async tx=>{
+  const [id]=await tx.unsafe("select current_database() as db,session_user as login,current_user as role");
+  if(id?.db!==DATABASE||id.login!==OWNER||id.role!==OWNER)throw Error("wrong_database_identity");
+  await tx.unsafe("set local lock_timeout='15s'");
+  if((await tx.unsafe(`select ${fn("read_district_v1(text,text,integer)")} as ok`))[0].ok!==true)return 0;
+  await tx.unsafe("lock table clan_empire.characters,clan_empire.forts,clan_empire.map_taken,clan_empire.map_before in access exclusive mode");
+  await tx.unsafe("drop index clan_empire.characters_district_home_v1,clan_empire.characters_sector_v1");
+  const moved=await restoreSmallMap(tx);
+  await tx.unsafe("create unique index characters_map_home_v1 on clan_empire.characters ((lair_state#>>'{map,home}')) where lair_state#>>'{map,home}' is not null");
+  for(const body of former)await tx.unsafe(body).simple();
+  await tx.unsafe(`drop function clan_empire.read_district_v1(text,text,integer);drop function clan_empire.lock_forts_v2(uuid,boolean);drop function clan_empire.lock_target_v1(uuid,integer,integer);
+   drop function clan_empire.take_place_v1(uuid,integer,text,bigint);drop function clan_empire.count_homes_v1(uuid,integer,integer);drop function clan_empire.lock_homes_v1(uuid,integer);drop function clan_empire.own_account_v1(uuid);`).simple();
+  // The strongholds as render-alpha-forts.sql made them, without the column of the district.
+  const [body]=(await loadMigration(MIGRATIONS.find(m=>m.name==="forts"))).match(/^create function clan_empire\.forts_world_v1\([\s\S]*?^\$\$;$/m)??[];
+  if(!body)throw Error("migration_incomplete");
+  await tx.unsafe(body.replace("create function","create or replace function")).simple();
+  await tx.unsafe("alter table clan_empire.forts drop column district;drop table clan_empire.map_taken;drop table clan_empire.map_before;drop table clan_empire.districts").simple();
+  await beforeCommit?.(tx);
+  return moved;
  });
 }
 async function upgrade(env){
@@ -94,8 +138,12 @@ async function upgrade(env){
  const {default:postgres}=await import("postgres");
  const owner=postgres({...c.db,max:1});
  try{
+  if(env.ALPHA_UPGRADE_CONFIRM===UNDO){
+   console.log("RENDER_ALPHA_UNDO_OK: "+await undoDistrict(owner)+" lairs are back on the small map. Now deploy the commit that ran before the district.");
+   return false;
+  }
   const applied=await applyAlphaUpgrade(owner);
-  console.log("RENDER_ALPHA_UPGRADE_OK: applied "+(applied.join(", ")||"nothing new")+"; player rows unchanged.");
+  console.log("RENDER_ALPHA_UPGRADE_OK: applied "+(applied.join(", ")||"nothing new")+"; everything the players own is unchanged.");
   if(gift)console.log("RENDER_ALPHA_GIFT_OK: "+await giveGift(owner,gift)+" "+gift.material+" x"+gift.amount+".");
  }finally{await owner.end({timeout:5});}
  const runtime=postgres({...c.db,username:LOGIN,password:c.runtimePassword,max:1});
@@ -103,7 +151,7 @@ async function upgrade(env){
  console.log("Now delete ALPHA_OWNER_INTERNAL_URL, ALPHA_UPGRADE_CONFIRM, ALPHA_DB_PRIVATE_ACK and ALPHA_GIFT in Render Environment.");
 }
 async function run(){
- if(Object.hasOwn(process.env,"ALPHA_UPGRADE_CONFIRM"))await upgrade(process.env);
+ if(Object.hasOwn(process.env,"ALPHA_UPGRADE_CONFIRM")&&await upgrade(process.env)===false)return;
  const game=spawn(process.execPath,[fileURLToPath(new URL("./render-alpha-runtime.mjs",import.meta.url))],{stdio:"inherit",env:gameEnv(process.env)});
  for(const signal of ["SIGTERM","SIGINT"])process.on(signal,()=>game.kill(signal));
  game.once("error",()=>{console.error("RENDER_ALPHA_UPGRADE_FAILED: game_not_started");process.exit(1);});
@@ -113,7 +161,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  run().catch(error=>{
   const message=error?.message??"";
   // Never print driver errors: they can carry connection details.
-  const safe=/^(wrong_render_service|invalid_port|missing_upgrade_confirmation|missing_install_confirmation|wrong_internal_database_url|wrong_database_identity|unexpected_schema|migration_[a-z_]+|player_data_changed|gift_[a-z_]+|runtime_audit_failed)$/.test(message)?message:/^[0-9A-Z]{5}$/.test(error?.code??"")?"database_"+error.code:"upgrade_refused";
+  const safe=/^(wrong_render_service|invalid_port|missing_upgrade_confirmation|missing_install_confirmation|wrong_internal_database_url|wrong_database_identity|unexpected_schema|migration_[a-z_]+|district_[a-z_]+|player_data_changed|gift_[a-z_]+|runtime_audit_failed)$/.test(message)?message:/^[0-9A-Z]{5}$/.test(error?.code??"")?"database_"+error.code:"upgrade_refused";
   console.error("RENDER_ALPHA_UPGRADE_FAILED: "+safe);
   process.exitCode=1;
  });

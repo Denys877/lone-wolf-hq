@@ -9,7 +9,7 @@ import {createInventoryStore} from "./inventory-store.mjs";
 import {createEncounters} from "./hunt-encounter.mjs";
 import {createHuntService} from "./hunt-service.mjs";
 import {createLairService} from "./lair/service.mjs";
-import {createMapService} from "./lair/map.mjs";
+import {createDistrictMemory,createMapService} from "./lair/map.mjs";
 import {createFireService} from "./lair/fire.mjs";
 import {createClanService} from "./lair/clan.mjs";
 import {createPresence} from "./presence.mjs";
@@ -66,6 +66,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   return action("inventory",proof,(verifySession,driver)=>createInventoryService({verifySession,enableSale,store:createInventoryStore(driver,()=>{throw Error("missing_rules");},{includeStats:true,enableForge:true,enableAchievements:true,enableChronicle:true})})[method](proof,...args));
  };
  const shop=(method,proof,...args)=>action("shop",proof,(verify,driver,query)=>createSessionShop({sessions:{verify},query})[method](proof,...args));
+ const districts=createDistrictMemory({query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)});
  return createCharacterApi({service,presenceService:extended===true?presence.ping:undefined,playersService:ready("list"),friendService:ready("friend"),yardService:ready("yard"),
   inviteService:extended===true?async a=>{if(!await invitesAvailable())throw Error("invites_unavailable");return invites.read(a);}:undefined,
   answerService:extended===true?async a=>{if(!await inviterAvailable())throw Error("answer_unavailable");return invites.answer(a);}:undefined,
@@ -91,7 +92,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   }:undefined,
   mapService:extended===true?async a=>{
    if(!await mapAvailable())throw Error("lair_unavailable");
-   return createMapService({strikes:await strikesAvailable(),bosses:await worldBossAvailable(),clans:await clansAvailable(),forts:await clansAvailable()&&await fortsAvailable(),verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)})(a);
+   return createMapService({verifySession:sessions.verify,memory:districts})(a);
   }:undefined,
   clanService:extended===true?async a=>{
    if(!await clansAvailable())throw Error("lair_unavailable");
@@ -104,9 +105,11 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   lairService:extended===true?async a=>{
    if(!await lairsAvailable())throw Error("lair_unavailable");
    const persistMap=await mapAvailable(),persistStrikes=persistMap&&await strikesAvailable(),persistBoss=persistMap&&await worldBossAvailable(),persistClans=await clansAvailable(),persistForts=persistClans&&persistMap&&await fortsAvailable(),persistInvites=await invitesAvailable();
-   return patiently(()=>action("hunt",a.proof,(verifySession,d)=>createLairService({verifySession,random,
+   try{return await patiently(()=>action("hunt",a.proof,(verifySession,d)=>createLairService({verifySession,random,
     classicActive:(subject,now,tx)=>encounter.hasActive(subject,now,id=>tx.readReceipt(id),tx.readBattle),
     store:createHuntStore(d,{enableForge:true,persistBattles:true,persistWilds:true,persistLairs:true,persistMap,persistStrikes,persistBoss,persistClans,persistForts,persistInvites})})(a)));
+   // A refusal such as a taken place also means the shown map is old.
+   }finally{if(/^(settle|move|march|collect|strike|regroup|hunt|rally|trophy|fort|clan)/.test(a.command))districts.stale(a.proof);}
   }:undefined,
   potionService:extended===true?async a=>{const persistBattles=await battlesAvailable(),persistWilds=await wildsAvailable();return action("potion",a.proof,(verifySession,d)=>createPotionService({verifySession,store:createPotionStore(d,{persistBattles,persistWilds}),hasActiveHunt:encounter.hasActive})(a));}:undefined,
   craftingService:a=>action("craft",a.proof,(verifySession,d)=>createCraftingService({verifySession,store:createCraftingStore(d,{enableChronicle:true}),newItemId:randomUUID})(a)),

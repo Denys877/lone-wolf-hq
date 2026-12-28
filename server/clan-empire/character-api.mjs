@@ -43,7 +43,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
     ["/v1/forge/upgrade",{service:forgeService,keys:["itemId","requestId"],result:"forge"}],
     ["/v1/craft/create",{service:craftingService,keys:["templateId","requestId"],result:"craft"}],
     ["/v1/lair/act",{service:lairService,keys:["command","requestId"],result:"lair"}],
-    ["/v1/map/read",{service:mapService,keys:[],result:"map"}],
+    ["/v1/map/read",{service:mapService,keys:["area"],result:"map"}],
     ["/v1/clan/read",{service:clanService,keys:[],result:"clan"}],
     ["/v1/fire/read",{service:fireService,keys:[],result:"fire"}],
     ["/v1/players/read",{service:playersService,keys:[],result:"players"}],
@@ -164,7 +164,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
       if(["invalid_purchase","invalid_request_id"].includes(e?.message))return respond(400,{error:e.message});
       if(["request_conflict","item_unavailable","insufficient_gold"].includes(e?.message))return respond(409,{error:e.message});
       if(["invalid_item_id","invalid_action","unknown_item"].includes(e?.message))return respond(400,{error:e.message});
-      if(["bag_full","invalid_equipment","upgrade_unavailable","potion_limit","potion_unavailable","potion_in_battle","already_full","craft_unavailable","insufficient_materials","insufficient_crystals","name_rejected","lair_unavailable","clan_name_taken","clan_name_rude","clan_full","players_unavailable","player_unavailable","friends_full","invites_unavailable","reward_limit","answer_unavailable"].includes(e?.message))return respond(409,{error:e.message});
+      if(["bag_full","invalid_equipment","upgrade_unavailable","potion_limit","potion_unavailable","potion_in_battle","already_full","craft_unavailable","insufficient_materials","insufficient_crystals","name_rejected","lair_unavailable","clan_name_taken","clan_name_rude","clan_full","players_unavailable","player_unavailable","friends_full","invites_unavailable","reward_limit","answer_unavailable","cell_taken","place_taken","district_full","clan_treasury_low"].includes(e?.message))return respond(409,{error:e.message});
       if(e?.message==="unknown_quest")return respond(400,{error:"unknown_quest"});
       if(["quest_incomplete","quests_unavailable"].includes(e?.message)||e?.message==="unknown_character")return respond(409,{error:e.message});
       if(e?.message==="session_unavailable"){

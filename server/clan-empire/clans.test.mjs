@@ -1,15 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {BANNERS_SQL,CLAN_SQL,clanKey,clanPage,createClanService,parseClan,politeClan,readBanners} from "./lair/clan.mjs";
+import {CLAN_SQL,clanKey,clanPage,createClanService,parseClan,politeClan} from "./lair/clan.mjs";
 import {newLair,lairView} from "./lair/rules.mjs";
 import {emptyArmy} from "./lair/army.mjs";
 import {newHome} from "./lair/map.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {CLAN,chatPath,cleanClanName,isClanName,isClanPage,mayManage} from "../../release/clan-empire-preview/clan-world.mjs";
-import {canLive} from "../../release/clan-empire-preview/map-world.mjs";
-const T=1800000000000,id=randomUUID(),cells=[...Array(900).keys()].filter(canLive);
+import {CLAN_LEVELS,clanSize} from "../../release/clan-empire-preview/clan-world.mjs";
+import {freeCells} from "./district-fixture.mjs";
+const T=1800000000000,id=randomUUID(),cells=freeCells();
 test("a name is clean, polite and cannot imitate another",()=>{
  for(const n of ["Стая","Red Moon","Клан 77","Їжаки"])assert.ok(isClanName(n),n);
  for(const n of ["ab","7 волков"," Стая","Две  стаи","a:b","<b>Стая","С".repeat(25),"Ст\u200bая",5])assert.ok(!isClanName(n),String(n));
@@ -21,7 +22,7 @@ test("commands are exact and always fit the journal",()=>{
  assert.deepEqual(parseClan("clan-found:8:3:Стая"),{action:"found",price:3,data:{name:"Стая",key:"стая",crest:8}});assert.equal(parseClan("clan-found:8:Стая").price,null);
  assert.deepEqual(parseClan("clan-give:0.20"),{action:"give",data:{gold:0,wood:20}});assert.deepEqual(parseClan("clan-link:-"),{action:"link",data:{link:null}});
  for(const a of ["ask","join","decline","take","refuse","kick","raise","lower","lead"])assert.ok(parseClan(`clan-${a}:${id}`),a);
- for(const c of ["clan-found:9:Стая","clan-found:1:-3:Стая","clan-found:1:3.0:Стая","clan-found:0:Стая","clan-found:Стая","clan-found:1: Стая","clan-give:0.0","clan-give:-1.5","clan-give:1000001.0","clan-give:01.0","clan-invite:900","clan-invite:07","clan-leave:"+id,"clan-ask","clan-ask:1","clan-burn:"+id,"clan-link:evil.com/x","clan-"])assert.equal(parseClan(c),null,c);
+ for(const c of ["clan-found:9:Стая","clan-found:1:-3:Стая","clan-found:1:3.0:Стая","clan-found:0:Стая","clan-found:Стая","clan-found:1: Стая","clan-give:0.0","clan-give:-1.5","clan-give:1000001.0","clan-give:01.0","clan-grow:1","clan-grow:6","clan-grow","clan-grow:02","clan-invite:40000","clan-invite:07","clan-leave:"+id,"clan-ask","clan-ask:1","clan-burn:"+id,"clan-link:evil.com/x","clan-"])assert.equal(parseClan(c),null,c);
  assert.ok(("clan-found:8:3:"+"𠮷".repeat(CLAN.max)).length<=64);assert.ok(("clan-link:+"+"a".repeat(47)).length<=64);
 });
 test("a chat link leads only to Telegram",()=>{
@@ -42,14 +43,12 @@ test("the page shows the leader first and only valid data",async()=>{
  const verifySession=async()=>({provider:"telegram",subject:"7"}),seen=[];
  await createClanService({verifySession,query:async(q,a)=>{seen.push([q,a[1]]);return {rows:[{clan:raw()}]};}})({proof:"p"});assert.deepEqual(seen,[[CLAN_SQL,"7"]]);
  await assert.rejects(createClanService({verifySession,query:async()=>({rows:[{clan:null}]})})({proof:"p"}),/invalid_credentials/);
- const b=await readBanners(async q=>{assert.equal(q,BANNERS_SQL);return {rows:[{banners:{role:null,homes:[{home:5,name:"Стая",crest:1,mine:true},{home:6,name:"X",crest:99,mine:false}]}}]};},"p","7");
- assert.deepEqual([b.role,[...b.homes]],[null,[[5,{name:"Стая",crest:1}]]]);
 });
 function player({den=3,answer={clan:true},mates=[]}={}){
  const p={gold:1000,crystals:4,calls:[],answer,lair:JSON.parse(JSON.stringify({...newLair(T),levels:{den,sawmill:1,store:3,barracks:5},wood:200,army:{...emptyArmy(),units:{scout:0,guard:0,fang:20}},map:newHome(cells[0])}))};
  const rivals=[{key:id,name:"R",home:cells[9],den:4,build:null,used:[],march:null,strike:null}];
  const tx={lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:T,energy:100,energyAt:T},rules:DEFAULT_RULES}),serverTime:async()=>T,readLair:async()=>structuredClone(p.lair),saveLair:async v=>{p.lair=JSON.parse(JSON.stringify(v));},
-  saveState:async()=>{},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),debitGold:async(k,n)=>{if(p.gold<n)throw Error("insufficient_gold");p.gold-=n;},debitCrystals:async(k,n)=>{assert.match(k,/^clan:/);if(p.crystals<n)throw Error("insufficient_crystals");p.crystals-=n;},readStrikes:async()=>[],lockWorldWithNames:async()=>rivals,
+  saveState:async()=>{},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),debitGold:async(k,n)=>{if(p.gold<n)throw Error("insufficient_gold");p.gold-=n;},debitCrystals:async(k,n)=>{assert.match(k,/^clan:/);if(p.crystals<n)throw Error("insufficient_crystals");p.crystals-=n;},readStrikes:async()=>[],lockTarget:async(_,home)=>{const r=rivals.find(r=>r.home===home);return r?{row:r,strikes:[]}:null;},
   lockRival:async()=>({state:p.lair,strikes:[]}),changeClan:async(a,d)=>{p.calls.push([a,d]);return p.answer;},readMates:async()=>mates};
  const act=createLairService({random:()=>.5,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(p.old?{...tx,changeClan:undefined,readMates:undefined}:tx)}});
  p.act=(command,requestId=randomUUID())=>act({proof:"p",command,requestId});
@@ -73,4 +72,12 @@ test("clanmates are safe, and nothing works before the migration",async()=>{
  const free=player();await free.act("spy:"+cells[9]);await free.act(`strike:${cells[9]}:0.0.5`);
  const old=player();old.old=true;await assert.rejects(old.act("clan-leave"),/lair_unavailable/);await old.act("spy:"+cells[9]);
  assert.equal(lairView(newLair(T),T,1).clans,undefined);assert.equal(lairView(null,T,1,undefined,undefined,{clans:true}).clans,true);
+});
+test("the treasury raises the level, only for the leader, and the strongholds pay first",async()=>{
+ assert.deepEqual(parseClan("clan-grow:5"),{action:"grow",data:{level:5}});assert.deepEqual(CLAN_LEVELS.map(l=>l.size),[20,22,24,27,30]);assert.equal(clanSize(5),30);
+ assert.ok(mayManage("leader","grow")&&!mayManage("officer","grow")&&!mayManage("member","grow"));
+ const p=player();await p.act("clan-grow:2");assert.deepEqual([p.calls,p.gold,p.lair.wood],[[["grow",{level:2}]],1000,200],"the wolf pays nothing");
+ await assert.rejects(player({answer:{error:"clan_treasury_low"}}).act("clan-grow:2"),/clan_treasury_low/);
+ const page=clanPage({...raw(),clans:[{...raw().clans[0],level:3}],mine:{...raw().mine,level:3}});assert.ok(isClanPage(page));assert.deepEqual([page.mine.level,page.clans[0].level,clanPage(raw()).mine.level],[3,3,1]);
+ assert.ok(!isClanPage({...page,mine:{...page.mine,level:6}}));
 });

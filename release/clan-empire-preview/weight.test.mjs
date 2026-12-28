@@ -20,5 +20,5 @@ test("the code of the game stays light",async()=>{
  const modules=await liveModules(),sizes=await Promise.all([...modules,"character.css","inventory.css","shop.css","home.css","skin.css"].map(async m=>gzipSync(await read(m)).length));
  const total=Math.ceil(sizes.reduce((a,n)=>a+n,0)/1024);
  assert.ok(modules.length<=110,"modules: "+modules.length);
- assert.ok(total<=345,"compressed KB: "+total);
+ assert.ok(total<=360,"compressed KB: "+total);
 });

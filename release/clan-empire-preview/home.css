@@ -182,6 +182,14 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .world-march{min-height:44px;margin:0;padding:8px 12px;border:1px solid #5d5472;border-radius:12px;background:#0f0d12e6;color:#f3e6c8;font:inherit;font-size:.875rem;text-align:left;pointer-events:auto}
 .world-march.world-done{border-color:#b58cf2;background:linear-gradient(#6a3fb0,#35195f);color:#fff0c9;font-size:1rem;font-weight:700}
 .world-home{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid #8a7aa8;border-radius:12px;background:#18151c;color:#f0d9a6}
+.world-aside{position:absolute;right:8px;bottom:8px;display:grid;justify-items:end;gap:4px;pointer-events:none}
+.world-aside[hidden],.world-small[hidden]{display:none}
+.world-small{width:112px;height:112px;overflow:hidden;border:1px solid #8a7aa8;border-radius:12px;background:#0f0d12}
+.world-small canvas{display:block;width:100%;height:100%;touch-action:none;pointer-events:auto}
+#world .world-fold{width:44px;padding:8px;text-align:center}
+.world-jump,.world-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.world-jump label{display:grid;gap:4px;font-size:.875rem}
+.world-jump input{width:100%;min-height:44px;padding:8px 12px;border:1px solid #8a7aa8;border-radius:12px;background:#0f0d12;color:#f3e6c8;font:inherit;font-size:1rem}
 .world-home .game-icon{width:24px;height:24px}
 .world-card{position:absolute;left:8px;right:8px;bottom:8px;max-width:560px;max-height:calc(100% - 16px);margin:0 auto;padding:12px 12px 8px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #8a7aa8;border-radius:16px;background:#0f0d12;box-shadow:0 8px 24px #000a}
 .world-card h2{margin:0 48px 4px 0;color:#e5c582;font:700 1.25rem/1.2 Georgia,serif}

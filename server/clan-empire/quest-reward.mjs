@@ -23,7 +23,7 @@ export function createQuestReward({verifySession,driver}){
    if(more.length)throw Error("unexpected_row_count");
    const accountId=hero.account_id,rows=await query(QUEST_REWARD_SQL.claim,[accountId,questId]),r=rows[0]?.result;
    if(rows.length!==1||typeof r?.alreadyClaimed!=="boolean"||int(r.reward?.crystals)!==0)throw Error("invalid_database_response");
-   const reward={gold:int(r.reward.gold),crystals:0,xp:int(r.reward.xp)},start=int(r.startMs);
+   const reward={gold:int(r.reward.gold),crystals:0,xp:int(r.reward.xp),...(r.reward.dust?{dust:r.reward.dust}:{})},start=int(r.startMs);
    if(!r.alreadyClaimed){
     const table=rules(hero.rules),xp=int(hero.total_xp);
     await recordChronicle({query,accountId,eventKey:"quest:"+questId+":"+start,eventType:"quest_claim",details:{questId,periodStart:new Date(start).toISOString()}});

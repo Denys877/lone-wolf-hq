@@ -20,8 +20,10 @@ export const HUNT_SQL=Object.freeze({
  saveWild:`update clan_empire.characters set wild_state=$2::jsonb where account_id=$1 returning account_id`,
  lair:`select lair_state from clan_empire.characters where account_id=$1`,
  saveLair:`update clan_empire.characters set lair_state=$2::jsonb where account_id=$1 returning account_id`,
- world:`select clan_empire.lock_world_v1($1::uuid) as world`,
- worldNames:`select clan_empire.lock_world_v2($1::uuid) as world`,
+ homes:`select clan_empire.lock_homes_v1($1::uuid,$2::integer) as homes`,
+ crowd:`select clan_empire.count_homes_v1($1::uuid,$2::integer,$3::integer) as crowd`,
+ take:`select clan_empire.take_place_v1($1::uuid,$2::integer,$3::text,$4::bigint) as taken`,
+ target:`select clan_empire.lock_target_v1($1::uuid,$2::integer,$3::integer) as target`,
  strikes:`select clan_empire.read_strikes_v1($1::uuid) as strikes`,
  rival:`select clan_empire.lock_rival_v1($1::uuid,$2::uuid) as rival`,
  saveRival:`select clan_empire.save_rival_v1($1::uuid,$2::uuid,$3::jsonb) as saved`,
@@ -30,7 +32,7 @@ export const HUNT_SQL=Object.freeze({
  referral:`select clan_empire.claim_referral_v1($1::uuid,$2,$3::integer) as answer`,
  changeHero:`select clan_empire.change_hero_v1($1::uuid,$2,$3) as changed`,
  mates:`select clan_empire.read_clanmates_v1($1::uuid) as mates`,
- forts:`select clan_empire.lock_forts_v1($1::uuid,$2::boolean) as forts`,
+ forts:`select clan_empire.lock_forts_v2($1::uuid,$2::boolean) as forts`,
  saveForts:`select clan_empire.save_forts_v1($1::uuid,$2::jsonb) as saved`,
  beaten:`select exists(select 1 from clan_empire.hunt_receipts where account_id=$1 and enemy_id=$2 and result->>'victory'='true') as won`,
  stock:`select material_id,quantity from clan_empire.material_stock where account_id=$1`,
@@ -73,10 +75,14 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
    async creditGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,int(n),0]);},
    async gainMaterial(id,n){await one(HUNT_SQL.materialCredit,[requireAccount(),id,int(n)]);}
   }:{};
-  const map=persistMap?{async lockWorld(){return (await one(HUNT_SQL.world,[requireAccount()])).world;}}:{};
+  const map=persistMap?{
+   async lockHomes(district){return (await one(HUNT_SQL.homes,[requireAccount(),district])).homes;},
+   async countHomes(district,sector){return (await one(HUNT_SQL.crowd,[requireAccount(),district,sector])).crowd;},
+   async takePlace(district,place,until){return (await one(HUNT_SQL.take,[requireAccount(),district,place,until])).taken===true;}
+  }:{};
   const strikes=persistStrikes?{
    async readStrikes(){return (await one(HUNT_SQL.strikes,[requireAccount()])).strikes;},
-   async lockWorldWithNames(){return (await one(HUNT_SQL.worldNames,[requireAccount()])).world;},
+   async lockTarget(district,home){return (await one(HUNT_SQL.target,[requireAccount(),district,home])).target;},
    async lockRival(id){return (await one(HUNT_SQL.rival,[requireAccount(),id])).rival;},
    async saveRival(id,value){if((await one(HUNT_SQL.saveRival,[requireAccount(),id,value])).saved!==true)throw Error("unexpected_row_count");}
   }:{};

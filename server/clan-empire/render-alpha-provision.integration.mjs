@@ -20,8 +20,8 @@ import {HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL} from "./snapshot-v2-service
 import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,createMapProbe,createStrikeProbe,createWorldBossProbe,createClanProbe,createFortProbe,createPlayerProbe,createInviteProbe,createInviterProbe,createHeroProbe,createLooksProbe,createFireProbe,createQuestProbe,createYardProbe,createPriceProbe,auditRenderRuntime,createRenderAlphaIngress} from "./render-alpha-runtime.mjs";
 import {STORIES,GIFTS,PICKS} from "../../release/clan-empire-preview/guest.mjs";
 import {TALES,wishes} from "../../release/clan-empire-preview/flame.mjs";
-import {WORLD_SQL} from "./lair/map.mjs";
-import {placesAt,goneAt,canLive,bossRound as roundAt} from "../../release/clan-empire-preview/map-world.mjs";
+import {DISTRICT_SQL} from "./lair/map.mjs";
+import {placesAt,goneAt,canLive,tooClose,bossRound as roundAt} from "../../release/clan-empire-preview/map-world.mjs";
 import {createAccess,inviteCode,PLAYERS_SQL} from "./access.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
 const port=Number(process.env.PG_TEST_PORT);
@@ -31,6 +31,10 @@ const upgrade=combined||process.env.ALPHA_REHEARSAL_MODE==="upgrade";
 const previous=upgrade?await import("../../previous-render-alpha/server/clan-empire/render-alpha-provision.mjs"):null;
 const previousRuntime=upgrade?await import("../../previous-render-alpha/server/clan-empire/render-alpha-runtime.mjs"):null;
 const provision=previous?.provisionRenderAlpha??provisionRenderAlpha;
+// The corner of the district where the first lairs of this test settle.
+const mapOf=e=>e.v04.map("0.0.99.99:all");
+// The server remembers a district for four seconds; rows changed by hand show up after that.
+const forgotten=()=>new Promise(r=>setTimeout(r,4100));
 const connect=(username,password,database="empire_alpha_test")=>postgres({host:"127.0.0.1",port,database,username,password,ssl:false,max:4,prepare:false,onnotice(){}});
 // All backup, restore, and mutation commands below are confined to the ephemeral
 // GitHub Actions service container, and only the checked-in migration is applied.
@@ -169,7 +173,7 @@ try{
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
  if(combined){
   // The exact one-command upgrade used on Render, from the deployed schema.
-  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories","looks","quests","yard","prices","marked","forts"],before=await fingerprint(owner);
+  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories","looks","quests","yard","prices","marked","forts","district","clan-levels"],before=await fingerprint(owner);
   await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async(tx,applied)=>{assert.deepEqual(applied,names);throw Error("stop_before_commit");}}),/stop_before_commit/);
   assert.deepEqual(await fingerprint(owner),before);
   assert.equal(await previousRuntime.auditRenderRuntime(runtime,{requireTls:false}),true);
@@ -511,19 +515,22 @@ try{
  console.log("PASS barracks without a migration: one hire across devices, one raid settlement, loot credited, runtime audit.");
  // World map: two players and two devices on the database the alpha will have.
  assert.equal((await a.readSnapshot()).lair.map,undefined);
- await assert.rejects(a.v04.lair("settle",randomUUID()),/lair_unavailable/);await assert.rejects(a.v04.map(),/lair_unavailable/);
+ await assert.rejects(a.v04.lair("settle",randomUUID()),/lair_unavailable/);await assert.rejects(mapOf(a),/lair_unavailable/);
  const mapRows="select to_jsonb(c) as row from clan_empire.characters c order by account_id",beforeMap=await owner.unsafe(mapRows);
- const mapSql=await loadMigration(MIGRATIONS.find(m=>m.name==="map"));await owner.begin(tx=>tx.unsafe(mapSql).simple());
+ // Clans and everything after them are hidden until the same upgrade.
+ assert.equal((await a.readSnapshot()).lair.clans,undefined);await assert.rejects(a.v04.lair("clan-found:1:3:Ночная стая",randomUUID()),/lair_unavailable/);await assert.rejects(a.v04.clan());await assert.rejects(a.v04.fire());assert.equal((await a.readSnapshot()).wilds.fire,undefined);assert.equal((await a.readSnapshot()).wilds.quests,undefined);await assert.rejects(a.v04.quest("daily_hunts",randomUUID()),/quests_unavailable/);await assert.rejects(a.v04.players(),/players_unavailable/);
+ const rest=MIGRATIONS.slice(MIGRATIONS.findIndex(m=>m.name==="map")).map(m=>m.name);
+ assert.deepEqual(await applyAlphaUpgrade(owner),rest);assert.deepEqual(await applyAlphaUpgrade(owner),[]);await unthrottle();
  assert.deepEqual(await owner.unsafe(mapRows),beforeMap);
  assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
- for(const q of ["select clan_empire.read_world_v1('x','1')","select clan_empire.lock_world_v1('"+account.account_id+"')"])await assert.rejects(runtime.unsafe(q),{code:"42501"});
- assert.equal((await driver.roleQuery("clan_empire_snapshot_v2_runtime",WORLD_SQL,["0".repeat(64),allowedIds[0]])).rows[0].world,null);
- await assert.rejects(runtime.begin(async tx=>{await tx.unsafe("set local role render_alpha_hunt");await tx.unsafe("select set_config('clan_empire.alpha_account',$1,true)",[randomUUID()]);await tx.unsafe("select clan_empire.lock_world_v1($1::uuid)",[account.account_id]);}),{code:"42501"});
- assert.deepEqual((await a.readSnapshot()).lair.map,{home:null});assert.deepEqual((await a.v04.map()).players,[]);
+ for(const q of ["select clan_empire.read_district_v1('x','1',1)","select clan_empire.lock_homes_v1('"+account.account_id+"',1)","select * from clan_empire.map_before"])await assert.rejects(runtime.unsafe(q),{code:"42501"});
+ assert.equal((await driver.roleQuery("clan_empire_snapshot_v2_runtime",DISTRICT_SQL,["0".repeat(64),allowedIds[0],1])).rows[0].world,null);
+ await assert.rejects(runtime.begin(async tx=>{await tx.unsafe("set local role render_alpha_hunt");await tx.unsafe("select set_config('clan_empire.alpha_account',$1,true)",[randomUUID()]);await tx.unsafe("select clan_empire.lock_homes_v1($1::uuid,1)",[account.account_id]);}),{code:"42501"});
+ assert.deepEqual((await a.readSnapshot()).lair.map,{home:null});assert.deepEqual((await mapOf(a)).players,[]);
  // random is fixed at zero: both want the very same cell at the same moment.
  await other.v04.lair("found",randomUUID());
  await Promise.all([a.v04.lair("settle",randomUUID()),other.v04.lair("settle",randomUUID())]);
- const shared=await a.v04.map(),[mine,theirs]=[true,undefined].map(me=>shared.players.find(p=>p.me===me));
+ const shared=await mapOf(a),[mine,theirs]=[true,undefined].map(me=>shared.players.find(p=>p.me===me));
  assert.equal(shared.players.length,2);assert.notEqual(mine.home,theirs.home);assert.equal(theirs.name,"Silver CI");
  assert.deepEqual(Object.keys(theirs).sort(),["home","level","name"]);
  await assert.rejects(owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{map,home}',to_jsonb($2::int)) where account_id=$1",[account.account_id,theirs.home]),{code:"23505"});
@@ -533,18 +540,18 @@ try{
  const placeOf=kind=>placesAt(Date.now()).find(p=>p.kind===kind&&goneAt(p.id)>Date.now()+1200000).id,spot=placeOf("wood"),marchId=randomUUID();
  // Everybody rushes to one place: a single squad gets it, however often it is sent.
  const rush=await Promise.allSettled([a.v04.lair(`march:${spot}:5.0.0`,marchId),b.v04.lair(`march:${spot}:5.0.0`,marchId),other.v04.lair(`march:${spot}:5.0.0`,randomUUID())]);
- const going=(await b.v04.map()).players.filter(p=>p.march);assert.equal(going.length,1);
- for(const x of rush)if(x.status==="rejected")assert.match(x.reason.message,/lair_unavailable/);
+ const going=(await mapOf(b)).players.filter(p=>p.march);assert.equal(going.length,1);
+ for(const x of rush)if(x.status==="rejected")assert.match(x.reason.message,/lair_unavailable|place_taken/);
  const [winner,loser,who]=going[0].me?[a,other,account.account_id]:[other,a,otherAccount];
  assert.deepEqual(Object.keys(going[0].march).sort(),["end","leave","p","start","there"]);
- await assert.rejects(loser.v04.lair(`march:${spot}:3.0.0`,randomUUID()),/lair_unavailable/);
+ await assert.rejects(loser.v04.lair(`march:${spot}:3.0.0`,randomUUID()),/place_taken/);
  await assert.rejects(winner.v04.lair("collect",randomUUID()),/lair_unavailable/);
  await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(lair_state,'{army,march,start}','1'),'{army,march,end}','2') where account_id=$1",[who]);
  const preLoot=await winner.readSnapshot(),lootId=randomUUID(),got=await winner.v04.lair("collect",lootId);
  assert.deepEqual(await winner.v04.lair("collect",lootId),got);await assert.rejects(winner.v04.lair("collect",randomUUID()),/lair_unavailable/);
  const postLoot=await winner.readSnapshot();
  assert.deepEqual([got.won,got.wounded,postLoot.lair.wood-preLoot.lair.wood,postLoot.lair.army.units[0].ready],[true,0,got.loot.wood,9]);assert.ok(got.loot.wood>0);
- assert.ok((await loser.v04.map()).closed.some(([id])=>id===spot));
+ assert.ok((await mapOf(loser)).closed.some(([id])=>id===spot));
  const beast=placeOf("beast"),tired=await a.readSnapshot();
  await a.v04.lair(`march:${beast}:4.4.0`,randomUUID());assert.ok(tired.character.energy-(await a.readSnapshot()).character.energy>=9);
  await owner.unsafe("update clan_empire.characters set lair_state=null where account_id=$1",[otherAccount]);
@@ -554,12 +561,9 @@ try{
  await a.v04.lair("found",randomUUID()).catch(()=>{});await other.v04.lair("found",randomUUID());await other.v04.lair("settle",randomUUID());
  const homeOf=async e=>(await e.readSnapshot()).lair.map.home,ha=await homeOf(a),ho=await homeOf(other);
  for(const x of [account.account_id,otherAccount])await owner.unsafe("update clan_empire.characters set energy=100,lair_state=jsonb_set(jsonb_set(jsonb_set(lair_state,'{levels}','{\"den\":4,\"sawmill\":1,\"store\":4,\"barracks\":5}'),'{wood}','1200'),'{army}','{\"units\":{\"scout\":0,\"guard\":3,\"fang\":30},\"train\":null,\"raid\":null,\"hurt\":[],\"leaders\":{}}') where account_id=$1",[x]);
- assert.equal((await a.readSnapshot()).lair.map.strikes,undefined);await assert.rejects(a.v04.lair(`strike:${ho}:0.0.20`,randomUUID()),/lair_unavailable/);
- const beforeRaids=await owner.unsafe(mapRows);
- const strikesSql=await loadMigration(MIGRATIONS.find(m=>m.name==="strikes"));await owner.begin(tx=>tx.unsafe(strikesSql).simple());
- assert.deepEqual(await owner.unsafe(mapRows),beforeRaids);assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  const asHunter=(who,q,p)=>runtime.begin(async tx=>{await tx.unsafe("set local role render_alpha_hunt");await tx.unsafe("select set_config('clan_empire.alpha_account',$1,true)",[who]);return tx.unsafe(q,p);});
- for(const q of ["lock_world_v2($1::uuid)","read_strikes_v1($1::uuid)"]){await assert.rejects(runtime.unsafe("select clan_empire."+q,[account.account_id]),{code:"42501"});await assert.rejects(asHunter(randomUUID(),"select clan_empire."+q,[account.account_id]),{code:"42501"});}
+ for(const q of ["lock_target_v1($1::uuid,1,5)","read_strikes_v1($1::uuid)"]){await assert.rejects(runtime.unsafe("select clan_empire."+q,[account.account_id]),{code:"42501"});await assert.rejects(asHunter(randomUUID(),"select clan_empire."+q,[account.account_id]),{code:"42501"});}
  await assert.rejects(asHunter(otherAccount,"select clan_empire.lock_rival_v1($1::uuid,$2::uuid)",[account.account_id,otherAccount]),{code:"42501"});
  const intrude=()=>asHunter(account.account_id,"select clan_empire.save_rival_v1($1::uuid,$2::uuid,'{}'::jsonb)",[account.account_id,otherAccount]);
  await assert.rejects(intrude(),{code:"42501"});
@@ -568,7 +572,7 @@ try{
  const started=await Promise.all([a.v04.lair(order,strikeId),b.v04.lair(order,strikeId)]);assert.deepEqual(started[0],started[1]);
  await assert.rejects(intrude(),{code:"42501"});await assert.rejects(a.v04.lair("regroup",randomUUID()),/lair_unavailable/);
  const warned=(await other.readSnapshot()).lair.map;assert.equal(warned.threats.length,1);assert.equal(warned.threats[0].name,initial.character.nickname);
- assert.equal((await other.v04.map()).players.find(p=>p.me).busy,true);assert.ok(!JSON.stringify(await other.v04.map()).includes(account.account_id));
+ assert.equal((await mapOf(other)).players.find(p=>p.me).busy,true);assert.ok(!JSON.stringify(await mapOf(other)).includes(account.account_id));
  // Arrival and return a moment ago; one certain victory.
  await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(lair_state,'{army,strike,start}','1'),'{army,strike,there}',to_jsonb($2::bigint)),'{army,strike,leave}',to_jsonb($2::bigint)),'{army,strike,end}',to_jsonb($2::bigint)),'{army,strike,roll}','0') where account_id=$1",[account.account_id,Date.now()-1000]);
  const backId=randomUUID(),[r1,r2]=await Promise.all([a.v04.lair("regroup",backId),b.v04.lair("regroup",backId),other.v04.lair(`march:${placeOf("mine")}:0.0.3`,randomUUID()),other.readSnapshot()]);
@@ -584,18 +588,15 @@ try{
  // World boss: the clock decides whether it is awake, so both cases are checked.
  await other.v04.lair("found",randomUUID());await other.v04.lair("settle",randomUUID());
  for(const x of [account.account_id,otherAccount])await owner.unsafe("update clan_empire.characters set energy=100,lair_state=jsonb_set(jsonb_set(lair_state,'{levels,barracks}','5'),'{army}','{\"units\":{\"scout\":0,\"guard\":3,\"fang\":30},\"train\":null,\"raid\":null,\"hurt\":[],\"leaders\":{}}') where account_id=$1",[x]);
- assert.equal((await a.v04.map()).boss,undefined);assert.equal((await a.readSnapshot()).lair.map.boss,undefined);await assert.rejects(a.v04.lair("hunt:0.0.20",randomUUID()),/lair_unavailable/);
- const beforeHunt=await owner.unsafe(mapRows);
- const worldBossSql=await loadMigration(MIGRATIONS.find(m=>m.name==="world-boss"));await owner.begin(tx=>tx.unsafe(worldBossSql).simple());
- assert.deepEqual(await owner.unsafe(mapRows),beforeHunt);assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  await assert.rejects(runtime.unsafe("select clan_empire.read_hunters_v1($1::uuid)",[account.account_id]),{code:"42501"});await assert.rejects(asHunter(randomUUID(),"select clan_empire.read_hunters_v1($1::uuid)",[account.account_id]),{code:"42501"});
  const huntId=randomUUID(),hunts=await Promise.allSettled([a.v04.lair("hunt:0.0.20",huntId),b.v04.lair("hunt:0.0.20",huntId)]),sent=hunts.every(x=>x.status==="fulfilled");
- if(sent){assert.deepEqual(hunts[0].value,hunts[1].value);assert.equal((await b.readSnapshot()).lair.map.boss.tries,1);assert.ok((await other.v04.map()).players.some(p=>p.hunt));}
+ if(sent){assert.deepEqual(hunts[0].value,hunts[1].value);assert.equal((await b.readSnapshot()).lair.map.boss.tries,1);assert.ok((await mapOf(other)).players.some(p=>p.hunt));}
  else{for(const x of hunts)assert.match(x.reason?.message??"",/lair_unavailable/);const r=roundAt(Date.now());assert.ok(Date.now()>r.until-3600000);}
  // Last round: two hunters, one common stage, one payment across devices.
  const last=roundAt(Date.now()-48*3600000);
  for(const [x,dmg] of [[account.account_id,600],[otherAccount,2500]])await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{map,boss}',$2::text::jsonb) where account_id=$1",[x,JSON.stringify({n:last.n,hits:[[last.from+1000,dmg]],paid:false})]);
- assert.deepEqual((await a.v04.map()).boss.reward,{n:last.n,stage:2,own:600});
+ await forgotten();assert.deepEqual((await mapOf(a)).boss.reward,{n:last.n,stage:2,own:600});
  const goldBefore=(await a.readSnapshot()).wallet.gold,trophyId=randomUUID(),trophy="trophy:"+last.n;
  const paid=await Promise.all([a.v04.lair(trophy,trophyId),b.v04.lair(trophy,trophyId)]);assert.deepEqual(paid[0],paid[1]);assert.equal(paid[0].loot.gold,160);
  assert.equal((await a.readSnapshot()).wallet.gold-goldBefore,160);await assert.rejects(b.v04.lair(trophy,randomUUID()),/lair_unavailable/);
@@ -614,10 +615,7 @@ try{
   await owner.unsafe("insert into clan_empire.wallets(account_id,gold,crystals) values($1,2000,30) on conflict(account_id) do update set gold=2000,crystals=30",[x]);
  }
  const clan=(e,c)=>e.v04.lair("clan-"+c,randomUUID()),refused=(e,c,why=/lair_unavailable/)=>assert.rejects(clan(e,c),why),page=e=>e.v04.clan();
- assert.equal((await a.readSnapshot()).lair.clans,undefined);await refused(a,"found:1:3:Ночная стая");await assert.rejects(page(a));await assert.rejects(a.v04.fire());assert.equal((await a.readSnapshot()).wilds.fire,undefined);assert.equal((await a.readSnapshot()).wilds.quests,undefined);await assert.rejects(a.v04.quest("daily_hunts",randomUUID()),/quests_unavailable/);await assert.rejects(a.v04.players(),/players_unavailable/);
- const beforeClans=await owner.unsafe(mapRows);
- assert.deepEqual(await applyAlphaUpgrade(owner),["clans","friends","referrals","inviter","hero","memories","looks","quests","yard","prices","marked","forts"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
- assert.deepEqual(await owner.unsafe(mapRows),beforeClans);assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
+ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  for(const q of ["read_clanmates_v1($1::uuid)","change_clan_v1($1::uuid,'leave','{}'::jsonb)"]){await assert.rejects(runtime.unsafe("select clan_empire."+q,[account.account_id]),{code:"42501"});await assert.rejects(asHunter(randomUUID(),"select clan_empire."+q,[account.account_id]),{code:"42501"});}
  await assert.rejects(asHunter(account.account_id,"select * from clan_empire.clans",[]),{code:"42501"});
  // One clan and one payment across devices, whoever presses first.
@@ -641,14 +639,14 @@ try{
  await set(account.account_id,29);for(const form of ["black","silver","shadow","marked"].filter(f=>f!==was.form).concat(was.form)){await hero(a,"f2."+form);assert.equal((await b.readSnapshot()).character.form,form);}
  assert.equal(await gems(a),21);await set(account.account_id,1);await assert.rejects(hero(a,"n2.Нищий"),/hunt_unavailable/);const poor=await a.readSnapshot();assert.deepEqual([poor.wallet.crystals,poor.character.nickname],[1,"Седой: <b>"]);await set(account.account_id,21);await unthrottle();
  assert.deepEqual(await rest(),same,"level, energy, gear and lair are untouched");
- assert.ok((await third.v04.map()).players.some(p=>p.name==="Седой: <b>"));assert.ok((await page(a)).mine.members.some(m=>m.name==="Седой: <b>"));
+ await forgotten();assert.ok((await mapOf(third)).players.some(p=>p.name==="Седой: <b>"));assert.ok((await page(a)).mine.members.some(m=>m.name==="Седой: <b>"));
  await assert.rejects(runtime.unsafe("select clan_empire.change_hero_v1($1::uuid,'Чужой',null)",[account.account_id]),{code:"42501"});await assert.rejects(asHunter(randomUUID(),"select clan_empire.change_hero_v1($1::uuid,'Чужой',null)",[account.account_id]),{code:"42501"});
  await assert.rejects(asHunter(account.account_id,"update clan_empire.characters set nickname='X' where account_id=$1",[account.account_id]),{code:"42501"});await hero(a,"n2."+was.nickname);
  // Two wolves pay for the same free cell: one moves, the other keeps the crystals.
- const taken=new Set((await owner.unsafe("select (lair_state->'map'->>'home')::int as h from clan_empire.characters where lair_state is not null")).map(r=>r.h)),free=[...Array(900).keys()].filter(c=>canLive(c)&&!taken.has(c));
+ const taken=new Set((await owner.unsafe("select (lair_state->'map'->>'home')::int as h from clan_empire.characters where lair_state is not null")).map(r=>r.h)),free=[...Array(40000).keys()].filter(c=>c%200<60&&c%200%6===1&&Math.floor(c/200)%6===1&&canLive(c)&&!tooClose(c,[...taken]));
  for(const x of [account.account_id,otherAccount])await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{map,moved}','true') where account_id=$1",[x]);
  await set(account.account_id,9);await set(otherAccount,9);const move=(e,c,id=randomUUID())=>e.v04.lair("move:"+c+":5",id),before=await owner.unsafe("select account_id,lair_state-'map'-'last' as rest from clan_empire.characters order by account_id");
- await assert.rejects(move(a,await homeOf(other)),/lair_unavailable/);await assert.rejects(a.v04.lair("move:"+free[0],randomUUID()),/lair_unavailable/);assert.equal(await gems(a),9);
+ await assert.rejects(move(a,await homeOf(other)),/cell_taken/);await assert.rejects(a.v04.lair("move:"+free[0],randomUUID()),/lair_unavailable/);assert.equal(await gems(a),9);
  const race=await Promise.allSettled([move(a,free[0]),move(other,free[0])]);assert.deepEqual(race.map(x=>x.status).sort(),["fulfilled","rejected"]);assert.deepEqual([await gems(a),await gems(other)].sort(),[4,9]);
  const winner=race[0].status==="fulfilled"?a:other,loser=winner===a?other:a;assert.equal(await homeOf(winner),free[0]);await unthrottle();
  await assert.rejects(move(winner,free[1]),/insufficient_crystals/);const moveId=randomUUID();await move(loser,free[1],moveId);await move(loser,free[1],moveId);assert.equal(await gems(loser),4);
@@ -673,11 +671,12 @@ try{
  let border=0;for(let xp=0;progression(xp,DEFAULT_RULES).level<10;xp+=5)border=xp;
  await owner.unsafe("update clan_empire.characters set total_xp=$2 where account_id=$1",[who,border]);await owner.unsafe("delete from clan_empire.character_achievements where account_id=$1 and achievement_id='level_10'",[who]);
  const old=await third.readSnapshot(),paid=await Promise.all([third.v04.quest("daily_hunts",randomUUID()),third2.v04.quest("daily_hunts",randomUUID())]);
- assert.deepEqual(paid.map(r=>r.alreadyClaimed).sort(),[false,true]);for(const r of paid)assert.deepEqual(r.reward,{gold:15,crystals:0,xp:30});
+ assert.deepEqual(paid.map(r=>r.alreadyClaimed).sort(),[false,true]);for(const r of paid)assert.deepEqual(r.reward,{gold:15,crystals:0,xp:30,dust:{q:1}});
  const now=await third.readSnapshot();assert.deepEqual([now.wallet.gold-old.wallet.gold,now.wallet.crystals-old.wallet.crystals,now.character.totalXp-old.character.totalXp],[15,0,30]);assert.equal((await quest(third2,"daily_hunts")).claimed,true);
  assert.deepEqual([old.character.level,now.character.level],[9,10]);assert.ok(now.achievements.includes("level_10"));
  // A week of hunting: its crystals are not paid, wherever the catalog still names them.
- for(let i=0;i<17;i++)await hunt(true);await unthrottle();const week=await third.v04.quest("weekly_hunts",randomUUID());assert.deepEqual(week.reward,{gold:100,crystals:0,xp:150});await third.v04.quest("weekly_wins",randomUUID());
+ for(let i=0;i<17;i++)await hunt(true);await unthrottle();const week=await third.v04.quest("weekly_hunts",randomUUID());assert.deepEqual(week.reward,{gold:100,crystals:0,xp:150,dust:{h:1}});await third.v04.quest("weekly_wins",randomUUID());
+ const [{dust}]=await owner.unsafe("select lair_state->'dust' as dust from clan_empire.characters where account_id=$1",[who]);assert.deepEqual([dust.q,dust.h],[1,2],"moon dust once per claim");
  const end=await third.readSnapshot();assert.deepEqual([end.wallet.gold-now.wallet.gold,end.wallet.crystals-now.wallet.crystals,end.character.totalXp-now.character.totalXp],[250,0,350]);assert.equal((await quest(other,"daily_hunts")).claimed,false);
  const log=await owner.unsafe("select event_type,count(*)::int as n from clan_empire.character_chronicle where account_id=$1 and event_key like 'quest%' group by 1 order by 1",[who]);assert.equal(log.find(r=>r.event_type==="quest_claim").n,3);
  // Nobody claims for another wolf, and no role pays itself.
@@ -698,7 +697,7 @@ try{
  await clan(third,"leave");await clan(third,"ask:"+ours);await clan(a,"take:"+(await page(a)).mine.asks[0].key);await unthrottle();
  // Clanmates cannot be raided, strangers can; ordinary members manage nobody.
  const h1=await homeOf(a),h2=await homeOf(other);await assert.rejects(a.v04.lair("spy:"+h3,randomUUID()),/lair_unavailable/);await a.v04.lair("spy:"+h2,randomUUID());
- const seenMap=await third.v04.map();assert.equal(seenMap.clan.role,"member");assert.deepEqual(seenMap.players.find(p=>p.home===h1).clan,{name:"Ночная стая",crest:1,mine:true});assert.equal(seenMap.players.find(p=>p.home===h2).clan.mine,undefined);
+ const seenMap=await mapOf(third);assert.equal(seenMap.clan.role,"member");assert.deepEqual(seenMap.players.find(p=>p.home===h1).clan,{name:"Ночная стая",crest:1,mine:true});assert.equal(seenMap.players.find(p=>p.home===h2).clan.mine,undefined);
  const wolf=async(e,name)=>(await page(e)).mine.members.find(name),chief=(await wolf(third,m=>m.role==="leader")).key;
  await refused(third,"kick:"+chief);await refused(third,"invite:"+h2);await refused(third,"link:+abcdef");await refused(a,"leave");assert.deepEqual((await page(third)).mine.asks,[]);
  // Gold and wood reach the treasury once.
@@ -707,9 +706,9 @@ try{
  await refused(third,"give:1000000.0",/insufficient_gold/);await refused(third,"give:0.1000000",/insufficient_materials/);assert.equal((await page(a)).mine.gold,100);await unthrottle();
  // Strongholds: one squad across devices, one battle for everybody, paid to the treasury once.
  {
- const keep=await owner.unsafe("select account_id,lair_state from clan_empire.characters"),forts=async e=>(await e.v04.map()).forts,rows=()=>owner.unsafe("select id,state from clan_empire.forts order by id");
+ const keep=await owner.unsafe("select account_id,lair_state from clan_empire.characters"),forts=async e=>(await mapOf(e)).forts,rows=()=>owner.unsafe("select id,state from clan_empire.forts order by id");
  await owner.unsafe("update clan_empire.characters set energy=100,energy_at=clock_timestamp()");for(const q of ["select * from clan_empire.forts","update clan_empire.forts set state='{}'","select clan_empire.forts_world_v1('"+thirdAccount+"')"])await assert.rejects(asHunter(thirdAccount,q,[]),{code:"42501"});
- for(const q of ["lock_forts_v1($1::uuid,true)","save_forts_v1($1::uuid,'{}'::jsonb)"])await assert.rejects(asHunter(randomUUID(),"select clan_empire."+q,[account.account_id]),{code:"42501"});
+ for(const q of ["lock_forts_v2($1::uuid,true)","save_forts_v1($1::uuid,'{}'::jsonb)"])await assert.rejects(asHunter(randomUUID(),"select clan_empire."+q,[account.account_id]),{code:"42501"});
  assert.ok((await forts(a)).list.every(f=>f.owner===null));assert.equal((await rows()).length,4);
  for(const x of [account.account_id,otherAccount,thirdAccount])await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{army,units}','{\"scout\":0,\"guard\":0,\"fang\":300}') where account_id=$1",[x]);
  const goId=randomUUID(),sent=await Promise.all([a.v04.lair("fort-send:1:0.0.150",goId),b.v04.lair("fort-send:1:0.0.150",goId)]);assert.deepEqual(sent[0],sent[1]);
@@ -719,7 +718,7 @@ try{
  // Three hours pass: dice that win are put into the saved squads.
  const past=async(ms,win)=>{for(const r of await rows()){if(!r.state.coming)continue;const back=l=>l.map(x=>({...x,...(x.start!==undefined?{start:x.start-ms,there:x.there-ms,...(win?{r:3}:{})}:{at:x.at-ms})}));
   await owner.unsafe("update clan_empire.forts set state=$2::text::jsonb where id=$1",[r.id,JSON.stringify({...r.state,since:Math.max(0,r.state.since-ms),paid:Math.max(0,r.state.paid-ms),truce:Math.max(0,r.state.truce-ms),coming:back(r.state.coming),squads:back(r.state.squads),gone:back(r.state.gone)})]);}};
- await past(3*3600000+600000,true);const seen=await forts(a),same=await forts(other);
+ await past(3*3600000+600000,true);await forgotten();const seen=await forts(a),same=await forts(other);
  assert.deepEqual(seen.list.map(f=>f.owner?.name??null),["Ночная стая","Red Moon",null,null]);assert.deepEqual(same.list.map(f=>f.squads.length),seen.list.map(f=>f.squads.length));assert.equal(seen.list[0].squads.length,2);assert.equal(seen.me.phase,"in");
  for(const x of [account.account_id,thirdAccount,otherAccount,ours,theirs])assert.ok(!JSON.stringify(seen).includes(x));
  const pending=(await page(third)).mine;assert.deepEqual(pending.forts,[1]);assert.ok(pending.gold>100&&(pending.gold-100)%20===0,"earned "+pending.gold);
@@ -729,6 +728,13 @@ try{
  const homeId=randomUUID(),came=await Promise.all([a.v04.lair("fort-home",homeId),b.v04.lair("fort-home",homeId)]);assert.deepEqual(came[0],came[1]);assert.equal(came[0].why,"recall");assert.equal((await forts(a)).me,null);
  const army=(await a.readSnapshot()).lair.army;assert.equal(army.fort,undefined);assert.equal(army.units[2].ready+army.units[2].hurt,300);
  for(const x of keep)if(x.lair_state)await owner.unsafe("update clan_empire.characters set lair_state=$2::text::jsonb where account_id=$1",[x.account_id,JSON.stringify(x.lair_state)]);
+ // The treasury raises the level: only the leader, one level at a time, one payment for two devices.
+ {
+ const bank=async()=>(await owner.unsafe("select level,gold::int,wood::int from clan_empire.clans where id=$1",[ours]))[0];await owner.unsafe("update clan_empire.forts set state='{}'");await unthrottle();
+ await owner.unsafe("update clan_empire.clans set gold=4999,wood=9000,level=1 where id=$1",[ours]);await refused(a,"grow:2",/clan_treasury_low/);await owner.unsafe("update clan_empire.clans set gold=30000 where id=$1",[ours]);
+ await refused(third,"grow:2");await refused(a,"grow:3");const lift=await Promise.allSettled([clan(a,"grow:2"),clan(b,"grow:2")]);assert.deepEqual(lift.map(x=>x.status).sort(),["fulfilled","rejected"]);
+ assert.deepEqual(await bank(),{level:2,gold:25000,wood:7000});await clan(a,"grow:3");assert.deepEqual(await bank(),{level:3,gold:5000,wood:1000});assert.equal((await page(a)).mine.level,3);await unthrottle();
+ }
  await owner.unsafe("update clan_empire.forts set state='{}'");await owner.unsafe("update clan_empire.clans set gold=100,wood=50 where id=$1",[ours]);await unthrottle();
  console.log("PASS strongholds: hidden before, one squad and one battle for every device, two clans apart, treasury paid once, everybody home, tables out of reach.");
  }
@@ -739,6 +745,8 @@ try{
  const [win]=await owner.unsafe("select floor(extract(epoch from min(created_at))*1000)::bigint as at from clan_empire.hunt_receipts where account_id=$1 and result->>'victory'='true' and enemy_id not in ('forest_guardian','blood_fang','cursed_werewolf','ancient_alpha','dark_lord')",[account.account_id]);assert.equal(memory(early,"hunt").at,Number(win.at));
  assert.deepEqual(kinds(early).slice(0,2),["gift","joined"]);assert.equal(early.voices[0].detail,"100.50");assert.equal(kinds(early).at(-1),"founded");
  // Building work that ended an hour ago, a squad at the gate and a fallen giant.
+ // The level this test wrote by hand is not a day to remember.
+ await owner.unsafe("delete from clan_empire.wolf_memories where account_id=$1 and kind='den'",[thirdAccount]);await owner.unsafe("delete from clan_empire.clan_events where kind='den'");
  const hour=Date.now()-3600000,round=roundAt(Date.now()-48*3600000),keep=await owner.unsafe("select account_id,lair_state from clan_empire.characters");
  for(const x of [account.account_id,thirdAccount])await owner.unsafe("update clan_empire.characters set lair_state=(lair_state || $2::text::jsonb) || jsonb_build_object('map',(lair_state->'map') || $3::text::jsonb) where account_id=$1",[x,JSON.stringify({levels:{den:1,sawmill:1,store:4,barracks:5},build:{id:"den",to:2,start:hour-1000,end:hour},
   army:{units:{scout:0,guard:0,fang:0},train:null,raid:{id:"grove",units:{scout:0,guard:3,fang:30},start:hour-1000,end:hour,chance:1,loot:{gold:10,wood:1,materials:{}}},hurt:[],leaders:{}}}),JSON.stringify({boss:{n:round.n,hits:[[round.from+1000,15000]],paid:false}})]);

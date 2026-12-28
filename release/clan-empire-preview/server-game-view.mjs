@@ -83,7 +83,8 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   const why=state.error;
   if(command.startsWith("pack-")&&["reward_limit","lair_unavailable"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("path")&&why==="lair_unavailable"&&!closed&&!state.pending){await session.refresh();return why;}
-  if(command.startsWith("move:")&&["lair_unavailable","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
+  if(/^(settle|march:)/.test(command)&&["place_taken","district_full"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
+  if(command.startsWith("move:")&&["lair_unavailable","cell_taken","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("fort-")&&["lair_unavailable","insufficient_energy"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(closed||!command.startsWith("clan-")||state.pending||!clanError(why,language))return null;
   await session.refresh();return why;
@@ -96,17 +97,19 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
    await session.refresh();return why;
   }catch(e){report(e);return null;}
  }
- const map=home?mountMap({doc,read:entry.v04?.map,act:order,onError:report,open:id=>{
+ // Telegram opens its own links; older clients do it themselves.
+ function openLink(url){
+  const app=doc.defaultView?.Telegram?.WebApp;
+  if(typeof app?.openTelegramLink==="function")try{app.openTelegramLink(url);return;}catch{/* fall through to the browser */}
+  doc.defaultView?.open?.(url,"_blank","noopener");
+ }
+ const map=home?mountMap({doc,read:entry.v04?.map,act:order,onError:report,share:text=>openLink("https://t.me/share/url?url="+encodeURIComponent("https://t.me/LoneWolfClanEmpireTestBot?startapp")+"&text="+encodeURIComponent(text)),open:id=>{
   showView(doc,id==="barracks"?"lair":id);
   if(id==="barracks")doc.querySelector('.lair-spot-barracks[aria-expanded="false"]')?.click();
  }}):null;
  const players=home?mountPlayers({doc,read:entry.v04?.players,friend:entry.v04?.friend,yard:entry.v04?.yard,onError:report,open:id=>showView(doc,id),look:p=>map?.look(p),onReady:on=>home.setPlayers(on)}):null;
  const invites=home?mountInvites({doc,read:entry.v04?.invites,answer:entry.v04?.inviter,act:order,onError:report,onNews:news=>home.setPack(news)}):null;
- const clan=home?mountClan({doc,read:entry.v04?.clan,act:order,onError:report,onNews:news=>home.setClan(news),openLink:url=>{
-  const app=doc.defaultView?.Telegram?.WebApp;
-  if(typeof app?.openTelegramLink==="function")try{app.openTelegramLink(url);return;}catch{/* Older clients open the link themselves. */}
-  doc.defaultView?.open?.(url,"_blank","noopener");
- }}):null;
+ const clan=home?mountClan({doc,read:entry.v04?.clan,act:order,onError:report,onNews:news=>home.setClan(news),openLink}):null;
  let receivedAt=0,lairTimer=null;const dueSeen=new Set();
  const gameId=entry.getState().character.gameId;
  // Access to the Storage object itself may throw in restricted WebViews.

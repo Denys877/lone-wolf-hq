@@ -1,0 +1,71 @@
+import {FORT_CELLS,GREEN,HALF,RED,SIZE,at} from "./map-world.mjs";
+import {crestColor} from "./clan-view.mjs";
+// Finding the way in a big district: the small map, a jump to coordinates and
+// places to remember. Bookmarks and the zoom are only a convenience of this device.
+const words={
+ ru:{small:"Мини-карта",fold:"Свернуть мини-карту",open:"Показать мини-карту",where:"Координаты",title:"Куда идём?",here:"Ты смотришь на",go:"Перейти",own:"К моей цитадели",heart:"В центр",share:"Поделиться координатами",keep:"Запомнить это место",kept:"Запомненные места",none:"Пока пусто. Наведи карту на нужное место и запомни его.",full:"Можно запомнить не больше 12 мест.",drop:"Забыть",bad:"Введи числа от 0 до 199.",copied:"Скопировано",
+  zones:["Зелёные земли: здесь живут стаи.","Жёлтый пояс: добыча богаче, враги сильнее.","Красный центр: крепости и мировой босс."]},
+ uk:{small:"Мінімапа",fold:"Згорнути мінімапу",open:"Показати мінімапу",where:"Координати",title:"Куди йдемо?",here:"Ти дивишся на",go:"Перейти",own:"До моєї цитаделі",heart:"До центру",share:"Поділитися координатами",keep:"Запам’ятати це місце",kept:"Запам’ятовані місця",none:"Поки порожньо. Наведи мапу на потрібне місце й запам’ятай його.",full:"Можна запам’ятати не більше 12 місць.",drop:"Забути",bad:"Введи числа від 0 до 199.",copied:"Скопійовано",
+  zones:["Зелені землі: тут живуть зграї.","Жовтий пояс: здобич багатша, вороги сильніші.","Червоний центр: фортеці та світовий бос."]},
+ en:{small:"Small map",fold:"Fold the small map",open:"Show the small map",where:"Coordinates",title:"Where to?",here:"You are looking at",go:"Go",own:"To my citadel",heart:"To the centre",share:"Share the coordinates",keep:"Remember this place",kept:"Remembered places",none:"Nothing yet. Bring the map to a place and remember it.",full:"No more than 12 places can be remembered.",drop:"Forget",bad:"Enter numbers from 0 to 199.",copied:"Copied",
+  zones:["Green lands: packs live here.","Yellow belt: richer loot, stronger enemies.","Red centre: strongholds and the world boss."]}
+};
+export const guideWords=language=>words[language]??words.ru;
+export const point=cell=>{const {x,y}=at(cell);return "X "+x+" · Y "+y;};
+const MOST=12,key="clan-empire:map-";
+export function createMarks(win){
+ const get=(name,other)=>{try{return JSON.parse(win.localStorage.getItem(key+name))??other;}catch{return other;}};
+ const set=(name,value)=>{try{win.localStorage.setItem(key+name,JSON.stringify(value));}catch{}};
+ const list=()=>{const l=get("marks",[]);return Array.isArray(l)?l.filter(c=>Number.isInteger(c)&&c>=0&&c<SIZE*SIZE).slice(0,MOST):[];};
+ return {list,add(cell){const l=list();if(l.includes(cell))return true;if(l.length>=MOST)return false;set("marks",[...l,cell]);return true;},drop:cell=>set("marks",list().filter(c=>c!==cell)),
+  zoom:()=>{const z=Number(get("zoom",0));return z>0?z:null;},keepZoom:z=>set("zoom",Math.round(z*100)/100),folded:()=>get("folded",false)===true,fold:on=>set("folded",on)};
+}
+// The card with the jump, the buttons and the remembered places.
+export function guideCard({add,button,language,cell,marks,go,home,heart,share,redraw}){
+ const g=guideWords(language);
+ add("h2",g.title);add("p","📍 "+g.here+": "+point(cell),"world-facts");
+ const row=add("div",undefined,"world-jump"),fields=["X","Y"].map((name,i)=>{const label=add("label",name,"",row),input=add("input",undefined,"",label);Object.assign(input,{type:"number",inputMode:"numeric",min:0,max:SIZE-1,value:Object.values(at(cell))[i]});return input;});
+ const hint=add("p",g.bad,"world-facts");hint.hidden=true;hint.setAttribute("role","status");
+ const jump=button(g.go,()=>{
+  jump.disabled=false;const [x,y]=fields.map(f=>f.value.trim()===""?NaN:Number(f.value));
+  if(![x,y].every(n=>Number.isInteger(n)&&n>=0&&n<SIZE)){hint.hidden=false;return;}
+  fields.forEach(f=>f.blur());go(y*SIZE+x);
+ },false,"world-send");
+ for(const f of fields)f.onkeydown=e=>{if(e.key==="Enter")jump.click();};
+ const two=add("div",undefined,"world-two");
+ for(const [text,run] of [[g.own,home],[g.heart,heart]]){const b=add("button",text,"",two);b.type="button";b.disabled=!run;b.onclick=()=>run?.();}
+ const tell=button(g.share,()=>{tell.disabled=false;share(point(cell),()=>{tell.textContent="✓ "+g.copied;});});
+ const keep=button("⭐ "+g.keep,()=>{if(marks.add(cell))redraw();else keep.textContent=g.full;});
+ add("p",g.kept,"world-facts");
+ const list=marks.list();if(!list.length)add("p",g.none,"world-facts");
+ for(const c of list){
+  const line=add("div",undefined,"world-two"),to=add("button","⭐ "+point(c),"",line),no=add("button",g.drop,"",line);to.type=no.type="button";
+  to.onclick=()=>go(c);no.onclick=()=>{marks.drop(c);redraw();};
+ }
+ g.zones.forEach((text,i)=>add("p",["🟢 ","🟡 ","🔴 "][i]+text,"world-facts"));
+}
+const PIX=200;
+// A picture of 200 by 200 dots, one for every cell; the frame shows the screen.
+export function createSmallMap({doc,canvas,jump}){
+ canvas.width=canvas.height=PIX;
+ const c=canvas.getContext("2d"),base=doc.createElement("canvas");base.width=base.height=PIX;const b=base.getContext("2d");
+ const spot=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width*SIZE,(e.clientY-r.top)/r.height*SIZE];};
+ let held=false;
+ canvas.onpointerdown=e=>{held=true;try{canvas.setPointerCapture(e.pointerId);}catch{}jump(...spot(e));};
+ canvas.onpointermove=e=>{if(held)jump(...spot(e));};canvas.onpointerup=canvas.onpointercancel=()=>{held=false;};
+ const dot=(cell,color,s)=>{const p=at(cell);b.fillStyle=color;b.fillRect(p.x-s/2+.5,p.y-s/2+.5,s,s);};
+ return {
+  // Drawn again only when the answer of the server has changed.
+  base({homes=[],mates=[],own,forts}){
+   for(const [edge,color] of [[0,"#23412c"],[GREEN,"#5b4d22"],[RED,"#58251f"]]){b.fillStyle=color;b.fillRect(edge,edge,SIZE-2*edge,SIZE-2*edge);}
+   for(const [i,cell] of FORT_CELLS.entries()){const o=forts?.[i]?.owner;if(o){b.globalAlpha=.4;b.fillStyle=crestColor(o.crest);b.fillRect(i%2?HALF:GREEN,i>1?HALF:GREEN,HALF-GREEN,HALF-GREEN);b.globalAlpha=1;}dot(cell,"#e0d3b4",7);}
+   dot(HALF*SIZE+HALF,"#ff7a5c",9);
+   for(const h of homes)dot(h,"#a9c3b2",2);
+   for(const m of mates)dot(m.home,"#ffd36b",5);
+   if(Number.isInteger(own)){dot(own,"#14110c",10);dot(own,"#ffffff",7);}
+  },
+  draw(x0,y0,x1,y1){
+   c.clearRect(0,0,PIX,PIX);c.drawImage(base,0,0);c.strokeStyle="#fff0c9";c.lineWidth=3;c.strokeRect(x0+1.5,y0+1.5,Math.max(6,x1-x0-3),Math.max(6,y1-y0-3));
+  }
+ };
+}

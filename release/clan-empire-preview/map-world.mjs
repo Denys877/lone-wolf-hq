@@ -1,8 +1,9 @@
 // The world map, shared by the server and the page: the same numbers decide a
-// march and draw it. Mountains and homes never move: changing the seed or the
-// counts of the land would put them under each other.
+// march and draw it. One district is SIZE by SIZE cells.
 import {moonRoad} from "./moon.mjs";
-export const SIZE=30,CELL_MS=30000,DAY=86400000,HOUR=3600000,ENERGY=10,MIN_MARCH=3;
+export const SIZE=200,CELL_MS=10000,DAY=86400000,HOUR=3600000,ENERGY=10,MIN_MARCH=3;
+// Two lairs keep GAP cells between them on at least one axis; a district holds CAPACITY of them.
+export const GAP=4,CAPACITY=1000;
 export const DAILY=Object.freeze({gold:500,wood:800,items:20});
 const minute=60000;
 // work = time on the spot, rest = how long a place of the first map stays closed.
@@ -18,73 +19,89 @@ export const NEED=Object.freeze([0,25,60,140,320]),RICH=Object.freeze([0,1,1.25,
 export const at=cell=>({x:cell%SIZE,y:Math.floor(cell/SIZE)});
 const ring=cell=>{const {x,y}=at(cell);return Math.min(x,y,SIZE-1-x,SIZE-1-y);};
 // Quiet edge where players live, wild belt, and the red heart of the map.
-export const zone=cell=>{const r=ring(cell);return r<8?"green":r<12?"yellow":"red";};
+export const GREEN=SIZE/4,RED=SIZE*3/8,HALF=SIZE/2;
+export const zone=cell=>{const r=ring(cell);return r<GREEN?"green":r<RED?"yellow":"red";};
 export const isCell=n=>Number.isInteger(n)&&n>=0&&n<SIZE*SIZE;
-const near=(a,b)=>{const p=at(a),q=at(b);return Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));};
+export const near=(a,b)=>{const p=at(a),q=at(b);return Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));};
 // The four middle cells belong to the world boss.
-export const BOSS_CELLS=Object.freeze([434,435,464,465]);
+export const BOSS_CELLS=Object.freeze([HALF-1,HALF].flatMap(y=>[y*SIZE+HALF-1,y*SIZE+HALF]));
 // Four strongholds around it, one for every quarter of the middle.
-export const FORT_CELLS=Object.freeze([12*SIZE+11,11*SIZE+18,19*SIZE+12,19*SIZE+18]);
-const land=(()=>{
- let seed=20261227;const pick=n=>(seed=seed*48271%2147483647)%n;
- const taken=[...BOSS_CELLS],points=[],rocks=[];
- const place=(where,gap)=>{for(let i=0;i<4000;i++){const c=pick(SIZE*SIZE);if(zone(c)===where&&ring(c)>0&&taken.every(t=>near(t,c)>gap)){taken.push(c);return c;}}throw Error("map_full");};
- const plan=[["red",4,{beast:2,vault:2},1],["yellow",3,{vault:4,mine:3,wood:3,beast:4,ruins:3},1],["green",0,{ruins:6,mine:12,wood:12,beast:14},1]];
- for(const [where,level,kinds,gap] of plan)for(const [kind,n] of Object.entries(kinds))for(let i=0;i<n;i++)points.push({cell:place(where,gap),kind,level:level||1+i%2});
- for(const [where,n] of [["red",1],["yellow",6],["green",26]])for(let i=0;i<n;i++)rocks.push({cell:place(where,1),kind:i%3===1?"lake":"mount"});
- return {points:points.map((p,i)=>Object.freeze({id:"p"+i,...p})),rocks};
-})();
-// The first map had its places fixed for ever. They only matter for squads
-// that left before the places began to move, and nobody may live on them.
-const OLD=Object.freeze(land.points);
-export const ROCKS=Object.freeze(land.rocks);
-const byId=new Map(OLD.map(p=>[p.id,p])),solid=new Set([...BOSS_CELLS,...OLD.map(p=>p.cell),...ROCKS.map(r=>r.cell)]);
+export const FORT_CELLS=Object.freeze([[86,87],[113,85],[85,113],[114,114]].map(([x,y])=>y*SIZE+x));
+// The land is made of square sectors, and every sector lies in one belt only.
+// Each is drawn from its own number when it is needed, so nobody has to keep or
+// send forty thousand cells. Changing a seed or a count moves mountains under homes.
+export const SECTOR=25,ACROSS=SIZE/SECTOR,SECTORS=ACROSS*ACROSS;
+export const sectorOf=cell=>Math.floor(at(cell).y/SECTOR)*ACROSS+Math.floor(at(cell).x/SECTOR);
+const corner=sector=>Math.floor(sector/ACROSS)*SECTOR*SIZE+sector%ACROSS*SECTOR;
+const belt=sector=>zone(corner(sector)+12*SIZE+12);
+// Kinds are mixed evenly, so the first few places of a sector are all different.
+const mix=want=>{const kinds=Object.entries(want),all=kinds.reduce((n,k)=>n+k[1],0),used=kinds.map(()=>0);
+ return Array.from({length:all},(_,i)=>{let best=0;kinds.forEach(([,n],k)=>{if(n*(i+1)/all-used[k]>kinds[best][1]*(i+1)/all-used[best]+1e-9)best=k;});used[best]++;return kinds[best][0];});};
+export const SLOTS=Object.freeze({
+ green:mix({beast:9,mine:7,wood:7,ruins:4}),yellow:mix({beast:9,vault:8,mine:5,wood:5,ruins:3}),red:mix({vault:12,beast:10,mine:6,wood:4,ruins:4})});
+const HILLS={green:8,yellow:8,red:5},GROUPS=4,share=(all,g)=>Math.ceil((all-g)/GROUPS);
+const grounds=[];
+// {rocks, sites: four lists where places may stand, solid: cells nobody lives on}
+export function groundOf(sector){
+ if(grounds[sector])return grounds[sector];
+ let seed=(20261227+sector*7919)%2147483647;const pick=n=>(seed=seed*48271%2147483647)%n;for(let i=0;i<9;i++)pick(9);
+ const own=belt(sector),big=[...BOSS_CELLS,...FORT_CELLS],taken=[],solid=new Set(big.filter(c=>sectorOf(c)===sector));
+ const place=()=>{for(let i=0;i<20000;i++){const c=corner(sector)+(1+pick(SECTOR-2))*SIZE+1+pick(SECTOR-2);if(taken.every(t=>near(t,c)>1)&&big.every(t=>near(t,c)>2)){taken.push(c);solid.add(c);return c;}}throw Error("map_full");};
+ const rocks=Array.from({length:HILLS[own]},(_,i)=>Object.freeze({cell:place(),kind:i%3===1?"lake":"mount"}));
+ // Twice the places and one more: a wave never stands where the last one stood.
+ const sites=Array.from({length:GROUPS},(_,g)=>Array.from({length:2*share(SLOTS[own].length,g)+1},place));
+ return grounds[sector]=Object.freeze({belt:own,rocks,sites,solid});
+}
 // Places come in waves: every place lives for WAVE and then stands somewhere
 // else. A taken place is gone until the next wave of its group. The time alone
 // decides where everything stands, so all players see the same without a table.
-// Most places are drawn to the middle, the rest stay near the homes. An id is
-// "w<slot>.<wave>": changing anything here moves places under squads on the road.
+// An id is "s<sector>.<slot>.<wave>": changing anything here moves places under
+// squads on the road.
 export const WAVE=3*HOUR;
-const EPOCH=Date.UTC(2026,11,28),GROUPS=4,LAST=999999;
-const spread=(...kinds)=>kinds.flatMap(([kind,n])=>Array(n).fill(kind));
-const SLOTS=[...spread(["vault",4],["beast",9],["mine",8],["wood",8],["ruins",3]).map(kind=>({kind,mid:true})),
- ...spread(["beast",6],["mine",6],["wood",6],["ruins",2]).map((kind,i)=>({kind,level:1+(i>>2)%2}))].map((s,i)=>({...s,i,group:i%GROUPS}));
-const shuffle=(list,seed)=>{let s=seed%2147483646+1;s=s*48271%2147483647;const l=[...list];for(let i=l.length-1;i>0;i--){s=s*48271%2147483647;const j=s%(i+1);[l[i],l[j]]=[l[j],l[i]];}return l;};
-// In the middle no two sites share a side, and none touches a rock or the boss.
-const beside=(a,b)=>{const p=at(a),q=at(b);return Math.abs(p.x-q.x)+Math.abs(p.y-q.y)<2;};
-const middle=[...Array(SIZE*SIZE).keys()].filter(c=>zone(c)!=="green"&&(at(c).x+at(c).y)%2===1&&!FORT_CELLS.includes(c)&&![...BOSS_CELLS,...ROCKS.map(r=>r.cell)].some(b=>beside(b,c)));
-const quiet=OLD.map(p=>p.cell).filter(c=>zone(c)==="green");
-export const SITES=Object.freeze([...middle,...quiet]);
-const share=(list,seed)=>{const l=shuffle(list,seed);return Array.from({length:GROUPS},(_,g)=>l.filter((_,i)=>i%GROUPS===g));};
-const sites=[share(middle,5),share(quiet,11)],waves=Array.from({length:GROUPS},()=>[]);
-const depth=(c,kind)=>{const r=ring(c),level=r>=12?4:r>=10?3:2;return kind==="vault"?Math.max(3,level):level;};
-function waveOf(group,n){
- const known=waves[group];
- while(known.length<=n){
-  // Never the same site twice in a row, or a taken place would seem to return.
-  const k=known.length,before=new Set((known[k-1]??[]).map(p=>p.cell)),[mid,edge]=sites.map((s,j)=>shuffle(s[group].filter(c=>!before.has(c)),(k*GROUPS+group)*2+j+77));
-  known.push(SLOTS.filter(s=>s.group===group).map(s=>{const cell=(s.mid?mid:edge).pop();return Object.freeze({id:"w"+s.i+"."+k,cell,kind:s.kind,level:s.level??depth(cell,s.kind)});}));
- }
- return known[n];
-}
+const EPOCH=Date.UTC(2026,11,28),LAST=999999;
 const start=(group,n)=>EPOCH+group*WAVE/GROUPS+n*WAVE,current=(group,now)=>Math.max(0,Math.floor((now-start(group,0))/WAVE));
-export const placesAt=now=>waves.flatMap((_,g)=>waveOf(g,current(g,now)));
-const parse=id=>{const m=typeof id==="string"&&/^w(\d|[1-9]\d)\.(0|[1-9]\d{0,5})$/.exec(id),slot=m&&SLOTS[m[1]],n=m&&Number(m[2]);return slot&&n<=LAST?{slot,n}:null;};
-// Cheap, for orders that nobody has checked yet: pointOf counts every wave before.
+function standing(sector,slot,wave){
+ const {belt:own,sites}=groundOf(sector),g=slot%GROUPS,m=share(SLOTS[own].length,g),list=sites[g],cell=list[(wave*m+((slot>>2)+wave)%m)%list.length],kind=SLOTS[own][slot];
+ const level=own==="red"?4:own==="yellow"?3:ring(cell)<GREEN/2?(slot%3===2?2:1):slot%3===0?1:2;
+ return {id:"s"+sector+"."+slot+"."+wave,cell,kind,level};
+}
+// How many places of a sector are open. The quiet edge grows with its own
+// lairs, the middle with the whole district; both start with enough for a few.
+export function openIn(sector,here,all){
+ const own=belt(sector),most=SLOTS[own].length;
+ return Math.min(most,own==="green"?8+here:own==="yellow"?10+Math.floor(all*20/CAPACITY):12+Math.floor(all*24/CAPACITY));
+}
+export const placesIn=(sector,now,open)=>Array.from({length:open},(_,slot)=>standing(sector,slot,current(slot%GROUPS,now)));
+// crowd: the number of lairs in every sector.
+export const crowdOf=homes=>{const l=Array(SECTORS).fill(0);for(const h of homes)l[sectorOf(h)]++;return l;};
+export const placesAt=(now,crowd=Array(SECTORS).fill(0))=>{const all=crowd.reduce((a,n)=>a+n,0);return crowd.flatMap((here,s)=>placesIn(s,now,openIn(s,here,all)));};
+const parse=id=>{const m=typeof id==="string"&&/^s(0|[1-9]\d?)\.(0|[1-9]\d?)\.(0|[1-9]\d{0,5})$/.exec(id);if(!m)return null;const [sector,slot,n]=m.slice(1).map(Number);return sector<SECTORS&&slot<SLOTS[belt(sector)].length&&n<=LAST?{sector,slot,n}:null;};
+// A squad that was on the road while the map grew keeps its place as "x<kind>.<level>.<cell>".
+const former=id=>{const m=typeof id==="string"&&/^x([0-4])\.([1-4])\.(0|[1-9]\d{0,4})$/.exec(id);return m&&isCell(Number(m[3]))?{id,cell:Number(m[3]),kind:Object.keys(KINDS)[m[1]],level:Number(m[2])}:null;};
+export const formerId=({kind,level},cell)=>"x"+Object.keys(KINDS).indexOf(kind)+"."+level+"."+cell;
 export const isPlace=id=>!!parse(id);
-export const pointOf=id=>{const p=parse(id);return p?waveOf(p.slot.group,p.n).find(x=>x.id===id):byId.get(id)??null;};
-export const isLive=(id,now)=>{const p=parse(id);return !!p&&current(p.slot.group,now)===p.n;};
-// When a place of this wave gives way to the next one; 0 for the first map.
-export const goneAt=id=>{const p=parse(id);return p?start(p.slot.group,p.n+1):0;};
-// A home may stand on any open cell of the quiet edge.
-export const canLive=cell=>isCell(cell)&&zone(cell)==="green"&&!solid.has(cell);
+export const pointOf=id=>{const p=parse(id);return p?standing(p.sector,p.slot,p.n):former(id);};
+export const isLive=(id,now,open=99)=>{const p=parse(id);return !!p&&p.slot<open&&current(p.slot%GROUPS,now)===p.n;};
+// When a place of this wave gives way to the next one; 0 for a place of the first map.
+export const goneAt=id=>{const p=parse(id);return p?start(p.slot%GROUPS,p.n+1):0;};
+// A home may stand on any open cell of the quiet edge, GAP cells away from the others.
+export const canLive=cell=>isCell(cell)&&zone(cell)==="green"&&!groundOf(sectorOf(cell)).solid.has(cell);
+export const tooClose=(cell,homes)=>homes.some(h=>near(h,cell)<GAP);
+// A newcomer goes to one of the emptiest sectors, so nobody is crowded into a
+// corner. Inside it the lair stands where it leaves the most room for the next.
 export function pickHome(homes,random){
- const open=[];for(let c=0;c<SIZE*SIZE;c++)if(canLive(c)&&!homes.includes(c))open.push(c);
- // First choice: air on every side, off the rim, three places close by. Each step gives up the least important.
- const roomy=open.filter(c=>homes.every(h=>near(h,c)>1)),clear=roomy.filter(c=>ring(c)>0&&[...solid].every(s=>near(s,c)>1));
- const good=clear.filter(c=>SITES.filter(s=>near(s,c)<=4).length>=3);
- const list=[good,clear,roomy,open].find(l=>l.length)??[];
- return list.length?list[Math.min(list.length-1,Math.floor(random()*list.length))]:null;
+ if(homes.length>=CAPACITY)return null;
+ const crowd=crowdOf(homes),roll=n=>Math.min(n-1,Math.floor(random()*n)),order=crowd.map((n,s)=>({n,s,r:random()})).filter(o=>belt(o.s)==="green").sort((a,b)=>a.n-b.n||a.r-b.r);
+ for(const {n,s} of order){
+  const from=at(corner(s)),around=homes.filter(h=>{const p=at(h);return p.x>=from.x-8&&p.x<from.x+SECTOR+8&&p.y>=from.y-8&&p.y<from.y+SECTOR+8;}),open=[];
+  for(let y=0;y<SECTOR;y++)for(let x=0;x<SECTOR;x++){const c=corner(s)+y*SIZE+x;if(ring(c)>0&&canLive(c)&&!tooClose(c,around))open.push(c);}
+  if(!open.length)continue;
+  const free=new Set(open),{rocks,sites}=groundOf(s),stands=sites.flat();
+  const cost=c=>30*rocks.filter(r=>near(r.cell,c)<2).length+4*stands.filter(t=>near(t,c)<2).length+(n?open.filter(o=>near(o,c)<GAP).length:0);
+  let best=null,least=Infinity;for(let i=0;i<Math.min(48,free.size*2);i++){const c=open[roll(open.length)],v=cost(c);if(v<least){least=v;best=c;}}
+  return best;
+ }
+ return null;
 }
 export function walk(a,b){const p=at(a),q=at(b);return Math.ceil(Math.hypot(p.x-q.x,p.y-q.y)*CELL_MS/1000)*1000;}
 // The weaker side counts twice, so a mixed squad beats a one-sided one.

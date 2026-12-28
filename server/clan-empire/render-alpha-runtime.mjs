@@ -81,6 +81,7 @@ const auditSql=`select current_setting('server_version_num')::int as version,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname in ('referrals','referral_answers')) as invite_tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname in ('wolf_memories','clan_events')) as fire_tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname='forts') as fort_tables,
+ (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname in ('districts','map_taken','map_before')) as district_tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind in ('r','p') and (has_table_privilege(session_user,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') or has_any_column_privilege(session_user,c.oid,'SELECT,INSERT,UPDATE'))) as direct_grants,
  (select count(*)::int from pg_catalog.pg_namespace n where n.nspname='clan_empire' and has_schema_privilege(session_user,n.oid,'USAGE,CREATE')) as direct_schema_grants,
  (select count(*)::int from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='read_atomic_snapshot_v2' and has_function_privilege('clan_empire_snapshot_v2_runtime',p.oid,'EXECUTE') and not has_function_privilege('anon',p.oid,'EXECUTE') and not has_function_privilege('authenticated',p.oid,'EXECUTE')) as private_snapshot`;
@@ -94,7 +95,7 @@ export async function auditRenderRuntime(sql,{requireTls=true}={}){
   if(r?.login!==LOGIN||r.role!==LOGIN||r.db!==DATABASE||r.rolcanlogin!==true||
      [r.rolsuper,r.rolinherit,r.rolcreaterole,r.rolcreatedb,r.rolreplication,r.rolbypassrls].some(v=>v!==false))throw Error("runtime_audit_failed");
   const [a]=await tx.unsafe(auditSql);
-  if(!a||a.version<170000||a.version>=180000||(requireTls&&a.tls!==true)||a.expected_memberships!==roles.length||a.memberships!==roles.length||![0,3].includes(a.clan_tables)||![0,1].includes(a.friend_tables)||![0,1,2].includes(a.invite_tables)||![0,2].includes(a.fire_tables)||![0,1].includes(a.fort_tables)||a.tables!==29+a.clan_tables+a.friend_tables+a.invite_tables+a.fire_tables+a.fort_tables||a.private_snapshot!==1||
+  if(!a||a.version<170000||a.version>=180000||(requireTls&&a.tls!==true)||a.expected_memberships!==roles.length||a.memberships!==roles.length||![0,3].includes(a.clan_tables)||![0,1].includes(a.friend_tables)||![0,1,2].includes(a.invite_tables)||![0,2].includes(a.fire_tables)||![0,1].includes(a.fort_tables)||![0,3].includes(a.district_tables)||a.tables!==29+a.clan_tables+a.friend_tables+a.invite_tables+a.fire_tables+a.fort_tables+a.district_tables||a.private_snapshot!==1||
      [a.other_memberships,a.foreign_schemas,a.foreign_extensions,a.foreign_servers,a.public_objects,a.public_functions,a.missing_rls,a.direct_grants,a.direct_schema_grants].some(n=>n!==0))throw Error("runtime_audit_failed");
   return true;
  });
@@ -147,11 +148,15 @@ export function createMapProbe(sql){
  let ready=false;
  return async()=>{
   if(!ready){
-   const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='read_world_v1' and has_function_privilege('clan_empire_snapshot_v2_runtime',p.oid,'EXECUTE')) as ready");
+   const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='read_district_v1' and has_function_privilege('clan_empire_snapshot_v2_runtime',p.oid,'EXECUTE')) as ready");
    ready=r?.ready===true;
   }
   return ready;
  };
+}
+export async function smallMapLeft(sql){
+ const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='read_world_v1') as ready");
+ return r?.ready===true;
 }
 export function createStrikeProbe(sql){
  let ready=false;
@@ -287,7 +292,7 @@ const hash=s=>createHash("sha256").update(s).digest("hex");
 // Cache only a bounded hash->subject mapping for rate attribution, never data or auth.
 export function createRenderAlphaIngress({handle,botToken,origin,allowSubject,admit=async s=>await allowSubject(s)===true?null:"INVITE",roleQuery,refer=async()=>false,now=Date.now}){
  const cache=new Map();let windowStarted=now(),lookups=0,inflight=0;
- const remember=(key,subject)=>{if(cache.size>=256&&!cache.has(key))cache.delete(cache.keys().next().value);cache.set(key,{subject,until:now()+300000});};
+ const remember=(key,subject)=>{if(cache.size>=2048&&!cache.has(key))cache.delete(cache.keys().next().value);cache.set(key,{subject,until:now()+300000});};
  const reply=(status,error,reason)=>new Response(JSON.stringify({error,...(reason?{reason}:{})}),{status,headers:{"Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Origin":origin,"Content-Type":"application/json",...(status===429?{"Retry-After":"60","Access-Control-Expose-Headers":"Retry-After"}:{})}});
  return async request=>{
   if(request.headers.get("origin")!==origin)return reply(403,"origin_denied");
@@ -355,6 +360,9 @@ async function run(){
   console.log(await lairsAvailable()?"LAIR_READY":"LAIR_MIGRATION_REQUIRED");
   const mapAvailable=createMapProbe(sql);
   console.log(await mapAvailable()?"MAP_READY":"MAP_MIGRATION_REQUIRED");
+  // Old cells would mean other places on the big map: rather not start at all.
+  // Render then keeps the previous version running.
+  if(await smallMapLeft(sql)&&!await mapAvailable())throw Error("district_migration_required");
   const strikesAvailable=createStrikeProbe(sql);
   console.log(await strikesAvailable()?"STRIKES_READY":"STRIKES_MIGRATION_REQUIRED");
   const worldBossAvailable=createWorldBossProbe(sql);
@@ -395,7 +403,7 @@ async function run(){
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  run().catch(error=>{
   const message=error?.message??"";
-  const safe=/^(wrong_render_service|invalid_port|unexpected_privileged_config|missing_runtime_config|invalid_testers|test_bot_unverified|runtime_audit_failed)$/.test(message)?message:"runtime_refused";
+  const safe=/^(wrong_render_service|invalid_port|unexpected_privileged_config|missing_runtime_config|invalid_testers|test_bot_unverified|runtime_audit_failed|district_migration_required)$/.test(message)?message:"runtime_refused";
   console.error("RENDER_ALPHA_RUNTIME_FAILED: "+safe);
   process.exitCode=1;
  });

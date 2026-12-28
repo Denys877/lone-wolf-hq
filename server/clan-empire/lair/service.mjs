@@ -15,10 +15,11 @@ import {comeHome,fortBonus,fortWorld,payments,recall,saved as fortRows,sendTo,se
 import {FORT,fortOf,fortWalk,landOf} from "../../../release/clan-empire-preview/fort-world.mjs";
 import {parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
 import {CLAN} from "../../../release/clan-empire-preview/clan-world.mjs";
-import {newHome,reopens,spendDay,remember,worldRows,closedPoints,guardOf,levelOf} from "./map.mjs";
+import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
-import {canLive,isCell,isLive,isPlace,pickHome,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
+import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,strikeBlock,strikeGold,walk,BOSS,BOSS_CELLS,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM} from "../prices.mjs";
+import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
 import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
@@ -88,8 +89,13 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    if(clan){
     if(typeof tx.changeClan!=="function"||clan.action==="found"&&(s.levels.den<CLAN.den||clan.price!==PRICES.clan))unavailable();
     if(!politeClan(clan))throw Error("clan_name_rude");
+    if(clan.action==="grow"&&typeof tx.readForts==="function"){
+     // The strongholds pay what they owe before the treasury is spent.
+     const {world,income}=settleForts(fortWorld(await tx.readForts(true)),now);
+     if(income.size)await tx.saveForts({forts:fortRows(world),income:payments(income)});
+    }
     const answer=await tx.changeClan(clan.action,clan.data);
-    if(answer?.clan!==true)throw Error(["clan_name_taken","clan_full"].includes(answer?.error)?answer.error:"lair_unavailable");
+    if(answer?.clan!==true)throw Error(["clan_name_taken","clan_full","clan_treasury_low"].includes(answer?.error)?answer.error:"lair_unavailable");
     const {gold=0,wood=0}=clan.action==="found"?CLAN:clan.action==="give"?clan.data:{};
     if(s.wood<wood)throw Error("insufficient_materials");
     if(gold)await tx.debitGold("lair:"+requestId,gold);
@@ -175,9 +181,9 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(out.loot.gold)await tx.creditGold("lair:"+requestId,out.loot.gold);
      return finish(returnStrike(s,k,out,now),{won:out.won,wounded:total(out.wounded),loot:out.loot,name:k.name,...(out.traps?{traps:out.traps}:{})});
     }
-    const cell=Number(id),rows=worldRows(await tx.lockWorldWithNames()),target=rows.find(r=>r.home===cell);
+    const cell=Number(id),found=await tx.lockTarget(districtOf(map),cell),target=found&&worldRow(found.row);
     if(!target||typeof tx.readMates==="function"&&(await tx.readMates()).includes(target.key))unavailable();
-    const theirLevel=levelOf(target,now),guard=guardOf(target,rows,now),block=strikeBlock(s.levels.den,{level:theirLevel,...guard},now);
+    const theirLevel=levelOf(target,now),guard=guardOf(target,found.strikes,now),block=strikeBlock(s.levels.den,{level:theirLevel,...guard},now);
     if(action==="spy"){
      if(block&&block!=="shield"&&block!=="busy")unavailable();
      const rival=await tx.lockRival(target.key),seen=settleLair(applyStrikes(cleanLair(rival.state),strikeRows(rival.strikes),now),now);
@@ -226,12 +232,12 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     return finish({...s,army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),fort:{f,units,start:now,there}}},{end:there});
    }
    if(["settle","move","march","collect"].includes(action)){
-    if(typeof tx.lockWorld!=="function")unavailable();
+    if(typeof tx.lockHomes!=="function")unavailable();
     const {map}=s;
     if(action==="settle"){
      if(map)return finish(s,{home:map.home});
-     const home=pickHome(worldRows(await tx.lockWorld()).map(r=>r.home),random);
-     if(home===null)unavailable();
+     const home=pickHome(await tx.lockHomes(FIRST),random);
+     if(home===null)throw Error("district_full");
      return finish({...s,map:newHome(home)},{home});
     }
     if(!map)unavailable();
@@ -239,15 +245,18 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      const home=Number(id);
      // The first move is a gift; every next one costs crystals.
      const paid=map.moved;
-     if((level===undefined?paid:!paid||Number(level)!==PRICES.move)||army.march||army.strike||army.boss||army.fort||raids.some(r=>r.strike.there>now)||home===map.home||!canLive(home)||worldRows(await tx.lockWorld()).some(r=>r.home===home))unavailable();
+     if((level===undefined?paid:!paid||Number(level)!==PRICES.move)||army.march||army.strike||army.boss||army.fort||raids.some(r=>r.strike.there>now)||home===map.home||!canLive(home))unavailable();
+     if(tooClose(home,await tx.lockHomes(districtOf(map))))throw Error("cell_taken");
      if(paid)await tx.debitCrystals("move:"+requestId,PRICES.move);
-     return finish({...s,map:{...map,home,moved:true,...(paid?{calm:now+MOVE_CALM}:{})}},{home});
+     // Free or paid, whoever has just moved leaves the neighbours alone for a while.
+     return finish({...s,map:{...map,home,moved:true,calm:now+MOVE_CALM}},{home});
     }
     if(action==="march"){
      const units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)])),point=isLive(id,now)?pointOf(id):null;
      if(!point||army.march||total(units)<MIN_SQUAD||UNITS.some(k=>units[k]>army.units[k]))unavailable();
-     // Own finished work counts too: the place rests for everybody.
-     if(closedPoints([...worldRows(await tx.lockWorld()),{used:map.used,march:null}],now).has(id))unavailable();
+     const district=districtOf(map),sector=sectorOf(point.cell),{here,all}=await tx.countHomes(district,sector);
+     // The page may be a little behind: a place that has just closed still counts.
+     if(!isLive(id,now,openIn(sector,here+1,all+CAPACITY/20)))unavailable();
      const land=landOf(point.cell),bonus=land&&typeof tx.readForts==="function"?fortBonus(settleForts(fortWorld(await tx.readForts(false)),now).world,land):0;
      const {walk:road,work,energy,chance,loot}=marchOffer(point,map.home,squadPower(units,await lead()),leftToday(map.day,now),total(units),now,bonus);
      if(energy){
@@ -256,6 +265,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
       await tx.saveState({...character.state,...have,energy:have.energy-energy});
      }
      const there=now+road,leave=there+work,end=leave+road;
+     // The last step before the squad leaves: only one player gets the place.
+     if(!await tx.takePlace(district,id,reopens({p:id,leave})))throw Error("place_taken");
      return finish({...s,map:{...map,day:spendDay(map.day,loot,now)},
       army:{...army,units:Object.fromEntries(UNITS.map(k=>[k,army.units[k]-units[k]])),march:{p:id,units,start:now,there,leave,end,chance,loot}}},{end});
     }
@@ -265,7 +276,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(loot.gold)await tx.creditGold("lair:"+requestId,loot.gold);
     for(const [k,n] of Object.entries(loot.materials))await tx.gainMaterial(k,n);
     const {state:base,gain}=won?foundDust(s,pointOf(m.p).level,now):{state:s,gain:null};
-    return finish({...base,wood:s.wood+loot.wood,map:{...map,used:remember(map.used,[m.p,reopens(m)],now)},
+    return finish({...base,wood:s.wood+loot.wood,map,
      army:{...army,march:null,units:Object.fromEntries(UNITS.map(k=>[k,army.units[k]+healthy[k]])),
       hurt:hurt?addHurt(army.hurt,{units:wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):army.hurt}},{won,wounded:hurt,loot,...(gain?{dust:gain}:{})});
    }

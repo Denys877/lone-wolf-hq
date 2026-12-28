@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {access} from "node:fs/promises";
 import {stageOf,progress,mountMap,threatText} from "./map-view.mjs";
 import {campStage} from "./camp-scene.mjs";
-import {KINDS,ROCKS,isSpy} from "./map-world.mjs";
+import {KINDS,isSpy} from "./map-world.mjs";
 import {homeBadges} from "./home-scene.mjs";
 import {fortAlarm,fortReport,fortTrip,fortWords} from "./fort-view.mjs";
 import {FORT_WHY,isForts} from "./fort-world.mjs";
@@ -16,7 +16,7 @@ test("a squad walks out, stays for the work and walks home",()=>{
  assert.deepEqual([50,200,350].map(now=>progress(m,now).back),[false,false,true]);
 });
 test("every place has its picture, and a page without the map markup keeps working",async()=>{
- for(const k of new Set([...Object.keys(KINDS),...ROCKS.map(r=>r.kind),"den0","den1","den2","den3","boss","fort","ground","up0","up1","down0","down1"]))await access(new URL("./assets/map/"+k+".webp",import.meta.url));
+ for(const k of new Set([...Object.keys(KINDS),"mount","lake","den0","den1","den2","den3","boss","fort","ground","up0","up1","down0","down1"]))await access(new URL("./assets/map/"+k+".webp",import.meta.url));
  assert.equal(mountMap({doc:{getElementById:()=>null},read(){},act(){},open(){}}),null);
 });
 test("a warning names the raider in every language, and the camp marks it",()=>{

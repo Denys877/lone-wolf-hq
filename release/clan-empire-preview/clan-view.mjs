@@ -1,6 +1,6 @@
 import {confirmPay,serviceWords} from "./services.mjs";
 import {foldCard} from "./fold.mjs";
-import {CLAN,chatPath,cleanClanName,isClanName,mayManage} from "./clan-world.mjs";
+import {CLAN,CLAN_LEVELS,clanSize,chatPath,cleanClanName,isClanName,mayManage} from "./clan-world.mjs";
 import {FORT} from "./fort-world.mjs";
 // The clan window behind the red banner of the camp. The list and every right
 // come from the server; the buttons only send commands through the session.
@@ -36,30 +36,33 @@ export function paintCrest(c,crest,x,y,size){
  const s=new Path(shield);c.fillStyle=color;c.fill(s);c.strokeStyle="#e5c582";c.lineWidth=1.4;c.stroke(s);c.fillStyle="#ffe9bd";c.fill(new Path(sign));c.restore();
 }
 const words={
- ru:{load:"Загружаем кланы…",offline:"Не удалось загрузить кланы. Повторяю…",hut:"Сначала построй логово: без него в клан не вступить.",about:"До 20 волков под одним гербом. Соклановцы не грабят друг друга и вместе копят казну.",
+ ru:{load:"Загружаем кланы…",offline:"Не удалось загрузить кланы. Повторяю…",hut:"Сначала построй логово: без него в клан не вступить.",about:"До 30 волков под одним гербом. Соклановцы не грабят друг друга и вместе копят казну.",
   invites:"Тебя зовут",join:"Вступить",decline:"Отклонить",list:"Кланы",none:"Кланов пока нет. Создай первый!",ask:"Подать заявку",asked:"Заявка отправлена",unask:"Отозвать",full:"мест нет",
   create:"Создать клан",name:"Название клана",crest:"Герб",found:"Создать",need:"Нужно логово ур.",have:"у тебя",badName:"Название: от 3 до 24 букв и цифр, первой идёт буква.",gold:"Не хватает золота",
-  size:"Волков",role:{leader:"Лидер",officer:"Офицер",member:"Участник"},treasury:"Казна клана",use:"Казна пригодится для общих дел клана: они появятся позже. Крепости в центре карты тоже пополняют её. Забрать взнос обратно нельзя.",forts:"Крепости клана",hour:"в час",give:"Внести",giveGold:"Золото",giveWood:"Дерево",mine:"есть",
+  size:"Волков",role:{leader:"Лидер",officer:"Офицер",member:"Участник"},treasury:"Казна клана",use:"За казну растёт уровень клана. Крепости в центре карты тоже пополняют её. Забрать взнос обратно нельзя.",forts:"Крепости клана",hour:"в час",give:"Внести",giveGold:"Золото",giveWood:"Дерево",mine:"есть",
   asks:"Заявки",take:"Принять",refuse:"Отклонить",invited:"Приглашены",cancel:"Отменить",how:"Чтобы пригласить волка, открой карту мира (верх доски в лагере) и нажми на его логово.",wolves:"Состав",you:"ты",paid:"вклад",level:"ур.",
   raise:"Сделать офицером",lower:"Снять офицера",lead:"Передать лидерство",kick:"Исключить",sure:"Точно? Нажми ещё раз",leave:"Выйти из клана",close:"Распустить клан",stay:"Лидер может выйти, только если передаст клан другому.",
   chat:"Чат клана в Telegram",link:"Ссылка на чат",save:"Сохранить",drop:"Убрать ссылку",badLink:"Нужна ссылка вида t.me/название или t.me/+приглашение.",
-  errors:{clan_name_taken:"Такое или очень похожее название уже занято.",clan_name_rude:"Это название не подходит. Выбери другое.",clan_full:"В клане уже нет мест.",insufficient_gold:"Не хватает золота.",insufficient_materials:"Не хватает дерева.",lair_unavailable:"Уже недоступно: что-то изменилось. Обнови игру."}},
- uk:{load:"Завантажуємо клани…",offline:"Не вдалося завантажити клани. Повторюю…",hut:"Спершу збудуй лігво: без нього до клану не вступити.",about:"До 20 вовків під одним гербом. Соклановці не грабують одне одного й разом збирають скарбницю.",
+  rank:"Уровень клана",next:"Следующий уровень",seats:"мест для волков",grow:"Поднять уровень клана",most:"Это высший уровень.",chief:"Уровень поднимает лидер.",growAsk:"Золото и дерево уйдут из казны клана. Вернуть их нельзя.",
+  errors:{clan_treasury_low:"В казне клана не хватает золота или дерева.",clan_name_taken:"Такое или очень похожее название уже занято.",clan_name_rude:"Это название не подходит. Выбери другое.",clan_full:"В клане уже нет мест.",insufficient_gold:"Не хватает золота.",insufficient_materials:"Не хватает дерева.",lair_unavailable:"Уже недоступно: что-то изменилось. Обнови игру."}},
+ uk:{load:"Завантажуємо клани…",offline:"Не вдалося завантажити клани. Повторюю…",hut:"Спершу збудуй лігво: без нього до клану не вступити.",about:"До 30 вовків під одним гербом. Соклановці не грабують одне одного й разом збирають скарбницю.",
   invites:"Тебе кличуть",join:"Вступити",decline:"Відхилити",list:"Клани",none:"Кланів поки немає. Створи перший!",ask:"Подати заявку",asked:"Заявку надіслано",unask:"Відкликати",full:"місць немає",
   create:"Створити клан",name:"Назва клану",crest:"Герб",found:"Створити",need:"Потрібне лігво рів.",have:"у тебе",badName:"Назва: від 3 до 24 літер і цифр, першою йде літера.",gold:"Бракує золота",
-  size:"Вовків",role:{leader:"Лідер",officer:"Офіцер",member:"Учасник"},treasury:"Скарбниця клану",use:"Скарбниця знадобиться для спільних справ клану: вони з’являться пізніше. Фортеці в центрі мапи теж поповнюють її. Забрати внесок назад не можна.",forts:"Фортеці клану",hour:"на годину",give:"Внести",giveGold:"Золото",giveWood:"Деревина",mine:"є",
+  size:"Вовків",role:{leader:"Лідер",officer:"Офіцер",member:"Учасник"},treasury:"Скарбниця клану",use:"За скарбницю росте рівень клану. Фортеці в центрі мапи теж поповнюють її. Забрати внесок назад не можна.",forts:"Фортеці клану",hour:"на годину",give:"Внести",giveGold:"Золото",giveWood:"Деревина",mine:"є",
   asks:"Заявки",take:"Прийняти",refuse:"Відхилити",invited:"Запрошені",cancel:"Скасувати",how:"Щоб запросити вовка, відкрий мапу світу (верх дошки в таборі) й натисни на його лігво.",wolves:"Склад",you:"ти",paid:"внесок",level:"рів.",
   raise:"Зробити офіцером",lower:"Зняти офіцера",lead:"Передати лідерство",kick:"Виключити",sure:"Точно? Натисни ще раз",leave:"Вийти з клану",close:"Розпустити клан",stay:"Лідер може вийти, лише якщо передасть клан іншому.",
   chat:"Чат клану в Telegram",link:"Посилання на чат",save:"Зберегти",drop:"Прибрати посилання",badLink:"Потрібне посилання виду t.me/назва або t.me/+запрошення.",
-  errors:{clan_name_taken:"Така або дуже схожа назва вже зайнята.",clan_name_rude:"Ця назва не підходить. Обери іншу.",clan_full:"У клані вже немає місць.",insufficient_gold:"Бракує золота.",insufficient_materials:"Бракує деревини.",lair_unavailable:"Уже недоступно: щось змінилося. Онови гру."}},
- en:{load:"Loading clans…",offline:"Clans did not load. Trying again…",hut:"Build a lair first: you cannot join a clan without one.",about:"Up to 20 wolves under one crest. Clanmates never raid each other and fill a shared treasury.",
+  rank:"Рівень клану",next:"Наступний рівень",seats:"місць для вовків",grow:"Підняти рівень клану",most:"Це найвищий рівень.",chief:"Рівень піднімає лідер.",growAsk:"Золото й деревина підуть зі скарбниці клану. Повернути їх не можна.",
+  errors:{clan_treasury_low:"У скарбниці клану бракує золота чи деревини.",clan_name_taken:"Така або дуже схожа назва вже зайнята.",clan_name_rude:"Ця назва не підходить. Обери іншу.",clan_full:"У клані вже немає місць.",insufficient_gold:"Бракує золота.",insufficient_materials:"Бракує деревини.",lair_unavailable:"Уже недоступно: щось змінилося. Онови гру."}},
+ en:{load:"Loading clans…",offline:"Clans did not load. Trying again…",hut:"Build a lair first: you cannot join a clan without one.",about:"Up to 30 wolves under one crest. Clanmates never raid each other and fill a shared treasury.",
   invites:"You are invited",join:"Join",decline:"Decline",list:"Clans",none:"No clans yet. Found the first one!",ask:"Ask to join",asked:"Request sent",unask:"Withdraw",full:"no room",
   create:"Found a clan",name:"Clan name",crest:"Crest",found:"Found",need:"Needs a lair of lv.",have:"yours is",badName:"Name: 3 to 24 letters and digits, starting with a letter.",gold:"Not enough gold",
-  size:"Wolves",role:{leader:"Leader",officer:"Officer",member:"Member"},treasury:"Clan treasury",use:"The treasury is for shared clan work, coming later. Strongholds in the middle of the map fill it too. Gifts cannot be taken back.",forts:"Strongholds of the clan",hour:"an hour",give:"Give",giveGold:"Gold",giveWood:"Wood",mine:"have",
+  size:"Wolves",role:{leader:"Leader",officer:"Officer",member:"Member"},treasury:"Clan treasury",use:"The treasury pays for the level of the clan. Strongholds in the middle of the map fill it too. Gifts cannot be taken back.",forts:"Strongholds of the clan",hour:"an hour",give:"Give",giveGold:"Gold",giveWood:"Wood",mine:"have",
   asks:"Requests",take:"Accept",refuse:"Decline",invited:"Invited",cancel:"Cancel",how:"To invite a wolf, open the world map (the top of the camp board) and tap its lair.",wolves:"Wolves",you:"you",paid:"gave",level:"lv.",
   raise:"Make officer",lower:"Remove officer",lead:"Hand over leadership",kick:"Remove from clan",sure:"Sure? Tap again",leave:"Leave the clan",close:"Disband the clan",stay:"A leader can leave only after handing the clan over.",
   chat:"Clan chat in Telegram",link:"Link to the chat",save:"Save",drop:"Remove the link",badLink:"Use a link like t.me/name or t.me/+invite.",
-  errors:{clan_name_taken:"This name or a very similar one is taken.",clan_name_rude:"This name does not fit. Choose another.",clan_full:"The clan has no room left.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough wood.",lair_unavailable:"No longer possible: something has changed. Refresh the game."}}
+  rank:"Clan level",next:"Next level",seats:"places for wolves",grow:"Raise the clan level",most:"This is the highest level.",chief:"The leader raises the level.",growAsk:"The gold and wood leave the clan treasury and cannot be returned.",
+  errors:{clan_treasury_low:"The clan treasury lacks gold or wood.",clan_name_taken:"This name or a very similar one is taken.",clan_name_rude:"This name does not fit. Choose another.",clan_full:"The clan has no room left.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough wood.",lair_unavailable:"No longer possible: something has changed. Refresh the game."}}
 };
 export const clanError=(error,language)=>(words[language]??words.ru).errors[error]??"";
 export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
@@ -105,7 +108,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   if(page.invites.length){
    const box=card(t.invites+": "+page.invites.length,"clan-hot","invites");
    for(const c of page.invites){
-    sign(box,c,t.size+": "+c.size+" / "+CLAN.size);const row=add("div",undefined,"clan-row",box);
+    sign(box,c,t.level+" "+c.level+" · "+t.size+": "+c.size+" / "+clanSize(c.level));const row=add("div",undefined,"clan-row",box);
     button(t.join,()=>void run("clan-join:"+c.id),row,{cls:"clan-main"});button(t.decline,()=>void run("clan-decline:"+c.id),row);
    }
   }
@@ -113,9 +116,9 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   if(!page.clans.length)add("p",t.none,"",list);
   for(const c of page.clans){
    if(page.invites.some(i=>i.id===c.id))continue;
-   const row=sign(list,c,(page.asked===c.id?t.asked+" · ":"")+c.size+" / "+CLAN.size);
+   const row=sign(list,c,(page.asked===c.id?t.asked+" · ":"")+t.level+" "+c.level+" · "+c.size+" / "+clanSize(c.level));
    if(page.asked===c.id)button(t.unask,()=>void run("clan-unask"),row);
-   else if(c.size>=CLAN.size)add("span",t.full,"",row);
+   else if(c.size>=clanSize(c.level))add("span",t.full,"",row);
    else button(t.ask,()=>void run("clan-ask:"+c.id),row);
   }
   const make=card(t.create,"","create");
@@ -136,7 +139,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
  function inside({add,button,twice,card,field,off,wood,gold}){
   const m=page.mine,boss=mayManage(m.role,"take"),top=card("","clan-top");
   top.append(crestNode(doc,m.crest));const title=add("div",undefined,"",top);
-  add("h3",m.name,"",title);add("p",t.size+": "+m.members.length+" / "+CLAN.size+" · "+t.role[m.role],"",title);
+  add("h3",m.name,"",title);add("p",t.level+" "+m.level+" · "+t.size+": "+m.members.length+" / "+clanSize(m.level)+" · "+t.role[m.role],"",title);
   if(m.link)button(t.chat,()=>{draw(true);openLink("https://t.me/"+m.link);},root,{disabled:false});
   if(m.asks.length){
    const box=card(t.asks+": "+m.asks.length,"clan-hot","asks");
@@ -150,6 +153,16 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   const check=()=>{let good=true,sum=0;for(const [k,max,input] of sums){form[k]=input.value;const n=Number(input.value||0);if(!Number.isInteger(n)||n<0||n>max)good=false;sum+=n;}send.disabled=off||!good||!sum;};
   for(const [,,input] of sums)input.oninput=check;check();
   add("p",t.use,"clan-label",safe);
+  const next=CLAN_LEVELS[m.level],rank=card(t.rank+": "+m.level+" / "+CLAN_LEVELS.length,"","rank");
+  if(!next)add("p",t.most,"clan-label",rank);
+  else{
+   add("p",t.next+": "+clanSize(m.level)+" → "+next.size+" "+t.seats,"clan-label",rank);
+   for(const [mark,have,need] of [["💰",m.gold,next.gold],["🪵",m.wood,next.wood]]){const line=add("p",mark+" "+Math.min(have,need)+" / "+need,"clan-label",rank),bar=add("progress",undefined,"",line);bar.max=need;bar.value=Math.min(have,need);}
+   if(mayManage(m.role,"grow")){
+    const poor=m.gold<next.gold||m.wood<next.wood,go=button(poor?t.errors.clan_treasury_low:t.grow,()=>{go.disabled=false;confirmPay(doc,{title:t.grow,lines:[t.level+" "+m.level+" → "+(m.level+1)+" · 💰 "+next.gold+" · 🪵 "+next.wood,t.growAsk],price:0,crystals:0,language,freeAction:t.grow,run:()=>{if(!blocked())void run("clan-grow:"+(m.level+1));}});},rank,{cls:"clan-main",disabled:off||poor});
+   }
+   else add("p",t.chief,"clan-label",rank);
+  }
   const pack=card(t.wolves,"","wolves");
   for(const w of m.members){
    const acts=w.me?[]:["raise","lower","lead","kick"].filter(a=>mayManage(m.role,a,w.role)),text=(w.role==="leader"?"👑 ":w.role==="officer"?"⭐ ":"")+w.name+(w.me?" ("+t.you+")":"")+" · "+t.level+" "+w.level,sum=t.role[w.role]+" · "+t.paid+": 💰 "+w.gold+" 🪵 "+w.wood;

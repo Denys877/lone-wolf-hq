@@ -1,4 +1,4 @@
-import {FORT_CELLS,at,zone,isCell,strikeWalk} from "./map-world.mjs";
+import {FORT_CELLS,HALF,at,zone,isCell,strikeWalk} from "./map-world.mjs";
 import {isBanner} from "./clan-world.mjs";
 // The four strongholds around the world boss, shared by the server and the page.
 // A clan holds one as long as a squad of its wolves stands inside. Squads fight
@@ -10,7 +10,7 @@ export const FORT=Object.freeze({den:3,energy:20,guards:150,truce:6*HOUR,most:2,
 export const FORTS=Object.freeze(FORT_CELLS.map((cell,i)=>Object.freeze({id:i+1,cell})));
 export const fortOf=id=>FORTS.find(f=>f.id===id)??null;
 // A quarter of the middle belongs to each stronghold.
-export const landOf=cell=>zone(cell)==="green"?0:1+(at(cell).x>14)+2*(at(cell).y>14);
+export const landOf=cell=>zone(cell)==="green"?0:1+(at(cell).x>=HALF)+2*(at(cell).y>=HALF);
 export const fortWalk=strikeWalk;
 export const FORT_WHY=Object.freeze(["lost","driven","recall","truce","limit","left"]);
 const count=n=>Number.isSafeInteger(n)&&n>=0,plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);

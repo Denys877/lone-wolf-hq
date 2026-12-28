@@ -1,5 +1,9 @@
 // Pure rules of a clan, shared by the server and the screen.
 export const CLAN=Object.freeze({den:3,gold:500,size:20,crests:8,min:3,max:24,gift:1000000});
+// The size of a clan and what its treasury pays for every level; the database keeps the same numbers.
+export const CLAN_LEVELS=Object.freeze([{size:20},{size:22,gold:5000,wood:2000},{size:24,gold:20000,wood:6000},{size:27,gold:60000,wood:15000},{size:30,gold:150000,wood:35000}].map(Object.freeze));
+export const clanSize=level=>CLAN_LEVELS[level-1]?.size??CLAN.size;
+const isLevel=n=>Number.isInteger(n)&&n>=1&&n<=CLAN_LEVELS.length;
 export const ROLES=Object.freeze(["leader","officer","member"]);
 export const cleanClanName=text=>String(text).normalize("NFKC").trim().replace(/\s+/g," ");
 export function isClanName(name){
@@ -19,12 +23,12 @@ export const isKey=v=>typeof v==="string"&&uuid.test(v);
 const isCrest=n=>Number.isInteger(n)&&n>=1&&n<=CLAN.crests;
 export const isBanner=b=>plain(b)&&typeof b.name==="string"&&isCrest(b.crest)&&(b.mine===undefined||b.mine===true);
 const isWolf=w=>plain(w)&&isKey(w.key)&&typeof w.name==="string"&&Number.isInteger(w.level)&&w.level>=1&&w.level<=10;
-const isSign=c=>plain(c)&&isKey(c.id)&&typeof c.name==="string"&&isCrest(c.crest)&&count(c.size);
+const isSign=c=>plain(c)&&isKey(c.id)&&typeof c.name==="string"&&isCrest(c.crest)&&count(c.size)&&isLevel(c.level);
 // What /v1/clan/read may answer; anything else is refused before it is drawn.
 export function isClanPage(p){
  const m=p?.mine;
  return plain(p)&&Array.isArray(p.clans)&&p.clans.every(isSign)&&Array.isArray(p.invites)&&p.invites.every(isSign)&&(p.asked===null||isKey(p.asked))&&
-  (m===null||plain(m)&&typeof m.name==="string"&&isCrest(m.crest)&&(m.link===null||isChatPath(m.link))&&count(m.gold)&&count(m.wood)&&(m.forts===undefined||Array.isArray(m.forts)&&m.forts.every(id=>Number.isInteger(id)&&id>=1&&id<=4))&&ROLES.includes(m.role)&&
+  (m===null||plain(m)&&typeof m.name==="string"&&isCrest(m.crest)&&isLevel(m.level)&&(m.link===null||isChatPath(m.link))&&count(m.gold)&&count(m.wood)&&(m.forts===undefined||Array.isArray(m.forts)&&m.forts.every(id=>Number.isInteger(id)&&id>=1&&id<=4))&&ROLES.includes(m.role)&&
    Array.isArray(m.members)&&m.members.every(w=>isWolf(w)&&ROLES.includes(w.role)&&count(w.gold)&&count(w.wood))&&
    [m.asks,m.invited].every(list=>Array.isArray(list)&&list.every(isWolf)));
 }
@@ -33,6 +37,7 @@ export function mayManage(role,action,target){
  if(action==="kick")return role==="leader"&&target!=="leader"||role==="officer"&&target==="member";
  if(action==="raise")return role==="leader"&&target==="member";
  if(action==="lower")return role==="leader"&&target==="officer";
+ if(action==="grow")return role==="leader";
  if(action==="lead")return role==="leader"&&target!=="leader";
  return role==="leader"||role==="officer";
 }

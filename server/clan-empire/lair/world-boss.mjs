@@ -1,9 +1,7 @@
-import {createHash} from "node:crypto";
 import {BOSS,BOSS_HEALTH,bossRound,bossStage,isCell} from "../../../release/clan-empire-preview/map-world.mjs";
 // Nobody owns the health of the boss: it is what the blows of all players
 // leave of it. Everybody keeps only their own blows, {n, hits:[[at, damage]],
 // paid, prev}, where prev is the round before, still open for its reward.
-export const BOSS_SQL="select clan_empire.read_boss_v1($1::text,$2::text) as boss";
 const whole=n=>Number.isSafeInteger(n)&&n>=0;
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const isRound=r=>plain(r)&&whole(r.n)&&typeof r.paid==="boolean"&&Array.isArray(r.hits)&&r.hits.length<=BOSS.tries&&r.hits.every(h=>Array.isArray(h)&&h.length===2&&h.every(whole));
@@ -37,10 +35,4 @@ export function bossView(raw,now){
  const reward=[n,n-1].map(k=>{const w=rewardFor(me,others,k,now);return w&&{n:k,...w};}).find(Boolean)??null;
  return {boss:{n,from,until,next,damage:Math.min(damage,BOSS_HEALTH),stage,dead,hunters:list.length,top:list.slice(0,5),tries:roundOf(me,n)?.hits.length??0,mine:sum(roundOf(me,n),now),reward},
   squads:new Map(rows.filter(r=>isCell(r.home)&&plain(r.squad)&&[r.squad.start,r.squad.there,r.squad.leave,r.squad.end].every(whole)&&r.squad.end>now).map(r=>[r.home,{start:r.squad.start,there:r.squad.there,leave:r.squad.leave,end:r.squad.end}]))};
-}
-export async function readBoss(query,proof,subject,now){
- const result=await query(BOSS_SQL,[createHash("sha256").update(proof).digest("hex"),subject]);
- if(result?.rows?.length!==1)throw Error("invalid_database_response");
- if(result.rows[0].boss===null)throw Error("invalid_credentials");
- return bossView(result.rows[0].boss,now);
 }
