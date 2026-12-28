@@ -1,4 +1,4 @@
-.hunt-report{box-sizing:border-box;min-width:0;padding:1rem;border:1px solid #80652e;border-radius:12px;background:#141210;color:#eee0bc;font-family:Georgia,serif;overflow-wrap:anywhere}
+.hunt-report{box-sizing:border-box;min-width:0;padding:1rem;border:1px solid #80652e;border-radius:12px;background:#141210;color:#eee0bc;font-family:"PT Serif",Georgia,serif;overflow-wrap:anywhere}
 .hunt-report h3,.hunt-report h4{color:#d4af37;text-align:center;margin:.5rem 0}
 .hunt-report button{font:inherit;color:#f5e6bf;background:#302617;border:1px solid #b89b55;border-radius:8px;min-height:44px;padding:.65rem 1rem;max-width:100%}
 .hunt-report button:focus-visible{outline:2px solid #f5d477;outline-offset:3px}

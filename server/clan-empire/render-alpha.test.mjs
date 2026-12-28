@@ -68,3 +68,9 @@ test("evolution portraits use exact allowlisted paths, image-only caching and no
   const r=await fetch(root+file);assert.equal(r.status,404);assert.equal(r.headers.get("cache-control"),"no-store");
  }
 }));
+test("the font of the game is served from here, kept by the phone, and nothing beside it",()=>withServer({enabled:true,origin,deriveRateKey:()=> "fixture",handle:()=>new Response()},async base=>{
+ const root=base+"/clan-empire-test/",css=await (await fetch(root+"character.css")).text(),files=[...css.matchAll(/url\("(assets\/fonts\/[^"]+)"\)/g)].map(m=>m[1]);
+ assert.equal(files.length,4);
+ for(const f of files){const r=await fetch(root+f);assert.equal(r.status,200);assert.equal(r.headers.get("content-type"),"font/woff2");assert.match(r.headers.get("cache-control"),/immutable/);assert.match(r.headers.get("content-security-policy"),/font-src 'self'/);const data=Buffer.from(await r.arrayBuffer());assert.equal(data.subarray(0,4).toString(),"wOF2");assert.ok(data.length<36*1024);}
+ for(const f of ["OFL.txt","pt-serif-greek-400.woff2","../../closed-alpha.html"])assert.equal((await fetch(root+"assets/fonts/"+f)).status,404);
+}));

@@ -12,20 +12,21 @@ const modules=new Set(`district-world.mjs map-ground.mjs map-guide.mjs clan-team
 const routes=new Set(["session/login","session/logout","character/read","character/register","snapshot/read-v2","training/resolve","quests/claim","hunt/resolve","wild/act","shop/catalog","shop/purchase","inventory/change","craft/create","lair/act","map/read","clan/read","fire/read","players/read","players/friend","players/yard","invites/read","invites/answer","presence/ping","potion/change","daily/claim"].map(x=>"/v1/"+x));
 const css=new Set(["character.css","inventory.css","shop.css","home.css","skin.css"]);
 export const image=/^assets\/(?:ui\/(?:back|bar|card(?:-top|-gem)?|crest|divide|dock|have|hud(?:-wolf|-gem)?|key|lack|make(?:-on|-bad)?|plate|rim|shelf|signs|stock|window(?:-top|-gem)?)|players\/(?:arrow|frame|frame-on|wolves)|hunt\/[a-z_]{3,20}|battle\/(?:foe|place)\/[a-z_]{3,20}|hall\/(?:ground|ward|wall[12]|saw[123]|store[123]|bar[0-3]|(?:wind|granite|snarl|sage)(?:-face)?)|map\/(?:den[0-3]|mine|wood|vault|ruins|beast|boss|fort|down[01]|up[01]|firs|trees|fir|bush|rock|stones|mount|lake|log|ground)|scenes\/(?:move|camp-[0-3]|fire|wind|sky|moons|tracks|pit\/(?:common-shop|(?:elders|moon)(?:-lit|-shop)?)|glow\/(?:pit-elders|pit-moon|guide|map|quests|clan|daily|fire|hunt|eyes|(?:lair|shop|craft)-[0-3])|wolf\/(?:bag-[0-3]|weapon_(?:common|uncommon|rare|epic|legendary)|(?:black|silver)-(?:(?:body|armor_(?:common|uncommon|rare|epic|legendary))(?:-(?:bg?|g))?|(?:amulet|boots|gloves)_(?:common|uncommon|rare|epic|legendary))|marked-(?:body|armor_(?:common|uncommon|rare|epic|legendary))(?:-(?:bg?|g))?|shadow-(?:(?:body|armor_(?:common|uncommon|rare|epic|legendary))(?:-(?:bg?|g))?|boots_(?:common|uncommon|rare|epic|legendary))))|characters\/wolf\/gear\/(?:black|silver)\/(?:hand|(?:body|armor_(?:common|uncommon|rare|epic|legendary))(?:-h)?|(?:amulet|boots|gloves|weapon|helmet|shield)_(?:common|uncommon|rare|epic|legendary))|characters\/wolf\/gear\/marked\/(?:hand|(?:body|armor_(?:common|uncommon|rare|epic|legendary))(?:-h)?|weapon_(?:common|uncommon|rare|epic|legendary))|characters\/wolf\/gear\/shadow\/(?:hand|(?:body|armor_(?:common|uncommon|rare|epic|legendary))(?:-h)?|(?:weapon|helmet)_(?:common|uncommon|rare|epic|legendary))|werewolves\/(?:black|silver)\/stage-[1-5]|characters\/wolf\/evolution\/(?:v2\/(?:black|silver)\/)?wolf_level_(?:01|11|21|31|41|51|61|71|81|91|100)(?:_512|_256)?|items\/(?:helmet|armor|weapon|gloves|shield|boots|amulet|ring|artifact)\/(?:common|uncommon|rare|epic|legendary))\.webp$/;
-const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; script-src 'self' https://telegram.org; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"};
+const font=/^assets\/fonts\/pt-serif-(?:cyrillic|latin)-(?:400|700)\.woff2$/;
+const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; script-src 'self' https://telegram.org; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"};
 function send(res,status,body,type="application/json; charset=utf-8",extra={}){
  res.writeHead(status,{...headers,"Content-Type":type,...extra});res.end(body);
 }
 const json=(res,status,value,extra)=>send(res,status,JSON.stringify(value),undefined,extra);
 const fail=(res,status,error)=>json(res,status,{error});
-function permittedAsset(name){return name==="night-district.mp3"||name==="closed-alpha.html"||modules.has(name)||css.has(name)||image.test(name);}
+function permittedAsset(name){return name==="night-district.mp3"||name==="closed-alpha.html"||modules.has(name)||css.has(name)||image.test(name)||font.test(name);}
 async function readAsset(name,assetRoot){
  if(!permittedAsset(name))return null;
  const base=await realpath(assetRoot),p=await realpath(resolve(base,name)).catch(()=>null);
  if(!p||!p.startsWith(base+sep))return null;
  const info=await stat(p);
  if(!info.isFile()||info.size>maxAsset)return null;
- return {data:await readFile(p),type:name==="night-district.mp3"?"audio/mpeg":name.endsWith(".html")?"text/html; charset=utf-8":name.endsWith(".mjs")?"text/javascript; charset=utf-8":name.endsWith(".css")?"text/css; charset=utf-8":"image/webp"};
+ return {data:await readFile(p),type:name==="night-district.mp3"?"audio/mpeg":name.endsWith(".woff2")?"font/woff2":name.endsWith(".html")?"text/html; charset=utf-8":name.endsWith(".mjs")?"text/javascript; charset=utf-8":name.endsWith(".css")?"text/css; charset=utf-8":"image/webp"};
 }
 async function boundedBody(req){
  const size=req.headers["content-length"];
@@ -64,6 +65,8 @@ export function createRenderAlphaServer({enabled=false,origin,handle,deriveRateK
      }
      return send(res,200,asset.data,asset.type,{...extra,"Content-Length":size});
     }
+    // A font never changes under its name, so a phone downloads it once.
+    if(asset?.type==="font/woff2")return send(res,200,asset.data,asset.type,{"Cache-Control":"public, max-age=31536000, immutable"});
     if(asset?.type==="image/webp"){
      // Pictures change under the same name between releases. A phone keeps its copy,
      // but asks once a minute at most whether it is still the current one.

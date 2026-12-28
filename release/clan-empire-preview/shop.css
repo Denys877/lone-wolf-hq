@@ -1,4 +1,4 @@
-.shop-title,.shop-balance,.shop-filter,.shop-item{font-family:Georgia,serif;color:#e5c582}
+.shop-title,.shop-balance,.shop-filter,.shop-item{font-family:"PT Serif",Georgia,serif;color:#e5c582}
 .shop-filter,.shop-buy{background:#201a29;color:#e5c582;border:1px solid #5d5472;border-radius:8px;padding:12px;font:inherit;min-height:44px}
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px;margin-top:12px}
 .shop-item{background:#18151c;border:1px solid #5d5472;border-radius:8px;padding:12px;min-width:0;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
