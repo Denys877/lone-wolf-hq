@@ -5,7 +5,7 @@ import {gzipSync} from "node:zlib";
 import {liveModules,read,root} from "./live-files.mjs";
 // The image checker and the optimizer: budgets in kilobytes. A budget is only
 // raised on purpose. Explained in .claude/agents/clan-images.md, clan-speed.md.
-const budget={"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/ground":270,"map/":64,"hall/ground":180,"hall/":60,"hunt/":25,"items/":14,"ui/":45,"players/":140,"":30};
+const budget={"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/ground":270,"map/":64,"hall/ground":180,"hall/":60,"hunt/":25,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
 const pictures=(await readdir(new URL("assets/",root),{recursive:true})).filter(f=>/\.(webp|png|jpe?g)$/.test(f)).sort();
 test("every picture is a WebP within its budget",async()=>{
  const wrong=[];
@@ -19,6 +19,6 @@ test("every picture is a WebP within its budget",async()=>{
 test("the code of the game stays light",async()=>{
  const modules=await liveModules(),sizes=await Promise.all([...modules,"character.css","inventory.css","shop.css","home.css","skin.css"].map(async m=>gzipSync(await read(m)).length));
  const total=Math.ceil(sizes.reduce((a,n)=>a+n,0)/1024);
- assert.ok(modules.length<=104,"modules: "+modules.length);
- assert.ok(total<=315,"compressed KB: "+total);
+ assert.ok(modules.length<=110,"modules: "+modules.length);
+ assert.ok(total<=335,"compressed KB: "+total);
 });

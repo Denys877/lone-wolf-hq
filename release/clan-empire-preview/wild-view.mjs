@@ -6,6 +6,7 @@ import {BOSSES} from "./demo-rules/boss.mjs";
 import {names as bossNames} from "./boss-names.mjs";
 import {flameLeft,flameGiftLine} from "./camp-flame.mjs";
 import {moonGiftLine,moonLine} from "./moon.mjs";
+import {addBattle,battleHero,canBattle} from "./battle-view.mjs";
 // Renders only what the server reported. Chances, damage and rewards are never
 // computed here; bait adds the server's fixed bonus to the shown chance.
 const BAIT=20,MOVES=["strike","power","guard","dodge","aim","trap","retreat"];
@@ -39,8 +40,10 @@ function bar(add,label,value,max,cls){
  add("span",label+" "+value+" / "+max+" HP","wild-bar-label");
  const p=add("progress",undefined,"boss-health "+cls);p.max=max;p.value=value;p.setAttribute("aria-label",label);
 }
+const caption=(t,run)=>[t.places[run.place],t.weather[run.weather],run.dark&&t.night].filter(Boolean).join(" · ");
+const ends={win:"win",loss:"loss"};
 // The unfinished hunt takes the whole panel, exactly like a classic fight.
-export function renderWildRun(doc,parent,{run,language,busy,session,onError}){
+export function renderWildRun(doc,parent,{run,language,busy,session,onError,snapshot}){
  const t=getText(language),card=doc.createElement("section"),add=kit(doc,card);
  card.className="panel hunt-story wild-story";
  parent.append(card);
@@ -56,22 +59,31 @@ export function renderWildRun(doc,parent,{run,language,busy,session,onError}){
   const b=add("button",undefined,cls);b.type="button";b.disabled=busy||disabled;b.onclick=onclick;
   add("span",label,"wild-label",b);if(hint)add("small",hint,"",b);return b;
  }
- header(add,t,run,doc,card);
- whatHappened(add,t,run);
+ const visual=run.phase==="fight"&&!!snapshot?.character&&canBattle(doc);
+ if(!visual){header(add,t,run,doc,card);whatHappened(add,t,run);}
  if(run.phase==="fight"){
   const f=run.fight,condition=run.condition?t.conditions[run.condition]:"";
+  if(!visual){
   if(run.last?.kind!=="move")add("p",(run.animal?t.animals[run.animal]:t.unknown)[1]);
   bar(add,t.ui.you,run.health,run.maxHealth,"wild-you");
   bar(add,beastName(t,run)+(condition?" · "+condition:""),f.hp,f.max,"wild-beast");
   const flags=Object.entries(t.ui.flags).filter(([k])=>f[k]).map(([,v])=>v);
   if(f.flight)flags.push("🏃 "+t.ui.chase+" "+f.flight+" / "+f.flightMax);
   if(flags.length){const box=add("p",undefined,"wild-tags");for(const x of flags)add("span",x,"",box);}
+  }
   add("p",t.ui.turn+" "+f.turn+" / "+f.turns+" · "+(f.intent?t.intents[f.intent][0]:t.noIntent)).setAttribute("role","status");
   for(const id of MOVES){
    let [label,hint]=t.moves[id],off=false;
    if(id==="trap"){label+=f.trapCost?" · "+f.trapCost+" "+t.ui.claws:" · "+f.traps;off=f.trapCost>run.stock.claw;if(off)hint=t.ui.materialsNeeded+": "+run.stock.claw+" / "+f.trapCost;}
    // Hints teach on the first turn; later turns keep every button in reach.
    button(label,f.turn===1||off?hint:"","wild-move",act("move",id),off);
+  }
+  if(visual){
+   const own=["aimed","bleed","stag","blind"].filter(k=>f[k]).map(k=>t.ui.flags[k]),theirs=[condition,f.helper&&t.ui.flags.helper,f.flight&&"🏃 "+f.flight+" / "+f.flightMax].filter(Boolean);
+   if(run.last?.kind!=="move")add("p",(run.animal?t.animals[run.animal]:t.unknown)[1]).className="battle-next";
+   const told=card.children.length;whatHappened(add,t,run);for(const n of [...card.children].slice(told))n.classList.add("battle-next");
+   addBattle(doc,card,{key:run.run,turn:f.turn-1,place:run.place,weather:run.weather,dark:run.dark,busy,caption:caption(t,run),last:run.last?.kind==="move"?run.last:null,
+    hero:battleHero(snapshot,run.health,run.maxHealth,own),foe:{id:run.animal??"unknown",name:beastName(t,run),hp:f.hp,max:f.max,helper:!!f.helper,effects:theirs}},language);
   }
   return;
  }
@@ -90,7 +102,7 @@ export function renderWildRun(doc,parent,{run,language,busy,session,onError}){
  }
  button(run.step===0?t.ui.leaveFree:t.ui.leave,"","",act("leave","x"));
 }
-export function renderWildResult(doc,parent,{result:r,items,language}){
+export function renderWildResult(doc,parent,{result:r,items,language,snapshot}){
  const t=getText(language);
  if(!t)return;
  if(r.camp){
@@ -98,7 +110,8 @@ export function renderWildResult(doc,parent,{result:r,items,language}){
  }
  const card=doc.createElement("section"),add=kit(doc,card),[title,text]=t.outcomes[r.outcome];
  card.className="panel hunt-story wild-story wild-"+r.outcome;parent.append(card);
- header(add,t,r,doc,card);
+ const visual=r.rounds.length>0&&!!snapshot?.character&&canBattle(doc);
+ if(!visual)header(add,t,r,doc,card);
  whatHappened(add,t,r);
  add("p",title+" · "+beastName(t,r)).setAttribute("role","status");
  add("p",text);
@@ -112,6 +125,11 @@ export function renderWildResult(doc,parent,{result:r,items,language}){
  if(r.rounds.length){
   const details=add("details"),list=doc.createElement("ol");add("summary",t.ui.log,"",details);details.append(list);
   for(const x of r.rounds)add("li",t.moves[x.move][0]+" ⚔ "+x.dealt+" · "+t.intents[x.intent][1]+" 🩸 "+x.received+" · "+t.ui.you+" "+x.health+" · "+t.ui.beast+" "+x.enemyHealth,"",list);
+ }
+ if(visual){
+  const end=r.rounds.at(-1),max=Math.max(...r.rounds.map(x=>x.enemyHealth+x.dealt));card.classList.add("battle-result");
+  addBattle(doc,card,{key:r.run,turn:r.rounds.length,place:r.place,weather:r.weather,dark:r.dark,caption:caption(t,r),last:r.last?.kind==="move"?r.last:end,end:ends[r.outcome]??"gone",
+   hero:battleHero(snapshot,end.health,r.maxHealth),foe:{id:r.animal??"unknown",name:beastName(t,r),hp:end.enemyHealth,max:undefined,least:max}},language);
  }
 }
 export function renderWildCamp(doc,parent,{hunter,character,stock,language,disabled,session,onError}){

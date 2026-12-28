@@ -4,6 +4,7 @@ import {moonGiftLine} from "./moon.mjs";
 import {renderWildRun,renderWildResult,renderWildCamp,renderHunterBook,bookWords} from "./wild-view.mjs";
 import {lootWords,renderFound,renderLootList} from "./loot-view.mjs";
 import {foeArt,huntPicture,targetButton} from "./hunt-art.mjs";
+import {addBattle,battleHero,canBattle} from "./battle-view.mjs";
 import {sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 
 const stories={
@@ -96,16 +97,26 @@ function describeMove(last,language){
  const index=last.move==="guard"?(last.intent==="rush"?1:2):last.move==="power"?(last.dealt?4:3):0;
  return (texts[language]??texts.ru)[index];
 }
-function encounterPanel(doc,parent,action,result,language,session,onError,cancel){
+// The turn that is on its way to the server keeps its card, so the battle does not
+// vanish between the tap and the answer.
+const sending=new WeakMap();
+function classicScene(r,name,snapshot,end,busy){
+ const last=r?.rounds?.at(-1),c=snapshot.character;
+ return {key:r?.fight,turn:last?.turn??0,last:last??null,end,busy,hero:battleHero(snapshot,last?.health??c.health,c.maxHealth),foe:{id:r.enemyId,name,hp:last?.enemyHealth??null,max:r?.enemyMax,enraged:!!r?.enraged}};
+}
+function encounterPanel(doc,parent,action,result,language,session,onError,cancel,snapshot,busy=false){
  const t=stories[language]??stories.ru,id=result?.enemyId??action.args[0];
  const card=doc.createElement("section");
  card.className="panel hunt-story";
- const picture=huntPicture(doc,foeArt(id),"hunt-scene");if(picture)card.append(picture);
+ const visual=!!snapshot?.character&&canBattle(doc);
+ const picture=visual?null:huntPicture(doc,foeArt(id),"hunt-scene");if(picture)card.append(picture);
  function line(tag,content){const el=doc.createElement(tag);el.textContent=content;card.append(el);return el;}
- line("strong",action.label.split(" · ")[0]);
+ if(!visual)line("strong",action.label.split(" · ")[0]);
  const last=result?.rounds.at(-1);
- if(!last)line("p",t[id]);
+ if(!last)line("p",t[id]).className="battle-tale";
  else{
+  if(visual)line("p",describeMove(last,language)).className="battle-next battle-tale";
+  else{
   const move=eventText(last.move,language)?.[1]??t.moves[["strike","guard","power","escape"].indexOf(last.move)];
   line("p",describeMove(last,language));
   line("p",move+" · "+(last.dealt?"⚔ −"+last.dealt:t.miss)+" · 🛡 −"+last.received);
@@ -116,10 +127,12 @@ function encounterPanel(doc,parent,action,result,language,session,onError,cancel
    bar.max=result.enemyMax;bar.value=last.enemyHealth;bar.setAttribute("aria-label",t.foe);
    if(result.enraged)line("p",t.enraged).className="boss-enraged";
   }
+  }
+  if(visual&&result.enraged)line("p",t.enraged).className="boss-enraged battle-next";
  }
  const turn=(last?.turn??0)+1;
  line("p",t.turn+" "+turn+" / 12 · "+t[result?.intent??"strike"]).setAttribute("role","status");
- if(!last)line("p",action.group==="boss"?t.bossCost:t.cost);
+ if(!last)line("p",action.group==="boss"?t.bossCost:t.cost).className="battle-tale";
  let sent=false;
  const event=eventText(result?.scene,language);
  const choices=[...t.moves.entries()];
@@ -129,16 +142,19 @@ function encounterPanel(doc,parent,action,result,language,session,onError,cancel
  }
  for(const [index,label] of choices){
   const b=line("button",!last&&index===3?t.back:label);
-  b.type="button";
+  b.type="button";b.disabled=busy;
   if(index>=5)b.className="event-choice";
   b.onclick=async()=>{
-   if(sent||!card.isConnected)return;
+   if(sent||busy||!card.isConnected)return;
    if(!last&&index===3){cancel();return;}
-   sent=true;
+   sent=true;const root=card.parentNode;sending.set(root,{action,result});
    const command=[id,index,turn,...(last?[result.fight]:[])].join(":");
-   try{await session.execute("hunt",command);}catch(e){onError(e);}finally{sent=false;}
+   try{await session.execute("hunt",command);}catch(e){onError(e);}finally{sent=false;sending.delete(root);}
   };
  }
+ // With the battle in sight the buttons come first and the tale after them.
+ if(visual)for(const n of [...card.querySelectorAll(".battle-tale")])card.append(n);
+ if(visual)addBattle(doc,card,classicScene(result??{enemyId:id},action.label.split(" · ")[0],snapshot,null,busy),language);
  parent.append(card);
 }
 
@@ -199,33 +215,45 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  // The snapshot carries the unfinished wild hunt, so it survives a reload.
  const wildRun=snapshot?.wilds?.run;
  if(wildRun&&!state.refreshRequired&&(state.busy||!state.pending)){
-  renderWildRun(doc,fragment,{run:wildRun,language,busy:!!state.busy,session,onError});
+  renderWildRun(doc,fragment,{run:wildRun,language,busy:!!state.busy,session,onError,snapshot});
   root.replaceChildren(fragment);
   return;
  }
- if(r?.wild&&!r.ongoing&&!r.guest&&!r.flame&&!r.pit&&!r.hero)renderWildResult(doc,fragment,{result:r,items:snapshot?.inventory?.items,language});
+ if(r?.wild&&!r.ongoing&&!r.guest&&!r.flame&&!r.pit&&!r.hero)renderWildResult(doc,fragment,{result:r,items:snapshot?.inventory?.items,language,snapshot});
+ const sentTurn=sending.get(root);
+ if(sentTurn&&state.busy&&!r&&!state.refreshRequired&&!state.reconnecting){
+  encounterPanel(doc,fragment,sentTurn.action,sentTurn.result,language,session,onError,()=>{},snapshot,true);
+  root.replaceChildren(fragment);
+  return;
+ }
  if(active&&!state.busy&&!state.pending&&!state.refreshRequired){
   encounterPanel(doc,fragment,active,r,language,session,onError,()=>{
    dismissed.add(r);
    renderV04ActionPanel(root,{session,state,actions,snapshot,onRefresh,language,onError});
-  });
+  },snapshot);
   root.replaceChildren(fragment);
   return;
  }
+ const over=r?.fight&&!r.ongoing&&r.rounds?.length&&snapshot?.character&&canBattle(doc)?doc.createElement("section"):null,told=over??fragment;
+ if(over){over.className="panel hunt-story battle-result";fragment.append(over);}
  if(r?.fight&&!r.ongoing){
   const end=doc.createElement("p");
   end.textContent=(r.escaped?"":describeMove(r.rounds.at(-1),language)+" ")+story[r.escaped?"escape":r.victory?"win":r.rounds.at(-1).health?"timeout":"loss"];
-  fragment.append(end);
+  told.append(end);
  }
  if(r&&!r.wild&&!r.ongoing&&!r.escaped&&typeof r.victory==="boolean"&&(typeof r.enemyId==="string"||typeof r.bossId==="string")&&Array.isArray(r.rounds)){
   const labels=({ru:["Победа","Поражение","Опыт","Золото","Кристаллы","Получена добыча"],uk:["Перемога","Поразка","Досвід","Золото","Кристали","Отримано здобич"],en:["Victory","Defeat","XP","Gold","Crystals","Loot received"]})[language]??["Victory","Defeat","XP","Gold","Crystals","Loot received"];
-  const result=doc.createElement("p");result.textContent=[r.victory?labels[0]:labels[1],labels[2]+": "+r.xp,...(r.reward?[labels[3]+": "+r.reward.gold,labels[4]+": "+r.reward.crystals]:[]),...(r.lootItemId?[labels[5]]:[]),...(r.materials&&materialDescription(r.materials,language)?[materialDescription(r.materials,language)]:[])].join(" · ");fragment.append(result);
-  if(r.lootItemId)renderFound(doc,fragment,{id:r.lootItemId,items:snapshot?.inventory?.items,language});
-  if(r.moon){const line=doc.createElement("p");line.textContent=moonGiftLine(r.moon,language,materialDescription);fragment.append(line);}
+  const result=doc.createElement("p");result.textContent=[r.victory?labels[0]:labels[1],labels[2]+": "+r.xp,...(r.reward?[labels[3]+": "+r.reward.gold,labels[4]+": "+r.reward.crystals]:[]),...(r.lootItemId?[labels[5]]:[]),...(r.materials&&materialDescription(r.materials,language)?[materialDescription(r.materials,language)]:[])].join(" · ");told.append(result);
+  if(r.lootItemId)renderFound(doc,told,{id:r.lootItemId,items:snapshot?.inventory?.items,language});
+  if(r.moon){const line=doc.createElement("p");line.textContent=moonGiftLine(r.moon,language,materialDescription);told.append(line);}
   const terms=({ru:["Ход боя","Раунд","Нанесено","Получено","Здоровье","Здоровье врага"],uk:["Хід бою","Раунд","Завдано","Отримано","Здоров’я","Здоров’я ворога"],en:["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"]})[language]??["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"];
   const details=doc.createElement("details"),summary=doc.createElement("summary"),list=doc.createElement("ol");summary.textContent=terms[0];
   for(const round of r.rounds){const li=doc.createElement("li");li.textContent=[terms[1]+" "+round.turn,terms[2]+": "+round.dealt,terms[3]+": "+round.received,terms[4]+": "+round.health,terms[5]+": "+round.enemyHealth].join(" · ");list.append(li);}
-  details.append(summary,list);fragment.append(details);
+  details.append(summary,list);told.append(details);
+ }
+ if(over){
+  const name=actions.find(a=>a.kind==="hunt"&&a.args[0]===r.enemyId)?.label.split(" · ")[0]??"";
+  addBattle(doc,over,classicScene(r,name,snapshot,r.escaped?"gone":r.victory?"win":r.rounds.at(-1).health?"gone":"loss"),language);
  }
  if(r&&!r.wild&&Number.isSafeInteger(r.xp)&&Number.isSafeInteger(r.level)&&Number.isSafeInteger(r.energy)&&typeof r.victory!=="boolean"){
   const labels=({ru:["Тренировка завершена","Уровень","Энергия"],uk:["Тренування завершено","Рівень","Енергія"],en:["Training complete","Level","Energy"]})[language]??["Training complete","Level","Energy"];
