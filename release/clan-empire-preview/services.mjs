@@ -34,11 +34,13 @@ function openDialog(doc,cls){
  return dialog;
 }
 // One question before every payment: what it is, what it costs, what you have.
-export function confirmPay(doc,{title,lines=[],price,extra="",crystals,language,run}){
+export function confirmPay(doc,{title,lines=[],price,extra="",crystals,language,freeAction,run}){
  const t=serviceWords(language),dialog=openDialog(doc,"pay-confirm"),el=maker(doc),poor=crystals<price;
  el("h3","",title,dialog);for(const line of lines)el("p","",line,dialog);
- el("p","pay-sum",t.cost+": "+extra+price+" 💎 · "+t.have+": "+crystals+" 💎",dialog);
- const no=el("button","",t.no,dialog),yes=el("button","",poor?t.lack:t.pay+" · "+extra+price+" 💎",dialog);no.type=yes.type="button";yes.disabled=poor;
+ const free=price===0&&freeAction;
+ if(!free)el("p","pay-sum",t.cost+": "+extra+price+" 💎 · "+t.have+": "+crystals+" 💎",dialog);
+ const no=el("button","",t.no,dialog),yes=el("button","",poor?t.lack:free||t.pay+" · "+extra+price+" 💎",dialog);no.type=yes.type="button";yes.disabled=poor;
+ no.autofocus=true;
  no.onclick=()=>dialog.close();
  yes.onclick=()=>{if(yes.disabled)return;yes.disabled=true;dialog.close();run();};
  dialog.showModal();
