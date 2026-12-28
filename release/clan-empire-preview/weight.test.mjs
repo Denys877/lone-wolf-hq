@@ -22,6 +22,7 @@ test("the code of the game stays light",async()=>{
  // 111 with the loading screen, which works before everything else.
  assert.ok(modules.length<=111,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
- // 372 since the land of the map grows on the phone itself, 376 with the loading screen.
- assert.ok(total<=376,"compressed KB: "+total);
+ // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
+ // 377 with the light and the shadows of the fight.
+ assert.ok(total<=377,"compressed KB: "+total);
 });

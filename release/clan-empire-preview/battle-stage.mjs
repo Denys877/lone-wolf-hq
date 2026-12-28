@@ -5,7 +5,9 @@ import {createRigs,bend} from "./battle-rig.mjs";
 import {foeOf,placeOf,moveOf,tr} from "./battle-cast.mjs";
 import {play as sound,wake} from "./battle-sound.mjs";
 import {wolfLayers,portraitWolf} from "./wolf-gear.mjs";
-const W=400,H=300,GROUND=264,HERO=196,HX=92,FX=296,TAU=Math.PI*2;
+// The measures of the owner are given for a stage 1200 wide; here it is 400, a third.
+// Ground 80 above the lower edge, player at a quarter of the width, enemy at three.
+const W=400,H=300,GROUND=273,HERO=196,HX=100,FX=300,TAU=Math.PI*2;
 const words={ru:{miss:"Мимо",block:"Блок",dodge:"Уклон",aimed:"Точно!",counter:"Контрудар!",aim:"Цель взята",trap:"Ловушка!",win:"Победа",loss:"Поражение",gone:"Бой окончен",skip:"Пропустить",lv:"ур."},
  uk:{miss:"Повз",block:"Блок",dodge:"Ухил",aimed:"Влучно!",counter:"Контрудар!",aim:"Ціль узято",trap:"Пастка!",win:"Перемога",loss:"Поразка",gone:"Бій завершено",skip:"Пропустити",lv:"рів."},
  en:{miss:"Miss",block:"Block",dodge:"Dodge",aimed:"Precise!",counter:"Counter!",aim:"Target locked",trap:"Trapped!",win:"Victory",loss:"Defeat",gone:"The fight is over",skip:"Skip",lv:"lv."}};
@@ -16,13 +18,15 @@ const elbow=[121/768,289/768],forearm=[[40,284],[166,276],[156,310],[146,345],[1
 const shieldAt=[372,305];
 // Paws of the player: x, y and width as shares of the picture.
 const soles=[[.26,.973,.12],[.64,.958,.16]];
+// The light of the place that falls on whoever fights there: colour and strength.
+const LIGHT={blood:["255,58,34",.3],throne:["255,96,44",.18],cave:["255,170,92",.09],burnt:["255,120,60",.16],hut:["255,170,92",.13],snow:["176,205,255",.13],cliff:["176,205,255",.12]};
 const HIT={strike:.52,power:.56};
 export function createStage(doc){
  const win=doc.defaultView,canvas=doc.createElement("canvas"),ctx=canvas.getContext?.("2d");
  if(!ctx||!win?.requestAnimationFrame)return null;
  const node=doc.createElement("div"),el=(tag,cls,to)=>{const n=doc.createElement(tag);n.className=cls;to.append(n);return n;};
  node.className="battle-stage";canvas.className="battle-canvas";canvas.setAttribute("aria-hidden","true");node.append(canvas);
- const side=cls=>{const box=el("div","battle-side "+cls,node),name=el("b","",box),bar=el("progress",cls==="battle-you"?"wild-you":"wild-beast",box),hp=el("small","",box),tags=el("p","battle-tags",box);return {box,name,bar,hp,tags,value:0,shown:0,max:1};};
+ const side=cls=>{const box=el("div","battle-side "+cls,node),name=el("b","battle-name",box),bar=el("progress",cls==="battle-you"?"wild-you":"wild-beast",box),hp=el("small","",box),tags=el("p","battle-tags",box);return {box,name,bar,hp,tags,value:0,shown:0,max:1};};
  const you=side("battle-you"),foe=side("battle-foe"),caption=el("small","battle-caption",node),banner=el("strong","battle-banner",node),skip=el("button","battle-skip",node);
  skip.type="button";skip.hidden=true;banner.hidden=true;
  const calm=()=>!!win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -31,8 +35,24 @@ export function createStage(doc){
  let acts=[],cues=[],clock=0,end=0,playing=false,over=null,bits=[],marks=[],shake=0,flash={you:0,foe:0},onPlay=()=>{},frame=0,last=0,held=0,turnId=0;
  // ---- pictures
  function picture(src){const img=new win.Image();img.decoding="async";const ready=new Promise(done=>{img.onload=()=>done(img);img.onerror=()=>done(null);});img.src=src;return ready;}
+ // The side turned to the middle of the place catches its light; the middle of the
+ // figure keeps its own colours. The arm and the shield get exactly the same.
+ const lightOf=()=>LIGHT[/([a-z_]+)\.webp$/.exec(backSrc)?.[1]];
+ function lit(img,w,h,from){
+  const c=doc.createElement("canvas"),g=c.getContext("2d"),light=lightOf();c.width=w;c.height=h;g.drawImage(img,0,0,w,h);
+  if(light){const [rgb,a]=light,x=from>0?w:0,q=g.createLinearGradient(x,h*.55,w-x,h*.35);q.addColorStop(0,"rgba("+rgb+","+a+")");q.addColorStop(.38,"rgba("+rgb+","+a*.35+")");q.addColorStop(.72,"rgba("+rgb+",0)");g.globalCompositeOperation="source-atop";g.fillStyle=q;g.fillRect(0,0,w,h);}
+  return c;
+ }
+ // The shadow has the shape of the one who throws it. Made small and drawn large
+ // it is soft without a filter, which older phones do not know.
+ function shade(...parts){
+  const w=parts[0].width,h=parts[0].height,c=doc.createElement("canvas"),g=c.getContext("2d"),k=30/h;c.width=Math.round(w*k)+8;c.height=38;
+  g.imageSmoothingQuality="high";for(const part of parts)if(part)g.drawImage(part,4,4,w*k,h*k);
+  g.globalCompositeOperation="source-in";g.fillStyle="#020308";g.fillRect(0,0,c.width,c.height);
+  return {c,k,w,h};
+ }
  function dress({items,form}){
-  const layers=wolfLayers(items).filter(l=>l.name),key=form+layers.map(l=>l.name).join();
+  const layers=wolfLayers(items).filter(l=>l.name),key=form+layers.map(l=>l.name).join()+(lightOf()??"");
   if(key===heroKey)return;
   heroKey=key;
   waits.push(Promise.all(layers.map(l=>picture(portraitWolf(form,l.name)))).then(all=>{
@@ -44,15 +64,17 @@ export function createStage(doc){
    a.save();path(a);a.clip();a.drawImage(body,0,0);a.restore();
    b.save();b.globalCompositeOperation="destination-out";path(b);b.fill();b.restore();
    all.forEach((img,i)=>{if(!img)return;if(layers[i].slot==="weapon")a.drawImage(img,0,0,512,768);if(layers[i].slot==="shield")g.drawImage(img,0,0,512,768);});
+   for(const [c,to] of [[body,b],[arm,a],[shield,g]]){const q=lit(c,512,768,1);to.clearRect(0,0,512,768);to.drawImage(q,0,0);}
    rigs.drop(hero?.figure);
    const rarity=layers.find(l=>l.slot==="weapon")?.name.split("_")[1];
-   hero={figure:rigs.create(body,heroRig),arm,shield:layers.some(l=>l.slot==="shield")?shield:null,steel:steel[rarity]??null};
+   hero={figure:rigs.create(body,heroRig),shade:shade(body,arm,shield),arm,shield:layers.some(l=>l.slot==="shield")?shield:null,steel:steel[rarity]??null};
   }));
  }
  function meet(id){
-  if(id===enemyId)return;
-  enemyId=id;const cast=foeOf(id);
-  waits.push(picture(cast.src).then(img=>{if(id!==enemyId)return;rigs.drop(enemy?.figure);enemy={cast,figure:img&&rigs.create(img,cast.rig),half:cast.size*cast.rig.w/cast.rig.h/2};}));
+  const key=id+(lightOf()??"");
+  if(key===enemyId)return;
+  enemyId=key;const cast=foeOf(id);
+  waits.push(picture(cast.src).then(img=>{if(key!==enemyId)return;rigs.drop(enemy?.figure);const seen=img&&lit(img,cast.rig.w,cast.rig.h,-1);enemy={cast,shade:seen&&shade(seen),figure:seen&&rigs.create(seen,cast.rig),half:cast.size*cast.rig.w/cast.rig.h/2};}));
  }
  function travel(src){if(src===backSrc)return;backSrc=src;waits.push(picture(src).then(img=>{if(src===backSrc)back=img;}));}
  // ---- timeline
@@ -161,7 +183,7 @@ export function createStage(doc){
  }
  function paint(s,before){
   for(const [side,p] of [[you,s.hero],[foe,s.foe]]){
-   side.name.className=side===foe&&foeOf(p.id).boss?"title-face":"";side.name.textContent=p.name+(p.level?" · "+p.level+" "+t.lv:"");side.max=Math.max(1,p.max??Math.max(p.least??1,same(before,s)?side.max:1));side.bar.max=side.max;
+   side.name.className=side===foe&&foeOf(p.id).boss?"battle-name title-face":"battle-name";side.name.textContent=p.name+(p.level?" · "+p.level+" "+t.lv:"");side.max=Math.max(1,p.max??Math.max(p.least??1,same(before,s)?side.max:1));side.bar.max=side.max;
    side.bar.setAttribute("aria-label",p.name);side.tags.replaceChildren(...(p.effects??[]).map(x=>{const n=doc.createElement("span");n.textContent=x;return n;}));
   }
   caption.textContent=s.caption??"";node.dataset.end=s.end??"";node.classList.toggle("battle-rage",!!s.foe.enraged);
@@ -187,13 +209,17 @@ export function createStage(doc){
   return p;
  }
  // A figure touches the ground with its paws: a dark spot under every one of them
- // and a wide soft shadow of the body. In a jump the spots fade and shrink.
- function spot(x,y,w,h,a,core){ctx.save();ctx.globalAlpha=Math.max(0,a);ctx.translate(x,y);ctx.scale(1,h/w);const g=ctx.createRadialGradient(0,0,0,0,0,w);g.addColorStop(0,"#020308");g.addColorStop(core,"#020308c0");g.addColorStop(1,"transparent");ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,w,0,TAU);ctx.fill();ctx.restore();}
- function stand(x,lift,size,ratio,feet,a,{turned=false,moving=false}={}){
+ // and the soft shadow of its own shape, thrown forward and to the right, away from
+ // the light of the place. In a jump the spots fade and the shadow shrinks.
+ function spot(x,y,w,h,a){ctx.save();ctx.globalAlpha=Math.max(0,a);ctx.translate(x,y);ctx.scale(1,h/w);const g=ctx.createRadialGradient(0,0,0,0,0,w);g.addColorStop(0,"#020308");g.addColorStop(.45,"#020308e0");g.addColorStop(1,"transparent");ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,w,0,TAU);ctx.fill();ctx.restore();}
+ function stand(x,lift,size,ratio,feet,a,own,{turned=false,moving=false,lying=0}={}){
   const low=Math.max(...feet.map(q=>q[1])),near=Math.max(0,1-lift/26),far=Math.max(.35,1-lift/260),d=turned?-1:1;
-  const left=Math.min(...feet.map(q=>q[0]-q[2]/2)),right=Math.max(...feet.map(q=>q[0]+q[2]/2)),w=(right-left)*ratio*size;
-  spot(x+d*((left+right)/2-.5)*ratio*size+w*.06,GROUND-size*.018,w*.72*far,size*.075*far,.62*a*far,.35);
-  if(near>0)for(const [fx,fy,fw] of feet)spot(x+d*(fx-.5)*ratio*size+1,GROUND-(low-fy)*size-.5,fw*ratio*size*.72,Math.max(2.4,size*.02),.95*a*near*(moving?.45:1),.5);
+  if(own){
+   const u=size/own.h/own.k*far,flat=.15*(1-lying);
+   ctx.save();ctx.globalAlpha=Math.max(0,.5*a*far);ctx.imageSmoothingQuality="high";ctx.translate(x,GROUND-size*.012);
+   ctx.transform(1,0,-.34,-flat,0,0);ctx.scale(d*u,u);ctx.drawImage(own.c,-own.c.width/2,-4-low*own.h*own.k);ctx.restore();
+  }
+  if(near>0)for(const [fx,fy,fw] of feet)spot(x+d*(fx-.5)*ratio*size+1,GROUND-(low-fy)*size-.3,fw*ratio*size*.66,Math.max(2.1,size*.017),.62*a*near*(moving?.5:1));
  }
  function halo(x,y,r,colour,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,colour);g.addColorStop(1,"transparent");ctx.save();ctx.globalAlpha=a;ctx.globalCompositeOperation="lighter";ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.restore();}
  function drawHero(now,px){
@@ -204,8 +230,8 @@ export function createStage(doc){
   if(won){p.arm+=2.7*won;p.head-=.08*won;p.lean-=.05*won;}
   if(lost){p.crouch+=.2*lost;p.lean+=.34*lost;p.head+=.3*lost;p.x-=10*lost;p.arm+=.3*lost;}
   const x=HX+p.x,y=GROUND+p.y,level=scene.hero.level??1,glow=level>=81?"#ffd98a":level>=51?"#c08bff":level>=21?"#7fb4ff":null;
-  stand(x,-p.y,HERO,heroRig.w/heroRig.h,soles,p.alpha,{turned:p.flip,moving:!!p.stride});
-  if(glow)halo(x,GROUND-60,level>=51?120:96,glow,(.16+.05*breath)*p.alpha);
+  stand(x,-p.y,HERO,heroRig.w/heroRig.h,soles,p.alpha,hero.shade,{turned:p.flip,moving:!!p.stride});
+  if(glow)halo(x,GROUND-60,level>=51?120:96,glow,(.08+.03*breath)*p.alpha);
   const bent={legs:p.stride?[Math.sin(clock/62)*.42,-Math.sin(clock/62)*.42]:[0,0],tail:.1*Math.sin(now/900)+p.x*.0012,head:p.head+.018*Math.sin(now/1100),lean:p.lean,crouch:p.crouch,breath:.007*(breath+1)*(lost?0:1)};
   const f=flash.you>0?[.95,.18,.12,flash.you*.34]:lost?[.02,.02,.05,.4*lost]:null;
   ctx.save();ctx.translate(x,y+HERO*(1-soles[0][1]));if(p.flip)ctx.scale(-1,1);
@@ -225,9 +251,9 @@ export function createStage(doc){
   if(!enemy?.figure)return;
   const {cast,half}=enemy,m=cast.mood,p=ghost??pose("foe"),pace=now/560*m.pace,dead=!ghost&&over?.kind==="win"?Math.min(1,(clock-over.at)/620):0,left=!ghost&&over?.kind==="gone"&&scene.foe.hp>0&&!["escape","retreat"].includes(scene.last?.move)?Math.min(1,(clock-over.at)/600):0;
   const upright=cast.rig.legs.length<3,x=FX+p.x+left*160-(upright?cast.size*.6*dead:0),feet=cast.rig.feet,sole=cast.size*(1-Math.max(...feet.map(q=>q[1]))),y=GROUND+p.y,turned=!!(left||p.flip&&!cast.faces);
-  if(cast.glow&&!dead)halo(x,GROUND-cast.size*.5,cast.size*(.72+(scene.foe.enraged?.12:0)),scene.foe.enraged?"#ff3a1e":cast.glow,(.2+.07*Math.sin(now/(scene.foe.enraged?210:640)))*p.alpha);
+  if(cast.glow&&!dead)halo(x,GROUND-cast.size*.5,cast.size*(.72+(scene.foe.enraged?.12:0)),scene.foe.enraged?"#ff3a1e":cast.glow,(.09+.03*Math.sin(now/(scene.foe.enraged?210:640)))*p.alpha);
   const gait=clock/(p.run>1?44:62),run=p.run&&Math.abs(p.x)>4?(upright?.3:.5):0,n=cast.rig.legs.length;
-  stand(x,-p.y,cast.size*p.size,cast.rig.w/cast.rig.h,feet,p.alpha*(1-dead*.4)*(1-left),{turned,moving:!!run});
+  stand(x,-p.y,cast.size*p.size,cast.rig.w/cast.rig.h,feet,p.alpha*(1-dead*.4)*(1-left),enemy.shade,{turned,moving:!!run,lying:dead*.5});
   const bent={legs:cast.rig.legs.map((_,i)=>run*Math.sin(gait+(n>2?[0,.7,Math.PI,Math.PI+.7][i]:i*Math.PI))+(p.spread??0)*(i<n/2?.9:-.9)),tail:m.tail*(.32*Math.sin(pace*1.3)+(run?.5:0)),head:p.head+m.head*Math.sin(pace*.7)*(1-dead)-.4*dead,headX:p.headX,lean:p.lean+(m.sway?.018*Math.sin(pace*.5):0),crouch:p.crouch+(upright?.1:.3)*dead,breath:.011*(1+Math.sin(pace*1.6))*(1-dead)};
   const f=!ghost&&flash.foe>0?[1,.93,.8,flash.foe*.45]:dead?[.02,.02,.05,.42*dead]:ghost?(ghost.dark?[.04,.05,.1,.45]:[.55,.8,1,.55]):null;
   ctx.save();ctx.translate(x,y);
@@ -286,6 +312,7 @@ export function createStage(doc){
   ctx.setTransform(px,0,0,px,0,0);ctx.globalAlpha=1;ctx.fillStyle="#0b0d16";ctx.fillRect(0,0,W,H);
   if(shake>.2){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake*.7);shake*=Math.pow(.86,dt/16);}
   if(back)ctx.drawImage(back,-8,-6,W+16,H+12);
+  const top=ctx.createLinearGradient(0,0,0,74);top.addColorStop(0,"rgba(5,5,10,.72)");top.addColorStop(.6,"rgba(5,5,10,.46)");top.addColorStop(1,"rgba(5,5,10,0)");ctx.fillStyle=top;ctx.fillRect(-10,-10,W+20,90);
   weather(now);
   const heroFirst=pose("foe").x<-30;
   if(heroFirst)drawHero(now,px);
@@ -299,7 +326,7 @@ export function createStage(doc){
  function bars(dt){
   for(const s of [you,foe]){
    if(s.shown!==s.value){const d=s.value-s.shown,step=Math.max(.4,Math.abs(d)*dt/170);s.shown=Math.abs(d)<=step?s.value:s.shown+Math.sign(d)*step;}
-   if(s.drawn!==s.shown||s.drawnMax!==s.max){s.drawn=s.shown;s.drawnMax=s.max;s.bar.value=Math.max(0,s.shown);s.hp.textContent=s===foe&&scene.foe.hp==null?"?":Math.max(0,Math.round(s.shown))+" / "+s.max;}
+   if(s.drawn!==s.shown||s.drawnMax!==s.max){s.drawn=s.shown;s.drawnMax=s.max;s.bar.value=s.max>0?Math.min(s.max,Math.max(0,s.shown)):0;s.hp.textContent=s===foe&&scene.foe.hp==null?"?":Math.max(0,Math.round(s.shown))+" / "+s.max;}
   }
  }
  function tick(now){
@@ -327,7 +354,7 @@ export function createStage(doc){
   if(!known){acts=[];cues=[];bits=[];marks=[];over=null;playing=false;skip.hidden=true;banner.hidden=true;}
   else if(playing&&(next.turn>before.turn||next.end&&!before.end))jump();
   scene=known?{...next,key:next.key||before.key,place:next.place??before.place,weather:next.weather??before.weather}:next;
-  dress(next.hero);meet(next.foe.id);travel(placeOf(next.foe.id,next.place));paint(scene,before);
+  travel(placeOf(next.foe.id,next.place));dress(next.hero);meet(next.foe.id);paint(scene,before);
   held=scene.busy?1:0;
   const news=known&&(next.turn===before.turn+1&&next.last||next.end&&!before.end);
   if(!known){settle(scene);you.shown=you.value;foe.shown=foe.value;}

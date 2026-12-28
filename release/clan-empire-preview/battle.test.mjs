@@ -60,3 +60,10 @@ test("everyone stands on the ground and the wolves keep their eyes on the player
  }
  assert.ok(!Object.values(FOES).some(f=>f.mood.hover));
 });
+test("the measures of the fight are those of the owner, a third of his 1200",async()=>{
+ const stage=await readFile(new URL("battle-stage.mjs",import.meta.url),"utf8");
+ assert.match(stage,/GROUND=273,HERO=196,HX=100,FX=300/);
+ const tall={black_wolf:[400,430],forest_wolf:[400,430],white_wolf:[410,440],wolf_king:[500,530],red_fox:[300,330],black_fang:[430,460],elk:[520,550],blood_fang:[440,470]};
+ // The painting has a thin empty border: about .98 of its height is the animal.
+ for(const [id,[low,high]] of Object.entries(tall)){const h=foeOf(id).size*3*.982;assert.ok(h>=low&&h<=high,id+" "+h);}
+});
