@@ -11,6 +11,7 @@ test("combined upgrade accepts only the exact test service, database and confirm
 test("the game process never receives the owner secret",()=>{
  const clean=gameEnv(env);
  assert.deepEqual(Object.keys(env).filter(k=>!Object.hasOwn(clean,k)).sort(),["ALPHA_DB_PRIVATE_ACK","ALPHA_OWNER_INTERNAL_URL","ALPHA_UPGRADE_CONFIRM"]);
+ assert.equal(Object.hasOwn(gameEnv({...env,ALPHA_GIFT:"x"}),"ALPHA_GIFT"),false);
 });
 test("all reviewed migrations match their digests and leave the transaction to the caller",async()=>{
  assert.deepEqual(MIGRATIONS.map(m=>m.name),["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories","looks","quests","yard","prices"]);

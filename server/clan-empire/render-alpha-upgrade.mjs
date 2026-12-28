@@ -9,6 +9,7 @@ import {fileURLToPath,pathToFileURL} from "node:url";
 import {resolve} from "node:path";
 import {renderInstallConfig} from "./render-alpha-install.mjs";
 import {DATABASE,OWNER,LOGIN} from "./render-alpha-provision.mjs";
+import {giftOrder,giveGift} from "./render-alpha-gift.mjs";
 import {auditRenderRuntime} from "./render-alpha-runtime.mjs";
 export const CONFIRM="UPGRADE_EMPIRE_ALPHA_WITHOUT_BACKUP";
 const fn=signature=>`to_regprocedure('clan_empire.${signature}') is not null`;
@@ -41,7 +42,7 @@ export function upgradeConfig(env){
 }
 export function gameEnv(env){
  const clean={...env};
- for(const name of ["ALPHA_OWNER_INTERNAL_URL","ALPHA_UPGRADE_CONFIRM","ALPHA_DB_PRIVATE_ACK"])delete clean[name];
+ for(const name of ["ALPHA_OWNER_INTERNAL_URL","ALPHA_UPGRADE_CONFIRM","ALPHA_DB_PRIVATE_ACK","ALPHA_GIFT"])delete clean[name];
  return clean;
 }
 export async function loadMigration({file,digest}){
@@ -87,16 +88,17 @@ export async function applyAlphaUpgrade(sql,{beforeCommit}={}){
  });
 }
 async function upgrade(env){
- const c=upgradeConfig(env);
+ const c=upgradeConfig(env),gift=Object.hasOwn(env,"ALPHA_GIFT")?giftOrder(env.ALPHA_GIFT):null;
  const {default:postgres}=await import("postgres");
  const owner=postgres({...c.db,max:1});
  try{
   const applied=await applyAlphaUpgrade(owner);
   console.log("RENDER_ALPHA_UPGRADE_OK: applied "+(applied.join(", ")||"nothing new")+"; player rows unchanged.");
+  if(gift)console.log("RENDER_ALPHA_GIFT_OK: "+await giveGift(owner,gift)+" "+gift.material+" x"+gift.amount+".");
  }finally{await owner.end({timeout:5});}
  const runtime=postgres({...c.db,username:LOGIN,password:c.runtimePassword,max:1});
  try{await auditRenderRuntime(runtime);}finally{await runtime.end({timeout:5});}
- console.log("Now delete ALPHA_OWNER_INTERNAL_URL and ALPHA_UPGRADE_CONFIRM in Render Environment.");
+ console.log("Now delete ALPHA_OWNER_INTERNAL_URL, ALPHA_UPGRADE_CONFIRM, ALPHA_DB_PRIVATE_ACK and ALPHA_GIFT in Render Environment.");
 }
 async function run(){
  if(Object.hasOwn(process.env,"ALPHA_UPGRADE_CONFIRM"))await upgrade(process.env);
@@ -109,7 +111,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  run().catch(error=>{
   const message=error?.message??"";
   // Never print driver errors: they can carry connection details.
-  const safe=/^(wrong_render_service|invalid_port|missing_upgrade_confirmation|missing_install_confirmation|wrong_internal_database_url|wrong_database_identity|unexpected_schema|migration_[a-z_]+|player_data_changed|runtime_audit_failed)$/.test(message)?message:/^[0-9A-Z]{5}$/.test(error?.code??"")?"database_"+error.code:"upgrade_refused";
+  const safe=/^(wrong_render_service|invalid_port|missing_upgrade_confirmation|missing_install_confirmation|wrong_internal_database_url|wrong_database_identity|unexpected_schema|migration_[a-z_]+|player_data_changed|gift_[a-z_]+|runtime_audit_failed)$/.test(message)?message:/^[0-9A-Z]{5}$/.test(error?.code??"")?"database_"+error.code:"upgrade_refused";
   console.error("RENDER_ALPHA_UPGRADE_FAILED: "+safe);
   process.exitCode=1;
  });

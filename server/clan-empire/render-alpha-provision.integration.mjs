@@ -9,6 +9,7 @@ import {readFile} from "node:fs/promises";
 import postgres from "postgres";
 import {provisionRenderAlpha} from "./render-alpha-provision.mjs";
 import {applyPotionUpgrade} from "./render-alpha-potions-upgrade.mjs";
+import {giftOrder,giveGift} from "./render-alpha-gift.mjs";
 import {applyAlphaUpgrade,loadMigration,MIGRATIONS} from "./render-alpha-upgrade.mjs";
 import {SESSION_SQL} from "./telegram-session.mjs";
 import {createReferral} from "./invites.mjs";
@@ -801,6 +802,17 @@ try{
  const owners=await owner.unsafe("select p.proname,pg_get_userbyid(p.proowner) as o from pg_proc p where p.proname in ('debit_shop_gold','purchase_shop_item') order by 1");assert.equal(owners[1].o,"clan_empire_shop_owner");
  assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);await unthrottle();
  console.log("PASS prices: half as much again in the shop, former receipts, sale prices, levels and owners kept, one debit for two devices, runtime audit.");
+ }
+ // A present from the owner: one resource of one wolf grows, once, nothing else moves.
+ {
+ const all=()=>owner.unsafe("select (select jsonb_agg(m order by m.account_id,m.material_id) from clan_empire.material_stock m) as stock,(select jsonb_agg(w order by w.account_id) from clan_empire.wallets w) as purse,(select md5(string_agg(c::text,'' order by c.account_id)) from clan_empire.characters c) as wolves");
+ const wolf=(await other.readSnapshot()).character.gameId,order=giftOrder(wolf+" bone 1"),[was]=await all();
+ const bones=s=>Number(s.stock.find(m=>m.account_id===otherAccount&&m.material_id==="bone")?.quantity??0),rest=s=>[s.purse,s.wolves,s.stock.filter(m=>m.account_id!==otherAccount||m.material_id!=="bone")];
+ await assert.rejects(giveGift(owner,{...order,wolf:randomUUID()}),/gift_unknown_wolf/);await assert.rejects(giveGift(runtime,order),/wrong_database_identity/);assert.deepEqual((await all())[0],was);
+ assert.equal(await giveGift(owner,order),"given");assert.equal(await giveGift(owner,order),"already_given");
+ const [now]=await all();assert.equal(bones(now),bones(was)+1);assert.deepEqual(rest(now),rest(was));
+ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);await unthrottle();
+ console.log("PASS present: one resource of one wolf, once, purse and other wolves unchanged.");
  }
  // Invitations: only a new account through a personal link, paid once, after growing.
  {
