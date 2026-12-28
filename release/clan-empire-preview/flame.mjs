@@ -1,6 +1,5 @@
 // What the camp fire offers once a UTC day: a tale, a wish and a blessing of the
-// moon flame. Shared by the server and the page. Whether the fire burns or only
-// glows is a look (camp-hearth.mjs) and never matters here.
+// moon flame. Shared by the server and the page.
 const DAY=86400000;
 export const PICKS=Object.freeze(["a","b","c"]);
 // What each choice of a tale brings, in the order of the buttons in flame-text.mjs.
