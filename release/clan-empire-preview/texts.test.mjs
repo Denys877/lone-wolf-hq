@@ -29,3 +29,19 @@ test("resets are told in the player's own time",()=>{
  assert.match(localReset("en",true,now,"America/New_York"),/^Sunday.*19:00$/);
  assert.equal(localReset("uk",false,Date.UTC(2027,6,1,9),kyiv),"03:00");
 });
+test("the lore is whole in three languages, short, and for any wolf",async()=>{
+ const {loadText,pick}=await import("./wilds/text.mjs"),{ITEM_CATALOG}=await import("./demo-rules/item-catalog.mjs");
+ const paths=(v,at="")=>v!==null&&typeof v==="object"?Object.entries(v).flatMap(([k,x])=>paths(x,at+"/"+k)):[[at,v]],shape=[];
+ for(const lang of ["ru","uk","en"]){
+  const {lore,...t}=await loadText(lang),all=paths(lore);shape.push(all.map(([at])=>at));
+  for(const [at,text] of all){
+   assert.ok(text.trim()===text&&text.length>=8&&text.length<=(at.startsWith("/saga")?260:170),lang+at+" "+text.length);
+   assert.doesNotMatch(text,/(?<!\p{L})т[ыи] (?:\p{L}+ )?\p{L}+(?:л|лся|в|вся)(?!\p{L})/iu,lang+at);
+  }
+  assert.equal(new Set(all.map(([,x])=>x)).size,all.length,lang);
+  for(const {id} of ITEM_CATALOG){const [slot,rarity]=id.split("_");assert.ok(lore.items[slot][["common","uncommon","rare","epic","legendary"].indexOf(rarity)],id);}
+  for(const id of Object.keys(lore.notes))assert.ok(t.notes[id],id);for(const id of Object.keys(lore.ends))assert.ok(t.outcomes[id],id);
+ }
+ assert.deepEqual(shape[1],shape[0]);assert.deepEqual(shape[2],shape[0]);
+ const list=["a","b","c"];assert.equal(pick(list,"x1"),pick(list,"x1"));assert.equal(new Set(Array.from({length:40},(_,i)=>pick(list,"run"+i))).size,3);
+});

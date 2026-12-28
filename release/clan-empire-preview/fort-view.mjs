@@ -1,5 +1,6 @@
 import {FORT,fortOf,fortWalk} from "./fort-world.mjs";
 import {MIN_MARCH,strikeChance} from "./map-world.mjs";
+import {loreOf} from "./wilds/text.mjs";
 import {crestNode} from "./clan-view.mjs";
 import {duration} from "./lair-view.mjs";
 // The words and the card of the four strongholds; the map draws them itself.
@@ -57,6 +58,7 @@ export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,fort
  add("h2","🏰 "+w.names[f.id-1]);
  const line=add("p","","world-clan");if(f.owner)line.append(crestNode(doc,f.owner.crest));
  add("span",f.owner?(f.owner.mine?w.mine:w.held)+" «"+f.owner.name+"»":w.free+" "+f.guards,"",line);
+ const tale=loreOf(language)?.forts[f.id-1];if(tale)add("p",tale,"item-tale");
  add("p",w.about,"world-facts");
  if(f.squads.length){
   const box=add("p","","world-facts");add("b",w.inside+": "+f.squads.length,"",box);

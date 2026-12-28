@@ -1,7 +1,8 @@
 import {craftMessage,renderCraftCards} from "./closed-alpha-craft.mjs";
 import {materialDescription} from "./materials.mjs";
 import {moonGiftLine} from "./moon.mjs";
-import {renderWildRun,renderWildResult,renderWildCamp,renderHunterBook,bookWords} from "./wild-view.mjs";
+import {renderWildRun,renderWildResult,renderWildCamp,renderHunterBook,bookWords,renderSaga,sagaTitle} from "./wild-view.mjs";
+import {loreOf,pick} from "./wilds/text.mjs";
 import {lootWords,renderFound,renderLootList} from "./loot-view.mjs";
 import {foeArt,huntPicture,targetButton} from "./hunt-art.mjs";
 import {addBattle,battleHero,canBattle} from "./battle-view.mjs";
@@ -28,11 +29,11 @@ const stories={
   win:"Последний удар. Тропа свободна.",loss:"Ты падаешь. Дозорные уносят тебя в лагерь. Здоровье восстановится со временем.",timeout:"Стемнело. Ты теряешь след.",escape:"Ты уходишь за каменную гряду. Добыча остаётся в лесу."
  },
  uk:{
-  forest_beast:"Біля струмка розірвана торба гінця. В очереті чути хрускіт. Звір уже поруч.",
-  wild_wolf:"Сліди на снігу обриваються біля сосни. За спиною лунає гарчання.",
-  dark_hunter:"У корі тремтить чорна стріла. У тумані лучник дістає другу.",
-  pack_leader:"Зграя розступається. На міст виходить ватажок зі шрамом.",
-  ancient_predator:"Земля здригається. Під аркою руїн спалахують бурштинові очі.",
+  forest_beast:"Біля струмка лежить розірвана торба гінця. З очерету долинає хрускіт. Звір уже поруч.",
+  wild_wolf:"На снігу дві низки слідів. Одна уривається біля сосни. Над плечем лунає глухе гарчання.",
+  dark_hunter:"У корі тремтить стріла з чорним пір’ям. Крізь туман видно постать лучника. Він тягнеться по другу.",
+  pack_leader:"Біля старої застави змовкає виття. Зграя розступається, і на міст виходить ватажок зі шрамом на морді.",
+  ancient_predator:"У руїнах під місяцем гаснуть вогні. Кам’яні плити здригаються. Під аркою розплющуються двоє бурштинових очей.",
   forest_guardian:"Древній дуб стогне й вириває коріння із землі. Вартовий лісу повертає до тебе обличчя з кори та моху.",
   blood_fang:"Сніг навколо лігва червоний. Із темряви виходить величезний вовк. З його ікол ще крапає.",
   cursed_werewolf:"На старому цвинтарі дзвенить обірваний ланцюг. Перевертень підводиться й дивиться на місяць.",
@@ -86,7 +87,7 @@ const trailStories={
 };
 function eventText(id,language){return (trailStories[language]??trailStories.ru)[trailIds.indexOf(id)];}
 
-function describeMove(last,language){
+function describeMove(last,language,seed=""){
  const event=eventText(last.move,language);
  if(event)return last.dealt?event[2]:event[3];
  const texts={
@@ -95,7 +96,7 @@ function describeMove(last,language){
   en:["You strike and sidestep.","You brace against the charge and counter into the exposed flank.","You block and jab back.","The enemy dodges. You stumble.","Your heavy blow knocks the enemy back."]
  };
  const index=last.move==="guard"?(last.intent==="rush"?1:2):last.move==="power"?(last.dealt?4:3):0;
- return (texts[language]??texts.ru)[index];
+ return pick([(texts[language]??texts.ru)[index],...loreOf(language)?.turns[index]??[]],seed+":"+last.turn);
 }
 // The turn that is on its way to the server keeps its card, so the battle does not
 // vanish between the tap and the answer.
@@ -113,12 +114,12 @@ function encounterPanel(doc,parent,action,result,language,session,onError,cancel
  function line(tag,content){const el=doc.createElement(tag);el.textContent=content;card.append(el);return el;}
  if(!visual)line("strong",action.label.split(" · ")[0]);
  const last=result?.rounds.at(-1);
- if(!last)line("p",t[id]).className="battle-tale";
+ if(!last)line("p",pick([t[id],...loreOf(language)?.foes[id]??[]],id+(snapshot?.character?.totalXp??""))).className="battle-tale";
  else{
-  if(visual)line("p",describeMove(last,language)).className="battle-next battle-tale";
+  if(visual)line("p",describeMove(last,language,result.fight)).className="battle-next battle-tale";
   else{
   const move=eventText(last.move,language)?.[1]??t.moves[["strike","guard","power","escape"].indexOf(last.move)];
-  line("p",describeMove(last,language));
+  line("p",describeMove(last,language,result.fight));
   line("p",move+" · "+(last.dealt?"⚔ −"+last.dealt:t.miss)+" · 🛡 −"+last.received);
   line("strong",t.hp+" "+last.health+" HP  ·  "+t.foe+" "+last.enemyHealth+(result.enemyMax?" / "+result.enemyMax:"")+" HP");
   if(result.enemyMax){
@@ -238,7 +239,8 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  if(over){over.className="panel hunt-story battle-result";fragment.append(over);}
  if(r?.fight&&!r.ongoing){
   const end=doc.createElement("p");
-  end.textContent=(r.escaped?"":describeMove(r.rounds.at(-1),language)+" ")+story[r.escaped?"escape":r.victory?"win":r.rounds.at(-1).health?"timeout":"loss"];
+  const lore=loreOf(language),how=r.escaped?"escape":r.victory?"win":r.rounds.at(-1).health?"timeout":"loss";
+  end.textContent=(r.escaped?"":describeMove(r.rounds.at(-1),language,r.fight)+" ")+(how==="win"&&lore?.fall[r.enemyId]||(how==="loss"&&lore?pick([story.loss,...lore.loss],r.fight):story[how]));
   told.append(end);
  }
  if(r&&!r.wild&&!r.ongoing&&!r.escaped&&typeof r.victory==="boolean"&&(typeof r.enemyId==="string"||typeof r.bossId==="string")&&Array.isArray(r.rounds)){
@@ -292,6 +294,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   disabled:!!(state.busy||state.pending||state.refreshRequired)});
  if(snapshot?.wilds?.book&&groups.has("wild"))renderHunterBook(doc,sectionDisclosure(root,"book",(bookWords[language]??bookWords.ru).title,groups.get("wild")),{hunter:snapshot.wilds,bosses:snapshot.bosses,language});
  if(snapshot?.wilds?.book&&groups.has("wild"))renderLootList(doc,sectionDisclosure(root,"loot",lootWords(language).title,groups.get("wild")),{level:snapshot.character.level,language});
+ if(groups.has("wild")&&sagaTitle(language))renderSaga(doc,sectionDisclosure(root,"saga",sagaTitle(language),groups.get("wild")),language);
  const recipes=actions.filter(a=>a.kind==="craft"&&a.craft);
  if(recipes.length)renderCraftCards(groups.get("craft")??fragment,recipes,{language,made:made?r.templateId:undefined,locked:!!(state.busy||state.pending||state.refreshRequired),
   run:async a=>{try{await session.execute("craft",...a.args);}catch(e){onError(e);}}});

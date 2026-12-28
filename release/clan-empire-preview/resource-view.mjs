@@ -1,4 +1,5 @@
 import {materialName} from "./materials.mjs";
+import {loreOf} from "./wilds/text.mjs";
 import {resourceArt} from "./resource-art.mjs";
 import {woodNow} from "./lair-view.mjs";
 // Everything that is gathered, at the top of the backpack. Display only: the
@@ -65,7 +66,7 @@ export function renderResources(root,body,{snapshot,language="ru",now}){
   const r=rows.find(x=>x.id===opened.get(root));
   tiles.forEach((b,i)=>b.setAttribute("aria-pressed",String(rows[i]===r)));
   info.replaceChildren();
-  if(r){el("strong","",r.name+": "+r.count+(r.cap?" "+t.of+" "+r.cap:""),info);info.append(" · "+r.about);}else info.textContent=t.hint;
+  if(r){el("strong","",r.name+": "+r.count+(r.cap?" "+t.of+" "+r.cap:""),info);info.append(" · "+r.about);const tale=loreOf(language)?.things[r.id];if(tale)el("span","item-tale",tale,info);}else info.textContent=t.hint;
  }
  show();el("h3","resource-title",t.things,body);
  return true;

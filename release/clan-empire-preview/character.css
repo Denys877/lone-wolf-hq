@@ -323,3 +323,4 @@ body:not([data-view=craft])[data-view] .craft-made{display:none}
 @keyframes battle-banner{from{opacity:0;transform:scale(1.4)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.battle-banner{animation:none}}
 @media(max-height:620px){.battle-box,.battle-stage{aspect-ratio:3/2}}
+.saga h4{grid-column:1/-1;margin:16px 0 4px;color:#e5c582;font:700 1rem/1.2 Georgia,serif}.saga p{grid-column:1/-1;margin:0}.saga{display:block}

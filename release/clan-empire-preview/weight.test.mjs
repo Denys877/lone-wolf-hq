@@ -19,7 +19,8 @@ test("every picture is a WebP within its budget",async()=>{
 test("the code of the game stays light",async()=>{
  const modules=await liveModules(),sizes=await Promise.all([...modules,"character.css","inventory.css","shop.css","home.css","skin.css"].map(async m=>gzipSync(await read(m)).length));
  const total=Math.ceil(sizes.reduce((a,n)=>a+n,0)/1024);
- assert.ok(modules.length<=110,"modules: "+modules.length);
+ assert.ok(modules.length<=112,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
- assert.ok(total<=365,"compressed KB: "+total);
+ // Raised from 365 for the lore. A phone loads one language of the three.
+ assert.ok(total<=395,"compressed KB: "+total);
 });

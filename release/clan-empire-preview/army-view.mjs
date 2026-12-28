@@ -1,6 +1,7 @@
 import {foldCard} from "./fold.mjs";
 import {duration,words as lairWords} from "./lair-view.mjs";
 import {materialDescription} from "./materials.mjs";
+import {loreOf,pick} from "./wilds/text.mjs";
 import {dustText} from "./dust-world.mjs";
 import {names as bossNames} from "./boss-names.mjs";
 // The barracks, the squad and its raids, exactly as the server reported them.
@@ -45,7 +46,7 @@ export function armyMessage(r,language){
  if(command.startsWith("recruit:")){const [icon,name]=w.leaders[command.slice(8)];return icon+" "+name+" "+w.joined;}
  const lead=r?.lead?" · "+w.leaders[r.lead][1]+": "+w.xp+" +"+r.xp+(r.promoted?", "+w.promoted+" "+r.level+"!":""):"";
  return command.startsWith("build:barracks")?w.built:command.startsWith("train")?w.trained:command.startsWith("raid")||command.startsWith("march")||command.startsWith("strike")||command.startsWith("hunt:")?w.sent:
-  ["return","collect","regroup"].includes(command)?(r.won?w.won:w.lost)+" "+lootText(r.loot,language,command!=="return")+(r.dust?" · "+dustText(r.dust,lairWords[language]??lairWords.ru):"")+(r.wounded?" · "+w.wounded+": "+r.wounded:"")+lead:"";
+  ["return","collect","regroup"].includes(command)?pick(loreOf(language)?.army[r.won?"won":"lost"]??[r.won?w.won:w.lost],r.requestId??JSON.stringify(r.loot))+" "+lootText(r.loot,language,command!=="return")+(r.dust?" · "+dustText(r.dust,lairWords[language]??lairWords.ru):"")+(r.wounded?" · "+w.wounded+": "+r.wounded:"")+lead:"";
 }
 export const unitNames=language=>Object.fromEntries(Object.entries(wordsFor(language).units).map(([id,[icon,name]])=>[id,icon+" "+name]));
 // brief leaves out what the squad would not bring at all.
@@ -109,6 +110,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
    const o=lead?{...r,...r.led[lead]}:r;
    const card=add("article",undefined,"lair-card"),[icon,name]=w.raids[o.id];
    foldCard(card,add("h3",icon+" "+w.raid+": "+name+" · "+duration(o.ms,t),"",card),"raid-"+o.id);
+   const tale=loreOf(language)?.raids[o.id];if(tale)add("p",tale,"item-tale",card);
    const few=ready<a.minSquad;
    if(!few)add("p",w.chance+": "+o.chance+"% · "+w.loot+": "+loot(o.loot),"",card);
    button(few?w.need+": "+a.minSquad:w.send+" · "+o.chance+"%","raid:"+o.id+(lead?":"+lead:""),few,card);
