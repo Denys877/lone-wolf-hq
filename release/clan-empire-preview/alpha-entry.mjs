@@ -49,14 +49,22 @@ async function startConfiguredAlpha({doc,lifecycle,enableTraining=false,enableDa
  }
  lifecycle?.addEventListener("pagehide",onHide);
  try{
+  handle=Object.freeze({getState:entry.getState,loaded:()=>!!view?.loaded(),
+   // The same signed-in session asks again: Telegram's proof works only once.
+   async retry(){
+    if(closed)throw Error("authentication_required");
+    if(entry.getState().phase==="error")await entry.enter();
+    if(view)await view.refresh();else await mountReady();
+    if(!closed)drawRegistration();
+   },canRetry:()=>!closed&&entry.hasSession(),
+   async register(nickname,form){if(closed||entry.getState().phase!=="new")throw Error("registration_unavailable");await entry.register(nickname,form);await mountReady();return entry.getState();},close});
   await entry.enter();
-  if(lifecycle&&entry.getState().phase==="error"){
+  if(lifecycle&&entry.getState().phase==="error"&&!entry.hasSession()){
    const failed=entry.getState();
    await close();
    return Object.freeze({getState:()=>failed,close});
   }
   await mountReady();
-  handle=Object.freeze({getState:entry.getState,async register(nickname,form){if(closed||entry.getState().phase!=="new")throw Error("registration_unavailable");await entry.register(nickname,form);await mountReady();return entry.getState();},close});
   if(!closed)drawRegistration();
   return handle;
  }catch(e){await close().catch(()=>{});throw e;}

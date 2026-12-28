@@ -375,6 +375,10 @@ def check_closed_alpha_layout(browser):
                       lambda route: route.fulfill(content_type="text/javascript", body=""))
         page = context.new_page()
         page.goto(ORIGIN + "/closed-alpha.html")
+        # The loading screen lies above everything until the game is ready.
+        assert page.locator("#splash header #lang").count() == 1
+        page.evaluate("async()=>{const {splash}=await import('/splash.mjs');await splash.leave();}")
+        assert page.locator("#splash").count() == 0 and page.locator("main>header #lang").count() == 1
         for lang in ["ru", "uk", "en"]:
             page.evaluate("""async lang=>{
                 const {renderShop}=await import('/shop-view.mjs');

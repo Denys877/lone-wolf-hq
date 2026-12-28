@@ -1,10 +1,10 @@
 import {renderCharacter} from "./character.mjs";
 const unavailable={ru:"Волк не загрузился. Обнови игру",uk:"Вовк не завантажився. Онови гру",en:"Character data unavailable"};
-export function renderServerCharacter(doc,snapshot,language="ru"){
+export function renderServerCharacter(doc,snapshot,language="ru",waiting=false){
  const panel=doc.getElementById("character-panel");
  if(!snapshot?.character||!snapshot?.wallet||!snapshot?.inventory){
   panel.hidden=true;
-  doc.getElementById("notice").textContent=unavailable[language]??unavailable.ru;
+  doc.getElementById("notice").textContent=waiting?"":unavailable[language]??unavailable.ru;
   for(const id of ["name","level","bars","stats","gameid","appearance"])doc.getElementById(id).replaceChildren();
   return false;
  }

@@ -1,14 +1,31 @@
 import {startIsolatedAlpha} from "./alpha-entry.mjs";
 import {showView} from "./home-scene.mjs";
+import {splash as screen} from "./splash.mjs";
 // Static assets never carry the bot token, allowlist or a fallback endpoint.
 // The actual isolated server must deliberately provide a no-store config.
 const initialStages=new Map([["/v1/session/login","LOGIN"],["/v1/character/read","CHARACTER"],["/v1/snapshot/read-v2","SNAPSHOT"]]);
 const stateErrors=new Map([["authentication_required","AUTH"],["rate_limited","RATE"],["invalid_response","INVALID"],["invalid_request","REQUEST"],["service_unavailable","SERVICE"]]);
-function entryErrorMessage(doc){
- const lang=doc.getElementById("lang")?.value;
- return ({ru:"Вход не завершён. Открой игру заново из тестового бота. Код: ",uk:"Вхід не завершено. Відкрий гру знову з тестового бота. Код: ",en:"Sign-in incomplete. Reopen the game from the test bot. Code: "})[lang]??"Вход не завершён. Открой игру заново из тестового бота. Код: ";
+// What failed, told by the last answer of the server. A refused sign-in keeps its old words.
+const causes={
+ auth:{ru:"Вход не завершён. Открой игру заново из тестового бота.",uk:"Вхід не завершено. Відкрий гру знову з тестового бота.",en:"Sign-in incomplete. Reopen the game from the test bot."},
+ offline:{ru:"Нет интернета. Проверь связь.",uk:"Немає інтернету. Перевір зв’язок.",en:"No internet. Check your connection."},
+ timeout:{ru:"Сервер отвечает слишком долго.",uk:"Сервер відповідає надто довго.",en:"The server takes too long to answer."},
+ server:{ru:"Сервер недоступен. Попробуй чуть позже.",uk:"Сервер недоступний. Спробуй трохи пізніше.",en:"The server is unavailable. Try a little later."},
+ rate:{ru:"Слишком быстро. Подожди минуту.",uk:"Зашвидко. Зачекай хвилину.",en:"Too fast. Wait a minute."},
+ player:{ru:"Сведения об игроке не пришли.",uk:"Відомості про гравця не надійшли.",en:"The player data did not arrive."},
+ wolf:{ru:"Волк не загрузился.",uk:"Вовк не завантажився.",en:"The wolf did not load."}
+};
+const codeWord={ru:"Код",uk:"Код",en:"Code"};
+export function failureCause(code,{online=true,late=false}={}){
+ if(online===false)return "offline";
+ if(/-(401|409)-|-AUTH$/.test(code))return "auth";
+ if(/-429-|-RATE$/.test(code))return "rate";
+ if(/-NETWORK-/.test(code))return late?"timeout":"server";
+ return code.startsWith("CHARACTER")?"player":code.startsWith("SNAPSHOT")?"wolf":code.startsWith("LOGIN-5")||code.startsWith("CONFIG")?"server":"auth";
 }
-function showFailure(doc,status,code,hint,telegram){
+let forget=()=>{};
+function showFailure(doc,status,code,hint,telegram,cause="auth"){
+ forget();
  const messages={
   INVITE:{ru:"В игру пускают по приглашению. Попроси у друга ссылку: в игре есть кнопка «Пригласить волка». Твой номер Telegram:",uk:"До гри пускають за запрошенням. Попроси в друга посилання: у грі є кнопка «Запросити вовка». Твій номер Telegram:",en:"You need an invitation to play. Ask a friend for a link: the game has an \"Invite a wolf\" button. Your Telegram number:"},
   FULL:{ru:"Мест в тесте пока нет. Попробуй зайти по этой ссылке позже.",uk:"Місць у тесті поки немає. Спробуй зайти за цим посиланням пізніше.",en:"The test is full right now. Try this link again later."},
@@ -56,11 +73,14 @@ function showFailure(doc,status,code,hint,telegram){
    }
    return;
   }
-  status.textContent=code?entryErrorMessage(doc)+code:(unavailable[selector?.value]??unavailable.ru);
+  const lang=["ru","uk","en"].includes(selector?.value)?selector.value:"ru";
+  status.textContent=code?causes[cause][lang]+" "+codeWord[lang]+": "+code:unavailable[lang];
  }
  render();
  selector?.addEventListener?.("change",render);
+ forget=()=>{selector?.removeEventListener?.("change",render);forget=()=>{};};
 }
+const refusedTitle={ru:"Вход не завершён",uk:"Вхід не завершено",en:"Sign-in incomplete"};
 // Use Telegram's native window controls. An unavailable bridge must not block login.
 export function configureGameWindow(doc,app){
  if(!app)return;
@@ -117,20 +137,25 @@ export function setupInvite(doc,telegram){
  selector?.addEventListener?.("change",draw);
  draw();button.hidden=false;
 }
-export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startIsolatedAlpha}){
- const status=doc.getElementById("alpha-status"),loc=doc.location;
+export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startIsolatedAlpha,splash=null,again=false}){
+ const status=doc.getElementById("alpha-status"),loc=doc.location,online=()=>doc.defaultView?.navigator?.onLine;
+ const restart=()=>{forget();void bootClosedAlpha({doc,telegram,fetchImpl,start,splash,again:true});};
+ let asked=false;
  try{
   if(loc?.protocol!=="https:"||loc.pathname!=="/clan-empire-test/"||loc.hostname==="supabase.co"||loc.hostname?.endsWith(".supabase.co"))throw Error("alpha_disabled");
   const proof=telegram?.initData;
   if(typeof proof!=="string"||!proof||proof.length>16384||!/^[a-f0-9]{64}$/.test(new URLSearchParams(proof).get("hash")??""))throw Error("telegram_required");
   if(typeof fetchImpl!=="function")throw Error("alpha_disabled");
-  configureGameWindow(doc,telegram);
+  if(!again)configureGameWindow(doc,telegram);
+  splash?.step("telegram");asked=true;
   const response=await fetchImpl(loc.origin+"/clan-empire-test/config.json",{cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(10000)});
+  asked=false;
   if(!response.ok||!response.headers.get("content-type")?.startsWith("application/json")||response.url!==loc.origin+"/clan-empire-test/config.json")throw Error("alpha_disabled");
   const config=await response.json();
   if(!config||typeof config!=="object"||Object.keys(config).length!==2||config.enabled!==true||config.apiOrigin!==loc.origin)throw Error("alpha_disabled");
+  splash?.step("config");
   // Forward API calls only to this origin, never to an arbitrary host.
-  let diagnosing=true,lastCode="ENTRY",hint;
+  let diagnosing=true,lastCode="ENTRY",hint,late=false;
   const sameOriginFetch=(url,options)=>{
    if(typeof url!=="string"||new URL(url).origin!==loc.origin||!new URL(url).pathname.startsWith("/v1/"))throw Error("alpha_disabled");
    const stage=diagnosing?initialStages.get(new URL(url).pathname):null;
@@ -138,6 +163,7 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
     try{
      const response=await fetchImpl(url,{...options,keepalive:new URL(url).pathname==="/v1/session/logout",credentials:"omit",redirect:"error",cache:"no-store"});
      if(stage&&diagnosing)lastCode=stage+"-"+(Number.isInteger(response.status)&&response.status>=100&&response.status<=599?response.status:"UNKNOWN");
+     if(stage&&diagnosing){if(response.ok)splash?.step(stage.toLowerCase());else if(stage==="SNAPSHOT")splash?.wait();}
      if(stage==="LOGIN"&&[401,409].includes(response.status)){
       try{
        const {reason,minutes}=await response.clone().json();
@@ -147,7 +173,7 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
       }catch{/* Old gateway or invalid JSON: retain the bounded HTTP code. */}
      }
      return response;
-    }catch(error){if(stage&&diagnosing)lastCode=stage+"-NETWORK";throw error;}
+    }catch(error){if(stage&&diagnosing){lastCode=stage+"-NETWORK";late=error?.name==="TimeoutError";if(stage==="SNAPSHOT")splash?.wait();}throw error;}
    };
    return call();
   };
@@ -160,14 +186,34 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
   let handle;
   try{handle=await start({doc,enabled:true,apiOrigin:loc.origin,getTelegramProof:()=>proof,fetchImpl:sameOriginFetch});}
   finally{diagnosing=false;}
-  const entryState=handle.getState();
-  if(entryState.phase==="error"){
-   const suffix=stateErrors.get(entryState.error)??"UNKNOWN";
-   showFailure(doc,status,lastCode+"-"+suffix,hint,telegram);
-  }else setupInvite(doc,telegram);
+  // The start is over when the wolf is on the screen or can be created.
+  async function settle(){
+   const state=handle.getState(),empty=state.phase==="ready"&&handle.loaded?.()===false;
+   if(state.phase!=="error"&&!empty){
+    setupInvite(doc,telegram);
+    if(splash){if(state.phase==="ready")await splash.pictures();await splash.leave();}
+    return;
+   }
+   const suffix=stateErrors.get(state.error)??(empty?"EMPTY":"UNKNOWN"),code=lastCode+"-"+suffix,cause=failureCause(code,{online:online(),late});
+   showFailure(doc,status,code,hint,telegram,cause);
+   // A used proof cannot sign in twice: then only Telegram opens the game again.
+   const repeat=async()=>{
+    forget();
+    if(!handle.canRetry?.()){try{await handle.close?.();}catch{/* The old session ends by itself. */}return restart();}
+    diagnosing=true;late=false;hint=undefined;
+    try{await handle.retry();}catch{/* The state tells what happened. */}finally{diagnosing=false;}
+    await settle();
+   };
+   splash?.fail(hint?{title:refusedTitle}:{},hint?.reason==="REPLAY"?null:repeat);
+  }
+  if(splash)void settle();else await settle();
   return handle;
- }catch{
-  showFailure(doc,status);
+ }catch(error){
+  // No answer at all is a broken connection; anything else is a closed door.
+  const late=error?.name==="TimeoutError";
+  if(asked)showFailure(doc,status,"CONFIG-NETWORK-SERVICE",undefined,telegram,failureCause("CONFIG-NETWORK-SERVICE",{online:online(),late}));
+  else showFailure(doc,status);
+  splash?.fail({},telegram?.initData?restart:null);
   return null;
  }
 }
@@ -190,7 +236,7 @@ export function setupBackButton(doc,app){
 }
 if(typeof document!=="undefined"&&document.getElementById("lang"))restoreLanguage(document.getElementById("lang"));
 if(typeof document!=="undefined")setupBackButton(document,globalThis.Telegram?.WebApp);
-if(typeof document!=="undefined")void bootClosedAlpha({doc:document,telegram:globalThis.Telegram?.WebApp});
+if(typeof document!=="undefined")void bootClosedAlpha({doc:document,telegram:globalThis.Telegram?.WebApp,splash:screen});
 
 function setupMusic(toggle){
  const lang=document.getElementById("lang");

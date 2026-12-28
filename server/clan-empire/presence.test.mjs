@@ -18,8 +18,8 @@ test("the page asks only while visible and never shows a stale number",async t=>
  const root={hidden:false,textContent:""},on={},doc={hidden:false,addEventListener:(k,f)=>{on[k]=f;},removeEventListener:k=>{delete on[k];}};
  let calls=0,reply=async()=>({online:3});const flush=()=>new Promise(r=>setImmediate(r));
  const v=mountPresence({doc,root,language:"ru",ping:()=>{calls++;return reply();}});await flush();
- assert.equal(root.textContent,"🟢 Сейчас в игре: 3");assert.equal(root.hidden,false);
- v.setLanguage("en");assert.equal(root.textContent,"🟢 Playing now: 3");
+ assert.equal(root.textContent,"Сейчас в игре: 3");assert.equal(root.hidden,false);
+ v.setLanguage("en");assert.equal(root.textContent,"Playing now: 3");
  on.visibilitychange();await flush();assert.equal(calls,1);
  doc.hidden=true;t.mock.timers.tick(PING_MS*3);await flush();assert.equal(calls,1);
  doc.hidden=false;on.visibilitychange();await flush();assert.equal(calls,2);

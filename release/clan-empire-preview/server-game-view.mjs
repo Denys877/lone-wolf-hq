@@ -150,7 +150,8 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   renderGuide(guideRoot,snapshot,language);
   renderQuestBoard(questRoot,snapshot?.quests,language,snapshot?.wilds?.quests===true?{run:claimQuest,dust:!!(snapshot?.lair?.founded&&snapshot.lair.dust),fighting:!!(display.result?.ongoing||display.result?.scouting),
    disabled:!!(display.busy||display.pending||display.refreshRequired)}:null);
-  renderServerCharacter(doc,snapshot,language);
+  // Not yet here is not the same as failed.
+  renderServerCharacter(doc,snapshot,language,!display.error&&!display.refreshRequired);
   renderHeroServices(doc.getElementById("hero-services"),{snapshot,state:display,language,run:heroOrder});
   renderPaths(doc.getElementById("wolf-paths"),{snapshot,state:display,language,now:clock(),act:order,onError:report});
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,now:clock(),
@@ -231,6 +232,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  watcher=watchProgress({doc,gameId,storage,busy:()=>state.busy,refresh,onError:report});
  return Object.freeze({
   refresh,
+  loaded:()=>!!snapshot,
   setOnline:count=>home?.setOnline(count),
   setLanguage(value){if(!["ru","uk","en"].includes(value))throw Error("invalid_language");language=value;draw();},
   close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
