@@ -164,8 +164,8 @@ export function renderHunterBook(doc,parent,{hunter,bosses,language}){
  if(!t){add("p","…");return;}
  const named=bossNames[language]??bossNames.ru;
  const rows=[...hunter.book.filter(b=>t.animals[b.id]).map(b=>[t.animals[b.id][0],b.kills]),
-  ...Object.keys(BOSSES).map((id,i)=>[named[i+1],bosses?.[id]??0]).filter(([,n])=>n>0)];
+  ...Object.keys(BOSSES).map((id,i)=>[named[i+1],bosses?.[id]??0,"title-face"]).filter(([,n])=>n>0)];
  if(!rows.length){add("p",w.empty);return;}
  const list=add("ul",undefined,"book-list");
- for(const [title,kills] of rows){const li=add("li",undefined,"",list);add("span",title,"",li);add("b","× "+kills,"",li);}
+ for(const [title,kills,face] of rows){const li=add("li",undefined,"",list);add("span",title,face??"",li);add("b","× "+kills,"",li);}
 }

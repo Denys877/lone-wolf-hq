@@ -23,7 +23,7 @@ export function createMarks(win){
 // The card with the jump, the buttons and the remembered places.
 export function guideCard({add,button,language,cell,marks,go,home,heart,share,redraw}){
  const g=guideWords(language);
- add("h2",g.title);add("p","📍 "+g.here+": "+point(cell),"world-facts");
+ add("h2",g.title,"title-face");add("p","📍 "+g.here+": "+point(cell),"world-facts");
  const row=add("div",undefined,"world-jump"),fields=["X","Y"].map((name,i)=>{const label=add("label",name,"",row),input=add("input",undefined,"",label);Object.assign(input,{type:"number",inputMode:"numeric",min:0,max:SIZE-1,value:Object.values(at(cell))[i]});return input;});
  const hint=add("p",g.bad,"world-facts");hint.hidden=true;hint.setAttribute("role","status");
  const jump=button(g.go,()=>{

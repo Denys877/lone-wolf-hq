@@ -1,14 +1,14 @@
-.inventory-title{font-family:"PT Serif",Georgia,serif;color:#e5c582;margin:1rem 0 .5rem}
+.inventory-title{font-family:var(--text);color:#e5c582;margin:1rem 0 .5rem}
 .inventory-gear,.inventory-bag{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .inventory-bag{grid-template-columns:repeat(5,minmax(0,1fr))}
-.inventory-cell{min-width:0;min-height:64px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:8px;border:1px solid #5d5472;border-radius:8px;background:#18151c;color:#e5c582;text-align:center;overflow-wrap:anywhere;font-family:"PT Serif",Georgia,serif;font-size:.75rem}
+.inventory-cell{min-width:0;min-height:64px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:8px;border:1px solid #5d5472;border-radius:8px;background:#18151c;color:#e5c582;text-align:center;overflow-wrap:anywhere;font-family:var(--text);font-size:.75rem}
 .inventory-cell[data-rarity=uncommon]{border-color:#45a85b}.inventory-cell[data-rarity=rare]{border-color:#4285df}.inventory-cell[data-rarity=epic]{border-color:#a15cde}.inventory-cell[data-rarity=legendary]{--item-frame:#d4af37}
 .inventory-action{max-width:100%;font:inherit;color:#e5c582;background:#201a29;border:1px solid #5d5472;border-radius:4px;padding:4px;cursor:pointer}
 .inventory-action:disabled{opacity:.5;cursor:default}
-.inventory-bonuses{color:#e5c582;font-family:"PT Serif",Georgia,serif}
+.inventory-bonuses{color:#e5c582;font-family:var(--text)}
 @media(max-width:420px){.inventory-bag{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
-.inventory-effective-stats{margin:12px 0;padding:12px;border:1px solid #5d5472;border-radius:8px;background:#110e14;color:#e5d6b2;font-family:"PT Serif",Georgia,serif}
+.inventory-effective-stats{margin:12px 0;padding:12px;border:1px solid #5d5472;border-radius:8px;background:#110e14;color:#e5d6b2;font-family:var(--text)}
 .inventory-effective-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #3b3549}
 .inventory-effective-row:last-child{border-bottom:0}.inventory-effective-label{min-width:0;overflow-wrap:anywhere}.inventory-effective-value{margin:0;color:#d4b46a;font-weight:bold;font-variant-numeric:tabular-nums;flex-shrink:0}
 
@@ -36,7 +36,7 @@
 .closed-alpha #inventory-panel,.closed-alpha #shop-panel{padding-block:8px;margin-block:8px}
 .section-disclosure{min-width:0}
 .section-disclosure+.section-disclosure{border-top:1px solid #5d5472;margin-top:4px}
-.section-disclosure-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;list-style:none;padding:8px 2px;color:#e5c582;font:700 1.25rem "PT Serif",Georgia,serif;cursor:pointer;overflow-wrap:anywhere;touch-action:manipulation}
+.section-disclosure-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;list-style:none;padding:8px 2px;color:#e5c582;font:700 1.25rem var(--text);cursor:pointer;overflow-wrap:anywhere;touch-action:manipulation}
 .section-disclosure-heading::-webkit-details-marker{display:none}
 .section-disclosure-heading::marker{content:""}
 .section-disclosure-heading::after{content:"";flex:0 0 10px;width:10px;height:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:4px;margin-bottom:4px}
@@ -58,7 +58,7 @@
  display:grid;place-items:center;align-content:center;gap:4px;
  border:1px dashed #5d5472;border-radius:8px;
  background:linear-gradient(150deg,#1c1822,#100e12);color:#c3b292;
- font:12px "PT Serif",Georgia,serif;overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation;
+ font:12px var(--text);overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation;
 }
 .wolf-slot svg {width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round}
 .wolf-slot[data-rarity] {
@@ -75,14 +75,14 @@
 .wolf-slot .item-artwork:not(:has(img:not(.artwork-pending):not([hidden]))) {display:none}
 
 /* Resources at the top of the backpack: five in a row, one line about the chosen one. */
-.resource-title{font:700 1rem "PT Serif",Georgia,serif;color:#e5c582;margin:4px 0 8px}
+.resource-title{font:700 1rem var(--text);color:#e5c582;margin:4px 0 8px}
 .resource-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.closed-alpha #inventory-panel .resource-tile{position:relative;min-width:0;min-height:64px;margin:0;padding:4px 2px;display:grid;justify-items:center;align-content:start;gap:2px;border:1px solid #5d5472;border-image:none;border-radius:8px;background:radial-gradient(ellipse at top,#241d2e,#100e12);color:#d9c9a4;font:12px/1.2 "PT Serif",Georgia,serif;cursor:pointer;touch-action:manipulation}
+.closed-alpha #inventory-panel .resource-tile{position:relative;min-width:0;min-height:64px;margin:0;padding:4px 2px;display:grid;justify-items:center;align-content:start;gap:2px;border:1px solid #5d5472;border-image:none;border-radius:8px;background:radial-gradient(ellipse at top,#241d2e,#100e12);color:#d9c9a4;font:12px/1.2 var(--text);cursor:pointer;touch-action:manipulation}
 .closed-alpha #inventory-panel .resource-tile[aria-pressed=true]{outline:2px solid #b58cf2;outline-offset:-2px;background:radial-gradient(ellipse at top,#3a2856,#16111d)}
 .resource-tile svg{width:36px;height:36px;display:block}
 .resource-count{font-size:.875rem;color:#ffe8b4;font-variant-numeric:tabular-nums}
 .resource-name{max-width:100%;overflow-wrap:anywhere;hyphens:auto}
 .resource-none svg{opacity:.4;filter:grayscale(.7)}.resource-none .resource-count{color:#9b8fa8}
-.resource-info{min-height:48px;margin:8px 0 12px;font:.875rem/1.35 "PT Serif",Georgia,serif;color:#d9c9a4}.resource-info strong{color:#ffe8b4}
-@media(max-width:350px){.resource-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.resource-info{min-height:48px;margin:8px 0 12px;font:.875rem/1.35 var(--text);color:#d9c9a4}.resource-info strong{color:#ffe8b4}
+@media(max-width:379px){.resource-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:350px){.closed-alpha .wolf-slot{padding-left:0;padding-right:0;letter-spacing:-.03em}}

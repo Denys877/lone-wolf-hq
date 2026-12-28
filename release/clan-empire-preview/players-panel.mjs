@@ -78,7 +78,7 @@ export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{}
  }
  function about(p,to){
   const line=make("p","pl-about",to);if(p.clan){line.append(crestNode(doc,p.clan.crest));make("span","",line).textContent=p.clan.name;}
-  if(p.leader)make("span","",line).textContent="🐾 "+t.leader;
+  if(p.leader)make("span","title-face",line).textContent="🐾 "+t.leader;
   make("span","",line).textContent=p.me?t.me:status(p);
  }
  function pick(key){picked=key;why=failedYard="";drawStrip();drawRows();}

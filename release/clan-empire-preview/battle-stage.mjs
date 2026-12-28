@@ -157,7 +157,7 @@ export function createStage(doc){
  }
  function paint(s,before){
   for(const [side,p] of [[you,s.hero],[foe,s.foe]]){
-   side.name.textContent=p.name+(p.level?" · "+p.level+" "+t.lv:"");side.max=Math.max(1,p.max??Math.max(p.least??1,same(before,s)?side.max:1));side.bar.max=side.max;
+   side.name.className=side===foe&&foeOf(p.id).boss?"title-face":"";side.name.textContent=p.name+(p.level?" · "+p.level+" "+t.lv:"");side.max=Math.max(1,p.max??Math.max(p.least??1,same(before,s)?side.max:1));side.bar.max=side.max;
    side.bar.setAttribute("aria-label",p.name);side.tags.replaceChildren(...(p.effects??[]).map(x=>{const n=doc.createElement("span");n.textContent=x;return n;}));
   }
   caption.textContent=s.caption??"";node.dataset.end=s.end??"";node.classList.toggle("battle-rage",!!s.foe.enraged);
@@ -227,7 +227,7 @@ export function createStage(doc){
    if(m.kind==="text"){
     const big=m.cls==="big",size=big?34:m.cls==="word"||m.cls==="gold"?18:26,pop=k<.14?.6+k/.14*.6:1.2-Math.min(.2,(k-.14)*1.6);
     ctx.globalAlpha=Math.min(1,fade*2.4);ctx.translate(Math.min(W-34,Math.max(34,m.x)),Math.max(m.cls==="gold"||m.cls==="word"?78:104,m.y-(m.cls==="gold"||m.cls==="word"?26:0)-34*(1-(1-k)*(1-k))));ctx.scale(pop,pop);
-    ctx.font="700 "+size+"px 'PT Serif',Georgia,serif";ctx.textAlign="center";ctx.lineJoin="round";ctx.lineWidth=5;ctx.strokeStyle="#0a0708";ctx.strokeText(m.text,0,0);
+    ctx.font="700 "+size+"px Forum,Georgia,serif";ctx.textAlign="center";ctx.lineJoin="round";ctx.lineWidth=5;ctx.strokeStyle="#0a0708";ctx.strokeText(m.text,0,0);
     ctx.fillStyle={hit:"#fff1cf",hurt:"#ff6a58",big:"#ffb52e",heal:"#8dff9b",word:"#d7dbe8",gold:"#ffd36a"}[m.cls]??"#fff";ctx.fillText(m.text,0,0);
    }else if(m.kind==="slash"){
     ctx.globalCompositeOperation="lighter";ctx.translate(m.x,m.y);if(m.flip)ctx.scale(-1,1);ctx.lineCap="round";ctx.shadowColor=m.colour;ctx.shadowBlur=10;

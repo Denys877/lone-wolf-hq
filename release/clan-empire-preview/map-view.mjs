@@ -167,7 +167,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(flip){c.save();c.translate(x,0);c.scale(-1,1);c.drawImage(i,-sw/2,y-sh,sw,sh);c.restore();}else c.drawImage(i,x-sw/2,y-sh,sw,sh);
  }
  function tag(text,x,y,color,crest){
-  const f=Math.max(1,.85/view.z);c.font="700 "+14*f+"px 'PT Serif',Georgia,serif";
+  const f=Math.max(1,.85/view.z);c.font="700 "+14*f+"px Forum,Georgia,serif";
   const tw=c.measureText(text).width+16*f;c.fillStyle="#14110cd9";c.beginPath();
   if(c.roundRect)c.roundRect(x-tw/2,y,tw,22*f,8*f);else c.rect(x-tw/2,y,tw,22*f);
   c.fill();c.fillStyle=color;c.textAlign="center";c.textBaseline="middle";c.fillText(text,x,y+11.5*f);
@@ -253,7 +253,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   const k=Math.min((w/2-36)/Math.abs(dx||1),(h/2-(dy<0?96:36))/Math.abs(dy||1)),x=w/2+dx*k,y=h/2+dy*k,far=near(own().home,placeOf(view.x,view.y));sign={x,y};
   c.setTransform(dpr,0,0,dpr,dpr*x,dpr*y);c.fillStyle="#14110ce6";c.strokeStyle="#ffe29a";c.lineWidth=2;c.beginPath();c.arc(0,0,20,0,7);c.fill();c.stroke();
   c.save();c.rotate(Math.atan2(dy,dx));c.fillStyle="#ffe29a";c.beginPath();c.moveTo(31,0);c.lineTo(20,-8);c.lineTo(20,8);c.fill();c.restore();
-  c.fillStyle="#ffe29a";c.font="700 14px 'PT Serif',Georgia,serif";c.textAlign="center";c.textBaseline="middle";c.fillText(String(far),0,1);
+  c.fillStyle="#ffe29a";c.font="700 14px Forum,Georgia,serif";c.textAlign="center";c.textBaseline="middle";c.fillText(String(far),0,1);
  }
  // Has the server answered for everything on the screen?
  const covered=()=>{const a=area0();return !!loaded&&a.x0>=loaded.x0&&a.y0>=loaded.y0&&a.x1<=loaded.x1&&a.y1<=loaded.y1;};
@@ -325,7 +325,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
     share:(text,copied)=>{const whole="📍 "+districtName(world?.district,language)+" · "+text;if(share)share(whole);else void Promise.resolve(win.navigator?.clipboard?.writeText(whole)).then(copied).catch(()=>{});}});
    tick();return;
   }
-  if(picked.kind==="boss"){add("h2",t.boss[0]);if(lord())bossCard(add,button,order,busy);else add("p",t.boss[1]);}
+  if(picked.kind==="boss"){add("h2",t.boss[0],"title-face");if(lord())bossCard(add,button,order,busy);else add("p",t.boss[1]);}
   else if(picked.fort){
    if(!holds()){picked=null;card.hidden=true;tick();return;}
    update=fortCard({doc,add,button,sliders,language,t,now:clock(),busy,fort:holds()[picked.fort-1],forts:world.forts,own:garrison(),home:own().home,army:a,den:denLevel(),energy:snapshot.character.energy,clan:world.clan,open,

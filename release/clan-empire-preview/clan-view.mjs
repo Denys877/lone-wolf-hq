@@ -141,7 +141,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
  function inside({add,button,twice,card,field,off,wood,gold}){
   const m=page.mine,boss=mayManage(m.role,"take"),top=card("","clan-top");
   top.append(crestNode(doc,m.crest));const title=add("div",undefined,"",top);
-  add("h3",m.name,"",title);add("p",t.level+" "+m.level+" · "+t.size+": "+m.members.length+" / "+clanSize(m.level)+" · "+t.role[m.role],"",title);
+  add("h3",m.name,"",title);add("p",t.level+" "+m.level+" · "+t.size+": "+m.members.length+" / "+clanSize(m.level)+" · ","",title).append(add("span",t.role[m.role],"title-face",title));
   if(m.link)button(t.chat,()=>{draw(true);openLink("https://t.me/"+m.link);},root,{disabled:false});
   if(m.asks.length){
    const box=card(t.asks+": "+m.asks.length,"clan-hot","asks");
