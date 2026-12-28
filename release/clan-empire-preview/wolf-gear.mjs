@@ -3,6 +3,8 @@
 // Armour already contains the body under it; a weapon already contains the fist.
 export const GEAR=Object.freeze(["armor","amulet","boots","gloves","weapon","helmet","shield"]);
 const rarities=["common","uncommon","rare","epic","legendary"],bare={armor:"body",weapon:"hand"};
+// The sword goes through the hand: the palm behind the hilt, the fingers and the thumb
+// in front of it. In armour or gloves (g) the hand wears a gauntlet, else it is a paw.
 // Under a helmet the body has no head of its own (h), so the helmet can be the size
 // of the head and no ears or cheeks look out from behind it.
 // items: the inventory as the server sent it. Slots without a picture are ignored.
@@ -11,8 +13,8 @@ const equipped=items=>GEAR.map(slot=>{
   return {slot,name:item?slot+"_"+item.rarity:bare[slot]??null};
  });
 export function wolfLayers(items){
- const layers=equipped(items),helmet=layers.some(l=>l.slot==="helmet"&&l.name);
- return layers.map(l=>l.slot==="armor"&&helmet?{...l,name:l.name+"-h"}:l);
+ const layers=equipped(items),on=slot=>{const n=layers.find(l=>l.slot===slot).name;return !!n&&n!==bare[slot];},steel=on("weapon")&&(on("armor")||on("gloves"));
+ return layers.map(l=>l.slot==="armor"&&on("helmet")?{...l,name:l.name+"-h"}:l.slot==="weapon"&&steel?{...l,name:l.name+"-g"}:l);
 }
 // The black she-wolf has the figure of the silver one and the marked wolf that of
 // the black one, so whatever shows no fur is shared.
@@ -28,4 +30,4 @@ export function campLayers(items){
 }
 export const campBag=stage=>"./assets/scenes/wolf/bag-"+stage+".webp";
 export const campWolf=(form,name)=>"./assets/scenes/wolf/"+(name.startsWith("weapon")?"":coat(form,(form==="marked"?/^(?:amulet|gloves|boots)/:/^(?:amulet|gloves)/).test(name))+"-")+name+".webp";
-export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+coat(form,(form==="marked"?/^(?:amulet|boots|gloves|shield|helmet)/:/^(?:amulet|boots|gloves|shield)/).test(name))+"/"+name+".webp";
+export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+(/^weapon.*-g$/.test(name)?"black":coat(form,(form==="marked"?/^(?:amulet|boots|gloves|shield|helmet)/:/^(?:amulet|boots|gloves|shield)/).test(name)))+"/"+name+".webp";

@@ -69,6 +69,9 @@ test("the painting follows the den and fits any screen; the wolf wears exactly w
  assert.equal(wolfLayers([helmet])[0].name,"body-h");assert.equal(wolfLayers(worn("epic"))[0].name,"armor_epic-h");assert.equal(campLayers([helmet])[0].name,"body");
  await access(new URL(portraitWolf("black","body-h"),import.meta.url));await access(new URL(portraitWolf("silver","body-h"),import.meta.url));
  for(const form of ["black","silver","shadow","marked"])for(const set of [[],...["common","uncommon","rare","epic","legendary"].map(worn)])for(const {name} of wolfLayers(set))if(name)await access(new URL(portraitWolf(form,name),import.meta.url));
+ // A gauntlet holds the sword as soon as armour or gloves are worn, otherwise a paw.
+ const hold=(...on)=>wolfLayers(worn("rare").filter(i=>on.includes(i.slot))).find(l=>l.slot==="weapon").name;
+ assert.equal(hold("weapon"),"weapon_rare");assert.equal(hold("weapon","helmet"),"weapon_rare");assert.equal(hold("weapon","gloves"),"weapon_rare-g");assert.equal(hold("weapon","armor"),"weapon_rare-g");assert.equal(hold("armor"),"hand");
  assert.deepEqual(campLayers([]).map(l=>l.name),["body",null,null,null,null]);
  assert.deepEqual(campLayers(worn("epic")).map(l=>l.name),["armor_epic-bg","amulet_epic","boots_epic","gloves_epic","weapon_epic"]);
  for(const form of ["black","silver","shadow","marked"])for(const rarity of ["common","uncommon","rare","epic","legendary"])for(let set=0;set<128;set++)

@@ -66,7 +66,7 @@ export function createStage(doc){
    all.forEach((img,i)=>{if(!img)return;if(layers[i].slot==="weapon")a.drawImage(img,0,0,512,768);if(layers[i].slot==="shield")g.drawImage(img,0,0,512,768);});
    for(const [c,to] of [[body,b],[arm,a],[shield,g]]){const q=lit(c,512,768,1);to.clearRect(0,0,512,768);to.drawImage(q,0,0);}
    rigs.drop(hero?.figure);
-   const rarity=layers.find(l=>l.slot==="weapon")?.name.split("_")[1];
+   const rarity=layers.find(l=>l.slot==="weapon")?.name.split(/[_-]/)[1];
    hero={figure:rigs.create(body,heroRig),shade:shade(body,arm,shield),arm,shield:layers.some(l=>l.slot==="shield")?shield:null,steel:steel[rarity]??null};
   }));
  }
