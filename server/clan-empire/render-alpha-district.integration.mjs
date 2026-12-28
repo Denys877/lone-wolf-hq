@@ -77,7 +77,7 @@ try{
  const [{at:clock}]=await owner.unsafe("select (extract(epoch from clock_timestamp())*1000)::bigint as at");
  const take=i=>runtime.begin(async tx=>{await tx.unsafe("set local role render_alpha_hunt");await tx.unsafe("select set_config('clan_empire.alpha_account',$1,true)",[ids[i]]);return (await tx.unsafe("select clan_empire.take_place_v1($1::uuid,1,'s5.1.7',$2::bigint) as ok",[ids[i],Number(clock)+60000]))[0].ok;});
  assert.equal((await Promise.all([...Array(10).keys()].map(take))).filter(Boolean).length,1);
- await assert.rejects(owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{map,home}',to_jsonb($2::int)) where account_id=$1",[ids[3],homes[0]]),{code:"23505"});
+ await assert.rejects(owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{map,home}',to_jsonb($2::int)) where account_id=$1",[ids[3],moved.get(ids[0]).map.home]),{code:"23505"});
  console.log("PASS the old server is stopped, one place goes to one squad, one cell to one lair.");
  // The way back. Squads must be home; what was earned since the move stays.
  await assert.rejects(undoDistrict(owner),/migration_squads_away/);assert.deepEqual(await everything(),after);
