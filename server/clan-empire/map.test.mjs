@@ -151,3 +151,8 @@ test("old lairs open unchanged and the map stays hidden until the database has i
  assert.deepEqual([v.army.march.n,v.army.used,v.map.moved],[4,5,false]);
  const x=world();x.closed=true;assert.throws(()=>cleanLair({...old,map:{home:9999}}),/invalid_lair_state/);
 });
+test("no lair can stand on the land of the clan war, for any player and any order",async()=>{
+ const {landOf}=await import("../../release/clan-empire-preview/fort-world.mjs");let inside=0;
+ for(let c=0;c<900;c++)if(landOf(c)){inside++;assert.equal(canLive(c),false);}
+ assert.equal(inside,196);for(let i=0;i<200;i++)assert.equal(landOf(pickHome([],()=>i/200)),0);
+});

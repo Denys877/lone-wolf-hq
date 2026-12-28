@@ -229,6 +229,8 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
    if(f.owner){c.globalAlpha=.22;c.fillStyle=crestColor(f.owner.crest);c.fillRect(x,y,s,s);c.globalAlpha=1;}
    c.strokeStyle=f.owner?crestColor(f.owner.crest):"#d8c7a055";c.lineWidth=4;c.setLineDash([24,16]);c.strokeRect(x+6,y+6,s-12,s-12);c.setLineDash([]);
   }
+  // Nobody settles on the land of the clan war: it is shaded while a place is being chosen.
+  if(choosing){c.fillStyle="#5a14147a";c.fillRect(8*CELL,8*CELL,14*CELL,14*CELL);}
   const x0=view.x-w/2/view.z-130,x1=view.x+w/2/view.z+130,y0=view.y-h/2/view.z-60,y1=view.y+h/2/view.z+260,on=o=>o.x>x0&&o.x<x1&&o.y>y0&&o.y<y1;
   const homes=list.map(p=>({...p,...middle(p.home)})),places=[...spots(),...(holds()?strongholds:[]),boss],items=[],crowd=[...homes,...places.filter(p=>p.kind!=="boss")];
   for(const n of nature())if(on(n)&&!crowd.some(p=>Math.abs(p.x-n.x)<100&&n.y>p.y-70&&n.y<p.y+110))items.push({y:n.y,f:()=>sprite(n.k,n.x,n.y)});
@@ -304,7 +306,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   if(!Number.isInteger(own()?.home)){open("map");return;}
   open("map");choosing=!tied();center(middle(own().home),.8);pick({choose:true});
  }
- const facing=()=>picked&&!picked.me&&!picked.free&&!picked.choose&&!picked.id&&!picked.fort&&picked.kind!=="boss"?(world?.players??[]).find(p=>!p.me&&p.home===picked.cell)??null:null;
+ const facing=()=>picked&&!picked.me&&!picked.free&&!picked.choose&&!picked.war&&!picked.id&&!picked.fort&&picked.kind!=="boss"?(world?.players??[]).find(p=>!p.me&&p.home===picked.cell)??null:null;
  function draw(force){
   if(!shown())return;
   const busy=!!(state.busy||state.pending||state.refreshRequired),a=snapshot?.lair?.army,m=march();
@@ -321,6 +323,12 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
    if(!holds()){picked=null;card.hidden=true;tick();return;}
    update=fortCard({doc,add,button,sliders,language,t,now:clock(),busy,fort:holds()[picked.fort-1],forts:world.forts,own:garrison(),home:own().home,army:a,den:denLevel(),energy:snapshot.character.energy,clan:world.clan,open,
     run:command=>{pick(null);void order(command).then(why=>{if(why){refusal="fort:"+why;tick();}void load();});}});
+  }
+  else if(picked.war){
+   const fw=fortWords(language),f=holds()?.[picked.war-1];
+   add("h2","⚔️ "+fw.land);add("p",fw.noHome);
+   if(f)add("p","🏰 "+fw.names[f.id-1]+": "+(f.owner?fw.held+" «"+f.owner.name+"»":fw.nobody)+". "+fw.more,"world-facts");
+   if(picked.choosing)add("p",mv.how);
   }
   else if(picked.choose){
    const free=own().moved===false;add("h2",sv.move);add("p",tied()?mv.out:picked.bad?mv.bad:mv.how);
@@ -509,6 +517,7 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
   if(hit){const {cell,id,kind,name,level,me,fort}=hit;pick({cell,id,kind,name,level,me,...(fort?{fort}:{})});return;}
   const cell=Math.floor(y/CELL)*SIZE+Math.floor(x/CELL);
   const may=(own()?.moved===false||choosing)&&!tied();
+  if(landOf(cell)){pick({war:landOf(cell),...(choosing?{choosing:true}:{})});return;}
   pick(may&&canLive(cell)?{cell,free:true}:choosing?{choose:true,bad:true}:null);
  };
  canvas.addEventListener("wheel",e=>{if(!view)return;e.preventDefault();const [x,y]=spot(e);zoom(Math.exp(-e.deltaY*.0015),x,y);},{passive:false});
