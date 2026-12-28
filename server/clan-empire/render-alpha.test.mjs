@@ -38,7 +38,7 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
   // Invite links arrive with the parameter Telegram appends; nothing else is accepted.
   const invited=await fetch(base+"/clan-empire-test/?tgWebAppStartParam=Abc_123-xyzABCDE");assert.equal(invited.status,200);assert.equal(await invited.text(),html);
   for(const q of ["?x=1","?tgWebAppStartParam=a&x=1","?tgWebAppStartParam=%2e","config.json?tgWebAppStartParam=a"])assert.equal((await fetch(base+"/clan-empire-test/"+q)).status,404,q);
-  const music=await fetch(base+"/clan-empire-test/night-district.mp3",{headers:{Range:"bytes=0-1"}});
+  const music=await fetch(base+"/clan-empire-test/campfire.mp3",{headers:{Range:"bytes=0-1"}});
   assert.equal(music.status,206);assert.equal(music.headers.get("content-type"),"audio/mpeg");
   assert.equal((await music.arrayBuffer()).byteLength,2);
   assert.equal((await fetch(base+"/clan-empire-test/unknown.mp3")).status,404);

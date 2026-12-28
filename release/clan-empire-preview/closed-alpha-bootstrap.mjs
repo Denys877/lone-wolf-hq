@@ -202,7 +202,7 @@ function setupMusic(toggle){
  track.preload="none";
  track.loop=true;
  track.volume=0.32;
- track.src=new URL("./night-district.mp3",import.meta.url).href;
+ track.src=new URL("./campfire.mp3",import.meta.url).href;
  const key="clan-empire.music";
  let enabled=false;
  try{enabled=localStorage.getItem(key)==="on";}catch{}

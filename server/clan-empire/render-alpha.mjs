@@ -19,14 +19,14 @@ function send(res,status,body,type="application/json; charset=utf-8",extra={}){
 }
 const json=(res,status,value,extra)=>send(res,status,JSON.stringify(value),undefined,extra);
 const fail=(res,status,error)=>json(res,status,{error});
-function permittedAsset(name){return name==="night-district.mp3"||name==="closed-alpha.html"||modules.has(name)||css.has(name)||image.test(name)||font.test(name);}
+function permittedAsset(name){return name==="campfire.mp3"||name==="closed-alpha.html"||modules.has(name)||css.has(name)||image.test(name)||font.test(name);}
 async function readAsset(name,assetRoot){
  if(!permittedAsset(name))return null;
  const base=await realpath(assetRoot),p=await realpath(resolve(base,name)).catch(()=>null);
  if(!p||!p.startsWith(base+sep))return null;
  const info=await stat(p);
  if(!info.isFile()||info.size>maxAsset)return null;
- return {data:await readFile(p),type:name==="night-district.mp3"?"audio/mpeg":name.endsWith(".woff2")?"font/woff2":name.endsWith(".html")?"text/html; charset=utf-8":name.endsWith(".mjs")?"text/javascript; charset=utf-8":name.endsWith(".css")?"text/css; charset=utf-8":"image/webp"};
+ return {data:await readFile(p),type:name==="campfire.mp3"?"audio/mpeg":name.endsWith(".woff2")?"font/woff2":name.endsWith(".html")?"text/html; charset=utf-8":name.endsWith(".mjs")?"text/javascript; charset=utf-8":name.endsWith(".css")?"text/css; charset=utf-8":"image/webp"};
 }
 async function boundedBody(req){
  const size=req.headers["content-length"];
