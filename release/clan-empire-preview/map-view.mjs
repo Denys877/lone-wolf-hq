@@ -343,7 +343,8 @@ export function mountMap({doc,read,act,open,onError=()=>{}}){
    const route=point(own().home)+" → "+point(cell);
    const calm=snapshot.lair.prices?.calm;
    const lines=[sv.moveAsk,route];
-   if(calm>0)lines.push(calmText(language,calm));
+   // Only a paid move pauses the own raids.
+   if(own().moved&&calm>0)lines.push(calmText(language,calm));
    if(!own().moved){
     const b=button(t.move,()=>{
      b.disabled=false;
