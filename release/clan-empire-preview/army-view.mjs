@@ -55,6 +55,52 @@ export function lootText(l,language,brief=false){
 }
 // The barracks card with the squad, hiring and raids, below the scene.
 const views=new WeakMap();
+// Seven accounts of the same crossing, readable in any order.
+const crossing={
+ ru:{
+  wind:["Короткая дорога","Ветер поспорил, что обгонит реку. Срезал петлю через сосняк и у Чёрного моста услышал, как трещит лёд. Обратно он бежал уже с вестью о паводке. Выигранную у стаи монету до сих пор носит под языком, когда хочется похвастать."],
+  granite:["Зарубки","Когда Чёрный мост качнулся, Гранит подставил плечо под балку. Каждый, кто проходил мимо, оставлял зарубку на его щите. У костра Гранита спросили, долго ли он так простоял. Он молча повернул щит к огню."],
+  snarl:["Первый удар","Рык первым бросился на Чёрный мост. Все ждали, что он ударит по врагу. Он перерубил постромки застрявшей повозки. Река унесла зимний запас мяса, зато дорога для волчат была свободна. Ту зиму Рык охотился каждый день."],
+  sage:["Синяя нить","После переправы у Седой кончились бинты. Она распустила синий край своего плаща и сшила повязки из полотна палатки. Весной каждый, кто снова встал на лапы, принёс ей по синей ленте. Теперь плащ приходится подбирать на лестнице."],
+  scout:["Три ветки","В ночь паводка трое молодых волков искали путь от моста к сухому холму. На каждой развилке они клали три ветки остриём к тропе. К рассвету на холме собралась вся стая. Так появились Следопыты. Три ветки до сих пор вышивают на их сумках."],
+  guard:["Последняя пара","Когда все перешли Чёрный мост, два волка остались рядом с Гранитом. Один принял тяжесть балки, другой вытянул его за ворот. С тех пор Стражи уходят с поста по двое. На перекличке каждый называет имя напарника."],
+  fang:["Зубья пилы","За мостом путь преграждали поваленные сосны. У шестерых волков была одна пила. Они сменяли друг друга через каждые десять взмахов и к утру прорубили дорогу. Из сломанной пилы вышло шесть зубчатых подвесок. Их носили первые Клыки."]
+ },
+ uk:{
+  wind:["Коротка дорога","Вітер побився об заклад, що обжене річку. Зрізав шлях через сосняк і біля Чорного мосту почув, як тріщить крига. Назад він біг уже зі звісткою про повінь. Виграну в зграї монету досі кладе під язик, коли кортить похвалитися."],
+  granite:["Зарубки","Коли Чорний міст хитнувся, Граніт підставив плече під балку. Кожен, хто проходив повз, лишав зарубку на його щиті. Біля вогнища Граніта спитали, чи довго він так простояв. Він мовчки повернув щит до вогню."],
+  snarl:["Перший удар","Рик першим кинувся на Чорний міст. Усі чекали, що він ударить ворога. Він перерубав посторонки воза, що застряг. Річка забрала зимовий запас м’яса, зате шлях для вовченят був вільний. Тієї зими Рик полював щодня."],
+  sage:["Синя нитка","Після переправи в Сивої скінчилися бинти. Вона розпустила синю облямівку плаща й пошила пов’язки з полотна намету. Навесні кожен, хто знову став на лапи, приніс їй синю стрічку. Тепер на сходах плащ доводиться підбирати."],
+  scout:["Три гілки","У ніч повені троє молодих вовків шукали шлях від мосту до сухого пагорба. На кожному роздоріжжі клали три гілки кінчиками до стежки. На світанку на пагорбі зібралася вся зграя. Так з’явилися Слідопити. Три гілки й досі вишивають на їхніх торбах."],
+  guard:["Остання пара","Коли всі перейшли Чорний міст, двоє вовків лишилися з Гранітом. Один підпер балку, другий витяг його за комір. Відтоді Вартові йдуть із поста парами. На перекличці кожен називає ім’я напарника."],
+  fang:["Зубці пилки","За мостом шлях заступили повалені сосни. На шістьох вовків була одна пилка. Вони змінювали одне одного через кожні десять помахів і до ранку прорубали дорогу. Зі зламаної пилки вийшло шість зубчастих підвісок. Їх носили перші Ікла."]
+ },
+ en:{
+  wind:["The shortcut","Wind bet the pack he could outrun the river. He cut across a bend through the pines and heard the ice crack at Black Bridge. He ran back with news of the flood. Whenever he feels a boast coming on, he slips the coin he won under his tongue."],
+  granite:["Notches","When Black Bridge buckled, Granite wedged his shoulder under a beam. Each wolf who passed cut a notch in his shield. By the fire someone asked how long he had stood there. Without a word, Granite turned the shield to the light."],
+  snarl:["First strike","Snarl charged onto Black Bridge first. Everyone expected him to strike the enemy. Instead he cut the traces of a stranded cart. The river took the winter meat, but the pups had a clear path. Snarl hunted every day that winter."],
+  sage:["Blue thread","After the crossing Grey ran out of bandages. She unravelled the blue hem of her cloak and used the thread to stitch dressings from tent cloth. In spring every wolf back on their paws brought her a blue ribbon. Now she has to lift her cloak on the stairs."],
+  scout:["Three twigs","On the night of the flood three young wolves sought a way from the bridge to dry ground. At each fork they laid three twigs pointing up the trail. By dawn the whole pack was on the hill. They became the first Pathfinders. Three twigs still adorn every Pathfinder’s bag."],
+  guard:["The last pair","Once the pack was across Black Bridge, two wolves stayed with Granite. One took the weight of the beam. The other hauled him out by the collar. Ever since, Guards leave their posts in pairs. At roll call each calls out the other’s name."],
+  fang:["Saw teeth","Beyond the bridge fallen pines barred the way. Six wolves shared one saw, switching every ten strokes. By morning the road was clear. The broken saw yielded six jagged pendants, worn by the first Fangs."]
+ }
+};
+
+function addStory(add,card,view,language,id){
+ const [title,body]=(crossing[language]??crossing.ru)[id];
+ const story=add("details",undefined,"army-story",card);
+ const label=({uk:"Історія",en:"Story"})[language]??"История";
+ add("summary",label+" · "+title,"",story);
+ add("p",body,"",story);
+ story.open=view.stories?.has(id)??false;
+ story.ontoggle=()=>{
+  if(!story.isConnected)return;
+  const stories=view.stories??=new Set();
+  if(story.open)stories.add(id);
+  else stories.delete(id);
+ };
+}
+
 export function renderArmy(kit,root,{snapshot,now,language},redraw){
  const view=views.get(root)??{};views.set(root,view);
  const a=snapshot.lair.army,w=wordsFor(language),{t,add,button,status,bar}=kit,loot=l=>lootText(l,language);
@@ -87,6 +133,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
    const card=add("article",undefined,"lair-card");
    foldCard(card,add("h3",w.units[u.id].join(" ")+" · "+w.ready+" "+u.ready+(u.hurt?" · "+w.hurt+" "+u.hurt:""),"",card),"unit-"+u.id);
    add("p",w.attack+" "+u.attack+" · "+w.defense+" "+u.defense+" · "+w.carry+" "+u.carry,"",card);
+   addStory(add,card,view,language,u.id);
    const missing=kit.price(u,card);
    const reason=a.barracks.level<u.opens?w.opens+" "+u.opens:a.train?w.training:!free?w.noRoom:missing;
    if(reason){button(reason,"train:"+u.id+":1",true,card);continue;}
@@ -122,6 +169,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
     add("p",line,"",card);
     add("p",amount(c.effect)+(c.effect===c.best?"":" ("+w.best+": "+(c.id==="sage"?duration(c.best*60000,t):c.best+"%")+")"),"",card);
     face(c.id,card,"lead-face"+(c.hired?"":" lead-away"));
+    addStory(add,card,view,language,c.id);
     if(c.hired){
      add("p",a.raid?.lead===c.id?"🐾 "+w.onRoad:c.nextXp?w.xp+": "+c.xp+" / "+c.nextXp:w.top,"",card);
      if(c.nextXp){const p=add("progress",undefined,"boss-health wild-rank",card);p.max=c.nextXp;p.value=c.xp;p.setAttribute("aria-label",w.xp);}
