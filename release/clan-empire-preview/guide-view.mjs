@@ -2,9 +2,12 @@ import {sectionDisclosure} from "./inventory-view.mjs";
 import {BOSS,DAILY,GAP,MIN_MARCH,STRIKE} from "./map-world.mjs";
 import {FORT,FORT_PRIZE} from "./fort-world.mjs";
 import {CLAN} from "./clan-world.mjs";
+import {DISHES,KITCHEN} from "./flame.mjs";
 const hours=ms=>ms/3600000;
 // Hours without raids after a move; the server keeps the same number in prices.mjs.
 export const CALM_HOURS=8;
+// Recovery: minutes for one point, percent of a rest by the level of the lair, hours between rests, percent of a potion.
+export const MEND={health:1,energy:5,rest:[25,60],again:6,potion:50};
 // The aim and the rules of the game; every number comes from the rules themselves.
 // First steps, ticked off from what the server already knows about the player.
 const texts={
@@ -12,6 +15,8 @@ const texts={
   aim:["Цель игры","Ты начинаешь одиноким волком. Прокачай героя, подними логово, собери воинов и вступи в клан. Главная цель: вместе с кланом взять дворец в центре карты и удержать его."],
   law:"Правила игры",laws:[
    ["🐺 Герой","Опыт за победы поднимает уровень, а с ним здоровье, силу, защиту и выносливость. Проиграл бой: теряешь здоровье, но не вещи и не уровень."],
+   ["❤️ Здоровье",`Тратится в бою и восстанавливается само, даже когда игра закрыта: единица за ${MEND.health} мин. Быстрее: «Ратуша» → «Логово» → «Отдохнуть». Отдых сразу лечит от ${MEND.rest[0]} до ${MEND.rest[1]}% здоровья, чем выше логово, тем больше. Отдыхать можно раз в ${MEND.again} ч. Зелье здоровья возвращает ${MEND.potion}%. Если здоровье упало до нуля, подожди или выпей зелье, потом иди на охоту.`],
+   ["⚡ Энергия",`Тратится на охоту, боссов и некоторые походы по карте. Восстанавливается сама, даже когда игра закрыта: единица за ${MEND.energy} мин. Зелье энергии возвращает ${MEND.potion}%. Ещё можно нажать на костёр и приготовить еду из мяса: блюдо даёт от ${DISHES.roast.energy} до ${DISHES.baked.energy} энергии, готовить можно ${KITCHEN.day} блюда в день.`],
    ["🏠 Логово","Уровень логова открывает остальные постройки. Золото, дерево и материалы добывай на охоте, вылазках и карте."],
    ["⚔️ Воины",`В поход идут минимум ${MIN_MARCH} воина. Воины не гибнут: раненые лечатся и возвращаются в строй.`],
    ["🐾 Отряды","Воинов можно разделить: ползунками на карте выбери, сколько пойдёт, остальные останутся дома. Одновременно могут идти отряды за добычей, в набег, к боссу, во дворец, на подмогу соклановцу и на вылазку, по одному каждого вида. Вылазка из казарм забирает всех, кто дома, поэтому отправляй её последней. Из твоих воинов логово защищают только те, кто остался дома."],
@@ -29,14 +34,14 @@ const texts={
    ["Построй логово","Нажми в лагере на поле за костром. Основать логово его можно бесплатно, а лесопилка сама приносит дерево."],
    ["Построй казармы","Улучши логово до 2 уровня, потом нажми на место казарм на картинке."],
    ["Найми 3 воинов","Нажми «Казармы», вкладка «Воины». Троих уже можно отправить на вылазку за добычей."]],
-  tips:["❤️ Здоровье тратится в бою и медленно восстанавливается само. Быстрее: отдых в логове или лечебное зелье.",
-   "⚡ Энергия нужна для охоты и тоже восстанавливается со временем. Зелье энергии сразу возвращает половину запаса.",
-   "🧪 Зелья откроются, если нажать на волка, купить их можно в палатке магазина. Во время боя их пить нельзя.",
+  tips:["🧪 Зелья откроются, если нажать на волка, купить их можно в палатке магазина. Во время боя их пить нельзя.",
    "🎁 Заходи каждый день и забирай подарок у бревна с зарубками: награда растёт до 7 дня, пропуск начинает серию заново."]},
  uk:{title:"Як грати",next:"Далі",done:"Перші кроки пройдено!",
   aim:["Мета гри","Ти починаєш самотнім вовком. Прокачай героя, підніми лігво, збери воїнів і вступи до клану. Головна мета: разом із кланом узяти палац у центрі мапи й утримати його."],
   law:"Правила гри",laws:[
    ["🐺 Герой","Досвід за перемоги піднімає рівень, а з ним здоров’я, силу, захист і витривалість. Програв бій: втрачаєш здоров’я, але не речі й не рівень."],
+   ["❤️ Здоров’я",`Витрачається в бою й відновлюється саме, навіть коли гру закрито: одиниця за ${MEND.health} хв. Швидше: «Ратуша» → «Лігво» → «Відпочити». Відпочинок одразу лікує від ${MEND.rest[0]} до ${MEND.rest[1]}% здоров’я, що вище лігво, то більше. Відпочивати можна раз на ${MEND.again} год. Зілля здоров’я повертає ${MEND.potion}%. Якщо здоров’я впало до нуля, зачекай або випий зілля, потім іди на полювання.`],
+   ["⚡ Енергія",`Витрачається на полювання, босів і деякі походи мапою. Відновлюється сама, навіть коли гру закрито: одиниця за ${MEND.energy} хв. Зілля енергії повертає ${MEND.potion}%. Ще можна натиснути на багаття й приготувати їжу з м’яса: страва дає від ${DISHES.roast.energy} до ${DISHES.baked.energy} енергії, готувати можна ${KITCHEN.day} страви на день.`],
    ["🏠 Лігво","Рівень лігва відкриває інші споруди. Золото, дерево й матеріали добувай на полюванні, вилазках і мапі."],
    ["⚔️ Воїни",`У похід ідуть щонайменше ${MIN_MARCH} воїни. Воїни не гинуть: поранені лікуються й повертаються до строю.`],
    ["🐾 Загони","Воїнів можна розділити: повзунками на мапі обери, скільки піде, решта залишиться вдома. Одночасно можуть іти загони по здобич, у набіг, до боса, до палацу, на підмогу соклановцю й на вилазку, по одному кожного виду. Вилазка з казарм забирає всіх, хто вдома, тож відправляй її останньою. Із твоїх воїнів лігво захищають лише ті, хто залишився вдома."],
@@ -54,14 +59,14 @@ const texts={
    ["Збудуй лігво","Натисни в таборі на поле за багаттям. Заснувати лігво його можна безкоштовно, а лісопилка сама приносить дерево."],
    ["Збудуй казарми","Покращ лігво до 2 рівня, потім натисни на місце казарм на картинці."],
    ["Найми 3 воїнів","Натисни «Казарми», вкладка «Воїни». Трьох уже можна відправити на вилазку по здобич."]],
-  tips:["❤️ Здоров’я витрачається в бою й повільно відновлюється саме. Швидше: відпочинок у лігві або лікувальне зілля.",
-   "⚡ Енергія потрібна для полювання й теж відновлюється з часом. Зілля енергії одразу повертає половину запасу.",
-   "🧪 Зілля відкриються, якщо натиснути на вовка, купити їх можна в наметі магазину. Під час бою їх пити не можна.",
+  tips:["🧪 Зілля відкриються, якщо натиснути на вовка, купити їх можна в наметі магазину. Під час бою їх пити не можна.",
    "🎁 Заходь щодня й забирай подарунок біля колоди із зарубками: нагорода росте до 7 дня, пропуск починає серію спочатку."]},
  en:{title:"How to play",next:"Next",done:"First steps complete!",
   aim:["Aim of the game","You start as a lone wolf. Train your hero, raise your lair, gather warriors and join a clan. The main aim: take the palace in the middle of the map with your clan and hold it."],
   law:"Rules of the game",laws:[
    ["🐺 Hero","Victories give experience and levels, and with them health, strength, defense and endurance. A lost battle costs health, never items or levels."],
+   ["❤️ Health",`Spent in battle and returns by itself, even while the game is closed: one point every ${MEND.health} min. Faster: Hall → Den → Rest. A rest heals ${MEND.rest[0]} to ${MEND.rest[1]}% of your health at once, more with a higher den. You can rest once every ${MEND.again} hours. A health potion restores ${MEND.potion}%. If health falls to zero, wait or drink a potion before hunting.`],
+   ["⚡ Energy",`Spent on hunts, bosses and some marches on the map. It returns by itself, even while the game is closed: one point every ${MEND.energy} min. An energy potion restores ${MEND.potion}%. You can also tap the campfire and cook meat: a dish gives ${DISHES.roast.energy} to ${DISHES.baked.energy} energy, and you can cook ${KITCHEN.day} dishes a day.`],
    ["🏠 Lair","The level of the lair opens the other buildings. Find gold, wood and materials on hunts, raids and the map."],
    ["⚔️ Warriors",`At least ${MIN_MARCH} warriors go on a march. Warriors never die: the wounded heal and return.`],
    ["🐾 Squads","Warriors can be divided: the sliders on the map choose how many go, the others stay at home. Squads for loot, a raid on a neighbour, the boss, the palace, help for a clanmate and a raid from the barracks can be out at once, one of each kind. The raid from the barracks takes everybody at home, so send it last. Of your warriors only those at home defend the lair."],
@@ -79,9 +84,7 @@ const texts={
    ["Found your lair","In the camp, tap the field behind the fire. It is free, and the sawmill brings wood by itself."],
    ["Build the barracks","Upgrade the den to level 2, then tap the barracks site in the picture."],
    ["Hire 3 warriors","Tap the barracks and open Warriors. Three are enough for a first raid."]],
-  tips:["❤️ Health is spent in battle and slowly returns by itself. Faster: rest in the lair or drink a health potion.",
-   "⚡ Energy is needed to hunt and also returns with time. An energy potion restores half of it at once.",
-   "🧪 Tap the wolf to find your potions; the shop sells them. They cannot be used during a battle.",
+  tips:["🧪 Tap the wolf to find your potions; the shop sells them. They cannot be used during a battle.",
    "🎁 Come back daily and take the gift at the notched log: the reward grows until day 7, and a missed day restarts the streak."]}
 };
 export function guideSteps(snapshot){
