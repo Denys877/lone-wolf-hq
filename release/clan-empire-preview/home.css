@@ -31,7 +31,7 @@ body[data-view] :is(#alpha-status,#demo,#notice):empty{display:none}
    so a frame takes any width. Its numbers are the picture's own pixels times .3. */
 #home-hud{position:relative;margin-bottom:8px;padding:8px 16px 16px;border:0;background:none}
 /* A short phone gives every point to the camp. */
-@media(max-height:620px){#home-hud{margin-bottom:4px;padding:4px 16px 8px}#home-rail{top:4px!important}}
+@media(max-height:620px){#home-hud{margin-bottom:4px;padding:4px 16px 8px}#home-rail{top:4px!important}#home-hud:has(.energy-countdown:not([hidden])){padding-bottom:16px}}
 #home-hud::before{content:"";position:absolute;inset:0;border-style:solid;border-width:50px 88px 40px 84px;border-image:url(./assets/ui/hud.webp) 168 293 134 281 fill/50px 88px 40px 84px stretch;pointer-events:none}
 #home-hud::after{content:"";position:absolute;inset:-6px 0 -4px;background:url(./assets/ui/hud-wolf.webp) top/122px auto no-repeat,url(./assets/ui/hud-gem.webp) bottom/116px auto no-repeat;pointer-events:none}
 #home-info{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:2px 16px;align-items:center}
@@ -42,7 +42,8 @@ body[data-view] :is(#alpha-status,#demo,#notice):empty{display:none}
 @media(max-width:350px){#home-info .home-who{gap:4px}.home-who::before{width:28px}}
 .home-who span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-gold{font:700 1rem var(--text);color:#f1e6cf;white-space:nowrap}
-.home-meter{display:grid;gap:2px;font:.875rem var(--text);color:#f1e6cf}
+.home-meter{align-self:start;display:grid;gap:2px;font:.875rem var(--text);color:#f1e6cf}
+.energy-countdown{line-height:1;color:#ddd5c5}
 .home-meter progress{display:block;width:100%;height:12px;appearance:none;-webkit-appearance:none;border:solid;border-width:4px 8px;border-image:url(./assets/ui/bar.webp) 11 18 fill/4px 8px stretch;overflow:hidden;background:none}
 .home-meter progress::-webkit-progress-bar{background:none}
 .home-health progress::-webkit-progress-value{background:#b3453a}.home-health progress::-moz-progress-bar{background:#b3453a}

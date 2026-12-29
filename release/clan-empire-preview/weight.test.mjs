@@ -28,6 +28,10 @@ test("the code of the game stays light",async()=>{
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
  // 380 with the fight and the dome of a raid on the map,
  // 381 with the repair of a fighter who lost pictures or canvases.
- // 386 with the palace, its paved yard and the fence; 389 with the rules of the game in three languages; 394 with seven stories of the warriors and more rules; 395 with how health and energy return.
- assert.ok(total<=395,"compressed KB: "+total);
+ // 386 with the palace, its paved yard and the fence; 389 with the rules of the game in three languages; 394 with seven stories of the warriors and more rules.
+ // 396 with raid help in three languages, shield and energy timers.
+ // 397 with recovery instructions in three languages.
+ // 398 with barracks recall and invitation bonus messages.
+ // 399 with the guard against a press nobody made.
+ assert.ok(total<=399,"compressed KB: "+total);
 });

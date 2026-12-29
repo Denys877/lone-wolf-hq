@@ -28,13 +28,14 @@ test("energy budget and optimistic hunt-only progression baseline",()=>{
   }
   const energy=hunts*rules.costs.hunt;
   const regenDays=Math.max(0,energy-rules.maxEnergy)*rules.regenMs/86400000;
-  assert.ok(regenDays>50);
-  assert.ok(regenDays<150);
+  assert.equal(86400000/rules.regenMs,480);
+  assert.ok(regenDays>43);
+  assert.ok(regenDays<44);
   let s=resetDemo(1,0);
   for(let i=0;i<10;i++)s={...s,...spendEnergy(s,"hunt",0)};
   assert.equal(s.energy,0);
   assert.throws(()=>spendEnergy(s,"hunt",0),/insufficient_energy/);
-  assert.equal(restoreEnergy(s,49*60000).energy,9);
-  assert.equal(restoreEnergy(s,50*60000).energy,10);
+  assert.equal(restoreEnergy(s,29*60000).energy,9);
+  assert.equal(restoreEnergy(s,30*60000).energy,10);
   assert.equal(restoreEnergy(s,86400000).energy,100);
 });

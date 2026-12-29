@@ -173,7 +173,7 @@ try{
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
  if(combined){
   // The exact one-command upgrade used on Render, from the deployed schema.
-  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories","looks","quests","yard","prices","marked","forts","district","clan-levels","clan-work","guards"],before=await fingerprint(owner);
+  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","welcome","raid-loot","hero","memories","looks","quests","yard","prices","marked","forts","district","clan-levels","clan-work","guards"],before=await fingerprint(owner);
   await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async(tx,applied)=>{assert.deepEqual(applied,names);throw Error("stop_before_commit");}}),/stop_before_commit/);
   assert.deepEqual(await fingerprint(owner),before);
   assert.equal(await previousRuntime.auditRenderRuntime(runtime,{requireTls:false}),true);
@@ -575,8 +575,12 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  assert.equal((await mapOf(other)).players.find(p=>p.me).busy,true);assert.ok(!JSON.stringify(await mapOf(other)).includes(account.account_id));
  // Arrival and return a moment ago; one certain victory.
  await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(lair_state,'{army,strike,start}','1'),'{army,strike,there}',to_jsonb($2::bigint)),'{army,strike,leave}',to_jsonb($2::bigint)),'{army,strike,end}',to_jsonb($2::bigint)),'{army,strike,roll}','0') where account_id=$1",[account.account_id,Date.now()-1000]);
+ // The store keeps a quarter of its room safe, so the neighbour needs more gold than that.
+ await owner.unsafe("insert into clan_empire.wallets(account_id,gold,crystals) values($1,5000,0) on conflict(account_id) do update set gold=wallets.gold+5000",[otherAccount]);
+ const richest=(await owner.unsafe("select gold from clan_empire.wallets where account_id=$1",[otherAccount]))[0].gold;
  const backId=randomUUID(),[r1,r2]=await Promise.all([a.v04.lair("regroup",backId),b.v04.lair("regroup",backId),other.v04.lair(`march:${placeOf("mine")}:0.0.3`,randomUUID()),other.readSnapshot()]);
  assert.deepEqual(r1,r2);assert.equal(r1.won,true);assert.ok(r1.loot.wood>0&&r1.loot.gold>0);
+ assert.equal(Number(richest)-Number((await owner.unsafe("select gold from clan_empire.wallets where account_id=$1",[otherAccount]))[0].gold),r1.loot.gold);
  await assert.rejects(a.v04.lair("regroup",randomUUID()),/lair_unavailable/);
  const hitView=(await other.readSnapshot()).lair,own=(await a.readSnapshot()).lair;
  assert.deepEqual([hitView.map.log.length,hitView.map.log[0].wood,own.map.log[0].wood,hitView.map.threats],[1,r1.loot.wood,r1.loot.wood,[]]);
@@ -875,11 +879,11 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  let page=await a.v04.invites();assert.deepEqual([page.count,page.grown,page.today,page.total],[5,0,0,0]);assert.equal(page.friends[0].name,"Guest E");
  const keyOf=async n=>(await a.v04.invites()).friends.find(f=>f.name==="Guest "+n).key,first=await keyOf("A"),g=guests[0].e;
  await assert.rejects(act(a,`pack-reward:${first}:5`),/lair_unavailable/);await assert.rejects(act(a,"pack-gift:1"),/lair_unavailable/);await assert.rejects(act(g,"pack-gift:1"),/lair_unavailable/);
- await act(g,"found");const gold=async e=>(await e.readSnapshot()).wallet.gold,had=await gold(g);assert.equal((await g.v04.invites()).gift.name,"Wolf CI");
- await act(g,"pack-gift:1");await assert.rejects(act(g,"pack-gift:1"),/lair_unavailable/);await assert.rejects(act(g,"pack-gift:5"),/lair_unavailable/);assert.equal(await gold(g),had+100);
+ const gold=async e=>(await e.readSnapshot()).wallet.gold,had=await gold(g);assert.equal((await act(g,"found")).welcome,100);assert.equal((await g.v04.invites()).gift.name,"Wolf CI");
+ await act(g,"found");await assert.rejects(act(g,"pack-gift:1"),/lair_unavailable/);await assert.rejects(act(g,"pack-gift:5"),/lair_unavailable/);assert.equal(await gold(g),had+100);
  await xp(guests[0].id,999);await assert.rejects(act(a,`pack-reward:${first}:5`),/lair_unavailable/);
  for(const x of guests)await xp(x.id,1000);await unthrottle();
- await act(g,"pack-gift:5");assert.equal(await gold(g),had+200);assert.equal((await a.v04.players()).players[0].leader,true);assert.ok((await a.v04.players()).players.slice(1).every(p=>!p.leader));
+ assert.equal(await gold(g),had+200);await assert.rejects(act(g,"pack-gift:5"),/lair_unavailable/);assert.equal(await gold(g),had+200);assert.equal((await a.v04.players()).players[0].leader,true);assert.ok((await a.v04.players()).players.slice(1).every(p=>!p.leader));
  // Two devices, one payment; somebody else's friend pays nothing.
  const before=await gold(a),race=await Promise.allSettled([act(a,`pack-reward:${first}:5`),act(b,`pack-reward:${first}:5`)]);assert.deepEqual(race.map(x=>x.status).sort(),["fulfilled","rejected"]);assert.equal(await gold(a),before+150);
  await act(other,"found");await assert.rejects(act(other,`pack-reward:${first}:5`),/lair_unavailable/);
@@ -899,7 +903,7 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);await unthrottle();
  console.log("PASS invitations: old players never count, the first link wins, one payment across devices, three a day and thirty in all, gifts for the newcomer, tables out of reach, runtime audit.");
  }
- // Old players name their inviter once; only an earlier wolf, and no gift for the answer.
+ // Old players name their inviter once; only an earlier wolf. The next snapshot repairs the old gift markers.
  {
  await owner.unsafe("create or replace function clan_empire.inviter_question_until_v1() returns timestamptz language sql immutable security invoker set search_path='' as $$ select '2099-01-01T00:00:00Z'::timestamptz $$");
  const age=(id,at)=>owner.unsafe("update clan_empire.accounts set created_at=$2::text::timestamptz where id=$1",[id,at]);
@@ -910,8 +914,14 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  const page=await other.v04.invites();assert.deepEqual(page.ask.wolves.map(w=>w.name),["Wolf CI"]);const chief=page.ask.wolves[0].key,own=page.link.slice(17);
  // Neither oneself, nor a younger wolf, nor an older one after the question is closed to them.
  await assert.rejects(other.v04.inviter(own),/answer_unavailable/);await assert.rejects(a.v04.inviter(own),/answer_unavailable/);await assert.rejects(other.v04.inviter("0".repeat(32)),/answer_unavailable/);
+ await other.v04.lair("found",randomUUID());
+ const welcomeBefore=(await other.readSnapshot()).wallet.gold;
  const twice=await Promise.allSettled([other.v04.inviter(chief),other.v04.inviter(chief)]);assert.deepEqual(twice.map(x=>x.status).sort(),["fulfilled","rejected"]);
- await assert.rejects(other.v04.inviter("none"),/answer_unavailable/);const after=await other.v04.invites();assert.equal(after.ask,undefined);assert.deepEqual(after.gift.paid,[1,5]);
+ await assert.rejects(other.v04.inviter("none"),/answer_unavailable/);
+ const repaired=await other.readSnapshot(),after=await other.v04.invites();assert.equal(after.ask,undefined);
+ assert.deepEqual(after.gift.paid,repaired.character.level>=5?[1,5]:[1]);
+ assert.equal(repaired.wallet.gold,welcomeBefore+100*after.gift.paid.length);
+ assert.equal((await other.readSnapshot()).wallet.gold,repaired.wallet.gold);
  assert.deepEqual((await a.v04.invites()).friends.map(f=>f.name),["Silver CI"]);
  const saved=await owner.unsafe("select account_id,lair_state,total_xp from clan_empire.characters");await owner.unsafe("update clan_empire.characters set lair_state=null");await unthrottle();
  await a.v04.lair("found",randomUUID());await other.v04.lair("found",randomUUID());await owner.unsafe("update clan_empire.characters set total_xp=1000 where account_id=$1",[otherAccount]);
@@ -923,7 +933,7 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  assert.equal((await other.v04.invites()).ask,undefined);await assert.rejects(other.v04.inviter(chief),/answer_unavailable/);
  for(const role of ["clan_empire_runtime","clan_empire_snapshot_v2_runtime"])for(const q of ["select * from clan_empire.referral_answers","select clan_empire.inviter_question_v1('x','1')"])await assert.rejects(runtime.begin(async tx=>{await tx.unsafe("set local role "+role);await tx.unsafe(q);}),{code:"42501"});
  assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);await unthrottle();
- console.log("PASS inviter question: old players only, an earlier wolf only, one answer from two devices, no gift for it, ends on time, tables out of reach, runtime audit.");
+ console.log("PASS inviter question: old players only, an earlier wolf only, one answer from two devices, automatic gift repair, ends on time, tables out of reach, runtime audit.");
  }
  // Damage hides only the lair; the rest of the game keeps loading.
  await owner.unsafe("update clan_empire.characters set lair_state='{\"v\":9}' where account_id=$1",[account.account_id]);

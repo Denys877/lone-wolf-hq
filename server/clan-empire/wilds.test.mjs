@@ -327,8 +327,8 @@ test("food: paid once, waits for the fire, collected once, never above full ener
  assert.deepEqual(await f.act("flame","cstew",{requestId:id}),r);assert.deepEqual([f.db.stock.meat,f.db.gold],[16,5]);
  for(const arg of ["croast","take","estew"])await assert.rejects(f.act("flame",arg),/enemy_unavailable/);
  f.db.now+=1800000;validateWild(await f.act("flame","take"));await assert.rejects(f.act("flame","take"),/enemy_unavailable/);assert.deepEqual(food(),{left:2,pot:null,stock:{stew:1},full:false});
- // One point comes back every five minutes while the stew cooks.
- const had=85+6,ate=validateWild(await f.act("flame","estew"));assert.equal(ate.energy,100-had);assert.equal(f.db.character.state.energy,100);
+ // One point comes back every three minutes while the stew cooks.
+ const had=85+10,ate=validateWild(await f.act("flame","estew"));assert.equal(ate.energy,100-had);assert.equal(f.db.character.state.energy,100);
  await assert.rejects(f.act("flame","estew"),/enemy_unavailable/);assert.deepEqual(food().stock,{});
  await assert.rejects(f.act("flame","cstew"),/insufficient_gold/);
  for(const left of [1,0]){await f.act("flame","croast");f.db.now+=600000;await f.act("flame","take");assert.equal(food().left,left);}

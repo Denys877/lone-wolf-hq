@@ -61,6 +61,13 @@ test("a reward pays once, a refusal pays nothing",async()=>{
  for(const [error,text] of [["reward_limit",/reward_limit/],["reward_unavailable",/lair_unavailable/],["other",/lair_unavailable/]]){p.answer={error};await assert.rejects(act("pack-gift:5"),text);}
  await assert.rejects(act("pack-gift:5",randomUUID(),{...tx,claimReferral:undefined}),/lair_unavailable/);await assert.rejects(act("pack-gift:2"),/invalid_request/);
  p.lair=null;p.answer={claimed:true};await assert.rejects(act("pack-gift:1"),/lair_unavailable/);assert.equal(p.gold,550);
+ const found=randomUUID(),welcome=await act("found",found);
+ assert.deepEqual(welcome,{command:"found",founded:true,welcome:100});
+ assert.deepEqual(await act("found",found),welcome);
+ assert.deepEqual(await act("found"),{command:"found",founded:true});
+ assert.deepEqual([p.gold,p.calls.at(-1)],[650,[null,1]]);
+ p.lair=null;p.answer={error:"reward_unavailable"};
+ assert.deepEqual(await act("found"),{command:"found",founded:true});assert.equal(p.gold,650);
 });
 test("the migration only adds",async()=>{
  const old=await readFile(new URL("./render-alpha-inviter.sql",import.meta.url),"utf8");

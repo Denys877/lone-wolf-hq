@@ -120,3 +120,24 @@ test("commanders are shown with their reason and pass the client check",()=>{
  for(const leaders of [null,[],{fox:1},{wind:-1}])assert.throws(()=>cleanLair({...raw,army:led(leaders)}),/invalid_lair_state/);
  assert.throws(()=>cleanLair({...raw,army:{...led({}),raid:{id:"grove",units:raw.army.units,start:T,end:T,chance:5,loot:{gold:1,wood:1,materials:{}},lead:"wind"}}}),/invalid_lair_state/);
 });
+
+test("recall only the selected active barracks raid, preserving troops and commander XP",async()=>{
+ const w=world({army:led({wind:3})}),before=cleanLair(w.lair).army;
+ const recall="recall:"+T,id=randomUUID();
+ await assert.rejects(w.act(recall),/lair_unavailable/);
+ await w.act("raid:grove:wind");
+ w.now+=1000;
+ w.lair.army.units.guard=1;
+ const r=await w.act(recall,id);
+ assert.deepEqual(r,{command:recall,recalled:true});
+ assert.deepEqual(await w.act(recall,id),r);
+ before.units.guard++;
+ assert.deepEqual(w.lair.army,before);
+ assert.equal(w.gold,5000);
+ await assert.rejects(w.act("return"),/lair_unavailable/);
+ const start=w.now,{end}=await w.act("raid:grove:wind");
+ await assert.rejects(w.act(recall),/lair_unavailable/);
+ w.now=end;
+ await assert.rejects(w.act("recall:"+start),/lair_unavailable/);
+ assert.equal((await w.act("return")).lead,"wind");
+});

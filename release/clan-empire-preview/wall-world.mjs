@@ -1,7 +1,7 @@
 import {strikeChance} from "./map-world.mjs";
 // The palisade makes the lair harder to raid, and its traps catch raiders
 // before the battle. The same numbers for the server and the page.
-export const WALL_GUARD=6,TRAPS_PER=2,WALL_MAX=5,TRAPS_MAX=TRAPS_PER*WALL_MAX;
+export const WALL_PRIZE=2,WALL_GUARD=6,TRAPS_PER=2,WALL_MAX=5,TRAPS_MAX=TRAPS_PER*WALL_MAX;
 export const TRAP=Object.freeze({gold:30,wood:20,materials:Object.freeze({ore:1})});
 export const trapCost=n=>({gold:TRAP.gold*n,wood:TRAP.wood*n,materials:{ore:TRAP.materials.ore*n}});
 // Every trap catches one raider, but never more than a third of the squad.

@@ -2,7 +2,7 @@
 // This module is not an API and does not persist data. Use a transaction and idempotency ledger at integration.
 export const DEFAULT_RULES=Object.freeze({
   "maxEnergy": 100,
-  "regenMs": 300000,
+  "regenMs": 180000,
   "costs": {
     "hunt": 10,
     "pvp": 15,
@@ -28,7 +28,57 @@ function integer(n,min,max=Number.MAX_SAFE_INTEGER){if(!Number.isSafeInteger(n)|
 
 function validateRules(r){integer(r.maxEnergy,1,1000000);integer(r.regenMs,1,86400000);integer(r.xpBase,1,1000000);integer(r.maxLevel,1,10000);for(const action of ["hunt","pvp","training"])integer(r.costs[action],1,r.maxEnergy);for(const key of ["health","strength","defense","endurance"]){integer(r.baseStats[key],1,1000000);integer(r.perLevel[key],0,1000000);}return r;}
 
-export function restoreEnergy(state,now,rules=DEFAULT_RULES){const r=validateRules(rules);integer(now,0);const at=integer(state.energyAt,0,now);const energy=integer(state.energy,0,r.maxEnergy);if(energy===r.maxEnergy)return {energy,energyAt:now};const ticks=Math.floor((now-at)/r.regenMs);if(ticks>=r.maxEnergy-energy)return {energy:r.maxEnergy,energyAt:now};return {energy:energy+ticks,energyAt:at+ticks*r.regenMs};}
+// Each segment has a fixed speed. Account for the exact part of the interval
+// inside a blessing or after construction, including time spent offline.
+export function energyRules(r,lair,wild){
+ const level=lair?.levels?.den;
+ const changes=[];
+ let percent=100;
+ if(Number.isInteger(level)&&level>=1&&level<=10){
+  percent+=2*(level-1);
+  for(const [rank,at] of Object.entries(lair.denUpgrades??{})){
+   if(+rank>=2&&+rank<=level&&Number.isSafeInteger(at)){percent-=2;changes.push([at,2]);}
+  }
+  for(const b of [lair.build,lair.second]){
+   if(b?.id==="den"&&b.to===level+1&&level<10&&Number.isSafeInteger(b.end))changes.push([b.end,2]);
+  }
+ }
+ const until=wild?.flame?.moon?.until;
+ if(Number.isSafeInteger(until)&&until>0)changes.push([until-2*3600000,20],[until,-20]);
+ // The original database preset is five minutes. Preserve custom rule sets.
+ return {...r,regenMs:r.regenMs===300000?DEFAULT_RULES.regenMs:r.regenMs,percent,changes:changes.sort((a,b)=>a[0]-b[0])};
+}
+function timeline(r,at){
+ let rate=r.percent??100;
+ const unit=100*r.regenMs,segments=[];
+ for(const [time,delta] of r.changes??[]){
+  if(time>at)segments.push([time,rate]);
+  rate+=delta;
+ }
+ segments.push([Infinity,rate]);
+ function due(n){
+  let need=n*unit,start=at;
+  for(const [end,speed] of segments){
+   const work=(end-start)*speed;
+   if(need<=work)return start+Math.ceil(need/speed);
+   need-=work;start=end;
+  }
+ }
+ return due;
+}
+export function energyClock(state,now,rules=DEFAULT_RULES){
+ const r=validateRules(rules);integer(now,0);
+ const at=integer(state.energyAt,0,now),energy=integer(state.energy,0,r.maxEnergy);
+ const due=timeline(r,at),missing=r.maxEnergy-energy,full=due(missing);
+ if(full<=now)return {energy:r.maxEnergy,energyAt:now,nextEnergyInMs:null,fullEnergyInMs:0};
+ let lo=0,hi=missing;
+ while(hi-lo>1){const mid=Math.floor((lo+hi)/2);if(due(mid)<=now)lo=mid;else hi=mid;}
+ return {energy:energy+lo,energyAt:due(lo),nextEnergyInMs:due(lo+1)-now,fullEnergyInMs:full-now};
+}
+export function restoreEnergy(state,now,rules=DEFAULT_RULES){
+ const {energy,energyAt}=energyClock(state,now,rules);
+ return {energy,energyAt};
+}
 
 export function spendEnergy(state,action,now,rules=DEFAULT_RULES){const r=validateRules(rules);if(!["hunt","pvp","training"].includes(action))throw new RangeError("unknown_action");const restored=restoreEnergy(state,now,r);const cost=r.costs[action];if(restored.energy<cost)throw new RangeError("insufficient_energy");return {energy:restored.energy-cost,energyAt:restored.energyAt};}
 

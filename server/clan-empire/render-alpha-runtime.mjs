@@ -168,6 +168,10 @@ export function createStrikeProbe(sql){
   return ready;
  };
 }
+export async function raidLootMissing(sql){
+ const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='raid_debit_v1' and has_function_privilege('render_alpha_hunt',p.oid,'EXECUTE')) as ready");
+ return r?.ready!==true;
+}
 export function createWorldBossProbe(sql){
  let ready=false;
  return async()=>{
@@ -385,6 +389,9 @@ async function run(){
   if(await smallMapLeft(sql)&&!await mapAvailable())throw Error("district_migration_required");
   const strikesAvailable=createStrikeProbe(sql);
   console.log(await strikesAvailable()?"STRIKES_READY":"STRIKES_MIGRATION_REQUIRED");
+  // A raid that cannot take its gold would lock the lair it reached: rather not start,
+  // and Render keeps the previous version running.
+  if(await strikesAvailable()&&await raidLootMissing(sql))throw Error("raid_loot_migration_required");
   const worldBossAvailable=createWorldBossProbe(sql);
   console.log(await worldBossAvailable()?"WORLD_BOSS_READY":"WORLD_BOSS_MIGRATION_REQUIRED");
   const clansAvailable=createClanProbe(sql);
@@ -427,7 +434,7 @@ async function run(){
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  run().catch(error=>{
   const message=error?.message??"";
-  const safe=/^(wrong_render_service|invalid_port|unexpected_privileged_config|missing_runtime_config|invalid_testers|test_bot_unverified|runtime_audit_failed|district_migration_required)$/.test(message)?message:"runtime_refused";
+  const safe=/^(wrong_render_service|invalid_port|unexpected_privileged_config|missing_runtime_config|invalid_testers|test_bot_unverified|runtime_audit_failed|district_migration_required|raid_loot_migration_required)$/.test(message)?message:"runtime_refused";
   console.error("RENDER_ALPHA_RUNTIME_FAILED: "+safe);
   process.exitCode=1;
  });

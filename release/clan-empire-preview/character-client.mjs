@@ -10,8 +10,9 @@ export function validateCharacter(p){
  !(p.xpToNext===null||int(p.xpToNext,1)&&Number.isSafeInteger(p.xpIntoLevel+p.xpToNext))||
  !int(p.health)||!int(p.maxHealth,1)||p.health>p.maxHealth||!int(p.energy)||!int(p.maxEnergy,1)||p.energy>p.maxEnergy||
  !int(p.strength,1)||!int(p.defense,1)||!int(p.endurance,1)||!int(p.serverTime)||
+ (p.fullEnergyInMs!==undefined&&!int(p.fullEnergyInMs))||
  !(p.energy===p.maxEnergy?p.nextEnergyInMs===null:int(p.nextEnergyInMs,1)))throw Error("invalid_response");
- return Object.freeze(Object.fromEntries(["gameId","nickname","form","appearanceStage","level","totalXp","xpIntoLevel","xpToNext","health","maxHealth","energy","maxEnergy","strength","defense","endurance","serverTime","nextEnergyInMs"].map(k=>[k,p[k]])));
+ return Object.freeze(Object.fromEntries(["gameId","nickname","form","appearanceStage","level","totalXp","xpIntoLevel","xpToNext","health","maxHealth","energy","maxEnergy","strength","defense","endurance","serverTime","nextEnergyInMs",...(p.fullEnergyInMs===undefined?[]:["fullEnergyInMs"])].map(k=>[k,p[k]])));
 }
 export function createCharacterClient({apiOrigin,getCredentials,fetchImpl=fetch}){
  const base=apiBase(apiOrigin);

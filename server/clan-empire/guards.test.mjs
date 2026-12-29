@@ -19,7 +19,11 @@ function world(...setups){
  w.players.forEach(p=>{
   const save=(o,v)=>{assert.ok(Buffer.byteLength(JSON.stringify(v))<3900);o.lair=JSON.parse(JSON.stringify(v));},of=key=>w.players.find(q=>q.key===key);
   const tx={lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:T,energy:p.energy,energyAt:w.now},rules:DEFAULT_RULES}),serverTime:async()=>w.now,readLair:async()=>structuredClone(p.lair),saveLair:async v=>save(p,v),saveState:async s=>{p.energy=s.energy;},
-   readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),creditGold:async(k,g)=>{p.gold+=g;},debitGold:async(k,g)=>{p.gold-=g;},readStock:async()=>({}),gainMaterial:async()=>{},...districtTx(w,p),readStrikes:async()=>at(p.key),
+   readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),raidDebit:async(key,at,safe,limit)=>{
+    const target=w.players.find(r=>r.key===key);
+    const gold=Math.min(limit,Math.floor(Math.max(0,target.gold-safe)*3/10));
+    target.gold-=gold;return gold;
+   },creditGold:async(k,g)=>{p.gold+=g;},debitGold:async(k,g)=>{p.gold-=g;},readStock:async()=>({}),gainMaterial:async()=>{},...districtTx(w,p),readStrikes:async()=>at(p.key),
    readMates:async()=>p.clan?w.players.filter(q=>q!==p&&q.clan===p.clan).map(q=>q.key):[],lockRival:async key=>({state:structuredClone(of(key)?.lair??null),strikes:at(key)}),
    saveRival:async(key,v)=>{assert.ok(p.lair.army.strike.v===key&&p.lair.army.strike.there<=w.now);save(of(key),v);},saveGuarded:async(key,v)=>{assert.ok(p.lair.army.guard.v===key&&p.lair.army.guard.end<=w.now);save(of(key),v);}};
   const act=createLairService({random:()=>w.roll,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(p.old?{...tx,saveGuarded:undefined}:tx)}});

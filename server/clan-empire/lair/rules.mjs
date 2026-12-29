@@ -92,6 +92,7 @@ export function settleLair(state,now){
   if(!first||first.end>now)break;
   const {id,to,end}=first;
   s=gather(s,end);
+  if(id==="den")s={...s,denUpgrades:{...s.denUpgrades,[to]:end}};
   s={...s,levels:{...s.levels,[id]:to},build:first===s.build?s.second??null:s.build,second:null,at:Math.max(s.at,Math.min(end,now))};
  }
  s=gather(s,now);

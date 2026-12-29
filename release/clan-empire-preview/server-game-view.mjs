@@ -111,6 +111,19 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  const players=home?mountPlayers({doc,read:entry.v04?.players,friend:entry.v04?.friend,yard:entry.v04?.yard,onError:report,open:id=>showView(doc,id),look:p=>map?.look(p),onReady:on=>home.setPlayers(on)}):null;
  const invites=home?mountInvites({doc,read:entry.v04?.invites,answer:entry.v04?.inviter,act:order,onError:report,onNews:news=>home.setPack(news)}):null;
  const clan=home?mountClan({doc,read:entry.v04?.clan,act:order,onError:report,onNews:news=>home.setClan(news),openLink}):null;
+ let energyTimer=null,retryEnergyAt=0;
+ function tickEnergy(){
+  if(closed||doc.hidden||!snapshot)return;
+  home?.energyTime?.(clock());
+  const c=snapshot.character;
+  if(c.nextEnergyInMs===null||clock()<c.serverTime+c.nextEnergyInMs||state.busy||state.pending||state.refreshRequired||state.error||remaining()||Date.now()<retryEnergyAt)return;
+  retryEnergyAt=Date.now()+30000;
+  session.refresh().catch(report);
+ }
+ function planEnergy(){
+  clearInterval(energyTimer);
+  if(home&&snapshot?.character.fullEnergyInMs>0)energyTimer=setInterval(tickEnergy,1000);
+ }
  let receivedAt=0,lairTimer=null;const dueSeen=new Set();
  const gameId=entry.getState().character.gameId;
  // Access to the Storage object itself may throw in restricted WebViews.
@@ -198,7 +211,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(!lairRoot.querySelector("button:active"))drawLair(remaining()>0?{...state,refreshRequired:true}:state);
  }
  let watcher;
- session=createV04Session({entry,storage,onEquipmentSettled:()=>watcher?.notifyEquipment(),onSnapshot:value=>{snapshot=value;receivedAt=Date.now();draw();},onState:value=>{state=value;draw();watcher?.resume();}});
+ session=createV04Session({entry,storage,onEquipmentSettled:()=>watcher?.notifyEquipment(),onSnapshot:value=>{snapshot=value;receivedAt=Date.now();draw();planEnergy();},onState:value=>{state=value;draw();watcher?.resume();}});
  state=session.getState();draw();
  async function checkIn(){
   if(closed||home||!calendar||!snapshot?.daily||dailyProgress(snapshot.daily).claimed||
@@ -235,6 +248,6 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   loaded:()=>!!snapshot,
   setOnline:count=>home?.setOnline(count),
   setLanguage(value){if(!["ru","uk","en"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;clearInterval(energyTimer);clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }

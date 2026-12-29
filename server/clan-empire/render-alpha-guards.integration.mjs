@@ -70,6 +70,15 @@ try{
  const w=helpers[1];assert.ok((await guard(w,"0.10.0")).end);assert.equal((await view(1)).map.guards.length,1);
  await owner.unsafe("delete from clan_empire.clan_members where account_id=$1",[ids[w]]);assert.deepEqual((await view(1)).map.guards,[]);
  assert.equal((await act(w,"guard-back")).command,"guard-back");await set(w,["army","guard"],{end:Date.now()-1});assert.equal((await act(w,"guard-home")).wounded,0);assert.equal(await sum(w),40);
+ // A won raid moves gold and wood from one player to the other, once, whoever counts it first.
+ assert.equal(await probes.raidLootMissing(runtime),false);
+ const gold=async i=>Number((await owner.unsafe("select gold from clan_empire.wallets where account_id=$1",[ids[i]]))[0].gold),had=[await gold(8),await gold(w)],wood=(await lair(w)).wood;
+ assert.ok((await act(8,"strike:"+homes[w]+":0.40.0")).end);const t2=Date.now();
+ await set(8,["army","strike"],{start:t2-3*HOUR,there:t2-2*HOUR,leave:t2-2*HOUR+60000,end:t2-HOUR,roll:0});
+ const back=randomUUID(),won=await Promise.all([act(8,"regroup",back),act(8,"regroup",back),act(w,"dust-day"),view(w),view(8)]);assert.ok(won.every(r=>!r.error),JSON.stringify(won.slice(0,3)));assert.deepEqual(won[0],won[1]);
+ const {loot}=won[0];assert.ok(won[0].won&&loot.gold>0&&loot.wood>0);assert.deepEqual([await gold(8),await gold(w)],[had[0]+loot.gold,had[1]-loot.gold]);assert.ok(loot.gold<=had[1]*.3&&(await lair(w)).wood<wood+600);
+ assert.equal((await act(8,"regroup")).error,"lair_unavailable");assert.equal((await act(w,"rest")).error!=="internal_error",true);assert.deepEqual([await gold(8),await gold(w)],[had[0]+loot.gold,had[1]-loot.gold]);
+ console.log("PASS a won raid takes gold once: "+loot.gold+" gold and "+loot.wood+" wood changed hands, the raided lair still obeys.");
  // Direct access stays closed: only the owner of a squad that is home, only that lair.
  const as=(account,q,args)=>runtime.begin(async tx=>{await tx.unsafe("set local role render_alpha_hunt");await tx.unsafe("select set_config('clan_empire.alpha_account',$1,true)",[account]);return tx.unsafe(q,args);}),state=JSON.stringify((await owner.unsafe("select lair_state as s from clan_empire.characters where account_id=$1",[ids[1]]))[0].s);
  const save="select clan_empire.save_guarded_v1($1::uuid,$2::uuid,$3::jsonb)";

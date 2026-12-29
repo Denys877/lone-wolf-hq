@@ -1,3 +1,4 @@
+import {energyRules,energyClock} from "./rules.mjs";
 // Unwired v2 draft adapter; no runtime/edge route or hosted database access.
 import {createHash} from "node:crypto";
 import {buildAtomicSnapshot} from "./snapshot-service.mjs";
@@ -66,9 +67,9 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
+export function createSnapshotV2Service({reconcileLair,verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
- return async proof=>{
+ return async function read(proof,reconciled=false){
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
   const identity=await verifySession(proof);
   if(identity?.provider!=="telegram"||typeof identity.subject!=="string"||! /^[1-9][0-9]{0,15}$/.test(identity.subject))throw Error("invalid_credentials");
@@ -77,11 +78,13 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
   if(result?.rows?.length!==1||!Object.hasOwn(result.rows[0],"snapshot"))throw Error("invalid_database_response");
   if(result.rows[0].snapshot===null)throw Error("invalid_credentials");
   const wilds=await wildsAvailable();
+  let wildState,lairState;
   let snapshot=buildAtomicSnapshotV2(result.rows[0].snapshot,{wilds});
   if(wilds){
    const state=await query(WILD_STATE_SQL,[hash,identity.subject]);
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
+   wildState=state.rows[0].state;
    snapshot={...snapshot,wilds:{...hunterView(state.rows[0].state,snapshot.materials,snapshot.character.serverTime),
     // Prices of another name and look; absent until the database can change them.
     ...(await heroAvailable()?{hero:{name:PRICES.name,form:PRICES.form}}:{}),
@@ -101,6 +104,7 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    const state=await query(LAIR_STATE_SQL,[hash,identity.subject]);
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
+   lairState=state.rows[0].state;
    const map=await mapAvailable(),bosses=map&&await worldBossAvailable(),clans=await clansAvailable();let raids=null,guards;
    if(map&&await strikesAvailable()){
     const found=await query(LAIR_STRIKES_SQL,[hash,identity.subject]);
@@ -110,10 +114,22 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
     if(clans&&await guardsAvailable())guards=found.rows[0].strikes;
    }
    // A damaged lair must never keep a player out of the rest of the game.
-   try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at):state.rows[0].state,at,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses,{map,bosses,clans,...(raids?{threats:threatsOf(raids,at),...(guards?{guards:s=>guardsView(s,guardRows(guards),at)}:{})}:{})})};}
+   try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at,snapshot.wallet.gold):state.rows[0].state,at,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses,{map,bosses,clans,...(raids?{threats:threatsOf(raids,at),...(guards?{guards:s=>guardsView(s,guardRows(guards),at)}:{})}:{})})};}
    catch{console.error("LAIR_STATE_INVALID");}
+   if(!reconciled&&reconcileLair&&snapshot.lair?.founded&&
+      (lairState.welcomeDue===true||snapshot.lair.wall.level>0&&!lairState.wallPaid)){
+    try{
+     await reconcileLair(proof,lairState.welcomeDue===true);
+     // Read the committed wallet, including a concurrent payment from another device.
+     return read(proof,true);
+    }catch(error){
+     if(error.message==="invalid_credentials")throw error;
+     console.error("LAIR_REWARDS_DEFERRED");
+    }
+   }
   }
-  return snapshot;
+  const raw=result.rows[0].snapshot.character;
+  const {energy,nextEnergyInMs,fullEnergyInMs}=energyClock(raw,raw.now,energyRules(raw.rules,lairState,wildState));
+  return {...snapshot,character:{...snapshot.character,energy,nextEnergyInMs,fullEnergyInMs}};
  };
 }
-

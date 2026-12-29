@@ -1,9 +1,9 @@
 // The camp fire always burns, by day and by night. This is the card it opens:
 // a line about the flames and the offers of the fire (camp-flame.mjs).
 const words={
- ru:{title:"У костра",fire:"Пламя освещает лагерь. Лес хранит свои тайны.",close:"Закрыть"},
- uk:{title:"Біля багаття",fire:"Полум’я освітлює табір. Ліс береже свої таємниці.",close:"Закрити"},
- en:{title:"By the fire",fire:"The flames light the camp. The forest keeps its secrets.",close:"Close"}
+ ru:{title:"У костра",fire:"Зажги лунное пламя. На 2 часа скорость восстановления энергии вырастет на 20%, даже если ты выйдешь из игры.",close:"Закрыть"},
+ uk:{title:"Біля багаття",fire:"Запали місячне полум’я. На 2 години енергія відновлюватиметься на 20% швидше, навіть поза грою.",close:"Закрити"},
+ en:{title:"By the fire",fire:"Light the moon flame to recover energy 20% faster for 2 hours, even offline.",close:"Close"}
 };
 const TICK=60000;
 export const hearthWords=language=>words[language]??words.ru;
