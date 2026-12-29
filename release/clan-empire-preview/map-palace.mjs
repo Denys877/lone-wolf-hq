@@ -128,6 +128,12 @@ export function drawFlag(c,x,y,h,color,crest,stamp){
  c.restore();c.strokeStyle="#d9b061";c.lineWidth=h*.018;c.stroke();if(crest)crest(x+w*.42,top+t*.14+wave(.42),t*.7);
  c.fillStyle="#e2b04a";c.beginPath();c.arc(x,top-h*.05,h*.04,0,7);c.fill();c.restore();
 }
+// The pieces of the fence in fence.webp, 2.5 pixels for one unit of the map:
+// left, top, width, height, half of the width and how far it reaches above the ground.
+const PIECES={pier:[0,0,460,495,92,150],gate:[462,0,480,450,96,150],side:[944,0,170,490,34,122],rail:[0,499,420,245,84,72],post:[422,499,310,330,62,98]};
+export function drawFence(c,sheet,{k,x,y,w}){
+ const [sx,sy,sw,sh,half,up]=PIECES[k],s=w?w/136:1;c.drawImage(sheet,sx,sy,sw,sh,x-half*s,y-up,2*half*s,sh/2.5);
+}
 // Loaded once, the first time the middle of the map comes near the screen.
 export function createPalace({doc,load,wake}){
  const win=doc.defaultView,made=[],still={x:-453.12,y:-381.33,w:906.24,h:566.2},tip={x:0,y:-266.5};let model=null,fit=null,asked=0,broken=false;

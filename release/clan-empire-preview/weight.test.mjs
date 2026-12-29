@@ -29,5 +29,6 @@ test("the code of the game stays light",async()=>{
  // 380 with the fight and the dome of a raid on the map,
  // 381 with the repair of a fighter who lost pictures or canvases.
  // 389 with the palace: its model is drawn on the phone, in shaders of its own.
- assert.ok(total<=389,"compressed KB: "+total);
+ // 391 with its paved yard and the fence.
+ assert.ok(total<=391,"compressed KB: "+total);
 });

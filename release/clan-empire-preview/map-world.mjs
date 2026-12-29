@@ -26,6 +26,10 @@ export const near=(a,b)=>{const p=at(a),q=at(b);return Math.max(Math.abs(p.x-q.x
 // The palace stands exactly in the middle, on six by four cells; roads lead to PALACE.cell.
 const MIDDLE=[HALF-1,HALF].flatMap(y=>[y*SIZE+HALF-1,y*SIZE+HALF]);
 export const PALACE=Object.freeze({cell:MIDDLE[0],wide:6,deep:4,cells:Object.freeze(Array.from({length:24},(_,i)=>(HALF-2+Math.floor(i/6))*SIZE+HALF-3+i%6))});
+// Its paved yard with the fence around it: ten by ten cells. Nothing else stands there.
+export const YARD=Object.freeze({x:HALF-5,y:HALF-5,size:10});
+const atYard=(cell,more=0)=>{const {x,y}=at(cell);return x>=YARD.x-more&&y>=YARD.y-more&&x<YARD.x+YARD.size+more&&y<YARD.y+YARD.size+more;};
+export const inYard=cell=>isCell(cell)&&atYard(cell);
 // The world boss covers three by three cells and wakes on the next of these four spots every round.
 export const BOSS_SPOTS=Object.freeze([[86,87],[113,85],[85,113],[114,114]].map(([x,y])=>y*SIZE+x));
 export const bossCell=n=>BOSS_SPOTS[n%BOSS_SPOTS.length];
@@ -53,6 +57,17 @@ export function groundOf(sector){
  const rocks=Array.from({length:HILLS[own]},(_,i)=>Object.freeze({cell:place(),kind:i%3===1?"lake":"mount"}));
  // Twice the places and one more: a wave never stands where the last one stood.
  const sites=Array.from({length:GROUPS},(_,g)=>Array.from({length:2*share(SLOTS[own].length,g)+1},place));
+ // The yard came later. Only what stood in it or right at the fence moves to the
+ // nearest free cell of the sector; everything else keeps its place.
+ const move=c=>{
+  if(!atYard(c,1))return c;
+  let best=null,least=Infinity;for(let i=0;i<SECTOR*SECTOR;i++){const x=i%SECTOR,y=Math.floor(i/SECTOR),n=corner(sector)+y*SIZE+x;if(x<1||y<1||x>SECTOR-2||y>SECTOR-2||atYard(n,1))continue;
+   const p=at(n),q=at(c),v=Math.hypot(p.x-q.x,p.y-q.y);if(v<least&&taken.every(t=>near(t,n)>1)&&big.every(t=>near(t,n)>2)){least=v;best=n;}}
+  taken[taken.indexOf(c)]=best;solid.delete(c);solid.add(best);return best;
+ };
+ for(const [i,r] of rocks.entries())rocks[i]=Object.freeze({...r,cell:move(r.cell)});
+ for(const l of sites)for(const [i,c] of l.entries())l[i]=move(c);
+ if(own==="red")for(let y=0;y<YARD.size;y++)for(let x=0;x<YARD.size;x++){const c=(YARD.y+y)*SIZE+YARD.x+x;if(sectorOf(c)===sector)solid.add(c);}
  return grounds[sector]=Object.freeze({belt:own,rocks,sites,solid});
 }
 // Places come in waves: every place lives for WAVE and then stands somewhere

@@ -1,4 +1,4 @@
-import {ACROSS,BOSS_SPOTS,PALACE,SECTOR,SIZE,at,blockOf,bossCell,groundOf} from "./map-world.mjs";
+import {ACROSS,BOSS_SPOTS,YARD,PALACE,SECTOR,SIZE,at,blockOf,bossCell,groundOf} from "./map-world.mjs";
 // The land of the world map. Only the sectors on the screen are ever grown, and
 // only the last few are remembered, so a phone never holds the whole district.
 export const CELL=128,WORLD=SIZE*CELL,WIDE=SECTOR*CELL;
@@ -10,15 +10,33 @@ export const heart=cell=>{const {x,y}=at(blockOf(cell).cells[0]);return {x:(x+1)
 export const bossAt=round=>{const cell=bossCell(round),p=middle(cell);return {cell,x:p.x,y:p.y+110,kind:"boss"};};
 export const palace={cell:PALACE.cell,x:WORLD/2,y:WORLD/2+70,kind:"fort",fort:1};
 // What nobody walks through: {x,y,w,h}, the middle and half of the sides.
-const WALLS=[{x:WORLD/2,y:WORLD/2,w:PALACE.wide*CELL/2,h:PALACE.deep*CELL/2},...BOSS_SPOTS.map(c=>({...middle(c),w:CELL*1.5,h:CELL*1.5}))];
+const WALLS=[{x:WORLD/2,y:WORLD/2,w:YARD.size*CELL/2,h:YARD.size*CELL/2},...BOSS_SPOTS.map(c=>({...middle(c),w:CELL*1.5,h:CELL*1.5}))];
 export const wallsOf=homes=>[...WALLS,...homes.map(h=>{const p=heart(h);return {x:p.x,y:p.y-40,w:CELL,h:CELL};})];
+// The yard of the palace on the ground, and the step in front of its gate.
+export const yard={x0:YARD.x*CELL,y0:YARD.y*CELL,x1:(YARD.x+YARD.size)*CELL,y1:(YARD.y+YARD.size)*CELL};
+// A squad comes to the gate from outside and walks on through it to the stairs.
+export const gateway={x:WORLD/2,y:yard.y1+30};
+export function through(r){
+ const p=[...r.p,[palace.x,palace.y+197]],n=p.length,step=Math.hypot(p[n-1][0]-p[n-2][0],p[n-1][1]-p[n-2][1]);
+ return {p,d:[...r.d,r.length+step],length:r.length+step};
+}
+// Every piece of the fence from the back to the front: {k,x,y,z,w}, z for the order.
+export const FENCE=(()=>{
+ const {x0,y0,x1,y1}=yard,list=[],N=YARD.size,row=(x,y,w,n)=>{for(let i=0;i<n;i++)list.push({k:"rail",x:x+w*(i+.5),y,z:y,w});};
+ row(x0,y0,CELL,N);for(let i=1;i<N;i++)list.push({k:"post",x:x0+i*CELL,y:y0,z:y0+1});
+ for(const x of [x0,x1])for(let i=0;i<=N;i++){list.push({k:"post",x,y:y0+i*CELL,z:y0+i*CELL+1});if(i<N)list.push({k:"side",x,y:y0+(i+.5)*CELL,z:y0+i*CELL+3});}
+ const half=96,w=(N*CELL/2-half)/4,left=WORLD/2-half,right=WORLD/2+half;row(x0,y1,w,4);row(right,y1,w,4);
+ for(let i=1;i<4;i++)for(const x of [x0+w*i,right+w*i])list.push({k:"post",x,y:y1,z:y1+1});
+ list.push({k:"gate",x:WORLD/2,y:y1,z:y1+2});for(const x of [left,right])list.push({k:"pier",x,y:y1,z:y1+3});
+ return Object.freeze(list.map(Object.freeze));
+})();
 const KEEP=16,grown=new Map();
 // {k,x,y,r} of one sector: mountains and lakes first, then woods around the sites.
 export function natureOf(sector){
  const known=grown.get(sector);
  if(known){grown.delete(sector);grown.set(sector,known);return known;}
  const {rocks,sites}=groundOf(sector),left=sector%ACROSS*WIDE,top=Math.floor(sector/ACROSS)*WIDE,list=rocks.map(r=>({k:r.kind,...middle(r.cell),r:r.kind==="lake"?78:88}));
- const clearings=sites.flat().map(middle).concat(BOSS_SPOTS.map(c=>({...middle(c),far:240})),[-300,-100,100,300].flatMap(d=>[-170,60,230].map(e=>({x:WORLD/2+d,y:WORLD/2+e,far:190})))).filter(p=>p.x>left-300&&p.x<left+WIDE+300&&p.y>top-300&&p.y<top+WIDE+300);
+ const clearings=sites.flat().map(middle).concat(BOSS_SPOTS.map(c=>({...middle(c),far:240})),{...gateway,y:gateway.y+60,far:130}).filter(p=>p.x>left-300&&p.x<left+WIDE+300&&p.y>top-300&&p.y<top+WIDE+300);
  // Neighbours in space only: a coarse grid keeps the growth short.
  const G=256,N=Math.ceil(WIDE/G)+2,grid=new Map(),spot=(x,y)=>Math.floor((y-top)/G+1)*N+Math.floor((x-left)/G+1);
  const keep=n=>{list.push(n);note(n);},note=n=>{const k=spot(n.x,n.y);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n);};
@@ -28,6 +46,7 @@ export function natureOf(sector){
   const x=left+24+rnd()*(WIDE-48),y=top+40+rnd()*(WIDE-44),wood=Math.sin(x/210)+Math.cos(y/250+x/480),q=rnd();
   if(wood<0&&q>.14)continue;
   const k=wood>.25?(q<.42?"firs":q<.72?"trees":q<.92?"fir":"log"):(q<.05?"bush":q<.08?"stones":q<.1?"rock":"fir"),r=size[k]*.36;
+  if(x>yard.x0-r-24&&x<yard.x1+r+24&&y>yard.y0-r&&y<yard.y1+size[k]*.9)continue;
   if(clearings.some(p=>Math.hypot(p.x-x,(p.y-y)*1.2)<(p.far??62)+r))continue;
   let free=true;const at0=spot(x,y);
   for(let j=-1;j<2&&free;j++)for(let h=-1;h<2&&free;h++)for(const n of grid.get(at0+j*N+h)??[])if(Math.hypot(n.x-x,(n.y-y)*1.4)<(n.r+r)*.8){free=false;break;}

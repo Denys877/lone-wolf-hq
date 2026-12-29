@@ -1,8 +1,8 @@
 import {BOSS_SPOTS,bossCell,SECTORS,SIZE,GREEN,RED,HALF,GAP,placesIn,openIn,tooClose,isLive,sectorOf,near,goneAt,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeGold,strikeLoad,strikeWalk} from "./map-world.mjs";
 import {underAttack,shieldOf,hides,drawClash,drawRing,drawDome} from "./map-battle.mjs";
 import {castShadow,createLand} from "./map-land.mjs";
-import {createPalace} from "./map-palace.mjs";
-import {CELL,WORLD,along,bossAt,heart,palace,wallsOf,middle,natureOf,placeOf,route,sectorsIn,size} from "./map-ground.mjs";
+import {createPalace,drawFence} from "./map-palace.mjs";
+import {CELL,WORLD,along,FENCE,bossAt,gateway,heart,palace,through,wallsOf,middle,natureOf,placeOf,route,sectorsIn,size} from "./map-ground.mjs";
 import {guardCard,guardList,guardRefusal,guardReport,guardTrip,helpNote} from "./guard-view.mjs";
 import {createMarks,createSmallMap,guideCard,guideWords,point as spell} from "./map-guide.mjs";
 import {districtName} from "./district-world.mjs";
@@ -102,7 +102,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  const tidy=()=>{const g=guideWords(language),off=marks.folded();frame2.hidden=off;fold.textContent=off?"🗺":"✕";fold.setAttribute("aria-label",off?g.open:g.fold);fold.setAttribute("aria-expanded",String(!off));little.setAttribute("aria-label",g.small);};
  fold.onclick=()=>{marks.fold(!marks.folded());tidy();wake();};
  news.setAttribute("role","status");mine.type="button";target.type="button";target.append(iconNode(doc,"home"));
- const area=make("button","world-march world-area",log);area.type="button";area.onclick=()=>center(boss,near1());log.prepend(area);
+ const area=make("button","world-march world-area",log);area.type="button";area.onclick=()=>{glide=null;center(palace,near1());};log.prepend(area);
  for(const n of [news,mine,card])n.hidden=true;
  const calm=win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
  const alarm=make("p","world-news world-alarm",log),raid=make("button","world-march",log),pack=make("button","world-march",log);pack.type="button";pack.hidden=true;const guard=make("button","world-march",log),aid=make("button","world-march",log);guard.type=aid.type="button";guard.hidden=aid.hidden=true;
@@ -145,7 +145,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(land)return;
   const load=(name,done)=>{const i=doc.createElement("img");i.onload=()=>{done?.(i);wake();};i.src=new URL("./assets/map/"+name+".webp",import.meta.url).href;return i;};
   for(const name of Object.keys(size))img[name]=load(name,i=>{shade[name]=castShadow(doc,i,size[name]);});
-  for(const name of ["clash","dome"])img[name]=load(name);
+  for(const name of ["clash","dome","fence"])img[name]=load(name);
   land=createLand({doc,load,wake});castle=createPalace({doc,load,wake});
   for(const [name,color] of [["fire","#ffa64a55"],["cold","#4aa0c855"],["boss","#ff3a2060"]]){
    const o=halo[name]=doc.createElement("canvas");o.width=o.height=160;const g=o.getContext("2d"),r=g.createRadialGradient(80,80,6,80,80,80);
@@ -181,11 +181,11 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  let roads=0,pace=32;
  // Squads leave and arrive in front of the walls, never inside them.
  const gate=home=>{const p=heart(home);return {x:p.x,y:p.y+80};};
- const goalOf=(cell,den)=>cell===palace.cell?{x:palace.x,y:palace.y+165}:BOSS_SPOTS.includes(cell)?{x:middle(cell).x,y:middle(cell).y+175}:den?gate(cell):middle(cell);
+ const goalOf=(cell,den)=>cell===palace.cell?gateway:BOSS_SPOTS.includes(cell)?{x:middle(cell).x,y:middle(cell).y+175}:den?gate(cell):middle(cell);
  const bossNow=()=>bossAt(bossRound(clock()).n),huntCell=h=>bossCell(bossRound(h.start).n);
  function way(home,cell,now=false,den=false){
   const key=home+"-"+cell;
-  if(!routes.has(key)){if(!now&&roads>0){dirty=true;return null;}roads++;if(routes.size>200)routes.clear();routes.set(key,route(gate(home),goalOf(cell,den),wallsOf([...new Set([...homes,...players().map(p=>p.home)])].filter(c=>near(c,home)<40||near(c,cell)<40))));}
+  if(!routes.has(key)){if(!now&&roads>0){dirty=true;return null;}roads++;if(routes.size>200)routes.clear();const road=route(gate(home),goalOf(cell,den),wallsOf([...new Set([...homes,...players().map(p=>p.home)])].filter(c=>near(c,home)<40||near(c,cell)<40)));routes.set(key,cell===palace.cell?through(road):road);}
   return routes.get(key);
  }
  const lord=()=>own()?.boss&&world?.boss?world.boss:null;
@@ -222,6 +222,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&(view.z>.24||n.r>40)&&!crowd.some(p=>p.home===undefined?Math.abs(p.x-n.x)<100&&n.y>p.y-70&&n.y<p.y+110:Math.abs(p.x-n.x)<(n.k==="mount"||n.k==="lake"?128:size[stageOf(p.level)]*.5+34)&&n.y>p.y-130&&n.y<p.y+130)){if(view.z>.24)shadow(n.k,n.x,n.y);const thin=dens.some(p=>hides(n,p));items.push({y:n.y,f:()=>{c.globalAlpha=thin?.3:1;sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
   for(const p of crowd)land.patch(c,p.x,p.y+2,p.home===undefined?96:190);
   const base=(o,k)=>{if(o.cell===picked?.cell||o.me){c.strokeStyle=o.cell===picked?.cell?"#ffe29a":"#d6b66eaa";c.lineWidth=o.cell===picked?.cell?4:2;c.beginPath();c.ellipse(o.x,o.y+4,size[k]*.56,size[k]*.27,0,0,7);c.stroke();}};
+  if(img.fence.naturalWidth)for(const q of FENCE)if(Math.abs(q.x-view.x)<w/2/view.z+100&&Math.abs(q.y-view.y)<h/2/view.z+160)items.push({y:q.z,f:()=>drawFence(c,img.fence,q)});
   for(const p of places)if(p.fort){
    if(Math.abs(p.x-view.x)>w/2/view.z+520||Math.abs(p.y-view.y)>h/2/view.z+520)continue;
    const o=holds()[0].owner;glow=true;if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p.x,p.y+10,430,190,0,0,7);c.stroke();}
