@@ -100,9 +100,12 @@ test("rest heals once per cooldown and never during a hunt",async()=>{
  const w=world();await w.act("found");
  w.wild={run:{}};await assert.rejects(w.act("rest"),/lair_unavailable/);w.wild=null;
  w.classic=true;await assert.rejects(w.act("rest"),/lair_unavailable/);w.classic=false;
- const energy=w.state.energy,{healed}=await w.act("rest");
- assert.ok(healed>0);assert.equal(w.state.health,10+healed);assert.equal(w.state.energy,energy);
+ w.state={...w.state,energy:50,energyAt:w.now};const {healed,energy}=await w.act("rest");
+ assert.ok(healed>0);assert.equal(w.state.health,10+healed);assert.equal(energy,20);assert.equal(w.state.energy,70);
  await assert.rejects(w.act("rest"),/lair_unavailable/);
  w.now+=REST_COOLDOWN;w.state={...w.state,health:0,healthAt:w.now};await w.act("rest");
  w.now+=REST_COOLDOWN+1000*HOUR;await assert.rejects(w.act("rest"),/already_full/);
+ // A healthy but tired wolf may rest; energy never passes its maximum.
+ w.state={...w.state,energy:91,energyAt:w.now};assert.deepEqual((({healed,energy})=>[healed,energy])(await w.act("rest")),[0,9]);
+ assert.equal(w.state.energy,100);assert.equal(w.state.energyAt,w.now);
 });

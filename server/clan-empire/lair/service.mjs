@@ -20,7 +20,7 @@ import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
 import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM} from "../prices.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
-import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
+import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
@@ -401,10 +401,11 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    }
    if(s.restAt>now||(await tx.readWild())?.run||await classicActive(identity.subject,now,tx))unavailable();
    const max=hero.stats.health,restored=restoreHealth(character.state,now,rules);
-   if(restored.health>=max)throw Error("already_full");
+   const awake=restoreEnergy(character.state,now,rules),vigour=Math.min(rules.maxEnergy-awake.energy,REST_ENERGY);
+   if(restored.health>=max&&vigour<=0)throw Error("already_full");
    const healed=Math.min(max-restored.health,Math.ceil(max*REST_PERCENT[s.levels.den-1]/100));
-   await tx.saveState({...character.state,...restoreEnergy(character.state,now,rules),...restored,health:restored.health+healed});
-   return finish({...s,restAt:now+REST_COOLDOWN},{healed});
+   await tx.saveState({...character.state,...awake,energy:awake.energy+vigour,...(awake.energy+vigour>=rules.maxEnergy?{energyAt:now}:{}),...restored,health:restored.health+healed});
+   return finish({...s,restAt:now+REST_COOLDOWN},{healed,energy:vigour});
   });
  };
 }

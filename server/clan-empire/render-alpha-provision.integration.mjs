@@ -454,10 +454,11 @@ try{
  // The finished building is there on the next read, without any worker.
  await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(lair_state,'{build,start}','1'),'{build,end}','2') where account_id=$1",[account.account_id]);
  assert.deepEqual([(await a.readSnapshot()).lair.build,(await a.readSnapshot()).lair.buildings[0].level],[null,2]);
+ await owner.unsafe("update clan_empire.characters set energy=40,energy_at=now() where account_id=$1",[account.account_id]);
  const restId=randomUUID(),rested=await a.v04.lair("rest",restId);
  assert.deepEqual(await a.v04.lair("rest",restId),rested);
  await assert.rejects(b.v04.lair("rest",randomUUID()),/lair_unavailable/);
- assert.equal((await b.readSnapshot()).character.health,50+rested.healed);
+ assert.equal((await b.readSnapshot()).character.health,50+rested.healed);assert.deepEqual([rested.energy,(await b.readSnapshot()).character.energy],[20,60]);
  assert.deepEqual((await other.readSnapshot()).lair,{founded:false});
  // Barracks and squad use the same column, so they need no further migration.
  await owner.unsafe("update clan_empire.characters set lair_state=lair_state||'{\"wood\":90}'::jsonb where account_id=$1",[account.account_id]);

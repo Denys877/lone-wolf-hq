@@ -40,7 +40,7 @@ const texts={
    ["Найми 3 воинов","Нажми «Казармы», вкладка «Воины». Троих уже можно отправить на вылазку за добычей."]],
   recoveryTitle:"Восстановление здоровья и энергии",recovery:[
    ["❤️ Здоровье героя",`Даже после поражения и вне игры волк восстанавливает 1 ед. здоровья в минуту. Если осталось 40 из 100, до полного здоровья нужен час.`],
-   ["🏠 Отдых в логове",`Закончи охоту и нажми «Отдохнуть» в логове. Раз в 6 часов можно вернуть от 25% максимального здоровья на первом уровне логова до 60% на десятом.`],
+   ["🏠 Отдых в логове",`Закончи охоту и нажми «Отдохнуть» в логове. Раз в 6 часов можно вернуть от 25% максимального здоровья на первом уровне логова до 60% на десятом. Каждый отдых даёт ещё 20 ед. энергии.`],
    ["⚡ Энергия",`Даже вне игры ты получаешь 1 ед. за 3 минуты. Без бонусов ${STRIKE.energy} ед. для набега восстановятся за час, а 100 ед. — за 5 часов. Таймер под шкалой показывает время до полного запаса.`],
    ["🔥 Как ускорить восстановление",`Каждый уровень логова после первого добавляет 2% к скорости восстановления энергии. Выбери «Лунное пламя» у костра, чтобы получить ещё 20% на ${hours(BLESS.ms)} ч. На десятом уровне вместе это +38%.`],
    ["🍲 Еда у костра",`В день можно приготовить ${KITCHEN.day} блюда. Забери готовое блюдо и съешь его у костра. Жаркое охотника даёт ${DISHES.roast.energy} ед. энергии, лесная похлёбка — ${DISHES.stew.energy}, запечённое мясо — ${DISHES.baked.energy}.`],
@@ -73,7 +73,7 @@ const texts={
    ["Найми 3 воїнів","Натисни «Казарми», вкладка «Воїни». Трьох уже можна відправити на вилазку по здобич."]],
   recoveryTitle:"Відновлення здоров’я та енергії",recovery:[
    ["❤️ Здоров’я героя",`Навіть після поразки й поза грою вовк відновлює 1 од. здоров’я за хвилину. Якщо залишилося 40 зі 100, до повного одужання потрібна година.`],
-   ["🏠 Відпочинок у лігві",`Заверши полювання й натисни «Відпочити» в лігві. Раз на 6 годин можна відновити від 25% максимального здоров’я на першому рівні лігва до 60% на десятому.`],
+   ["🏠 Відпочинок у лігві",`Заверши полювання й натисни «Відпочити» в лігві. Раз на 6 годин можна відновити від 25% максимального здоров’я на першому рівні лігва до 60% на десятому. Кожен відпочинок дає ще 20 од. енергії.`],
    ["⚡ Енергія",`Навіть поза грою ти отримуєш 1 од. за 3 хвилини. Без бонусів ${STRIKE.energy} од. для набігу відновляться за годину, а 100 од. — за 5 годин. Таймер під шкалою показує час до повного запасу.`],
    ["🔥 Як прискорити відновлення",`Кожен рівень лігва після першого додає 2% до швидкості відновлення енергії. Вибери «Місячне полум’я» біля багаття, щоб отримати ще 20% на ${hours(BLESS.ms)} год. На десятому рівні разом це +38%.`],
    ["🍲 Їжа на багатті",`За день можна приготувати ${KITCHEN.day} страви. Забери готову страву та з’їж її біля багаття. Печеня мисливця дає ${DISHES.roast.energy} од. енергії, лісова юшка — ${DISHES.stew.energy}, запечене м’ясо — ${DISHES.baked.energy}.`],
@@ -106,7 +106,7 @@ const texts={
    ["Hire 3 warriors","Tap the barracks and open Warriors. Three are enough for a first raid."]],
   recoveryTitle:"Health and energy recovery",recovery:[
    ["❤️ Hero health",`Recover 1 health per minute, even offline or after defeat. At 40 out of 100, you need an hour to heal fully.`],
-   ["🏠 Rest in your lair",`Finish your hunt and tap Rest in the lair. Once every 6 hours you can restore 25% of maximum health at lair level 1, rising to 60% at level 10.`],
+   ["🏠 Rest in your lair",`Finish your hunt and tap Rest in the lair. Once every 6 hours you can restore 25% of maximum health at lair level 1, rising to 60% at level 10. Each rest also restores 20 energy.`],
    ["⚡ Energy",`Recover 1 energy every 3 minutes, even offline. Without bonuses, ${STRIKE.energy} energy for a raid takes an hour and 100 takes 5 hours. The timer below the bar shows time until full.`],
    ["🔥 Faster recovery",`Each lair level after the first adds 2% to energy recovery speed. Choose Moon flame at the campfire for another 20% for ${hours(BLESS.ms)} hours. At level 10 the combined bonus is 38%.`],
    ["🍲 Campfire meals",`Cook up to ${KITCHEN.day} dishes a day. Collect the dish and eat it at the fire. Hunter’s roast restores ${DISHES.roast.energy} energy, forest stew ${DISHES.stew.energy} and baked meat ${DISHES.baked.energy}.`],

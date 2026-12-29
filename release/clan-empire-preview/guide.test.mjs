@@ -15,7 +15,7 @@ test("the rules stand in every language and carry no numbers of their own",async
 
 import {raidExample as ex} from "./guide-view.mjs";
 import {applyStrikes} from "../../server/clan-empire/lair/strikes.mjs";
-import {newLair,WOOD_CAP,REST_PERCENT,REST_COOLDOWN} from "../../server/clan-empire/lair/rules.mjs";
+import {newLair,WOOD_CAP,REST_ENERGY,REST_PERCENT,REST_COOLDOWN} from "../../server/clan-empire/lair/rules.mjs";
 import {emptyArmy} from "../../server/clan-empire/lair/army.mjs";
 import {strikeLoad,STRIKE} from "./map-world.mjs";
 test("the raid example matches the server with and without a tight load",()=>{
@@ -50,7 +50,7 @@ test("recovery help matches the timers before and after onboarding in every lang
   for(const rule of topics)assert.ok(rule&&!/undefined|NaN/.test(rule));
   const numbers=i=>topics[i].match(/\d+/g).map(Number);
   assert.deepEqual(numbers(0),[1,40,100]);
-  assert.deepEqual(numbers(1).filter(n=>n!==1&&n!==10),[REST_COOLDOWN/hour,REST_PERCENT[0],REST_PERCENT.at(-1)]);
+  assert.deepEqual(numbers(1).filter(n=>n!==1&&n!==10),[REST_COOLDOWN/hour,REST_PERCENT[0],REST_PERCENT.at(-1),REST_ENERGY]);
   const {regenMs,maxEnergy}=DEFAULT_RULES;
   assert.deepEqual(numbers(2),[1,regenMs/60000,STRIKE.energy,maxEnergy,maxEnergy*regenMs/hour]);
  }
