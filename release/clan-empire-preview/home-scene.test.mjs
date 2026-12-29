@@ -139,10 +139,11 @@ test("in a fight the wolf stands in a stance of its own, dressed in what is equi
  const worn=(rarity,...slots)=>slots.map(slot=>({slot,rarity,equipped:true})),all=["armor","boots","helmet","shield","weapon","gloves"];
  for(const form of ["black","silver","shadow","marked"])for(const set of [[],...["common","uncommon","rare","epic","legendary"].flatMap(r=>[worn(r,...all),worn(r,"gloves")])])for(const {name} of fightLayers(form,set))await access(new URL(fightWolf(name),import.meta.url));
  assert.deepEqual(fightLayers("black",worn("epic",...all)).map(l=>l.name),["armor_epic","boots_epic","helmet_epic","shield_epic","weapon_epic","gloves_epic"]);
- assert.deepEqual(fightLayers("silver",[]).map(l=>l.name),["armor_common","boots_common","head_silver","free_common","gloves_common"]);
- // A he-wolf without a shield raises his own bent arm, the she-wolves keep theirs.
+ assert.deepEqual(fightLayers("silver",[]).map(l=>l.name),["she_armor_common","she_paws_silver","she_boots_common","she_head_silver","she_fist_common","she_gloves_common"]);
+ assert.deepEqual(fightLayers("shadow",[...worn("rare","helmet"),...worn("epic","weapon")]).map(l=>l.name),["she_armor_common","she_paws_shadow","she_boots_common","she_neck_shadow","she_helmet_rare","she_fist_common","she_weapon_epic","she_gloves_common"]);
+ // A he-wolf without a shield raises his own bent arm, the she-wolves have a painting of their own; with a shield all stand as before.
  for(const form of ["black","marked"])assert.deepEqual(fightLayers(form,[...worn("rare","armor"),...worn("epic","gloves")]).map(l=>l.name).slice(0,4),["armor_rare","arm_cut","arm_rare","fist_epic"]);
  for(const form of ["silver","shadow"])assert.ok(!fightLayers(form,[]).some(l=>/^(arm|fist)_/.test(l.name)));
- for(const form of ["black","silver","shadow","marked"])assert.ok(!fightLayers(form,worn("rare",...all)).some(l=>/^(arm|fist|free)_/.test(l.name)));
+ for(const form of ["black","silver","shadow","marked"])assert.ok(!fightLayers(form,worn("rare",...all)).some(l=>/^(arm|fist|she)_/.test(l.name)));
  assert.deepEqual(fightLayers("black",[{slot:"weapon",rarity:"rare",equipped:false}]).filter(l=>l.slot==="weapon"),[]);
 });
