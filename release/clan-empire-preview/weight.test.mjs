@@ -20,9 +20,11 @@ test("the code of the game stays light",async()=>{
  const modules=await liveModules(),sizes=await Promise.all([...modules,"splash.css","character.css","inventory.css","shop.css","home.css","skin.css"].map(async m=>gzipSync(await read(m)).length));
  const total=Math.ceil(sizes.reduce((a,n)=>a+n,0)/1024);
  // 111 with the loading screen, which works before everything else.
- assert.ok(modules.length<=111,"modules: "+modules.length);
+ // 112 with the fight and the dome of a raid on the map.
+ assert.ok(modules.length<=112,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
- // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf.
- assert.ok(total<=378,"compressed KB: "+total);
+ // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
+ // 380 with the fight and the dome of a raid on the map.
+ assert.ok(total<=380,"compressed KB: "+total);
 });
