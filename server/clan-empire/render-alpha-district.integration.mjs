@@ -10,7 +10,7 @@ import {auditRenderRuntime} from "./render-alpha-runtime.mjs";
 import {newLair,cleanLair} from "./lair/rules.mjs";
 import {emptyArmy} from "./lair/army.mjs";
 import {isOldCell,movedHome,movedLair,movedFort,oldPoint} from "./lair/old-map.mjs";
-import {GAP,canLive,near,zone} from "../../release/clan-empire-preview/map-world.mjs";
+import {GAP,canLive,isOpen,near,zone} from "../../release/clan-empire-preview/map-world.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
 const connect=(username,password)=>postgres({host:"127.0.0.1",port,database:"empire_alpha_test",username,password,ssl:false,max:4,prepare:false,onnotice(){}});
@@ -62,7 +62,7 @@ try{
   assert.deepEqual(plain(s),plain(was),"only coordinates differ");
   if(s.army.strike)assert.equal(s.army.strike.home,moved.get(s.army.strike.v).map.home);
  }
- const homes=[...moved.values()].map(s=>s.map.home);assert.ok(homes.every(c=>canLive(c)&&zone(c)==="green"));
+ const homes=[...moved.values()].map(s=>s.map.home);assert.ok(homes.every(c=>isOpen(c)&&zone(c)==="green"));
  let least=99;for(let i=0;i<homes.length;i++)for(let j=0;j<i;j++)least=Math.min(least,near(homes[i],homes[j]));assert.ok(least>=GAP);
  assert.deepEqual(await forts(),oldForts.map(movedFort));
  assert.equal((await forts())[0].squads[0].h,moved.get(ids[0]).map.home);assert.ok(isOldCell(cells[0])&&movedHome(cells[0])===homes[[...moved.keys()].indexOf(ids[0])]&&oldPoint("p0"));
