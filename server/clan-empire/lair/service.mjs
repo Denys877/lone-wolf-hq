@@ -13,7 +13,7 @@ import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from ".
 import {parseClan,politeClan} from "./clan.mjs";
 import {comeHome,fortBonus,fortWorld,payments,recall,saved as fortRows,sendTo,settleForts,prizeUntil} from "./forts.mjs";
 import {FORT,FORT_PRIZE,fortOf,fortWalk,landOf} from "../../../release/clan-empire-preview/fort-world.mjs";
-import {parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
+import {GIFTS,parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
 import {CLAN,CLAN_TASKS} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
@@ -24,7 +24,7 @@ import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleL
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
-// "raid:PLACE" | "raid:PLACE:COMMANDER" | "return" | "recruit:COMMANDER" |
+// "raid:PLACE" | "raid:PLACE:COMMANDER" | "recall:START" | "return" | "recruit:COMMANDER" |
 // "spy:CELL" | "strike:CELL:SCOUTS.GUARDS.FANGS" | "regroup" (raids on neighbours) |
 // "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
 // "guard:CELL:SCOUTS.GUARDS.FANGS" | "guard-back" | "guard-home" (a squad in the lair of a clanmate) |
@@ -53,6 +53,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    action==="march"&&isPlace(id)&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`march:${id}:${level}`||
    (build||speed)&&ALL_BUILDINGS.includes(id)&&(LATER.includes(id)?/^[1-5]$/:id==="den"?/^([2-9]|10)$/:/^[2-5]$/).test(level??"")&&command===`${action}:${id}:${level}`||
    action==="train"&&UNITS.includes(id)&&/^[1-9]\d{0,2}$/.test(level??"")&&Number(level)<=MAX_ORDER&&command===`train:${id}:${level}`||
+   action==="recall"&&Number.isSafeInteger(Number(id))&&Number(id)>=0&&command==="recall:"+Number(id)||
    action==="raid"&&Object.hasOwn(RAIDS,id??"")&&(level===undefined?command==="raid:"+id:LEADERS.includes(level)&&command===`raid:${id}:${level}`)||
    action==="recruit"&&LEADERS.includes(id)&&command==="recruit:"+id;
   if(!uuid.test(requestId??"")||!known)throw Error("invalid_request");
@@ -74,6 +75,12 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    if(action==="found"){
     // Another device may have founded it: keep that lair untouched.
     if(saved)return {command,founded:true};
+    // The referral mark, wallet and first lair are committed together.
+    const gift=await tx.claimReferral?.(null,1);
+    if(gift?.claimed===true){
+     await tx.creditGold("lair:"+requestId,GIFTS[1].gold);
+     return finish(newLair(now),{founded:true,welcome:GIFTS[1].gold});
+    }
     return finish(newLair(now),{founded:true});
    }
    if(!saved)unavailable();
@@ -356,6 +363,12 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(leaderBlock(id,{leaders:army.leaders,barracks,beaten}))unavailable();
     const wood=await pay(c);
     return finish({...s,wood,army:{...army,leaders:{...army.leaders,[id]:0}}},{hired:true});
+   }
+   if(action==="recall"){
+    const {raid}=army;
+    // A delayed confirmation must never recall a later expedition.
+    if(!raid||raid.start!==Number(id)||now>=raid.end)unavailable();
+    return finish({...s,army:{...army,raid:null,units:joinUnits(army.units,raid.units)}},{recalled:true});
    }
    if(action==="return"){
     if(!army.raid||army.raid.end>now)unavailable();

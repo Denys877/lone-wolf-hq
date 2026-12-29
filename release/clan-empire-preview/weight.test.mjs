@@ -31,5 +31,6 @@ test("the code of the game stays light",async()=>{
  // 386 with the palace, its paved yard and the fence; 389 with the rules of the game in three languages; 394 with seven stories of the warriors and more rules.
  // 396 with raid help in three languages, shield and energy timers.
  // 397 with recovery instructions in three languages.
- assert.ok(total<=397,"compressed KB: "+total);
+ // 398 with barracks recall and invitation bonus messages.
+ assert.ok(total<=398,"compressed KB: "+total);
 });

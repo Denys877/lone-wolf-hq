@@ -5,7 +5,7 @@ import {dustText} from "./dust-world.mjs";
 import {names as bossNames} from "./boss-names.mjs";
 // The barracks, the squad and its raids, exactly as the server reported them.
 const words={
- ru:{tabs:{raids:"Вылазки",hire:"Воины",leaders:"Командиры"},who:"Кто поведёт отряд",alone:"Без командира",
+ ru:{keep:"Продолжить вылазку",cancel:"Отменить вылазку",confirm:"Вернуть отряд без добычи и опыта?",recalled:"Отряд вернулся без потерь.",tabs:{raids:"Вылазки",hire:"Воины",leaders:"Командиры"},who:"Кто поведёт отряд",alone:"Без командира",
   leaders:{wind:["🌬","Ветер","Разведчик. Молодой и дерзкий.","Вылазка быстрее на N%"],granite:["🗿","Гранит","Защитник. Молчаливый и надёжный.","Защита +N%, раненых меньше на N%"],snarl:["🩸","Рык","Боец. Вспыльчивый, бьёт первым.","Атака отряда +N%"],sage:["🌿","Седая","Знахарка. Старая и мудрая.","Раненые встают через N"]},
   recruit:"Позвать в отряд",joined:"теперь в твоём отряде.",needBarracks:"Нужны казармы ур.",needBoss:"Победи босса",xp:"Опыт",level:"Ур.",best:"на 5 уровне",top:"Максимальный уровень",leads:"ведёт",onRoad:"В пути",promoted:"новый уровень",grow:"Командиры получают опыт за вылазки: час пути даёт 1, при неудаче вдвое меньше.",
   title:"Казармы и отряд",intro:"Построй казармы, чтобы нанимать воинов. Они ходят в вылазки за деревом и добычей, пока ты охотишься.",
@@ -15,7 +15,7 @@ const words={
   squad:"Отряд в логове",power:"Сила отряда",raid:"Вылазка",chance:"Шанс успеха",loot:"При победе",send:"Отправить всех",need:"Нужно воинов",
   onMap:"На карте мира",back:"Отряд вернулся! Забрать добычу",road:"Отряд в пути",heal:"Первые раненые вернутся через",hint:"Воины не погибают: раненые выздоравливают за 3 часа. При неудаче добыча вчетверо меньше.",
   trained:"Обучение началось. Можно выйти из игры, оно продолжится.",sent:"Отряд вышел в путь.",won:"Победа! Отряд вернулся с добычей.",lost:"Отряд отступил.",wounded:"Ранено",gold:"Золото",wood:"Дерево",built:"Стройка началась. Можно выйти из игры, она продолжится."},
- uk:{tabs:{raids:"Вилазки",hire:"Воїни",leaders:"Командири"},who:"Хто поведе загін",alone:"Без командира",
+ uk:{keep:"Продовжити вилазку",cancel:"Скасувати вилазку",confirm:"Повернути загін без здобичі й досвіду?",recalled:"Загін повернувся без втрат.",tabs:{raids:"Вилазки",hire:"Воїни",leaders:"Командири"},who:"Хто поведе загін",alone:"Без командира",
   leaders:{wind:["🌬","Вітер","Розвідник. Молодий і зухвалий.","Вилазка швидша на N%"],granite:["🗿","Граніт","Захисник. Мовчазний і надійний.","Захист +N%, поранених менше на N%"],snarl:["🩸","Рик","Боєць. Запальний, б’є першим.","Атака загону +N%"],sage:["🌿","Сива","Знахарка. Стара й мудра.","Поранені встають через N"]},
   recruit:"Покликати в загін",joined:"тепер у твоєму загоні.",needBarracks:"Потрібні казарми рів.",needBoss:"Переможи боса",xp:"Досвід",level:"Рів.",best:"на 5 рівні",top:"Максимальний рівень",leads:"веде",onRoad:"У дорозі",promoted:"новий рівень",grow:"Командири отримують досвід за вилазки: година шляху дає 1, за невдачі вдвічі менше.",
   title:"Казарми й загін",intro:"Збудуй казарми, щоб наймати воїнів. Вони ходять у вилазки по деревину та здобич, поки ти полюєш.",
@@ -25,7 +25,7 @@ const words={
   squad:"Загін у лігві",power:"Сила загону",raid:"Вилазка",chance:"Шанс успіху",loot:"За перемоги",send:"Відправити всіх",need:"Потрібно воїнів",
   onMap:"На мапі світу",back:"Загін повернувся! Забрати здобич",road:"Загін у дорозі",heal:"Перші поранені повернуться через",hint:"Воїни не гинуть: поранені одужують за 3 години. За невдачі здобич учетверо менша.",
   trained:"Навчання почалося. Можна вийти з гри, воно триватиме.",sent:"Загін вирушив у дорогу.",won:"Перемога! Загін повернувся зі здобиччю.",lost:"Загін відступив.",wounded:"Поранено",gold:"Золото",wood:"Деревина",built:"Будівництво почалося. Можна вийти з гри, воно триватиме."},
- en:{tabs:{raids:"Raids",hire:"Warriors",leaders:"Commanders"},who:"Who leads the squad",alone:"No commander",
+ en:{keep:"Continue raid",cancel:"Cancel raid",confirm:"Recall without loot or XP?",recalled:"Squad returned without losses.",tabs:{raids:"Raids",hire:"Warriors",leaders:"Commanders"},who:"Who leads the squad",alone:"No commander",
   leaders:{wind:["🌬","Wind","Scout. Young and bold.","Raids are N% faster"],granite:["🗿","Granite","Defender. Silent and steady.","Defense +N%, N% fewer wounded"],snarl:["🩸","Snarl","Fighter. Hot-tempered, strikes first.","Squad attack +N%"],sage:["🌿","Grey","Healer. Old and wise.","The wounded recover in N"]},
   recruit:"Invite to the squad",joined:"has joined your squad.",needBarracks:"Requires barracks Lv.",needBoss:"Defeat the boss",xp:"Experience",level:"Lv.",best:"at level 5",top:"Maximum level",leads:"leads",onRoad:"On the road",promoted:"new level",grow:"Commanders gain experience from raids: 1 per hour of the route, half for a defeat.",
   title:"Barracks and squad",intro:"Build the barracks to hire warriors. They raid for wood and loot while you hunt.",
@@ -42,6 +42,7 @@ export const armyNames=language=>{const {leaders,raids}=wordsFor(language);retur
 // What the last barracks command brought, or an empty string.
 export function armyMessage(r,language){
  const w=wordsFor(language),command=r?.command??"";
+ if(command.startsWith("recall:"))return w.recalled;
  if(command.startsWith("recruit:")){const [icon,name]=w.leaders[command.slice(8)];return icon+" "+name+" "+w.joined;}
  const lead=r?.lead?" · "+w.leaders[r.lead][1]+": "+w.xp+" +"+r.xp+(r.promoted?", "+w.promoted+" "+r.level+"!":""):"";
  return command.startsWith("build:barracks")?w.built:command.startsWith("train")?w.trained:command.startsWith("raid")||command.startsWith("march")||command.startsWith("strike")||command.startsWith("hunt:")?w.sent:
@@ -112,7 +113,15 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
    const left=a.raid.end-now,[icon,name]=w.raids[a.raid.id];
    status(icon+" "+name+" · "+a.raid.n+" · "+w.chance+" "+a.raid.chance+"%"+(a.raid.lead?" · "+w.leads+" "+w.leaders[a.raid.lead][1]:"")+(left>0?" · "+w.left+" "+duration(left,t):""));
    bar(w.road,now-a.raid.start,a.raid.end-a.raid.start,"wild-you");
-   button(left>0?w.road:w.back,"return",left>0);
+   if(left<=0)button(w.back,"return",false);
+   else if(view.recall===a.raid.start){
+    button(w.confirm,"recall:"+a.raid.start,false);
+    const keep=add("button",w.keep);keep.type="button";
+    keep.onclick=()=>{delete view.recall;redraw();};
+   }else{
+    const cancel=add("button",w.cancel);cancel.type="button";
+    cancel.onclick=()=>{view.recall=a.raid.start;redraw();};
+   }
   }
   if(a.train){
    const left=a.train.end-now;

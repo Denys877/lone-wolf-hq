@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {access} from "node:fs/promises";
 import {stageOf} from "./map-view.mjs";
 import {sceneMarkup,sceneNode,artOf,ART,SCENE,LEADERS} from "./lair-scene.mjs";
-import {armyMessage} from "./army-view.mjs";
+import {renderArmy,armyMessage} from "./army-view.mjs";
 test("every building stands on its place with a served picture, whatever the levels",async()=>{
  const {image}=await import("../../server/clan-empire/render-alpha.mjs"),used=new Set();
  for(let den=0;den<=10;den++)for(let other=0;other<=5;other++){
@@ -47,5 +47,21 @@ test("barracks results are described in every language",()=>{
   assert.match(armyMessage({command:"return",won:true,wounded:2,loot:{gold:5,wood:7,materials:{hide:1}}},l),/\+5.*\+7.*\+1.*2/);
   assert.doesNotMatch(armyMessage({command:"return",won:true,wounded:0,loot:{gold:5,wood:7,materials:{}},lead:"wind",xp:4,level:2,promoted:true},l)+armyMessage({command:"recruit:sage",hired:true},l),/undefined/);
   assert.equal(armyMessage({command:"rest",healed:3},l),"");assert.equal(armyMessage(null,l),"");
+ }
+});
+
+test("barracks offer confirmation, a way to continue and only collection at expiry",()=>{
+ const doc={createElement:()=>({ownerDocument:doc,dataset:{},classList:{add(){},toggle(){}},append(){},setAttribute(){},replaceChildren(){}})};
+ const army={barracks:{level:1},raid:{id:"grove",n:3,chance:70,start:100,end:60100},units:[],bonus:{},power:{}};
+ for(const language of ["ru","uk","en"]){
+  const root={},buttons=[],orders=[],options={language,now:100,snapshot:{lair:{army}}};
+  const kit={t:{m:"m"},status(){},bar(){},building:()=>({...doc.createElement(),firstElementChild:doc.createElement()}),
+   add(tag,text){const node={...doc.createElement(),text};if(tag==="button")buttons.push(node);return node;},
+   button(label,command){assert.ok(label);orders.push(command);}};
+  function draw(){buttons.length=orders.length=0;renderArmy(kit,root,options,draw);}
+  draw();assert.ok(buttons[0].text);assert.deepEqual(orders,[]);
+  buttons[0].onclick();assert.deepEqual(orders,["recall:100"]);
+  buttons[0].onclick();assert.deepEqual(orders,[]);
+  buttons[0].onclick();options.now=army.raid.end;draw();assert.deepEqual(orders,["return"]);
  }
 });
