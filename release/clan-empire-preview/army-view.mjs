@@ -58,31 +58,31 @@ const views=new WeakMap();
 // Seven accounts of the same crossing, readable in any order.
 const crossing={
  ru:{
-  wind:["Короткая дорога","Ветер поспорил, что обгонит реку. Срезал петлю через сосняк и у Чёрного моста услышал, как трещит лёд. Обратно он бежал уже с вестью о паводке. Выигранную у стаи монету до сих пор носит под языком, когда хочется похвастать."],
-  granite:["Зарубки","Когда Чёрный мост качнулся, Гранит подставил плечо под балку. Каждый, кто проходил мимо, оставлял зарубку на его щите. У костра Гранита спросили, долго ли он так простоял. Он молча повернул щит к огню."],
-  snarl:["Первый удар","Рык первым бросился на Чёрный мост. Все ждали, что он ударит по врагу. Он перерубил постромки застрявшей повозки. Река унесла зимний запас мяса, зато дорога для волчат была свободна. Ту зиму Рык охотился каждый день."],
-  sage:["Синяя нить","После переправы у Седой кончились бинты. Она распустила синий край своего плаща и сшила повязки из полотна палатки. Весной каждый, кто снова встал на лапы, принёс ей по синей ленте. Теперь плащ приходится подбирать на лестнице."],
-  scout:["Три ветки","В ночь паводка трое молодых волков искали путь от моста к сухому холму. На каждой развилке они клали три ветки остриём к тропе. К рассвету на холме собралась вся стая. Так появились Следопыты. Три ветки до сих пор вышивают на их сумках."],
-  guard:["Последняя пара","Когда все перешли Чёрный мост, два волка остались рядом с Гранитом. Один принял тяжесть балки, другой вытянул его за ворот. С тех пор Стражи уходят с поста по двое. На перекличке каждый называет имя напарника."],
-  fang:["Зубья пилы","За мостом путь преграждали поваленные сосны. У шестерых волков была одна пила. Они сменяли друг друга через каждые десять взмахов и к утру прорубили дорогу. Из сломанной пилы вышло шесть зубчатых подвесок. Их носили первые Клыки."]
+  wind:["Короткая дорога","«Кто до моста первый, речка?»\nИ стрелой по бору.\nА уж лёд колотит в сваи,\nА вода по склону.\n\n«Дети, в гору!» До рассвета\nВторила дубрава.\nВыиграл наш Ветер гривну —\nТри дня ни слова."],
+  granite:["Зарубки","Гнётся балка, гнётся тёмная,\nИ Гранит под нею.\nКто пройдёт — черкнёт по щиту\nСаблею своею.\n\n«Долго ль, братец, простоял ты?»\nОн к огню поближе\nЩит придвинул… Меж зарубок\nИ игле нет места."],
+  snarl:["Первый удар","«Режь постромки!» Мать с телеги\nОкликает сына:\n«Чем кормить детишек будем?»\nРык рубанул с маху.\n\nУнесло рекою мясо,\nДети на пригорке.\nВсю-то зиму след у Рыка\nСвеж у каждой норки."],
+  sage:["Синяя нить","У шатра Седая села,\nПлащ свой распорола,\nСиним шёлком шьёт повязки\nИз холста простого.\n\nА весною под горою\nЗасинело море.\nТо не море — ленты носят\nТе, кто встать не мог."],
+  scout:["Три ветки","Три веточки на перепутье,\nТри за поворотом.\nТрое серых выводили\nМалых из болота.\n\nСхлынула вода, тропинки\nЗатянуло тиной.\nА на сумке Следопыта —\nТри ветки калины."],
+  guard:["Последняя пара","«Все прошли?» — «Все, братец, все».\n«Кто ж там держит балку?»\nДвое кинулись на мост\nВ предрассветной мгле.\n\nТот подставил спину, этот\nВытащил Гранита.\nС той поры идут на смену\nСтражи по двое."],
+  fang:["Зубья пилы","Шесть Клыков в лесу сосновом…\nДа какие ж Клыки!\nШесть голодных, вот и всё тут,\nДа в руках пила.\n\nДо зари пилили сосны,\nА пила сломалась.\nВзяли по зубцу на память —\nТак Клыки прозвались."]
  },
  uk:{
-  wind:["Коротка дорога","Вітер побився об заклад, що обжене річку. Зрізав шлях через сосняк і біля Чорного мосту почув, як тріщить крига. Назад він біг уже зі звісткою про повінь. Виграну в зграї монету досі кладе під язик, коли кортить похвалитися."],
-  granite:["Зарубки","Коли Чорний міст хитнувся, Граніт підставив плече під балку. Кожен, хто проходив повз, лишав зарубку на його щиті. Біля вогнища Граніта спитали, чи довго він так простояв. Він мовчки повернув щит до вогню."],
-  snarl:["Перший удар","Рик першим кинувся на Чорний міст. Усі чекали, що він ударить ворога. Він перерубав посторонки воза, що застряг. Річка забрала зимовий запас м’яса, зате шлях для вовченят був вільний. Тієї зими Рик полював щодня."],
-  sage:["Синя нитка","Після переправи в Сивої скінчилися бинти. Вона розпустила синю облямівку плаща й пошила пов’язки з полотна намету. Навесні кожен, хто знову став на лапи, приніс їй синю стрічку. Тепер на сходах плащ доводиться підбирати."],
-  scout:["Три гілки","У ніч повені троє молодих вовків шукали шлях від мосту до сухого пагорба. На кожному роздоріжжі клали три гілки кінчиками до стежки. На світанку на пагорбі зібралася вся зграя. Так з’явилися Слідопити. Три гілки й досі вишивають на їхніх торбах."],
-  guard:["Остання пара","Коли всі перейшли Чорний міст, двоє вовків лишилися з Гранітом. Один підпер балку, другий витяг його за комір. Відтоді Вартові йдуть із поста парами. На перекличці кожен називає ім’я напарника."],
-  fang:["Зубці пилки","За мостом шлях заступили повалені сосни. На шістьох вовків була одна пилка. Вони змінювали одне одного через кожні десять помахів і до ранку прорубали дорогу. Зі зламаної пилки вийшло шість зубчастих підвісок. Їх носили перші Ікла."]
+  wind:["Коротка дорога","«Хто до мосту перший, річко?»\nТа й майнув стрілою.\nА вже крига в палі стука,\nЙде вода горою.\n\n«В гору, діти!» Аж до ранку\nГомоніла діброва.\nВиграв Вітер срібну гривню —\nТри дні ані слова."],
+  granite:["Зарубки","Гнеться балка, гнеться темна,\nЩе й Граніт під нею.\nХто пройде — черкне по щиту\nШаблею своєю.\n\n«Чи то довго, брате милий?»\nВін щита до жару\nПовернув… А на тім щиті\nІ голці ніде впасти."],
+  snarl:["Перший удар","«Ріж посторонки!» А мати\nЗ воза промовляє:\n«Що ж ми взимку їсти будем?»\nРик уже рубає.\n\nВіз за водою. А діти\nТуляться до діда.\nЦілу зиму сніг не вкрив\nРикового сліду."],
+  sage:["Синя нитка","Сіла Сива край намету,\nПлащ свій розпорола,\nСинім шовком полотно те\nНа перев’язь шила.\n\nА весною попід гаєм\nСиніло, як море.\nТо їй стрічечки несли ті,\nЩо лежали хворі."],
+  scout:["Три гілки","Три гіллячки на розпутті,\nТри й за поворотом.\nТроє сірих виводили\nМалих із болота.\n\nДавно вода позбігала,\nЗаросли стежини.\nНа торбині в Слідопита —\nТри гілки калини."],
+  guard:["Остання пара","«Всі перейшли?» — «Усі, брате».\n«А хто ж держить балку?»\nДвоє кинулись до мосту\nВ сивому світанку.\n\nТой підпер, а той Граніта\nВитяг за свитину.\nЗ того часу Вартові йдуть\nПарою на зміну."],
+  fang:["Зубці пилки","Шестеро Іклів у бору —\nТа які ще Ікла!\nШість голодних, та й по всьому,\nА дорога зникла.\n\nДо зорі пиляли сосни,\nАж пилка зломилась.\nПо зубцю взяли на згадку —\nТак Ікла родились."]
  },
  en:{
-  wind:["The shortcut","Wind bet the pack he could outrun the river. He cut across a bend through the pines and heard the ice crack at Black Bridge. He ran back with news of the flood. Whenever he feels a boast coming on, he slips the coin he won under his tongue."],
-  granite:["Notches","When Black Bridge buckled, Granite wedged his shoulder under a beam. Each wolf who passed cut a notch in his shield. By the fire someone asked how long he had stood there. Without a word, Granite turned the shield to the light."],
-  snarl:["First strike","Snarl charged onto Black Bridge first. Everyone expected him to strike the enemy. Instead he cut the traces of a stranded cart. The river took the winter meat, but the pups had a clear path. Snarl hunted every day that winter."],
-  sage:["Blue thread","After the crossing Grey ran out of bandages. She unravelled the blue hem of her cloak and used the thread to stitch dressings from tent cloth. In spring every wolf back on their paws brought her a blue ribbon. Now she has to lift her cloak on the stairs."],
-  scout:["Three twigs","On the night of the flood three young wolves sought a way from the bridge to dry ground. At each fork they laid three twigs pointing up the trail. By dawn the whole pack was on the hill. They became the first Pathfinders. Three twigs still adorn every Pathfinder’s bag."],
-  guard:["The last pair","Once the pack was across Black Bridge, two wolves stayed with Granite. One took the weight of the beam. The other hauled him out by the collar. Ever since, Guards leave their posts in pairs. At roll call each calls out the other’s name."],
-  fang:["Saw teeth","Beyond the bridge fallen pines barred the way. Six wolves shared one saw, switching every ten strokes. By morning the road was clear. The broken saw yielded six jagged pendants, worn by the first Fangs."]
+  wind:["The shortcut","“Race me to the bridge, old river!”\nOff he flew like an arrow.\nIce was pounding at the piles,\nWater filled the hollow.\n\n“Up the hill, pups!” All night long\nThe oak wood took his cry.\nWind won a silver coin that night\nAnd spoke no word for three days more."],
+  granite:["Notches","Low the dark beam bent and lower,\nGranite bent beneath.\nEach who crossed drew out a blade\nAnd nicked his shield in passing.\n\n“How long, brother, did you stand?”\nHe turned it to the flame.\nBetween the notches on that shield\nNo needle point could fit."],
+  snarl:["First strike","“Cut the traces!” From the cart\nHis mother called his name.\n“What shall we eat when winter comes?”\nDown his hatchet came.\n\nDownstream went the winter meat,\nThe pups ran safe ashore.\nAll winter long the falling snow\nFound fresh tracks at Snarl’s door."],
+  sage:["Blue thread","Grey sat down beside the tent\nAnd picked her cloak apart.\nShe stitched the strips of canvas up\nWith blue thread from the hem.\n\nIn spring a sea of blue came up\nBeneath the budding trees.\nThe wounded walked to bring her ribbons,\nBlue as summer seas."],
+  scout:["Three twigs","Three twigs upon the branching road,\nThree beyond the bend.\nThree grey wolves led all the young\nAcross the drowning fen.\n\nThe flood is gone, the path is lost,\nGreen moss has claimed the track.\nThree red sprigs of guelder rose\nOn every Pathfinder’s pack."],
+  guard:["The last pair","“Are all across?” “All, brother, all.”\n“Who holds the timber then?”\nThrough the mist at break of day\nTwo ran back again.\n\nOne took the beam, one hauled Granite\nBy the coat he wore.\nEver since, the Guards go two by two\nTo take the watch at dawn."],
+  fang:["Saw teeth","Six Fangs among the fallen pines…\nFangs? A pretty name!\nSix hungry wolves without a road\nWhen the black flood came.\n\nThey sawed till dawn. The saw broke clean.\nEach took a tooth to keep.\nAnd so the Fangs first earned their name\nWhile all the pups lay asleep."]
  }
 };
 
@@ -91,7 +91,8 @@ function addStory(add,card,view,language,id){
  const story=add("details",undefined,"army-story",card);
  const label=({uk:"Історія",en:"Story"})[language]??"История";
  add("summary",label+" · "+title,"",story);
- add("p",body,"",story);
+ const verse=add("p",body,"",story);
+ verse.style.whiteSpace="pre-line";
  story.open=view.stories?.has(id)??false;
  story.ontoggle=()=>{
   if(!story.isConnected)return;
