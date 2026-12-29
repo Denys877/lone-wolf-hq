@@ -1,7 +1,23 @@
 import {sectionDisclosure} from "./inventory-view.mjs";
+import {BOSS,DAILY,MIN_MARCH,STRIKE} from "./map-world.mjs";
+import {FORT,FORT_PRIZE} from "./fort-world.mjs";
+import {CLAN} from "./clan-world.mjs";
+const hours=ms=>ms/3600000;
+// The aim and the rules of the game; every number comes from the rules themselves.
 // First steps, ticked off from what the server already knows about the player.
 const texts={
  ru:{title:"Как играть",next:"Дальше",done:"Первые шаги пройдены!",
+  aim:["Цель игры","Ты начинаешь одиноким волком. Прокачай героя, подними логово, собери воинов и вступи в клан. Главная цель: вместе с кланом взять дворец в центре карты и удержать его."],
+  law:"Правила игры",laws:[
+   ["🐺 Герой","Опыт за победы поднимает уровень, а с ним здоровье, силу, защиту и выносливость. Проиграл бой: теряешь здоровье, но не вещи и не уровень."],
+   ["🏠 Логово","Уровень логова открывает остальные постройки. Золото, дерево и материалы добывай на охоте, вылазках и карте."],
+   ["⚔️ Воины",`В поход идут минимум ${MIN_MARCH} воина. Воины не гибнут: раненые лечатся и возвращаются в строй.`],
+   ["🗺 Карта",`Жить можно только в зелёной зоне. Чем ближе к центру, тем богаче места и тем сильнее нужен отряд. За день с карты можно принести до ${DAILY.gold} золота, ${DAILY.wood} дерева и ${DAILY.items} материалов.`],
+   ["🔥 Набеги",`Начинаются с логова ${STRIKE.den} уровня. Нельзя нападать на соклановцев и на тех, чьё логово ниже твоего больше чем на ${STRIKE.gap} уровня. Победитель забирает часть дерева, четверть склада всегда в безопасности.`],
+   ["🛡 Щит",`После нападения логово защищено ${hours(STRIKE.shield)} часов. Если сам идёшь в набег, твой щит пропадает.`],
+   ["👥 Клан",`Вступить можно, когда есть логово. Создать свой: с логова ${CLAN.den} уровня. Соклановцы вместе копят казну и защищают друг друга.`],
+   ["🏰 Дворец",`Берут его только кланом, с логова ${FORT.den} уровня. Он принадлежит клану, пока внутри стоит хотя бы один отряд. За первый захват каждый получает ${FORT_PRIZE.crystals} кристаллов, ${FORT_PRIZE.gold} золота и ${FORT_PRIZE.wood} дерева.`],
+   ["👹 Мировой босс",`Просыпается каждые ${hours(BOSS.period)} часов на ${hours(BOSS.awake)} часов. Его бьют все вместе, у каждого ${BOSS.tries} походов. Награду получает каждый, кто нанёс урон.`]],
   steps:[["Сходи на охоту","Нажми в лагере на глаза зверей в лесу за волком. Выбери зверя: за победу дают опыт, золото и иногда вещи."],
    ["Надень первую вещь","Нажми в лагере на рюкзак, открой предмет и нажми «Надеть». Вещи дают силу, защиту и выносливость."],
    ["Построй логово","Нажми в лагере на поле за костром. Основать логово его можно бесплатно, а лесопилка сама приносит дерево."],
@@ -12,6 +28,17 @@ const texts={
    "🧪 Зелья откроются, если нажать на волка, купить их можно в палатке магазина. Во время боя их пить нельзя.",
    "🎁 Заходи каждый день и забирай подарок у бревна с зарубками: награда растёт до 7 дня, пропуск начинает серию заново."]},
  uk:{title:"Як грати",next:"Далі",done:"Перші кроки пройдено!",
+  aim:["Мета гри","Ти починаєш самотнім вовком. Прокачай героя, підніми лігво, збери воїнів і вступи до клану. Головна мета: разом із кланом узяти палац у центрі мапи й утримати його."],
+  law:"Правила гри",laws:[
+   ["🐺 Герой","Досвід за перемоги піднімає рівень, а з ним здоров’я, силу, захист і витривалість. Програв бій: втрачаєш здоров’я, але не речі й не рівень."],
+   ["🏠 Лігво","Рівень лігва відкриває інші споруди. Золото, дерево й матеріали добувай на полюванні, вилазках і мапі."],
+   ["⚔️ Воїни",`У похід ідуть щонайменше ${MIN_MARCH} воїни. Воїни не гинуть: поранені лікуються й повертаються до строю.`],
+   ["🗺 Мапа",`Жити можна лише в зеленій зоні. Що ближче до центру, то багатші місця й то сильніший потрібен загін. За день із мапи можна принести до ${DAILY.gold} золота, ${DAILY.wood} дерева й ${DAILY.items} матеріалів.`],
+   ["🔥 Набіги",`Починаються з лігва ${STRIKE.den} рівня. Не можна нападати на соклановців і на тих, чиє лігво нижче твого більше ніж на ${STRIKE.gap} рівні. Переможець забирає частину дерева, чверть складу завжди в безпеці.`],
+   ["🛡 Щит",`Після нападу лігво захищене ${hours(STRIKE.shield)} годин. Якщо сам ідеш у набіг, твій щит зникає.`],
+   ["👥 Клан",`Вступити можна, коли є лігво. Створити свій: з лігва ${CLAN.den} рівня. Соклановці разом збирають скарбницю й захищають одне одного.`],
+   ["🏰 Палац",`Беруть його лише кланом, з лігва ${FORT.den} рівня. Він належить клану, доки всередині стоїть хоча б один загін. За перше захоплення кожен отримує ${FORT_PRIZE.crystals} кристалів, ${FORT_PRIZE.gold} золота й ${FORT_PRIZE.wood} дерева.`],
+   ["👹 Світовий бос",`Прокидається кожні ${hours(BOSS.period)} годин на ${hours(BOSS.awake)} годин. Його б’ють усі разом, у кожного ${BOSS.tries} походів. Нагороду отримує кожен, хто завдав шкоди.`]],
   steps:[["Сходи на полювання","Натисни в таборі на очі звірів у лісі за вовком. Обери звіра: за перемогу дають досвід, золото й іноді речі."],
    ["Одягни першу річ","Натисни в таборі на рюкзак, відкрий предмет і натисни «Одягнути». Речі дають силу, захист і витривалість."],
    ["Збудуй лігво","Натисни в таборі на поле за багаттям. Заснувати лігво його можна безкоштовно, а лісопилка сама приносить дерево."],
@@ -22,6 +49,17 @@ const texts={
    "🧪 Зілля відкриються, якщо натиснути на вовка, купити їх можна в наметі магазину. Під час бою їх пити не можна.",
    "🎁 Заходь щодня й забирай подарунок біля колоди із зарубками: нагорода росте до 7 дня, пропуск починає серію спочатку."]},
  en:{title:"How to play",next:"Next",done:"First steps complete!",
+  aim:["Aim of the game","You start as a lone wolf. Train your hero, raise your lair, gather warriors and join a clan. The main aim: take the palace in the middle of the map with your clan and hold it."],
+  law:"Rules of the game",laws:[
+   ["🐺 Hero","Victories give experience and levels, and with them health, strength, defense and endurance. A lost battle costs health, never items or levels."],
+   ["🏠 Lair","The level of the lair opens the other buildings. Find gold, wood and materials on hunts, raids and the map."],
+   ["⚔️ Warriors",`At least ${MIN_MARCH} warriors go on a march. Warriors never die: the wounded heal and return.`],
+   ["🗺 Map",`You can live only in the green zone. The closer to the middle, the richer the places and the stronger the squad they need. One day on the map brings up to ${DAILY.gold} gold, ${DAILY.wood} wood and ${DAILY.items} materials.`],
+   ["🔥 Raids",`They begin with a lair of level ${STRIKE.den}. You cannot attack clanmates or anyone whose lair is more than ${STRIKE.gap} levels below yours. The winner takes part of the wood; a quarter of the storehouse is always safe.`],
+   ["🛡 Shield",`After an attack a lair is protected for ${hours(STRIKE.shield)} hours. Going on a raid yourself ends your shield.`],
+   ["👥 Clan",`You need a lair to join one, and a lair of level ${CLAN.den} to found your own. Clanmates share a treasury and defend each other.`],
+   ["🏰 Palace",`Only a clan can take it, with lairs of level ${FORT.den}. It is yours while at least one squad stands inside. For the first capture everyone gets ${FORT_PRIZE.crystals} crystals, ${FORT_PRIZE.gold} gold and ${FORT_PRIZE.wood} wood.`],
+   ["👹 World boss",`Wakes every ${hours(BOSS.period)} hours for ${hours(BOSS.awake)} hours. Everybody fights it together, with ${BOSS.tries} marches each. All who dealt damage get a reward.`]],
   steps:[["Go hunting","In the camp, tap the eyes of the beasts in the wood behind the wolf. Pick a beast: victories give experience, gold and sometimes gear."],
    ["Wear your first item","In the camp, tap the backpack, open an item and equip it. Gear adds strength, defense and endurance."],
    ["Found your lair","In the camp, tap the field behind the fire. It is free, and the sawmill brings wood by itself."],
@@ -45,6 +83,7 @@ export function renderGuide(root,snapshot,language="ru"){
  const add=(to,tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;to.append(n);return n;};
  // Opened for newcomers; afterwards it is one quiet line.
  const body=sectionDisclosure(root,"guide","❓ "+t.title+(current<0?"":" · "+done.filter(Boolean).length+"/"+done.length),root,current>=0&&done.filter(Boolean).length<3);
+ add(body,"h3",t.aim[0],"guide-head");add(body,"p",t.aim[1],"guide-tip");
  if(current<0)add(body,"p","✅ "+t.done);
  else{
   const list=add(body,"ol","","guide-steps");
@@ -55,4 +94,6 @@ export function renderGuide(root,snapshot,language="ru"){
   });
  }
  for(const tip of t.tips)add(body,"p",tip,"guide-tip");
+ add(body,"h3",t.law,"guide-head");
+ for(const [name,rule] of t.laws)add(add(body,"p","","guide-tip"),"b",name).after(" "+rule);
 }
