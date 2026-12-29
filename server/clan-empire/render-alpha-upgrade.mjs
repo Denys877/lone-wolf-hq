@@ -31,6 +31,7 @@ export const MIGRATIONS=[
  {name:"friends",file:"render-alpha-friends.sql",digest:"4f93de20573de2ac7013048f5aad53a33d539d8d91658223f30209f4a066c973",installed:fn("read_players_v1(text,text,text)")},
  {name:"referrals",file:"render-alpha-referrals.sql",digest:"1a275487ed59091f07c6746052db4a0ccf28746a8ad0a268ef6c118b963ca906",installed:fn("read_pack_leaders_v1(text,text)")},
  {name:"inviter",file:"render-alpha-inviter.sql",digest:"7e876416fd65993f71e17ff96b8670672e3d847d7ae302a0b9b6ab7bb54988c8",installed:fn("answer_inviter_v1(text,text,text)")},
+ {name:"welcome",file:"render-alpha-welcome.sql",digest:"fd8abf96a88a29a8615bf9c5c3abb68e27f011663249c01a75edc4a1da7d39fd",installed:fn("claim_recorded_referral_v1(uuid,text,integer)")},
  {name:"hero",file:"render-alpha-hero.sql",digest:"939d24d331922d1016dcabcbf756d2b24b9796fff607f1173b2ef55d787b0655",installed:fn("change_hero_v1(uuid,text,text)")},
  {name:"memories",file:"render-alpha-memories.sql",digest:"8221ccd79f294863bc6acf8326ff6763535b65f1989fde1a1c5c87e9d1381850",installed:fn("read_fire_v1(text,text)")},
  {name:"looks",file:"render-alpha-looks.sql",digest:"a0304e839da3d0bcfd54d715a4208dda5089bff5afdac378cc37fc03ce25a997",installed:"exists(select 1 from pg_catalog.pg_constraint where conrelid='clan_empire.characters'::regclass and conname='characters_form_check' and pg_catalog.pg_get_constraintdef(oid) like '%shadow%')"},

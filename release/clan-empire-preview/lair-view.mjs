@@ -3,7 +3,7 @@ import {materialName} from "./materials.mjs";
 import {isCell,isSpy,pointOf} from "./map-world.mjs";
 import {fortOf} from "./fort-world.mjs";
 import {DUST_IDS,SECOND_DEN,isDust} from "./dust-world.mjs";
-import {trapCost} from "./wall-world.mjs";
+import {WALL_PRIZE,trapCost} from "./wall-world.mjs";
 import {isPaths} from "./path-world.mjs";
 // Shows the lair the server reported. Prices, times and effects come with the
 // snapshot; only the countdown and freshly sawn wood are advanced for display.
@@ -63,7 +63,7 @@ export function validateLair(l){
 export const words={
  ru:{title:"Логово",intro:"Здесь волк отдыхает и копит силы. Построй своё логово: с него начнётся твоя крепость.",found:"Основать логово · бесплатно",close:"Закрыть",tap:"Нажми на здание, чтобы улучшить его.",squad:"Отряд",home:"Отряд вернулся!",away:"Отряд в пути",training:"Обучение",plot:"Построить",
   names:["Логово","Лесопилка","Склад","Казармы","Частокол"],hints:["Отдых лечит","Дерево в час","Вмещает дерева","Мест для воинов","Оборона логова крепче на"],
-  traps:"Капканы",set:"Поставить",trapHint:"Капкан ранит одного нападающего ещё до боя, но вместе они ловят не больше трети отряда. Сработавший капкан надо ставить заново.",trapFull:"Все капканы стоят",trapSet:"Капканы стоят. Незваных гостей ждёт сюрприз.",wallHint:"Построй частокол: он укрепит оборону от набегов, и за ним можно ставить капканы.",
+  wallPrize:`🎁 Построй частокол и получи ${WALL_PRIZE} 💎 автоматически. Награда выдаётся один раз.`,traps:"Капканы",set:"Поставить",trapHint:"Капкан ранит одного нападающего ещё до боя, но вместе они ловят не больше трети отряда. Сработавший капкан надо ставить заново.",trapFull:"Все капканы стоят",trapSet:"Капканы стоят. Незваных гостей ждёт сюрприз.",wallHint:"Построй частокол: он укрепит оборону от набегов, и за ним можно ставить капканы.",
   level:"Ур.",wood:"Дерево",perHour:"в час",full:"склад полон",gold:"Золото",upgrade:"Улучшить до ур.",raise:"Построить",denLevel:"Нужно логово ур.",time:"Время",need:"Не хватает",
   hero:"Нужен герой ур.",den:"Сначала улучши логово",busy:"Сначала закончи стройку",max:"Максимальный уровень",building:"Идёт стройка",left:"осталось",ready:"Готово! Обнови игру",speed:"Закончить сразу",poor:"Мало кристаллов",hurried:"Стройка закончена сразу. Потрачено 💎",
   rest:"Отдохнуть",restIn:"Отдых через",healthy:"Здоровье полное",hunting:"Сначала закончи охоту",
@@ -73,7 +73,7 @@ export const words={
   errors:{lair_unavailable:"Сейчас это недоступно. Обнови игру.",insufficient_crystals:"Не хватает кристаллов.",insufficient_gold:"Не хватает золота.",insufficient_materials:"Не хватает материалов.",already_full:"Здоровье уже полное."}},
  uk:{title:"Лігво",intro:"Тут вовк відпочиває і набирається сил. Збудуй своє лігво: з нього почнеться твоя фортеця.",found:"Заснувати лігво · безкоштовно",close:"Закрити",tap:"Натисни на будівлю, щоб покращити її.",squad:"Загін",home:"Загін повернувся!",away:"Загін у дорозі",training:"Навчання",plot:"Збудувати",
   names:["Лігво","Лісопилка","Склад","Казарми","Частокіл"],hints:["Відпочинок лікує","Деревини на годину","Вміщує деревини","Місць для воїнів","Оборона лігва міцніша на"],
-  traps:"Капкани",set:"Поставити",trapHint:"Капкан ранить одного нападника ще до бою, але разом вони ловлять не більше третини загону. Капкан, що спрацював, треба ставити знову.",trapFull:"Усі капкани стоять",trapSet:"Капкани стоять. На непроханих гостей чекає сюрприз.",wallHint:"Збудуй частокіл: він зміцнить оборону від набігів, і за ним можна ставити капкани.",
+  wallPrize:`🎁 Збудуй частокіл і автоматично отримай ${WALL_PRIZE} 💎. Нагорода одноразова.`,traps:"Капкани",set:"Поставити",trapHint:"Капкан ранить одного нападника ще до бою, але разом вони ловлять не більше третини загону. Капкан, що спрацював, треба ставити знову.",trapFull:"Усі капкани стоять",trapSet:"Капкани стоять. На непроханих гостей чекає сюрприз.",wallHint:"Збудуй частокіл: він зміцнить оборону від набігів, і за ним можна ставити капкани.",
   level:"Рів.",wood:"Деревина",perHour:"на годину",full:"склад повний",gold:"Золото",upgrade:"Покращити до рів.",raise:"Збудувати",denLevel:"Потрібне лігво рів.",time:"Час",need:"Бракує",
   hero:"Потрібен герой рів.",den:"Спершу покращ лігво",busy:"Спершу заверши будівництво",max:"Максимальний рівень",building:"Триває будівництво",left:"залишилось",ready:"Готово! Онови гру",speed:"Завершити одразу",poor:"Мало кристалів",hurried:"Будівництво завершено одразу. Витрачено 💎",
   rest:"Відпочити",restIn:"Відпочинок через",healthy:"Здоров’я повне",hunting:"Спершу заверши полювання",
@@ -83,7 +83,7 @@ export const words={
   errors:{lair_unavailable:"Зараз це недоступно. Онови гру.",insufficient_crystals:"Бракує кристалів.",insufficient_gold:"Бракує золота.",insufficient_materials:"Бракує матеріалів.",already_full:"Здоров’я вже повне."}},
  en:{title:"Lair",intro:"A place where the wolf rests and grows strong. Build your own lair: your fortress starts here.",found:"Found the lair · free",close:"Close",tap:"Tap a building to upgrade it.",squad:"Squad",home:"The squad is back!",away:"Squad away",training:"Training",plot:"Build",
   names:["Den","Sawmill","Storehouse","Barracks","Palisade"],hints:["Rest heals","Wood per hour","Holds wood","Room for warriors","Lair defense stronger by"],
-  traps:"Traps",set:"Set",trapHint:"A trap wounds one raider before the battle, but together they catch no more than a third of the squad. A sprung trap has to be set again.",trapFull:"All traps are set",trapSet:"The traps are set. Uninvited guests are in for a surprise.",wallHint:"Build the palisade: it strengthens the defense against raids and has room for traps.",
+  wallPrize:`🎁 Building the palisade automatically grants ${WALL_PRIZE} 💎 once.`,traps:"Traps",set:"Set",trapHint:"A trap wounds one raider before the battle, but together they catch no more than a third of the squad. A sprung trap has to be set again.",trapFull:"All traps are set",trapSet:"The traps are set. Uninvited guests are in for a surprise.",wallHint:"Build the palisade: it strengthens the defense against raids and has room for traps.",
   level:"Lv.",wood:"Wood",perHour:"per hour",full:"storehouse is full",gold:"Gold",upgrade:"Upgrade to Lv.",raise:"Build",denLevel:"Requires den Lv.",time:"Time",need:"Missing",
   hero:"Requires hero Lv.",den:"Upgrade the den first",busy:"Finish the current building first",max:"Maximum level",building:"Under construction",left:"left",ready:"Done! Refresh the game",speed:"Finish now",poor:"Not enough crystals",hurried:"Finished at once. Spent 💎",
   rest:"Rest",restIn:"Rest again in",healthy:"Health is full",hunting:"Finish your hunt first",
@@ -127,6 +127,7 @@ export function lairKit(root,{snapshot,session,state,now,language="ru",onError=(
   const i=all.indexOf(b.id),card=add("article",undefined,"lair-card"),unit=b.id==="den"||b.id==="wall"?"%":"";
   add("h3",icons[i]+" "+t.names[i]+(b.level?" · "+t.level+" "+b.level:""),"",card);
   add("p",t.hints[i]+": "+b.effect+unit+(b.next?" → "+b.next.effect+unit:""),"",card);
+  if(b.id==="wall")add("p",t.wallPrize,"lair-note",card);
   if(b.next){
    const missing=price(b.next,card);
    const reason=b.block==="hero"?t.hero+" "+b.next.hero:b.block==="den"&&b.next.den?t.denLevel+" "+b.next.den:b.block?t[b.block]:missing;

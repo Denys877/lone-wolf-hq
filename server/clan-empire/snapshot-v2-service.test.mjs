@@ -71,3 +71,45 @@ test("the HUD sees a boosted offline clock with the original database preset",as
  assert.equal(c.nextEnergyInMs,Math.ceil(28*18000000/138)-3600000);
  assert.equal(c.fullEnergyInMs,Math.ceil(50*18000000/138)-3600000);
 });
+
+import {payLairRewards} from "./lair/service.mjs";
+test("automatic rewards use locked state and reread the wallet once, including a second construction",async()=>{
+ const data=raw(),start=now-5000,wall={id:"wall",to:1,start,end:now};
+ let lair={...newLair(start),build:{id:"store",to:2,start,end:now+60000},second:wall,last:{id:"receipt"}};
+ lair.levels.den=5;
+ let due=true,clock=now-1;
+ const events=[],claims=new Set([1]);
+ const tx={lockCharacter:async()=>({}),readLair:async()=>structuredClone(lair),serverTime:async()=>clock,
+  saveLair:async state=>{lair=state;},
+  creditPrize:async(key,gold,n)=>{events.push(key);data.wallet.crystals+=n;},
+  creditGold:async(key,n)=>{events.push(key);data.wallet.gold+=n;},
+  claimReferral:async(key,n)=>{
+   assert.equal(key,null);
+   if(claims.has(n))return {error:"reward_unavailable"};
+   claims.add(n);due=false;return {claimed:true};
+  }};
+ const read=createSnapshotV2Service({verifySession:async()=>identity,lairsAvailable:async()=>true,
+  reconcileLair:(_,gift)=>payLairRewards(tx,gift),
+  query:async sql=>{
+   data.character.now=clock;
+   if(sql===SNAPSHOT_V2_SQL)return {rows:[{snapshot:structuredClone(data)}]};
+   assert.equal(sql,LAIR_STATE_SQL);return {rows:[{state:{...lair,welcomeDue:due}}]};
+  }});
+ data.character.healthAt=data.character.energyAt=start;
+ data.character.totalXp=1000;
+ assert.deepEqual((await read(proof)).wallet,{gold:180,crystals:0});
+ clock=now;
+ assert.deepEqual((await read(proof)).wallet,{gold:180,crystals:2});
+ assert.deepEqual(lair.last,{id:"receipt"});assert.deepEqual(lair.second,wall);
+ await payLairRewards(tx,true);
+ lair.levels.wall=3;lair.second=null;
+ assert.deepEqual((await read(proof)).wallet,{gold:180,crystals:2});
+ assert.deepEqual(events,["lair:welcome:5","lair:wall:first"]);
+});
+test("an existing upgraded palisade earns two crystals once without an invitation",async()=>{
+ let lair=newLair(now),balance=0;lair.levels.wall=5;
+ const tx={lockCharacter:async()=>({}),readLair:async()=>lair,serverTime:async()=>now,
+  saveLair:async s=>{lair=s;},creditPrize:async(_,gold,n)=>{assert.equal(gold,0);balance+=n;}};
+ await payLairRewards(tx,false);await payLairRewards(tx,false);
+ assert.equal(balance,2);
+});

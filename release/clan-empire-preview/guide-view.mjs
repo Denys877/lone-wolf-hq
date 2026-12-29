@@ -1,3 +1,4 @@
+import {WALL_PRIZE} from "./wall-world.mjs";
 import {BLESS,DISHES,KITCHEN} from "./flame.mjs";
 import {sectionDisclosure} from "./inventory-view.mjs";
 import {BOSS,DAILY,GAP,MIN_MARCH,STRIKE} from "./map-world.mjs";
@@ -18,7 +19,7 @@ const texts={
   aim:["Цель игры","Ты начинаешь одиноким волком. Прокачай героя, подними логово, собери воинов и вступи в клан. Главная цель: вместе с кланом взять дворец в центре карты и удержать его."],
   law:"Правила игры",laws:[
    ["🐺 Герой","Опыт за победы поднимает уровень, а с ним здоровье, силу, защиту и выносливость. Проиграл бой: теряешь здоровье, но не вещи и не уровень."],
-   ["🏠 Логово","Уровень логова открывает остальные постройки. Золото, дерево и материалы добывай на охоте, вылазках и карте."],
+   ["🏠 Логово",`Уровень логова открывает остальные постройки. Золото, дерево и материалы добывай на охоте, вылазках и карте. Когда частокол достроен, ты автоматически получаешь ${WALL_PRIZE} кристалла. Если он уже стоит, награда придёт при входе. За улучшения кристаллы не дают.`],
    ["⚔️ Воины",`В поход идут минимум ${MIN_MARCH} воина. Воины не гибнут: раненые лечатся и возвращаются в строй.`],
    ["🐾 Отряды","Воинов можно разделить: ползунками на карте выбери, сколько пойдёт, остальные останутся дома. Одновременно могут идти отряды за добычей, в набег, к боссу, во дворец, на подмогу соклановцу и на вылазку, по одному каждого вида. Вылазка из казарм забирает всех, кто дома, поэтому отправляй её последней. До конца таймера её можно отменить в казармах. Отряд вернётся сразу, без добычи и опыта. Из твоих воинов логово защищают только те, кто остался дома."],
    ["🗺 Карта",`Жить можно только в зелёной зоне. Чем ближе к центру, тем богаче места и тем сильнее нужен отряд. За день с карты можно принести до ${DAILY.gold} золота, ${DAILY.wood} дерева и ${DAILY.items} материалов.`],
@@ -51,7 +52,7 @@ const texts={
   aim:["Мета гри","Ти починаєш самотнім вовком. Прокачай героя, підніми лігво, збери воїнів і вступи до клану. Головна мета: разом із кланом узяти палац у центрі мапи й утримати його."],
   law:"Правила гри",laws:[
    ["🐺 Герой","Досвід за перемоги піднімає рівень, а з ним здоров’я, силу, захист і витривалість. Програв бій: втрачаєш здоров’я, але не речі й не рівень."],
-   ["🏠 Лігво","Рівень лігва відкриває інші споруди. Золото, дерево й матеріали добувай на полюванні, вилазках і мапі."],
+   ["🏠 Лігво",`Рівень лігва відкриває інші споруди. Золото, дерево й матеріали добувай на полюванні, вилазках і мапі. Коли частокіл добудовано, ти автоматично отримуєш ${WALL_PRIZE} кристали. Якщо він уже стоїть, нагорода надійде під час входу. За поліпшення кристалів не дають.`],
    ["⚔️ Воїни",`У похід ідуть щонайменше ${MIN_MARCH} воїни. Воїни не гинуть: поранені лікуються й повертаються до строю.`],
    ["🐾 Загони","Воїнів можна розділити: повзунками на мапі обери, скільки піде, решта залишиться вдома. Одночасно можуть іти загони по здобич, у набіг, до боса, до палацу, на підмогу соклановцю й на вилазку, по одному кожного виду. Вилазка з казарм забирає всіх, хто вдома, тож відправляй її останньою. До кінця відліку її можна скасувати в казармах. Загін повернеться одразу, без здобичі й досвіду. Із твоїх воїнів лігво захищають лише ті, хто залишився вдома."],
    ["🗺 Мапа",`Жити можна лише в зеленій зоні. Що ближче до центру, то багатші місця й то сильніший потрібен загін. За день із мапи можна принести до ${DAILY.gold} золота, ${DAILY.wood} дерева й ${DAILY.items} матеріалів.`],
@@ -84,7 +85,7 @@ const texts={
   aim:["Aim of the game","You start as a lone wolf. Train your hero, raise your lair, gather warriors and join a clan. The main aim: take the palace in the middle of the map with your clan and hold it."],
   law:"Rules of the game",laws:[
    ["🐺 Hero","Victories give experience and levels, and with them health, strength, defense and endurance. A lost battle costs health, never items or levels."],
-   ["🏠 Lair","The level of the lair opens the other buildings. Find gold, wood and materials on hunts, raids and the map."],
+   ["🏠 Lair",`The level of the lair opens the other buildings. Find gold, wood and materials on hunts, raids and the map. Finishing the palisade automatically earns ${WALL_PRIZE} crystals. If yours is already built, you get them at login. Upgrades give no extra crystals.`],
    ["⚔️ Warriors",`At least ${MIN_MARCH} warriors go on a march. Warriors never die: the wounded heal and return.`],
    ["🐾 Squads","Warriors can be divided: the sliders on the map choose how many go, the others stay at home. Squads for loot, a raid on a neighbour, the boss, the palace, help for a clanmate and a raid from the barracks can be out at once, one of each kind. The raid from the barracks takes everybody at home, so send it last. Cancel it in the barracks before the timer ends to bring everyone home immediately without loot or XP. Of your warriors only those at home defend the lair."],
    ["🗺 Map",`You can live only in the green zone. The closer to the middle, the richer the places and the stronger the squad they need. One day on the map brings up to ${DAILY.gold} gold, ${DAILY.wood} wood and ${DAILY.items} materials.`],

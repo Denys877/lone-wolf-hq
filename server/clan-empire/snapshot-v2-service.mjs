@@ -67,9 +67,9 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
+export function createSnapshotV2Service({reconcileLair,verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
- return async proof=>{
+ return async function read(proof,reconciled=false){
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
   const identity=await verifySession(proof);
   if(identity?.provider!=="telegram"||typeof identity.subject!=="string"||! /^[1-9][0-9]{0,15}$/.test(identity.subject))throw Error("invalid_credentials");
@@ -116,6 +116,17 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    // A damaged lair must never keep a player out of the rest of the game.
    try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at,snapshot.wallet.gold):state.rows[0].state,at,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses,{map,bosses,clans,...(raids?{threats:threatsOf(raids,at),...(guards?{guards:s=>guardsView(s,guardRows(guards),at)}:{})}:{})})};}
    catch{console.error("LAIR_STATE_INVALID");}
+   if(!reconciled&&reconcileLair&&snapshot.lair?.founded&&
+      (lairState.welcomeDue===true||snapshot.lair.wall.level>0&&!lairState.wallPaid)){
+    try{
+     await reconcileLair(proof,lairState.welcomeDue===true);
+     // Read the committed wallet, including a concurrent payment from another device.
+     return read(proof,true);
+    }catch(error){
+     if(error.message==="invalid_credentials")throw error;
+     console.error("LAIR_REWARDS_DEFERRED");
+    }
+   }
   }
   const raw=result.rows[0].snapshot.character;
   const {energy,nextEnergyInMs,fullEnergyInMs}=energyClock(raw,raw.now,energyRules(raw.rules,lairState,wildState));

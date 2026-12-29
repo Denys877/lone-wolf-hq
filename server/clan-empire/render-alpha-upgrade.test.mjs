@@ -14,7 +14,7 @@ test("the game process never receives the owner secret",()=>{
  assert.equal(Object.hasOwn(gameEnv({...env,ALPHA_GIFT:"x"}),"ALPHA_GIFT"),false);
 });
 test("all reviewed migrations match their digests and leave the transaction to the caller",async()=>{
- assert.deepEqual(MIGRATIONS.map(m=>m.name),["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","hero","memories","looks","quests","yard","prices","marked","forts","district","clan-levels","clan-work","guards"]);
+ assert.deepEqual(MIGRATIONS.map(m=>m.name),["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","welcome","hero","memories","looks","quests","yard","prices","marked","forts","district","clan-levels","clan-work","guards"]);
  for(const m of MIGRATIONS)assert.doesNotMatch(await loadMigration(m),/^(begin|commit|rollback);/mi);
  await assert.rejects(loadMigration({...MIGRATIONS[0],digest:"0"}),/migration_digest_mismatch/);
 });

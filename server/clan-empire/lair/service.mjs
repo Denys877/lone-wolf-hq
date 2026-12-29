@@ -4,7 +4,7 @@ import {combatStats} from "../combat-stats.mjs";
 import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,squadPower,raidOffer,finishRaid,addHurt,wound,joinUnits} from "./army.mjs";
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
 import {applyStrikes,settleStrikes,dismiss,guardRows,guarded,guardsAt,wounds,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
-import {TRAPS_PER,isTrapOrder,trapCost} from "../../../release/clan-empire-preview/wall-world.mjs";
+import {WALL_PRIZE,TRAPS_PER,isTrapOrder,trapCost} from "../../../release/clan-empire-preview/wall-world.mjs";
 import {addDust,dailyDust,foundDust,hurry} from "./dust.mjs";
 import {bossDust,isDustOrder} from "../../../release/clan-empire-preview/dust-world.mjs";
 import {forget,leading,learn,quicker} from "./paths.mjs";
@@ -407,4 +407,23 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    return finish({...s,restAt:now+REST_COOLDOWN},{healed});
   });
  };
+}
+
+// A snapshot can be stale by the time the character lock is acquired.
+// Only the locked state, database clock and referral claims authorize payment.
+export async function payLairRewards(tx,welcomeDue){
+ if(!await tx.lockCharacter())return;
+ const raw=await tx.readLair(),saved=cleanLair(raw);
+ if(!saved)return;
+ if(!saved.wallPaid&&settleLair(saved,await tx.serverTime()).levels.wall>0){
+  await tx.creditPrize("lair:wall:first",0,WALL_PRIZE);
+  // Keep the command receipt, construction queue and deferred map events intact.
+  await tx.saveLair({...raw,wallPaid:true});
+ }
+ if(welcomeDue&&tx.claimReferral){
+  for(const level of [1,5]){
+   const gift=await tx.claimReferral(null,level);
+   if(gift?.claimed===true)await tx.creditGold("lair:welcome:"+level,GIFTS[level].gold);
+  }
+ }
 }

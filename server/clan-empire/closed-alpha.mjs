@@ -8,7 +8,7 @@ import {createInventoryService} from "./inventory-service.mjs";
 import {createInventoryStore} from "./inventory-store.mjs";
 import {createEncounters} from "./hunt-encounter.mjs";
 import {createHuntService} from "./hunt-service.mjs";
-import {createLairService} from "./lair/service.mjs";
+import {createLairService,payLairRewards} from "./lair/service.mjs";
 import {createDistrictMemory,createMapService} from "./lair/map.mjs";
 import {createFireService} from "./lair/fire.mjs";
 import {createClanService} from "./lair/clan.mjs";
@@ -61,6 +61,13 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   };
   return build(verifySession,{transaction:fn=>fn(query)},async(s,p)=>({rows:await query(s,p)}));
  });
+ const reconcileLair=async(proof,welcomeDue)=>{
+  const persistInvites=welcomeDue&&await invitesAvailable();
+  return patiently(()=>action("hunt",proof,async(verify,d)=>{
+   const store=createHuntStore(d,{persistLairs:true,persistInvites});
+   return store.transaction(await verify(proof),tx=>payLairRewards(tx,welcomeDue));
+  }));
+ };
  const inventory=async(method,proof,...args)=>{
   const enableSale=args[1]==="sell"&&await salesAvailable();
   return action("inventory",proof,(verifySession,driver)=>createInventoryService({verifySession,enableSale,store:createInventoryStore(driver,()=>{throw Error("missing_rules");},{includeStats:true,enableForge:true,enableAchievements:true,enableChronicle:true})})[method](proof,...args));
@@ -72,7 +79,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   answerService:extended===true?async a=>{if(!await inviterAvailable())throw Error("answer_unavailable");return invites.answer(a);}:undefined,
   sessionService:{login:sessions.login,logout:async proof=>{await sessions.logout(proof);presence.leave(proof);}},allowedOrigins:[origin],rateLimit:rateLimit??createRateLimiter(runtimeQuery,rateSecret),
   snapshotService:createSnapshotService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
-  snapshotV2Service:extended===true?createSnapshotV2Service({guardsAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,heroAvailable,fireAvailable,questsAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
+  snapshotV2Service:extended===true?createSnapshotV2Service({reconcileLair,guardsAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,heroAvailable,fireAvailable,questsAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},
   shopService:{catalog:async(...a)=>{const fresh=await shop("catalog",...a),rows=await pricesAvailable()?fresh:FORMER_CATALOG;return await salesAvailable()?rows.map(r=>({...r,saleGold:saleGold(r.templateId)})):rows;},purchase:(...a)=>shop("purchase",...a)},
   // The snapshot already shows every quest, so only the reward has a route.
