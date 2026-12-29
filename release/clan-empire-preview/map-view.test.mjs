@@ -37,3 +37,14 @@ test("the lines about the palace exist in every language and follow the squad",(
  }
  assert.equal(isForts({list,moving:[],me:null}),true);assert.equal(isForts({list:list.slice(1),moving:[],me:null}),false);assert.equal(isForts({list,moving:[],me:{f:9,phase:"in",at:1}}),false);
 });
+
+test("a card never takes the touch that opened it",async()=>{
+ const {tapGuard}=await import("./map-view.mjs");
+ const on={};let now=1000;const node={addEventListener:(k,f)=>{on[k]=f;}},opened=tapGuard(node,()=>now);
+ const click=(detail=1)=>{let stopped=false;on.click({detail,preventDefault(){},stopImmediatePropagation(){stopped=true;}});return !stopped;};
+ opened();now+=20;assert.equal(click(),false,"the same touch");
+ now+=100;on.pointerdown();assert.equal(click(),false,"a quick second touch");
+ now+=400;on.pointerdown();assert.equal(click(),true,"a touch of its own");
+ opened();assert.equal(click(),false,"the next card waits again");
+ assert.equal(click(0),true,"a keyboard still works");
+});

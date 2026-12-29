@@ -83,6 +83,14 @@ export const threatText=(threat,now,language)=>{const v=war[language]??war.ru;re
 export const stageOf=level=>level<2?"den0":level<4?"den1":level<10?"den2":"den3";
 const strongholds=[palace];
 // How far a squad is along its road, 0 at home and 1 on the spot.
+// A card opens under the finger that touched the land. Some phones then count the same touch, or a quick
+// second one, as a press on a button of the card, so only a touch that begins on the settled card presses.
+export function tapGuard(node,clock,settle=400){
+ let since=0,fresh=false;
+ node.addEventListener("pointerdown",()=>{fresh=clock()-since>=settle;},true);
+ node.addEventListener("click",e=>{if(e.detail&&!fresh){e.preventDefault();e.stopImmediatePropagation();}},true);
+ return ()=>{since=clock();fresh=false;};
+}
 export function progress(m,now){
  if(now<m.there)return {k:Math.max(0,(now-m.start)/Math.max(1,m.there-m.start)),back:false};
  if(now<m.leave)return {k:1,back:false,busy:true};
@@ -104,6 +112,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  news.setAttribute("role","status");mine.type="button";target.type="button";target.append(iconNode(doc,"home"));
  const area=make("button","world-march world-area",log);area.type="button";area.onclick=()=>{glide=null;center({x:palace.x,y:palace.y-180},Math.min(near1(),w/860));};log.prepend(area);
  for(const n of [news,mine,card])n.hidden=true;
+ const opened=tapGuard(card,()=>win.performance.now());
  const calm=win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
  const alarm=make("p","world-news world-alarm",log),raid=make("button","world-march",log),pack=make("button","world-march",log);pack.type="button";pack.hidden=true;const guard=make("button","world-march",log),aid=make("button","world-march",log);const gift=make("button","world-march world-done",log);guard.type=aid.type=gift.type="button";guard.hidden=aid.hidden=gift.hidden=true;
  area.after(alarm);alarm.setAttribute("role","status");raid.type="button";alarm.hidden=raid.hidden=true;
@@ -318,7 +327,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(picked?.id&&world&&!until(picked.id)&&(!isLive(picked.id,now,openAt(sectorOf(pointOf(picked.id).cell)))||world.closed.some(c=>c[0]===picked.id&&c[1]>now))){picked=null;draw(true);}
  }
  const back=r=>["collect","regroup","rally","fort-home","fort-prize","guard-home"].includes(r?.command)||!!r?.command?.startsWith("trophy:");
- function pick(p){picked=p;refusal="";if(back(state.result)||/^(clan-invite|move):/.test(state.result?.command??""))seen=state.result;draw(true);wake();}
+ function pick(p){if(p)opened();picked=p;refusal="";if(back(state.result)||/^(clan-invite|move):/.test(state.result?.command??""))seen=state.result;draw(true);wake();}
  // A paid move: free ground answers a tap only while a place is being chosen.
  let choosing=false,standing="";
  const price=()=>snapshot?.lair?.prices?.move??0,tied=()=>!!(march()||strike()||squad()||garrison()||post()||threatsAt(clock()).length);
@@ -556,6 +565,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(fingers.size===1){moved+=Math.hypot(now[0]-was[0],now[1]-was[1]);if(moved>8){view.x-=(now[0]-was[0])/view.z;view.y-=(now[1]-was[1])/view.z;clamp();wake();const t0=win.performance.now(),d=Math.max(1,t0-(speed?.at??t0-16)),mix=(a,b)=>a*.4+b*.6;speed={at:t0,x:mix(speed?.x??0,(now[0]-was[0])/d*16),y:mix(speed?.y??0,(now[1]-was[1])/d*16)};}}
   else{const [a,b]=[...fingers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)zoom(d/gap,(a[0]+b[0])/2,(a[1]+b[1])/2);gap=d;}
  };
+ canvas.addEventListener("touchend",e=>{if(e.cancelable)e.preventDefault();},{passive:false});
  canvas.onpointercancel=e=>{fingers.delete(e.pointerId);gap=0;};
  canvas.onpointerup=e=>{
   const known=fingers.delete(e.pointerId);gap=0;
