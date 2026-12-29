@@ -25,7 +25,7 @@ export const HUNT_SQL=Object.freeze({
  take:`select clan_empire.take_place_v1($1::uuid,$2::integer,$3::text,$4::bigint) as taken`,
  target:`select clan_empire.lock_target_v1($1::uuid,$2::integer,$3::integer) as target`,
  strikes:`select clan_empire.read_strikes_v1($1::uuid) as strikes`,
- raidDebit:`select clan_empire.raid_debit_v1($1::uuid,$2::uuid,$3::bigint) as gold`,
+ raidDebit:`select clan_empire.raid_debit_v1($1::uuid,$2::uuid,$3::bigint,$4::bigint,$5::bigint) as gold`,
  rival:`select clan_empire.lock_rival_v1($1::uuid,$2::uuid) as rival`,
  saveRival:`select clan_empire.save_rival_v1($1::uuid,$2::uuid,$3::jsonb) as saved`,
  saveGuarded:`select clan_empire.save_guarded_v1($1::uuid,$2::uuid,$3::jsonb) as saved`,
@@ -89,7 +89,7 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
   const strikes=persistStrikes?{
    async readStrikes(){return (await one(HUNT_SQL.strikes,[requireAccount()])).strikes;},
    async lockTarget(district,home){return (await one(HUNT_SQL.target,[requireAccount(),district,home])).target;},
-   async raidDebit(id,arrival){return int((await one(HUNT_SQL.raidDebit,[requireAccount(),id,arrival])).gold);},
+   async raidDebit(id,arrival,safe,limit){return int((await one(HUNT_SQL.raidDebit,[requireAccount(),id,arrival,safe,limit])).gold);},
    async lockRival(id){return (await one(HUNT_SQL.rival,[requireAccount(),id])).rival;},
    async saveRival(id,value){if((await one(HUNT_SQL.saveRival,[requireAccount(),id,value])).saved!==true)throw Error("unexpected_row_count");}
   }:{};
