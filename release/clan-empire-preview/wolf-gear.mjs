@@ -40,11 +40,14 @@ export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+(/^(?:we
 // In a fight the wolf stands ready to strike, a painting taken apart by slots. The
 // stance is painted in full plate, so an empty slot of armour, boots or gloves shows
 // the plain steel one; without a helmet the face is open, without a weapon the
-// right hand is empty. A he-wolf without a shield has an arm of his own, bent before the chest: the painted one is cut away under it.
+// right hand is empty. A he-wolf without a shield has an arm of his own, bent before
+// the chest: the painted one is cut away under it. The she-wolves have helmets of
+// their own, one shape in five finishes; the ears through them are the wolf's.
 export function fightLayers(form,items){
- const on=Object.fromEntries((items??[]).filter(i=>i.equipped&&rarities.includes(i.rarity)).map(i=>[i.slot,i.rarity])),gloves=on.gloves??"common",own=!on.shield;
- // A she-wolf without a shield is a painting of her own, taken apart the same way.
- if(!on.shield&&["silver","shadow"].includes(form))return [["armor",on.armor??"common"],["paws",form],["boots",on.boots??"common"],...(on.helmet?[["neck",form],["helmet",on.helmet]]:[["head",form]]),["fist",gloves],["weapon",on.weapon],["gloves",gloves]].filter(l=>l[1]).map(([slot,name])=>({slot,name:"she_"+slot+"_"+name}));
- return [["armor","armor_"+(on.armor??"common")],...(own?[["cut","arm_cut"],["arm","arm_"+(on.armor??"common")],["fist","fist_"+gloves]]:[]),["boots","boots_"+(on.boots??"common")],["helmet",on.helmet?"helmet_"+on.helmet:"head_"+(["silver","shadow","marked"].includes(form)?form:"black")],["shield",on.shield&&"shield_"+on.shield],["weapon",on.weapon&&"weapon_"+on.weapon],["gloves","gloves_"+gloves]].filter(l=>l[1]).map(([slot,name])=>({slot,name}));
+ const on=Object.fromEntries((items??[]).filter(i=>i.equipped&&rarities.includes(i.rarity)).map(i=>[i.slot,i.rarity])),{armor="common",boots="common",gloves="common",helmet,shield,weapon}=on;
+ const she=["silver","shadow"].includes(form),own=!shield,alone=she&&own,her=alone?"she_":"her_",all=alone?her:"";
+ return [["armor",armor],...(alone?[["paws",form]]:own?[["cut","","arm_cut"],["arm",armor],["fist",gloves]]:[]),["boots",boots],
+  ...(!helmet?[["helmet",form,all+"head_"+(she||form==="marked"?form:"black")]]:she?[["nape",form,her+"nape_"+form],["helmet",helmet,her+"helmet_"+helmet],["ears",form,her+"ears_"+form]]:[["helmet",helmet]]),
+  ...(alone?[["fist",gloves]]:[]),["shield",shield],["weapon",weapon],["gloves",gloves]].filter(l=>l[1]!==undefined).map(([slot,kind,name=all+slot+"_"+kind])=>({slot,name}));
 }
 export const fightWolf=name=>"./assets/battle/hero/"+name+".webp";
