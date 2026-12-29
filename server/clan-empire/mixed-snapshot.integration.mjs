@@ -60,7 +60,7 @@ async function launch(player,index,{dropDaily=false}={}){
  return {entry,session,latest:()=>latest,memory,sent};
 }
 function stable(s){
- const {serverTime,nextEnergyInMs,...character}=s.character;
+ const {serverTime,nextEnergyInMs,fullEnergyInMs,...character}=s.character;
  return {...s,character};
 }
 try{

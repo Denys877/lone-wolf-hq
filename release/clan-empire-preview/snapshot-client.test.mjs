@@ -92,3 +92,10 @@ test("v2 opt-in session reads one versioned route, fails closed on mixed version
  downgrade=false;wrong=true;await session.refresh();assert.equal(latest,null);assert.equal(session.getState().error,"authentication_required");
  assert.deepEqual(routes,["session/login","character/read","snapshot/read-v2","snapshot/read-v2","snapshot/read-v2"]);session.close();
 });
+test("energy deadline survives the client parser; negative durations do not",()=>{
+ const d=v2(),c=d.snapshot.character;
+ Object.assign(c,{energy:75,nextEnergyInMs:120000,fullEnergyInMs:4440000});
+ assert.equal(parseSnapshotV2(d).character.fullEnergyInMs,4440000);
+ c.fullEnergyInMs=-1;
+ assert.throws(()=>parseSnapshotV2(d),/invalid_response/);
+});

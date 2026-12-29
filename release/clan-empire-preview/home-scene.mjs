@@ -65,12 +65,25 @@ export function mountHome({doc,act,readFire}){
  }
  const onView=()=>{mark();};
  doc.addEventListener("clan-view",onView);
+ let countdown=null,fullAt=0;
+ function energyTime(now){
+  if(!countdown)return;
+  const seconds=Math.max(0,Math.ceil((fullAt-now)/1000));
+  const pad=n=>String(n).padStart(2,"0");
+  const time=Math.floor(seconds/3600)+":"+pad(Math.floor(seconds/60)%60)+":"+pad(seconds%60);
+  const label=({ru:"До полной энергии",uk:"До повної енергії",en:"Full energy in"})[countdown.lang]??"До полной энергии";
+  countdown.hidden=!seconds;
+  countdown.textContent="⏳ "+time;
+  countdown.title=label+" "+time;
+  countdown.setAttribute("aria-label",countdown.title);
+ }
  let online="",clan=false,pack=false;
  return Object.freeze({
   setOnline(count){online=Number.isSafeInteger(count)&&count>0?String(count):"";badges={...badges,pack:pack?"!":online};mark();},
   setPlayers(on){players=on;mark();},
   setPack(news){pack=news;badges={...badges,pack:news?"!":online};mark();},
   setClan(news){clan=news;badges={...badges,clan:news?"!":""};mark();},
+  energyTime,
   render({snapshot,state,language,claimed,steps,now,raided=false,threat=null,message="",onRetry,onRefresh}){
    t=titles[language]??titles.ru;
    const c=snapshot?.character,on=!!c;
@@ -79,7 +92,7 @@ export function mountHome({doc,act,readFire}){
    world=!!snapshot?.lair?.map;
    if(on&&(!world&&doc.body.dataset.view==="map"||!snapshot?.lair?.clans&&doc.body.dataset.view==="clan"))doc.body.dataset.view="home";
    camp?.show(on,language,snapshot,now,state);
-   info.replaceChildren();alert.replaceChildren();
+   countdown=null;info.replaceChildren();alert.replaceChildren();
    badges={...homeBadges({snapshot,state,claimed,steps,now,raided,clan}),pack:pack?"!":online};
    mark();
    if(on){
@@ -87,6 +100,11 @@ export function mountHome({doc,act,readFire}){
     for(const [key,value,max] of [["health",c.health,c.maxHealth],["energy",c.energy,c.maxEnergy]]){
      const box=make("div","home-meter home-"+key,info),text=make("span","",box),p=make("progress","",box);
      text.append(iconNode(doc,key)," "+value+" / "+max);p.max=Math.max(1,max);p.value=value;p.setAttribute("aria-label",t[key]);
+     if(key==="energy"&&c.fullEnergyInMs>0){
+      countdown=make("small","energy-countdown",box);
+      countdown.lang=language;fullAt=c.serverTime+c.fullEnergyInMs;
+      energyTime(now??c.serverTime);
+     }
     }
     make("span","home-gold",info).append(iconNode(doc,"gold")," "+snapshot.wallet.gold);
    }

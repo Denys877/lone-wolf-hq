@@ -7,7 +7,7 @@ const row={gameId:id,nickname:"Wolf",form:"black",totalXp:0,health:100,energy:10
 test("fresh character snapshot",()=>assert.deepEqual(characterSnapshot(row),{gameId:id,nickname:"Wolf",form:"black",appearanceStage:1,level:1,totalXp:0,xpIntoLevel:0,xpToNext:100,health:100,maxHealth:100,energy:100,maxEnergy:100,strength:10,defense:5,endurance:10,nextEnergyInMs:null,serverTime:1000}));
 test("energy regenerated on read without mutating state",()=>{
  const r={...row,energy:70,now:451000};const p=characterSnapshot(r);
- assert.equal(p.energy,71);assert.equal(p.nextEnergyInMs,150000);assert.equal(r.energy,70);
+ assert.equal(p.energy,72);assert.equal(p.nextEnergyInMs,90000);assert.equal(r.energy,70);
 });
 test("progression from stored XP",()=>{const p=characterSnapshot({...row,totalXp:150});assert.equal(p.level,2);assert.equal(p.xpIntoLevel,50);assert.equal(p.xpToNext,150);assert.equal(p.maxHealth,110);});
 test("reject health beyond maximum",()=>assert.throws(()=>characterSnapshot({...row,health:101}),/invalid_character_health/));
@@ -28,6 +28,6 @@ test("linked web and renewed Telegram sessions restore the same stored character
  const reopened=createCharacterService(options);
  assert.deepEqual(await reopened.get({provider:"telegram_session",proof:"renewed-session"}),first);
  assert.deepEqual(await reopened.get({provider:"web",proof:"web-token"}),first);
- assert.equal(first.level,2);assert.equal(first.totalXp,150);assert.equal(first.energy,71);assert.equal(first.health,85);
+ assert.equal(first.level,2);assert.equal(first.totalXp,150);assert.equal(first.energy,72);assert.equal(first.health,85);
  assert.deepEqual(reads,[{provider:"telegram",subject:"123"},{provider:"telegram",subject:"123"},{provider:"web",subject:id}]);
 });

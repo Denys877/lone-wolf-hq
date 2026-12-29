@@ -121,6 +121,10 @@ export function createWildService({verifySession,store,random,classicActive=asyn
     if(gold)await tx.creditReward(kind+":"+requestId,{gold,crystals:0});
     for(const [id,n] of Object.entries(materials))await tx.gainMaterial(id,n);
     if(made.cost){if(made.cost.crystals)await tx.debitCrystals("pit:"+requestId,made.cost.crystals);if(made.cost.meat)await spend("meat",made.cost.meat);if(made.cost.gold)await tx.debitGold("cook:"+requestId,made.cost.gold);}
+    // Bank the old flame's recovery before replacing its time window.
+    if(kind==="flame"&&result.flame==="moon"){
+     await tx.saveState({...character.state,...restoreEnergy(character.state,now,rules)});
+    }
     if(made.energy){
      // A meal never lifts energy above the usual limit, and is not wasted on a full wolf.
      const had=restoreEnergy(character.state,now,rules);

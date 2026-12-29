@@ -1,3 +1,4 @@
+import {energyRules,energyClock} from "./rules.mjs";
 // Unwired v2 draft adapter; no runtime/edge route or hosted database access.
 import {createHash} from "node:crypto";
 import {buildAtomicSnapshot} from "./snapshot-service.mjs";
@@ -77,11 +78,13 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
   if(result?.rows?.length!==1||!Object.hasOwn(result.rows[0],"snapshot"))throw Error("invalid_database_response");
   if(result.rows[0].snapshot===null)throw Error("invalid_credentials");
   const wilds=await wildsAvailable();
+  let wildState,lairState;
   let snapshot=buildAtomicSnapshotV2(result.rows[0].snapshot,{wilds});
   if(wilds){
    const state=await query(WILD_STATE_SQL,[hash,identity.subject]);
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
+   wildState=state.rows[0].state;
    snapshot={...snapshot,wilds:{...hunterView(state.rows[0].state,snapshot.materials,snapshot.character.serverTime),
     // Prices of another name and look; absent until the database can change them.
     ...(await heroAvailable()?{hero:{name:PRICES.name,form:PRICES.form}}:{}),
@@ -101,6 +104,7 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    const state=await query(LAIR_STATE_SQL,[hash,identity.subject]);
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
    if(!plain(state.rows[0].state))throw Error("invalid_credentials");
+   lairState=state.rows[0].state;
    const map=await mapAvailable(),bosses=map&&await worldBossAvailable(),clans=await clansAvailable();let raids=null,guards;
    if(map&&await strikesAvailable()){
     const found=await query(LAIR_STRIKES_SQL,[hash,identity.subject]);
@@ -113,7 +117,8 @@ export function createSnapshotV2Service({verifySession,query,bossesAvailable=asy
    try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at,snapshot.wallet.gold):state.rows[0].state,at,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses,{map,bosses,clans,...(raids?{threats:threatsOf(raids,at),...(guards?{guards:s=>guardsView(s,guardRows(guards),at)}:{})}:{})})};}
    catch{console.error("LAIR_STATE_INVALID");}
   }
-  return snapshot;
+  const raw=result.rows[0].snapshot.character;
+  const {energy,nextEnergyInMs,fullEnergyInMs}=energyClock(raw,raw.now,energyRules(raw.rules,lairState,wildState));
+  return {...snapshot,character:{...snapshot.character,energy,nextEnergyInMs,fullEnergyInMs}};
  };
 }
-

@@ -2,14 +2,14 @@ import {recordChronicle} from "./chronicle-store.mjs";
 import {recordAchievementEvent,recordLevelChange} from "./achievement-store.mjs";
 import {changeMaterials} from "./materials.mjs";
 import {forgeBonuses} from "./forge.mjs";
-import {int,rules} from "./db-rules.mjs";
+import {int,rules,characterRules} from "./db-rules.mjs";
 import {BOSSES} from "./boss.mjs";
 import {equipmentBonuses} from "./inventory.mjs";
 import {progression} from "./rules.mjs";
 import {awardLockedHuntLoot,LOOT_SQL} from "./loot-store.mjs";
 // Draft adapter. Requires a dedicated transaction driver and reviewed DB grants.
 export const HUNT_SQL=Object.freeze({
- lock:`select c.account_id,c.total_xp,c.health,c.energy, floor(extract(epoch from c.energy_at)*1000)::bigint as energy_at_ms,floor(extract(epoch from c.health_at)*1000)::bigint as health_at_ms,to_jsonb(r) as rules from clan_empire.identities i join clan_empire.characters c on c.account_id=i.account_id join clan_empire.rules r on r.version=c.rules_version where i.provider=$1 and i.subject=$2 for update of c`,
+ lock:`select to_jsonb(c)->'lair_state' as lair_state,to_jsonb(c)->'wild_state' as wild_state,c.account_id,c.total_xp,c.health,c.energy, floor(extract(epoch from c.energy_at)*1000)::bigint as energy_at_ms,floor(extract(epoch from c.health_at)*1000)::bigint as health_at_ms,to_jsonb(r) as rules from clan_empire.identities i join clan_empire.characters c on c.account_id=i.account_id join clan_empire.rules r on r.version=c.rules_version where i.provider=$1 and i.subject=$2 for update of c`,
  equipment:`select i.id,i.template_id,i.equipped,t.slot,t.rarity,t.min_level,t.strength,t.defense,t.endurance from clan_empire.inventory_items i join clan_empire.item_templates t on t.id=i.template_id and t.slot=i.slot where i.account_id=$1 and i.equipped order by i.id`,
  equipmentForge:`select i.id,i.template_id,i.equipped,i.upgrade_rank,t.slot,t.rarity,t.min_level,t.strength,t.defense,t.endurance from clan_empire.inventory_items i join clan_empire.item_templates t on t.id=i.template_id and t.slot=i.slot where i.account_id=$1 and i.equipped order by i.id`,
  materialReceipt:`insert into clan_empire.material_hunt_receipts(account_id,request_id,reward) values($1,$2::uuid,$3::jsonb) returning request_id`,
@@ -111,7 +111,7 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
   const invites=persistInvites?{async claimReferral(key,level){return (await one(HUNT_SQL.referral,[requireAccount(),key,level])).answer;}}:{};
   const hero=persistHero?{async changeHero(name,form){return (await one(HUNT_SQL.changeHero,[requireAccount(),name,form])).changed===true;}}:{};
   return fn({...battles,...wilds,...lairs,...map,...strikes,...guards,...hunters,...clans,...work,...forts,...invites,...hero,
-   async lockCharacter(){if(account)throw Error("already_locked");const rows=await query(HUNT_SQL.lock,[identity.provider,identity.subject]);if(rows.length===0)return null;if(rows.length!==1)throw Error("unexpected_row_count");const r=rows[0];account=r.account_id;lockedLevel=progression(int(r.total_xp),rules(r.rules)).level;return {state:{totalXp:int(r.total_xp),health:int(r.health),energy:int(r.energy),energyAt:int(r.energy_at_ms),healthAt:int(r.health_at_ms)},rules:rules(r.rules)};},
+   async lockCharacter(){if(account)throw Error("already_locked");const rows=await query(HUNT_SQL.lock,[identity.provider,identity.subject]);if(rows.length===0)return null;if(rows.length!==1)throw Error("unexpected_row_count");const r=rows[0];account=r.account_id;lockedLevel=progression(int(r.total_xp),rules(r.rules)).level;return {state:{totalXp:int(r.total_xp),health:int(r.health),energy:int(r.energy),energyAt:int(r.energy_at_ms),healthAt:int(r.health_at_ms)},rules:characterRules(r)};},
    async readEquipmentBonuses(){const rows=await query(enableForge?HUNT_SQL.equipmentForge:HUNT_SQL.equipment,[requireAccount()]);const catalog=new Map(rows.map(r=>[enableForge?r.id:r.template_id,{slot:r.slot,rarity:r.rarity,minLevel:int(r.min_level),bonuses:enableForge?forgeBonuses(r.template_id,int(r.upgrade_rank)):{strength:int(r.strength),defense:int(r.defense),endurance:int(r.endurance)}}]));return equipmentBonuses(rows.map(r=>({id:r.id,templateId:enableForge?r.id:r.template_id,equipped:r.equipped})),catalog,lockedLevel);},
    async serverTime(){requireAccount();return int((await one(HUNT_SQL.time,[])).now_ms);},
    async readReceipt(id){const rows=await query(HUNT_SQL.receipt,[requireAccount(),id]);if(rows.length>1)throw Error("unexpected_row_count");return rows[0]?.result??null;},

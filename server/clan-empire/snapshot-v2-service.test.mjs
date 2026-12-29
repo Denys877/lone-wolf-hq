@@ -50,3 +50,24 @@ test("v2 route is disabled by default; opted-in handler enforces origin, rate an
  allow=false;assert.equal((await post(handler,{proof})).status,429);assert.equal(calls,0);
  allow=true;const res=await post(handler,{proof});assert.equal(res.status,200);assert.equal(res.headers.get("cache-control"),"no-store");assert.equal((await res.json()).snapshot.version,2);assert.equal(calls,1);
 });
+import {WILD_STATE_SQL,LAIR_STATE_SQL} from "./snapshot-v2-service.mjs";
+import {newLair} from "./lair/rules.mjs";
+import {BLESS} from "../../release/clan-empire-preview/flame.mjs";
+import {parseSnapshotV2} from "../../release/clan-empire-preview/snapshot-client.mjs";
+test("the HUD sees a boosted offline clock with the original database preset",async()=>{
+ const data=raw(),lair=newLair(now-3600000);
+ lair.levels.den=10;
+ data.character.rules={...DEFAULT_RULES,regenMs:300000};
+ data.character.energyAt=now-3600000;
+ const wild={flame:{moon:{id:"gold",day:Math.floor(now/86400000),until:now-3600000+BLESS.ms}}};
+ const read=createSnapshotV2Service({verifySession:async()=>identity,wildsAvailable:async()=>true,lairsAvailable:async()=>true,
+  query:async sql=>{
+   if(sql===SNAPSHOT_V2_SQL)return {rows:[{snapshot:data}]};
+   assert.ok([WILD_STATE_SQL,LAIR_STATE_SQL].includes(sql));
+   return {rows:[{state:sql===WILD_STATE_SQL?wild:lair}]};
+  }});
+ const snapshot=await read(proof),c=parseSnapshotV2({snapshot}).character;
+ assert.equal(c.energy,77);
+ assert.equal(c.nextEnergyInMs,Math.ceil(28*18000000/138)-3600000);
+ assert.equal(c.fullEnergyInMs,Math.ceil(50*18000000/138)-3600000);
+});

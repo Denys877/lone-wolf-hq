@@ -1,12 +1,12 @@
 import {allowedNickname} from "./nickname.mjs";
 import {isForm,isFreeForm,stage} from "../../release/clan-empire-preview/appearance.mjs";
 // Trusted server only. No endpoint, credentials, or live database connection.
-import {progression,restoreEnergy} from "./rules.mjs";
+import {progression,energyClock,energyRules} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export function characterSnapshot(row){
   if(!row||typeof row.gameId!=="string"||!uuid.test(row.gameId)||typeof row.nickname!=="string"||!row.rules||!isForm(row.form))throw new Error("invalid_character_state");
   const p=progression(row.totalXp,row.rules);
-  const e=restoreEnergy({energy:row.energy,energyAt:row.energyAt},row.now,row.rules);
+  const e=energyClock(row,row.now,energyRules(row.rules));
   if(!Number.isSafeInteger(row.health)||row.health<0||row.health>p.stats.health)throw new Error("invalid_character_health");
   // Cosmetic ID is derived only from server-owned XP and rules.
   return {
@@ -14,7 +14,7 @@ export function characterSnapshot(row){
     xpIntoLevel:p.xpIntoLevel,xpToNext:p.xpToNext,
     health:row.health,maxHealth:p.stats.health,energy:e.energy,maxEnergy:row.rules.maxEnergy,
     strength:p.stats.strength,defense:p.stats.defense,endurance:p.stats.endurance,
-    nextEnergyInMs:e.energy===row.rules.maxEnergy?null:row.rules.regenMs-(row.now-e.energyAt),
+    nextEnergyInMs:e.nextEnergyInMs,
     serverTime:row.now
   };
 }

@@ -26,12 +26,21 @@ function world(...setups){
   const save=(o,v)=>{assert.ok(Buffer.byteLength(JSON.stringify(v))<3900);o.lair=JSON.parse(JSON.stringify(v));};
   const tx={lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:T,energy:p.energy,energyAt:w.now},rules:DEFAULT_RULES}),serverTime:async()=>w.now,
    readLair:async()=>structuredClone(p.lair),saveLair:async v=>save(p,v),saveState:async s=>{p.energy=s.energy;},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),
-   creditGold:async(k,g)=>{p.gold+=g;},debitGold:async(k,g)=>{if(p.gold<g)throw Error("insufficient_gold");p.gold-=g;},readStock:async()=>({...p.stock}),spendMaterial:async(k,n)=>{p.stock[k]-=n;},gainMaterial:async()=>{},
+   raidDebit:async(key,at,safe,limit)=>{
+    const target=w.players.find(r=>r.key===key);
+    const gold=Math.min(limit,Math.floor(Math.max(0,target.gold-safe)*3/10));
+    target.gold-=gold;return gold;
+   },creditGold:async(k,g)=>{p.gold+=g;},debitGold:async(k,g)=>{if(p.gold<g)throw Error("insufficient_gold");p.gold-=g;},readStock:async()=>({...p.stock}),spendMaterial:async(k,n)=>{p.stock[k]-=n;},gainMaterial:async()=>{},
    debitCrystals:async(k,n)=>{assert.match(k,/^move:/);if((p.crystals??0)<n)throw Error("insufficient_crystals");p.crystals-=n;},
    ...districtTx(w,p),readStrikes:async()=>strikesOn(p.key),
    lockRival:async key=>{const o=w.players.find(q=>q.key===key);return {state:structuredClone(o?.lair??null),strikes:strikesOn(key)};},
    saveRival:async(key,v)=>{const o=w.players.find(q=>q.key===key),k=p.lair.army.strike;assert.ok(k.v===key&&k.there<=w.now);save(o,v);}};
-  const act=createLairService({random:()=>w.roll,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(p.old?{...tx,readStrikes:undefined,lockRival:undefined}:tx)}});
+  const act=createLairService({random:()=>w.roll,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:async(_,fn)=>{
+   // SQL rolls back raid debits too if the requested action is rejected.
+   const before=w.players.map(q=>q.gold);
+   try{return await fn(p.old?{...tx,readStrikes:undefined,lockRival:undefined}:tx);}
+   catch(error){w.players.forEach((q,i)=>{q.gold=before[i];});throw error;}
+  }}});
   p.act=(command,requestId=randomUUID())=>act({proof:"p",command,requestId});
   p.view=()=>{const rows=strikesOn(p.key);return validateLair(lairView(applyStrikes(cleanLair(p.lair),rows,w.now),w.now,1,undefined,undefined,{map:true,threats:threatsOf(rows,w.now)}));};
  });
@@ -48,7 +57,7 @@ test("a raid is counted once, whoever looks first, and both sides get the same r
   if(first==="victim"){await b.act("train:guard:1").catch(()=>{});await assert.rejects(b.act("collect"));}
   const early=b.view();assert.deepEqual([early.map.log[0].won,early.map.threats.length],[true,0]);
   w.now=k.end;const gold=a.gold,back=await a.act("regroup");
-  assert.equal(back.won,true);assert.equal(back.loot.wood,Math.min(risk,40*4));assert.equal(a.gold-gold,75);assert.equal(back.name,"P1");
+  assert.equal(back.won,true);assert.equal(back.loot.wood,Math.min(risk,80));assert.equal(a.gold-gold,80);assert.equal(back.name,"P1");
   await assert.rejects(a.act("regroup"),/lair_unavailable/);
   const log=b.view().map.log;assert.equal(log.length,1);assert.deepEqual([log[0].wood,log[0].in,log[0].hurt],[back.loot.wood,true,3]);
   assert.equal(total(b.lair.army.units)+b.lair.army.hurt.reduce((n,h)=>n+total(h.units),0),10);
@@ -59,8 +68,8 @@ test("a raid is counted once, whoever looks first, and both sides get the same r
 test("wood neither appears nor disappears between two lairs",async()=>{
  const w=world({units:{fang:60}},{wood:2500}),[a,b]=w.players;a.lair.wood=b.lair.wood=2500;
  await a.act(hit(b,"0.0.60"));w.now=a.lair.army.strike.end;
- const {loot}=await a.act("regroup");assert.equal(loot.wood,240);
- assert.equal(a.lair.wood,2740);assert.equal(b.lair.map.log[0].wood,240);assert.ok(b.lair.wood<=2500&&b.lair.wood>=2260);
+ const {loot}=await a.act("regroup");assert.equal(loot.wood,128);
+ assert.equal(a.lair.wood,2628);assert.equal(b.lair.map.log[0].wood,128);assert.ok(b.lair.wood<=2500&&b.lair.wood>=2372);
 });
 test("warriors who stayed home beat off a weak raid and nothing is taken",async()=>{
  const w=world({units:{scout:5}},{wood:2500,units:{guard:60}}),[a,b]=w.players;
@@ -103,9 +112,9 @@ test("bad orders change nothing",async()=>{
  a.energy=100;a.old=true;for(const c of [hit(b,"0.0.3"),"spy:"+home])await assert.rejects(a.act(c),/lair_unavailable/);
  assert.equal(JSON.stringify(w.players.map(p=>p.lair)),before);
 });
-test("the gold of raids shares the daily limit and a vanished neighbour sends the squad home",async()=>{
+test("raid transfers leave the daily gathering limit alone and a vanished neighbour sends the squad home",async()=>{
  const w=world({units:{fang:20}},{}),[a,b]=w.players;a.lair.map.day={d:Math.floor(T/86400000),gold:DAILY.gold-10,wood:0,items:0};
- await a.act(hit(b,"0.0.5"));assert.equal(a.lair.army.strike.gold,10);
+ await a.act(hit(b,"0.0.5"));assert.equal(a.lair.map.day.gold,DAILY.gold-10);
  b.lair=null;w.now=a.lair.army.strike.end;const back=await a.act("regroup");
  assert.deepEqual([back.won,back.wounded,a.lair.army.units.fang],[false,0,20]);
 });

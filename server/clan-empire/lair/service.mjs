@@ -196,7 +196,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
       const {[k.there]:claimed,...pendingRaids}=theirs.map.pendingRaids??{};
       if(k.plunder&&!claimed)unavailable();
       await tx.saveRival(k.v,{...theirs,map:{...theirs.map,pendingRaids}});
-     }else if(k.plunder)unavailable();
+     }else if(k.plunder&&rival?.state)unavailable();
      if(out.loot.gold)await tx.creditGold(k.plunder?"raid:win:"+k.v+":"+k.there:"lair:"+requestId,out.loot.gold);
      return finish(returnStrike(s,k,out,now),{won:out.won,wounded:total(out.wounded),loot:out.loot,name:k.name,...(out.traps?{traps:out.traps}:{})});
     }
