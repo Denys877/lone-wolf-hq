@@ -1,18 +1,18 @@
 import {foldCard} from "./fold.mjs";
 import {lootText} from "./army-view.mjs";
-import {GIFTS,LIMIT,REWARDS,dueOf,giftsOf,hasReward,left} from "./invite-world.mjs";
+import {CIRCLE,GIFTS,LIMIT,REWARDS,circleDue,circlePay,dueOf,giftsOf,hasReward,left} from "./invite-world.mjs";
 // Under the "invite" button of the Pack window: who came by the personal link,
 // how far each wolf has grown and what may be taken for it.
 const words={
- ru:{bonus:"Друг автоматически получит GOLD золота при основании логова и ещё MORE на 5-м уровне.",title:"Награда за друзей",how:"Отправь другу свою ссылку кнопкой выше. Засчитывается только новый игрок, который создал волка по ней. Просто нажать кнопку мало.",at:"Друг дорос до ур.",
+ ru:{circle:"Друг твоего друга, или уже его друг, дорос до ур.",circles:"Друзья друзей",circleLimit:"На сегодня хватит: не больше 10 таких наград в день и 100 всего.",bonus:"Друг автоматически получит GOLD золота при основании логова и ещё MORE на 5-м уровне.",title:"Награда за друзей",how:"Отправь другу свою ссылку кнопкой выше. Засчитывается только новый игрок, который создал волка по ней. Просто нажать кнопку мало.",at:"Друг дорос до ур.",
   came:"Пришло волков",sign:"Знак «Собиратель стаи»",have:"получен",today:"Сегодня ещё наград",all:"Всего взято",none:"По твоей ссылке пока никто не пришёл.",level:"ур.",wait:"награда на ур.",done:"все награды получены",
   take:"Забрать",hut:"Сначала построй логово: награду кладут туда.",gift:"Подарок новичку",ask:"Кто тебя пригласил?",askHow:"Если тебя позвал друг, выбери его волка: он получит награду. Ответить можно один раз.",until:"Ответить можно до",choose:"Выбери волка",pick:"Это мой друг",nobody:"Никто не приглашал",sure:"Тебя пригласил волк",sureNobody:"Тебя никто не приглашал?",final:"Потом изменить нельзя.",yes:"Да, верно",no:"Назад",from:"Тебя пригласил волк",first:"За твоего волка",fifth:"За 5 уровень",later:"дорасти до ур. 5",taken:"получено",
   load:"Загружаем приглашения…",offline:"Список не загрузился. Пробую снова…",limit:"На сегодня хватит: не больше 3 наград в день и 30 всего. Остальные можно забрать завтра.",full:"Взяты все 30 наград за друзей.",errors:{reward_limit:"Все награды уже получены.",lair_unavailable:"Эту награду сейчас взять нельзя.",answer_unavailable:"Ответ уже записан или выбор недоступен.",other:"Не получилось. Попробуй ещё раз."}},
- uk:{bonus:"Друг автоматично отримає GOLD золота після заснування лігва і ще MORE на 5-му рівні.",title:"Нагорода за друзів",how:"Надішли другові своє посилання кнопкою вище. Зараховується лише новий гравець, який створив за ним вовка. Просто натиснути кнопку замало.",at:"Друг доріс до рів.",
+ uk:{circle:"Друг твого друга, або вже його друг, доріс до рів.",circles:"Друзі друзів",circleLimit:"На сьогодні досить: не більше 10 таких нагород на день і 100 усього.",bonus:"Друг автоматично отримає GOLD золота після заснування лігва і ще MORE на 5-му рівні.",title:"Нагорода за друзів",how:"Надішли другові своє посилання кнопкою вище. Зараховується лише новий гравець, який створив за ним вовка. Просто натиснути кнопку замало.",at:"Друг доріс до рів.",
   came:"Прийшло вовків",sign:"Знак «Збирач зграї»",have:"отримано",today:"Сьогодні ще нагород",all:"Усього взято",none:"За твоїм посиланням поки ніхто не прийшов.",level:"рів.",wait:"нагорода на рів.",done:"усі нагороди отримано",
   take:"Забрати",hut:"Спершу збудуй лігво: нагороду кладуть туди.",gift:"Подарунок новачкові",ask:"Хто тебе запросив?",askHow:"Якщо тебе покликав друг, обери його вовка: він отримає нагороду. Відповісти можна один раз.",until:"Відповісти можна до",choose:"Обери вовка",pick:"Це мій друг",nobody:"Ніхто не запрошував",sure:"Тебе запросив вовк",sureNobody:"Тебе ніхто не запрошував?",final:"Потім змінити не можна.",yes:"Так, вірно",no:"Назад",from:"Тебе запросив вовк",first:"За твого вовка",fifth:"За 5 рівень",later:"дорости до рів. 5",taken:"отримано",
   load:"Завантажуємо запрошення…",offline:"Список не завантажився. Пробую знову…",limit:"На сьогодні досить: не більше 3 нагород на день і 30 усього. Решту можна забрати завтра.",full:"Узято всі 30 нагород за друзів.",errors:{reward_limit:"Усі нагороди вже отримано.",lair_unavailable:"Цю нагороду зараз узяти не можна.",answer_unavailable:"Відповідь уже записано або вибір недоступний.",other:"Не вийшло. Спробуй ще раз."}},
- en:{bonus:"Your friend automatically gets GOLD gold when founding a lair and another MORE at level 5.",title:"Rewards for friends",how:"Send a friend your link with the button above. Only a new player who creates a wolf through it counts. Just tapping the button is not enough.",at:"Friend reached lv.",
+ en:{circle:"A friend of your friend, or a friend of theirs, reached lv.",circles:"Friends of friends",circleLimit:"Enough for today: 10 such rewards a day and 100 in total.",bonus:"Your friend automatically gets GOLD gold when founding a lair and another MORE at level 5.",title:"Rewards for friends",how:"Send a friend your link with the button above. Only a new player who creates a wolf through it counts. Just tapping the button is not enough.",at:"Friend reached lv.",
   came:"Wolves that came",sign:"“Pack gatherer” mark",have:"yours",today:"Rewards left today",all:"Taken in total",none:"Nobody has come by your link yet.",level:"lv.",wait:"reward at lv.",done:"all rewards taken",
   take:"Take",hut:"Build a lair first: the reward is stored there.",gift:"Newcomer's gift",ask:"Who invited you?",askHow:"If a friend called you here, choose their wolf: they will get a reward. You can answer once.",until:"You can answer until",choose:"Choose a wolf",pick:"This is my friend",nobody:"Nobody invited me",sure:"You were invited by",sureNobody:"Nobody invited you?",final:"This cannot be changed later.",yes:"Yes, that is right",no:"Back",from:"You were invited by",first:"For your new wolf",fifth:"For level 5",later:"reach lv. 5",taken:"taken",
   load:"Loading invitations…",offline:"The list did not load. Trying again…",limit:"Enough for today: 3 rewards a day and 30 in total. Take the others tomorrow.",full:"All 30 rewards for friends are taken.",errors:{reward_limit:"All rewards are already claimed.",lair_unavailable:"This reward cannot be taken now.",answer_unavailable:"The answer is already saved or not available.",other:"That did not work. Try again."}}
@@ -90,8 +90,15 @@ export function mountInvites({doc,read,answer,act,onError=()=>{},onNews=()=>{}})
   const box=add("section",undefined,"clan-card");foldCard(box,add("h3",t.title,"",box),"pack-reward");add("p",t.how,"",box);
   add("p","🎁 "+t.bonus.replace("GOLD",GIFTS[1].gold).replace("MORE",GIFTS[5].gold),"",box);
   for(const n of [5,15])add("p",t.at+" "+n+": "+lootText(REWARDS[n],language,true),"",box);
+  const c=page.circles,due=circleDue(page);
+  if(c)add("p",t.circle+" "+CIRCLE.level+": "+lootText(circlePay(1),language,true),"",box);
   add("p",t.came+": "+page.count+" · "+(page.grown>=LIMIT.leader?"🐾 "+t.sign+": "+t.have:t.sign+": "+page.grown+" / "+LIMIT.leader+" ("+t.level+" 5)"),"clan-label",box);
   add("p",t.today+": "+left(page)+" · "+t.all+": "+page.total+" / "+LIMIT.total,"clan-label",box);
+  if(c?.count){
+   add("p",t.circles+": "+c.count+" · "+t.all+": "+c.total+" / "+CIRCLE.total,"clan-label",box);
+   if(due)claim("pack-circles",t.circles+" ×"+due,circlePay(due),box);
+   else if(c.ready)add("p",t.circleLimit,"clan-note",box);
+  }
   if(!page.friends.length)add("p",t.none,"",box);
   if(!left(page)&&page.friends.some(f=>dueOf(f).length))add("p",page.total>=LIMIT.total?t.full:t.limit,"clan-note",box);
   for(const f of page.friends){

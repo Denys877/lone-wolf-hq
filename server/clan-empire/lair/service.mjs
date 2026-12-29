@@ -13,7 +13,7 @@ import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from ".
 import {parseClan,politeClan} from "./clan.mjs";
 import {comeHome,fortBonus,fortWorld,payments,recall,saved as fortRows,sendTo,settleForts,prizeUntil} from "./forts.mjs";
 import {FORT,FORT_PRIZE,fortOf,fortWalk,landOf} from "../../../release/clan-empire-preview/fort-world.mjs";
-import {GIFTS,parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
+import {CIRCLE,circlePay,GIFTS,parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
 import {CLAN,CLAN_TASKS} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
@@ -42,7 +42,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const clan=typeof command==="string"&&command.startsWith("clan-")?parseClan(command):null;
   const pack=parsePack(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
+  const known=!!clan||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
@@ -133,6 +133,14 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     await tx.creditGold("lair:"+requestId,loot.gold);
     for(const [k,n] of Object.entries(loot.materials))await tx.gainMaterial(k,n);
     return finish({...s,wood:s.wood+loot.wood},{loot});
+   }
+   if(action==="pack-circles"){
+    if(typeof tx.claimCircles!=="function")unavailable();
+    const answer=await tx.claimCircles(),n=answer?.claimed;
+    if(!(Number.isSafeInteger(n)&&n>0&&n<=CIRCLE.day))throw Error(answer?.error==="reward_limit"?"reward_limit":"lair_unavailable");
+    const loot=circlePay(n);
+    await tx.creditGold("lair:"+requestId,loot.gold);
+    return finish(s,{loot});
    }
    const {army}=s,barracks=s.levels.barracks;
    const lead=async()=>leading(s,heroBonus(combatStats(character.state.totalXp,await tx.readEquipmentBonuses(),rules)));

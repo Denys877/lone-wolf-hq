@@ -33,6 +33,7 @@ export const MIGRATIONS=[
  {name:"inviter",file:"render-alpha-inviter.sql",digest:"7e876416fd65993f71e17ff96b8670672e3d847d7ae302a0b9b6ab7bb54988c8",installed:fn("answer_inviter_v1(text,text,text)")},
  {name:"welcome",file:"render-alpha-welcome.sql",digest:"fd8abf96a88a29a8615bf9c5c3abb68e27f011663249c01a75edc4a1da7d39fd",installed:fn("claim_recorded_referral_v1(uuid,text,integer)")},
  {name:"raid-loot",file:"render-alpha-raid-loot.sql",digest:"796c92bb8675bd0e6dbb9ab75c34ec2a484b6acad71efe71c3d834fc6ad30f07",installed:fn("raid_debit_v1(uuid,uuid,bigint,bigint,bigint)")},
+ {name:"circles",file:"render-alpha-circles.sql",digest:"8128f047e563915e2218ea3745f21479ab73f1186c285d33a9d7e7d69680f4f3",installed:fn("read_circles_v1(text,text)")},
  {name:"hero",file:"render-alpha-hero.sql",digest:"939d24d331922d1016dcabcbf756d2b24b9796fff607f1173b2ef55d787b0655",installed:fn("change_hero_v1(uuid,text,text)")},
  {name:"memories",file:"render-alpha-memories.sql",digest:"8221ccd79f294863bc6acf8326ff6763535b65f1989fde1a1c5c87e9d1381850",installed:fn("read_fire_v1(text,text)")},
  {name:"looks",file:"render-alpha-looks.sql",digest:"a0304e839da3d0bcfd54d715a4208dda5089bff5afdac378cc37fc03ce25a997",installed:"exists(select 1 from pg_catalog.pg_constraint where conrelid='clan_empire.characters'::regclass and conname='characters_form_check' and pg_catalog.pg_get_constraintdef(oid) like '%shadow%')"},

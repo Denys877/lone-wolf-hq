@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {readFile} from "node:fs/promises";
-import {createInviteService,createReferral,invitePage,ANSWER_SQL,INVITES_SQL,QUESTION_SQL,REFERRAL_SQL} from "./invites.mjs";
+import {createInviteService,createReferral,invitePage,ANSWER_SQL,CIRCLES_SQL,INVITES_SQL,QUESTION_SQL,REFERRAL_SQL} from "./invites.mjs";
 import {createAccess,inviteCode} from "./access.mjs";
 import {newLair} from "./lair/rules.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
-import {dueOf,giftsOf,hasReward,inviterOf,isInvitePage,left,parsePack,samePay} from "../../release/clan-empire-preview/invite-world.mjs";
+import {circleDue,dueOf,isCirclePay,giftsOf,hasReward,inviterOf,isInvitePage,left,parsePack,samePay} from "../../release/clan-empire-preview/invite-world.mjs";
 const T=1800000000000,key="a".repeat(32),code=inviteCode("s".repeat(32)),link=code+"-"+key;
 const raw=(more={})=>({key,count:1,grown:1,today:0,total:0,gift:null,friends:[{key:"b".repeat(32),name:"Луна",xp:1000,base:100,max:100,five:false,fifteen:false}],...more});
 test("only a full personal link names an inviter",()=>{
@@ -69,9 +69,25 @@ test("a reward pays once, a refusal pays nothing",async()=>{
  p.lair=null;p.answer={error:"reward_unavailable"};
  assert.deepEqual(await act("found"),{command:"found",founded:true});assert.equal(p.gold,650);
 });
+test("friends of friends pay fifty each within the limits",async()=>{
+ const page=c=>invitePage(raw({friends:[]}),code,null,c),of=(ready,today,total)=>page({count:20,ready,today,total});
+ assert.deepEqual([of(3,0,0),of(30,4,4),of(5,10,10),of(9,0,97),of(0,0,0)].map(circleDue),[3,6,0,3,0]);
+ assert.deepEqual([hasReward(of(1,0,0)),hasReward(of(1,10,10)),hasReward(page(null))],[true,false,false]);assert.throws(()=>of(-1,0,0),/invalid_database_response/);
+ for(const [gold,ok] of [[50,true],[500,true],[0,false],[75,false],[550,false],[-50,false]])assert.equal(isCirclePay({gold,wood:0,materials:{}}),ok);
+ assert.equal(isCirclePay({gold:50,wood:1,materials:{}}),false);assert.equal(isCirclePay(null),false);
+ const asked=[],service=on=>createInviteService({verifySession:async()=>({provider:"telegram",subject:"7"}),code,circles:async()=>on,change:async()=>{},read:async q=>{asked.push(q);return {rows:[q===CIRCLES_SQL?{circles:{count:2,ready:1,today:0,total:0}}:{invites:raw()}]};}});
+ assert.equal((await service(false).read({proof:"p"})).circles,undefined);assert.ok(!asked.includes(CIRCLES_SQL));assert.deepEqual((await service(true).read({proof:"p"})).circles,{count:2,ready:1,today:0,total:0});
+ let gold=0,answer={claimed:3},lair=JSON.parse(JSON.stringify(newLair(T)));
+ const tx={lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:T,energy:100,energyAt:T},rules:DEFAULT_RULES}),serverTime:async()=>T,readLair:async()=>structuredClone(lair),saveLair:async v=>{lair=JSON.parse(JSON.stringify(v));},creditGold:async(_,n)=>{gold+=n;},claimCircles:async()=>answer};
+ const act=(t=tx,requestId=randomUUID())=>createLairService({random:()=>.5,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(t)}})({proof:"p",command:"pack-circles",requestId});
+ const id=randomUUID(),r=await act(tx,id);assert.deepEqual(r.loot,{gold:150,wood:0,materials:{}});assert.deepEqual(await act(tx,id),r);assert.equal(gold,150);
+ for(const [a,text] of [[{error:"reward_limit"},/reward_limit/],[{error:"reward_unavailable"},/lair_unavailable/],[{claimed:0},/lair_unavailable/],[{claimed:11},/lair_unavailable/]]){answer=a;await assert.rejects(act(),text);}
+ await assert.rejects(act({...tx,claimCircles:undefined}),/lair_unavailable/);assert.equal(gold,150);
+});
 test("the migration only adds",async()=>{
  const old=await readFile(new URL("./render-alpha-inviter.sql",import.meta.url),"utf8");
  assert.doesNotMatch(old,/\b(drop|truncate|delete from|update clan_empire|alter table (?!clan_empire\.referral_answers))/i);
+ const wide=await readFile(new URL("./render-alpha-circles.sql",import.meta.url),"utf8");assert.doesNotMatch(wide,/\b(drop|truncate|delete from|create table|alter table (?!clan_empire\.referrals add))/i);
  const sql=await readFile(new URL("./render-alpha-referrals.sql",import.meta.url),"utf8");
  assert.doesNotMatch(sql,/\b(drop|truncate|delete from|alter table (?!clan_empire\.referrals))/i);assert.doesNotMatch(sql,/update clan_empire\.(?!referrals)/i);
 });

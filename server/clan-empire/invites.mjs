@@ -10,18 +10,21 @@ export const LEADERS_SQL="select clan_empire.read_pack_leaders_v1($1::text,$2::t
 // Players from before the personal links say once who invited them.
 export const QUESTION_SQL="select clan_empire.read_inviter_question_v1($1::text,$2::text) as question";
 export const ANSWER_SQL="select clan_empire.answer_inviter_v1($1::text,$2::text,$3::text) as answered";
+// How many wolves their friends brought, and how many of those may be paid for.
+export const CIRCLES_SQL="select clan_empire.read_circles_v1($1::text,$2::text) as circles";
 const levelOf=r=>progression(r.xp,{...DEFAULT_RULES,xpBase:r.base,maxLevel:r.max}).level;
-export function invitePage(raw,code,question=null){
+export function invitePage(raw,code,question=null,circles=null){
  if(!isPlayerKey(raw?.key)||!Array.isArray(raw.friends))throw Error("invalid_database_response");
  const page={...(code?{link:code+"-"+raw.key}:{}),count:raw.count,grown:raw.grown,today:raw.today,total:raw.total,
   friends:raw.friends.map(f=>({key:f.key,name:String(f.name),level:levelOf(f),paid:[...(f.five===true?[5]:[]),...(f.fifteen===true?[15]:[])]})),
   ...(raw.gift?{gift:{name:String(raw.gift.name),grown:raw.gift.grown===true,paid:[...(raw.gift.one===true?[1]:[]),...(raw.gift.five===true?[5]:[])]}}:{}),
-  ...(question?.wolves?.length?{ask:{until:question.until,wolves:question.wolves.map(w=>({key:w.key,name:String(w.name),level:levelOf(w)}))}}:{})};
+  ...(question?.wolves?.length?{ask:{until:question.until,wolves:question.wolves.map(w=>({key:w.key,name:String(w.name),level:levelOf(w)}))}}:{}),
+  ...(circles?{circles:{count:circles.count,ready:circles.ready,today:circles.today,total:circles.total}}:{})};
  if(!isInvitePage(page))throw Error("invalid_database_response");
  return page;
 }
-export function createInviteService({verifySession,read,change,question=async()=>false,code=null}){
- if([verifySession,read,change,question].some(f=>typeof f!=="function"))throw Error("invalid_configuration");
+export function createInviteService({verifySession,read,change,question=async()=>false,circles=async()=>false,code=null}){
+ if([verifySession,read,change,question,circles].some(f=>typeof f!=="function"))throw Error("invalid_configuration");
  const who=async proof=>{
   const identity=await verifySession(proof);
   if(identity?.provider!=="telegram"||typeof identity.subject!=="string")throw Error("invalid_credentials");
@@ -29,9 +32,9 @@ export function createInviteService({verifySession,read,change,question=async()=
  };
  return Object.freeze({
   async read({proof}){
-   const args=await who(proof),[r,q]=await Promise.all([read(INVITES_SQL,args),question().then(on=>on?read(QUESTION_SQL,args):null)]);
+   const args=await who(proof),[r,q,c]=await Promise.all([read(INVITES_SQL,args),question().then(on=>on?read(QUESTION_SQL,args):null),circles().then(on=>on?read(CIRCLES_SQL,args):null)]);
    if(r?.rows?.length!==1)throw Error("invalid_credentials");
-   return invitePage(r.rows[0].invites,code,q?.rows?.[0]?.question);
+   return invitePage(r.rows[0].invites,code,q?.rows?.[0]?.question,c?.rows?.[0]?.circles);
   },
   async answer({proof,key}){
    if(key!=="none"&&!isPlayerKey(key))throw Error("invalid_action");

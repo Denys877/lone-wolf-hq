@@ -37,7 +37,7 @@ async function patiently(run){
 }
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,clanWorkAvailable=async()=>false,guardsAvailable=async()=>false,fortsAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,yardsAvailable=async()=>false,pricesAvailable=async()=>false}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,clanWorkAvailable=async()=>false,guardsAvailable=async()=>false,fortsAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,circlesAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,yardsAvailable=async()=>false,pricesAvailable=async()=>false}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
  // One adventure at a time: a wild hunt fixes health and gear until it ends.
@@ -47,7 +47,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
  const presence=createPresence({verifySession:sessions.verify,invite});
  const players=createPlayerService({verifySession:sessions.verify,read:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p),change:runtimeQuery,online:presence.subjects,leaders:invitesAvailable,yards:yardsAvailable});
  const ready=method=>extended===true?async a=>{if(!await playersAvailable())throw Error("players_unavailable");return players[method](a);}:undefined;
- const invites=createInviteService({verifySession:sessions.verify,code:invite,question:inviterAvailable,change:runtimeQuery,read:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)});
+ const invites=createInviteService({verifySession:sessions.verify,code:invite,question:inviterAvailable,circles:circlesAvailable,change:runtimeQuery,read:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)});
  const unavailable=()=>{throw Error("invalid_credentials");};
  const service=createCharacterService({store:createCharacterStore(runtimeQuery),verifyTelegram:unavailable,verifyWeb:unavailable,verifyTelegramSession:sessions.verify});
  // Each action verifies its token again under a row lock on the same connection.
@@ -111,10 +111,10 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   }:undefined,
   lairService:extended===true?async a=>{
    if(!await lairsAvailable())throw Error("lair_unavailable");
-   const persistMap=await mapAvailable(),persistStrikes=persistMap&&await strikesAvailable(),persistBoss=persistMap&&await worldBossAvailable(),persistClans=await clansAvailable(),persistClanWork=persistClans&&await clanWorkAvailable(),persistGuards=persistClans&&persistStrikes&&await guardsAvailable(),persistForts=persistClans&&persistMap&&await fortsAvailable(),persistInvites=await invitesAvailable();
+   const persistMap=await mapAvailable(),persistStrikes=persistMap&&await strikesAvailable(),persistBoss=persistMap&&await worldBossAvailable(),persistClans=await clansAvailable(),persistClanWork=persistClans&&await clanWorkAvailable(),persistGuards=persistClans&&persistStrikes&&await guardsAvailable(),persistForts=persistClans&&persistMap&&await fortsAvailable(),persistInvites=await invitesAvailable(),persistCircles=persistInvites&&await circlesAvailable();
    try{return await patiently(()=>action("hunt",a.proof,(verifySession,d)=>createLairService({verifySession,random,
     classicActive:(subject,now,tx)=>encounter.hasActive(subject,now,id=>tx.readReceipt(id),tx.readBattle),
-    store:createHuntStore(d,{enableForge:true,persistBattles:true,persistWilds:true,persistLairs:true,persistMap,persistStrikes,persistBoss,persistClans,persistClanWork,persistGuards,persistForts,persistInvites})})(a)));
+    store:createHuntStore(d,{enableForge:true,persistBattles:true,persistWilds:true,persistLairs:true,persistMap,persistStrikes,persistBoss,persistClans,persistClanWork,persistGuards,persistForts,persistInvites,persistCircles})})(a)));
    // A refusal such as a taken place also means the shown map is old.
    }finally{if(/^(settle|move|march|collect|strike|regroup|hunt|rally|trophy|fort|clan|guard)/.test(a.command))districts.stale(a.proof);}
   }:undefined,
