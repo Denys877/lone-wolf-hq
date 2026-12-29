@@ -1,9 +1,11 @@
-import {ACROSS,BOSS_CELLS,FORT_CELLS,SECTOR,SIZE,at,groundOf} from "./map-world.mjs";
+import {ACROSS,BOSS_CELLS,FORT_CELLS,SECTOR,SIZE,at,blockOf,groundOf} from "./map-world.mjs";
 // The land of the world map. Only the sectors on the screen are ever grown, and
 // only the last few are remembered, so a phone never holds the whole district.
 export const CELL=128,WORLD=SIZE*CELL,WIDE=SECTOR*CELL;
-export const size={den0:136,den1:168,den2:208,den3:232,mine:148,wood:148,vault:148,ruins:140,beast:144,boss:240,fort:200,firs:120,trees:128,fir:76,bush:80,rock:112,stones:88,mount:196,lake:176,log:96,down0:76,down1:76,up0:76,up1:76};
+export const size={den0:216,den1:264,den2:304,den3:344,mine:148,wood:148,vault:148,ruins:140,beast:144,boss:240,fort:200,firs:120,trees:128,fir:76,bush:80,rock:112,stones:88,mount:196,lake:176,log:96,down0:76,down1:76,up0:76,up1:76};
 export const middle=cell=>{const p=at(cell);return {x:(p.x+.5)*CELL,y:(p.y+.5)*CELL};};
+// The middle of the four cells of a lair, a little lower: the picture grows upwards.
+export const heart=cell=>{const {x,y}=at(blockOf(cell).cells[0]);return {x:(x+1)*CELL,y:(y+1)*CELL+40};};
 export const boss={cell:BOSS_CELLS[0],x:WORLD/2,y:WORLD/2+40,kind:"boss"};
 const KEEP=16,grown=new Map();
 // {k,x,y,r} of one sector: mountains and lakes first, then woods around the sites.

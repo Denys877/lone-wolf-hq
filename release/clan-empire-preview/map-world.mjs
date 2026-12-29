@@ -84,8 +84,20 @@ export const pointOf=id=>{const p=parse(id);return p?standing(p.sector,p.slot,p.
 export const isLive=(id,now,open=99)=>{const p=parse(id);return !!p&&p.slot<open&&current(p.slot%GROUPS,now)===p.n;};
 // When a place of this wave gives way to the next one; 0 for a place of the first map.
 export const goneAt=id=>{const p=parse(id);return p?start(p.slot%GROUPS,p.n+1):0;};
-// A home may stand on any open cell of the quiet edge, GAP cells away from the others.
-export const canLive=cell=>isCell(cell)&&zone(cell)==="green"&&!groundOf(sectorOf(cell)).solid.has(cell);
+export const isOpen=cell=>isCell(cell)&&zone(cell)==="green"&&!groundOf(sectorOf(cell)).solid.has(cell);
+// A lair covers two by two cells: its own one and three more on the side with the most
+// room, best with nothing right behind its towers. Only the own cell is ever kept.
+export function blockOf(cell){
+ const {x,y}=at(cell);let cells=null,least=Infinity;
+ for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]]){
+  const X=x-i,Y=y-j,c=Y*SIZE+X;if(X<0||Y<0||X>SIZE-2||Y>SIZE-2)continue;
+  const four=[c,c+1,c+SIZE,c+SIZE+1],shut=four.filter(n=>!isOpen(n)).length,v=9*shut+[c-SIZE,c+1-SIZE].filter(n=>!isOpen(n)).length;
+  if(v<least){least=v;cells=four;}
+ }
+ return {cells,free:least<9};
+}
+// A home may stand on any cell of the quiet edge with room, GAP cells away from the others.
+export const canLive=cell=>isOpen(cell)&&blockOf(cell).free;
 export const tooClose=(cell,homes)=>homes.some(h=>near(h,cell)<GAP);
 // A newcomer goes to one of the emptiest sectors, so nobody is crowded into a
 // corner. Inside it the lair stands where it leaves the most room for the next.

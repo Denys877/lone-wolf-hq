@@ -1,6 +1,6 @@
 // The 30 by 30 map of the first weeks, kept only to move its lairs, squads and
 // places to the big district, and back if that must be undone.
-import {HOUR,SIZE,at,canLive,formerId} from "../../../release/clan-empire-preview/map-world.mjs";
+import {HOUR,SIZE,at,isOpen,formerId} from "../../../release/clan-empire-preview/map-world.mjs";
 export const OLD_SIZE=30;
 const old=cell=>({x:cell%OLD_SIZE,y:Math.floor(cell/OLD_SIZE)}),N=OLD_SIZE*OLD_SIZE;
 export const isOldCell=n=>Number.isInteger(n)&&n>=0&&n<N;
@@ -42,7 +42,7 @@ export const movedCell=cell=>{const {x,y}=old(cell);return wide(y)*SIZE+wide(x);
 export function movedHome(cell){
  const c=movedCell(cell);
  if(zone(cell)!=="green")return c;
- for(const step of [0,-1,1,-SIZE,SIZE,-SIZE-1,-SIZE+1,SIZE-1,SIZE+1])if(canLive(c+step))return c+step;
+ for(const step of [0,-1,1,-SIZE,SIZE,-SIZE-1,-SIZE+1,SIZE-1,SIZE+1])if(isOpen(c+step))return c+step;
  throw Error("district_no_room");
 }
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);

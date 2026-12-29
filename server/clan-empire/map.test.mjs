@@ -9,7 +9,7 @@ import {districtRows,districtTx,memoryOf} from "./district-fixture.mjs";
 import {movedHome,movedLair,oldPoint} from "./lair/old-map.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {SIZE,DAY,WAVE,GAP,CAPACITY,SECTORS,SLOTS,BOSS_CELLS,FORT_CELLS,KINDS,DAILY,NEED,placesAt,isLive,goneAt,pointOf,canLive,pickHome,tooClose,near,openIn,groundOf,sectorOf,crowdOf,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
+import {SIZE,DAY,WAVE,GAP,CAPACITY,SECTORS,SLOTS,BOSS_CELLS,FORT_CELLS,KINDS,DAILY,NEED,placesAt,isLive,goneAt,pointOf,canLive,isOpen,blockOf,pickHome,tooClose,near,openIn,groundOf,sectorOf,crowdOf,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
 import {moonOf,moonRoad} from "../../release/clan-empire-preview/moon.mjs";
 const T=1800000000000,army=(units,extra={})=>({...emptyArmy(),units:{scout:0,guard:0,fang:0,...units},...extra});
 const at2=at;
@@ -68,7 +68,7 @@ test("a squad that left on the small map comes home with its loot",async()=>{
 });
 test("every cell of the small map finds a free place, far enough from the others",()=>{
  const homes=[];for(let c=0;c<900;c++){const x=c%30,y=Math.floor(c/30);if(Math.min(x,y,29-x,29-y)<8)homes.push(movedHome(c));}
- assert.ok(homes.every(canLive));for(let i=0;i<homes.length;i++)for(let j=0;j<i;j++)assert.ok(near(homes[i],homes[j])>=GAP);
+ assert.ok(homes.every(isOpen));for(let i=0;i<homes.length;i++)for(let j=0;j<i;j++)assert.ok(near(homes[i],homes[j])>=GAP);
 });
 test("a thousand players find homes of their own with work nearby, and the next one is told the district is full",()=>{
  const homes=[],random=seeded(5);
@@ -76,6 +76,8 @@ test("a thousand players find homes of their own with work nearby, and the next 
  const crowd=crowdOf(homes),green=everySector.filter(s=>groundOf(s).belt==="green").map(s=>crowd[s]);assert.ok(Math.max(...green)-Math.min(...green)<=6,green.join());
  const places=placesAt(T,crowd);for(const h of homes)assert.ok(places.some(p=>walk(h,p.cell)<=180000));
  assert.equal(pickHome(homes,random),null);
+ // Each covers four open cells with its own among them, and no two lairs share one.
+ const blocks=homes.map(blockOf);assert.ok(blocks.every((b,i)=>b.free&&b.cells.includes(homes[i])&&b.cells.every(isOpen)));assert.equal(new Set(blocks.flatMap(b=>b.cells)).size,4*CAPACITY);
  assert.deepEqual([tooClose(homes[0]+GAP-1,[homes[0]]),tooClose(homes[0]+GAP,[homes[0]])],[true,false]);
 });
 test("the page counts a squad exactly like the server",()=>{

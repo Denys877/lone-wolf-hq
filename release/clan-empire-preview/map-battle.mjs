@@ -12,28 +12,28 @@ export function shieldOf(p,list,now){
  return {until,since};
 }
 // clash.webp: attackers from behind, defenders from the front, each with the sword low and raised.
-const W=164,H=176,UNIT=.37,BEAT=1700;
+const W=164,H=176,UNIT=.52,BEAT=1700;
 // A tree in front of the fight is seen through for that minute.
-export const hides=(n,p)=>p.fight&&Math.abs(p.x-n.x)<130&&n.y>p.y+30&&n.y<p.y+230;
-const PAIRS=[{x:-62,y:52,a:2,d:6,o:.1},{x:2,y:74,a:0,d:4,o:.55},{x:66,y:54,a:2,d:4,o:.8}];
+export const hides=(n,p)=>p.fight&&Math.abs(p.x-n.x)<180&&n.y>p.y+40&&n.y<p.y+300;
+const PAIRS=[{x:-88,y:66,a:2,d:6,o:.1},{x:2,y:96,a:0,d:4,o:.55},{x:92,y:68,a:2,d:4,o:.8}];
 // 0 at rest, -1 swung back, 1 in full strike.
 export function blow(f){return f<.28?-Math.sin(f/.28*Math.PI/2):f<.36?-1+2*(f-.28)/.08:f<.5?1:f<.7?1-(f-.5)/.2:0;}
 function fighter(c,i,k,x,y,s,flip,lean){
  c.save();c.translate(x,y);if(flip)c.scale(-1,1);c.rotate(lean);
- c.fillStyle="#0006";c.beginPath();c.ellipse(0,-1,15,5,0,0,7);c.fill();
+ c.fillStyle="#0006";c.beginPath();c.ellipse(0,-1,21,7,0,0,7);c.fill();
  c.drawImage(i,k*W,0,W,H,-W/2*s,-(H-4)*s,W*s,H*s);c.restore();
 }
 export function drawClash(c,i,p,stamp,calm){
  if(!i?.naturalWidth)return;
  for(const q of PAIRS){
   const f=calm?.4:(stamp/BEAT+q.o)%1,one=blow(f*2%1),mine=f<.5,a=mine?one:0,d=mine?0:one,hit=Math.max(0,one),x=p.x+q.x,y=p.y+q.y,bob=calm?0:Math.sin(stamp/170+q.o*9);
-  const ax=x-11+a*8-(mine?0:hit*5),ay=y+7-a*4+(mine?0:hit*3),dx=x+14-d*8+(mine?hit*5:0),dy=y-8+d*4-(mine?hit*3:0);
+  const ax=x-15+a*11-(mine?0:hit*5),ay=y+7-a*4+(mine?0:hit*3),dx=x+19-d*11+(mine?hit*5:0),dy=y-8+d*4-(mine?hit*3:0);
   fighter(c,i,q.d+(d<-.15?1:0),dx,dy+bob*.6,UNIT,true,d*.1);
   fighter(c,i,q.a+(a>.1?1:0),ax,ay-bob*.6,UNIT,false,a*.1);
   if(calm)continue;
   const e=(f*2%1-.36)/.3;if(e<0||e>1)continue;
   // The swords meet: a flash, sparks and dust under the feet.
-  const sx=x+3,sy=y-28;c.save();c.globalAlpha=(1-e)*.22;c.fillStyle="#b7a184";
+  const sx=x+3,sy=y-40;c.save();c.globalAlpha=(1-e)*.22;c.fillStyle="#b7a184";
   for(let n=0;n<4;n++){c.beginPath();c.ellipse(x+(n-1.5)*11*(1+e*.5),y+2-e*7,5+e*8,3+e*4,0,0,7);c.fill();}
   c.globalCompositeOperation="lighter";c.globalAlpha=1-e;
   const r=7+e*13,g=c.createRadialGradient(sx,sy,0,sx,sy,r);g.addColorStop(0,"#fff3c8");g.addColorStop(.3,"#ffb04a99");g.addColorStop(1,"#ff7a2000");c.fillStyle=g;c.fillRect(sx-r,sy-r,2*r,2*r);
@@ -44,7 +44,7 @@ export function drawClash(c,i,p,stamp,calm){
 }
 // dome.webp: the glass and, beside it, the lit pattern for the wave of light.
 const DW=304,DH=240,DR=140,FOOT=172,FLAT=Math.sin(20*Math.PI/180);
-const RADIUS={den0:112,den1:120,den2:140,den3:190};
+const RADIUS={den0:166,den1:180,den2:200,den3:250};
 const grown=(since,now)=>{const k=Math.min(1,Math.max(0,(now-since)/900));return 1-(1-k)**3;};
 // The far half of the ring lies behind the lair.
 export function drawRing(c,p,stage,since,now){
