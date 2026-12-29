@@ -62,7 +62,7 @@ export function createStage(doc){
    const {w,h}=heroRig,sheet=()=>{const c=doc.createElement("canvas");c.width=w;c.height=h;return [c,c.getContext("2d")];};
    // The forearm with the weapon is a separate piece, so that it can swing.
    const [body,b]=sheet(),[arm,a]=sheet(),[shield,g]=sheet(),on={weapon:a,gloves:a,shield:g};
-   all.forEach((img,i)=>{if(img)(on[layers[i].slot]??b).drawImage(img,0,0,w,h);});
+   all.forEach((img,i)=>{const {slot}=layers[i],to=on[slot]??b;if(!img)return;if(slot==="cut")to.globalCompositeOperation="destination-out";to.drawImage(img,0,0,w,h);to.globalCompositeOperation="source-over";});
    for(const [c,to] of [[body,b],[arm,a],[shield,g]]){const q=lit(c,w,h,1);to.clearRect(0,0,w,h);to.drawImage(q,0,0);}
    rigs.drop(hero?.figure);
    const rarity=layers.find(l=>l.slot==="weapon")?.name.split("_")[1];

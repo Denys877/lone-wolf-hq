@@ -40,9 +40,10 @@ export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+(/^(?:we
 // In a fight the wolf stands ready to strike, a painting taken apart by slots. The
 // stance is painted in full plate, so an empty slot of armour, boots or gloves shows
 // the plain steel one; without a helmet the face is open, without a shield the left
-// hand is a fist, without a weapon the right one is empty.
+// hand is a fist, without a weapon the right one is empty. A he-wolf without a shield
+// has an arm of his own, bent before the chest: the painted one is cut away under it.
 export function fightLayers(form,items){
- const on=Object.fromEntries((items??[]).filter(i=>i.equipped&&rarities.includes(i.rarity)).map(i=>[i.slot,i.rarity])),gloves=on.gloves??"common";
- return [["armor","armor_"+(on.armor??"common")],["boots","boots_"+(on.boots??"common")],["helmet",on.helmet?"helmet_"+on.helmet:"head_"+(["silver","shadow","marked"].includes(form)?form:"black")],["shield",on.shield?"shield_"+on.shield:"free_"+gloves],["weapon",on.weapon&&"weapon_"+on.weapon],["gloves","gloves_"+gloves]].filter(l=>l[1]).map(([slot,name])=>({slot,name}));
+ const on=Object.fromEntries((items??[]).filter(i=>i.equipped&&rarities.includes(i.rarity)).map(i=>[i.slot,i.rarity])),gloves=on.gloves??"common",own=!on.shield&&!["silver","shadow"].includes(form);
+ return [["armor","armor_"+(on.armor??"common")],...(own?[["cut","arm_cut"],["arm","arm_"+(on.armor??"common")],["fist","fist_"+gloves]]:[]),["boots","boots_"+(on.boots??"common")],["helmet",on.helmet?"helmet_"+on.helmet:"head_"+(["silver","shadow","marked"].includes(form)?form:"black")],...(own?[]:[["shield",on.shield?"shield_"+on.shield:"free_"+gloves]]),["weapon",on.weapon&&"weapon_"+on.weapon],["gloves","gloves_"+gloves]].filter(l=>l[1]).map(([slot,name])=>({slot,name}));
 }
 export const fightWolf=name=>"./assets/battle/hero/"+name+".webp";
