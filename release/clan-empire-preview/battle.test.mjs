@@ -67,3 +67,10 @@ test("the measures of the fight are those of the owner, a third of his 1200",asy
  // The painting has a thin empty border: about .98 of its height is the animal.
  for(const [id,[low,high]] of Object.entries(tall)){const h=foeOf(id).size*3*.982;assert.ok(h>=low&&h<=high,id+" "+h);}
 });
+test("a fighter who lost pictures or canvases is put together again",async()=>{
+ const stage=await readFile(new URL("battle-stage.mjs",import.meta.url),"utf8");
+ // Asked for again, and a figure with a hole does not count as dressed.
+ assert.match(stage,/--left\?win\.setTimeout\(\(\)=>picture\(src,left\)/);assert.match(stage,/all\.includes\(null\)\)heroKey=""/);
+ // Every sheet is sealed, and the seals are looked at while the fight is on the screen.
+ assert.match(stage,/return seal\(c\)/);assert.match(stage,/hero\.arm,hero\.shield,hero\.figure\.source\]\.every\(whole\)/);assert.match(stage,/seenAt=now;mend\(\)/);
+});

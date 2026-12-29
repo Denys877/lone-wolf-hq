@@ -25,6 +25,7 @@ test("the code of the game stays light",async()=>{
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
- // 380 with the fight and the dome of a raid on the map.
- assert.ok(total<=380,"compressed KB: "+total);
+ // 380 with the fight and the dome of a raid on the map,
+ // 381 with the repair of a fighter who lost pictures or canvases.
+ assert.ok(total<=381,"compressed KB: "+total);
 });

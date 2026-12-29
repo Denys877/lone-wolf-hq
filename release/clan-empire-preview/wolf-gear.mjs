@@ -37,12 +37,10 @@ export const campBag="./assets/scenes/wolf/bag.webp";
 export const campSeat=(form,items)=>"./assets/scenes/wolf/"+coat(form,true)+"-log-"+equipped(items)[0].name+".webp";
 export const campWolf=(form,name)=>"./assets/scenes/wolf/"+(name.startsWith("weapon")?"":coat(form,(form==="marked"?/^(?:amulet|gloves|boots|lap)/:/^(?:amulet|gloves|lap)/).test(name))+"-")+name+".webp";
 export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+(/^(?:weapon|hand).*-g$/.test(name)?"black":coat(form,(form==="marked"?/^(?:amulet|boots|gloves|shield|helmet)/:/^(?:amulet|boots|gloves|shield)/).test(name)))+"/"+name+".webp";
-// In a fight the wolf stands ready to strike, a painting taken apart by slots. The
-// stance is painted in full plate, so an empty slot of armour, boots or gloves shows
-// the plain steel one; without a helmet the face is open, without a weapon the
-// right hand is empty. A he-wolf without a shield has an arm of his own, bent before
-// the chest: the painted one is cut away under it. The she-wolves have helmets of
-// their own, one shape in five finishes; the ears through them are the wolf's.
+// In a fight the wolf stands ready to strike, a painting in full plate taken apart by
+// slots: an empty slot of armour, boots or gloves shows the plain steel one. A he-wolf
+// without a shield has an arm of his own over the one cut away; a she-wolf is another
+// painting then, and her helmets, with the ears of her coat, are hers alone.
 export function fightLayers(form,items){
  const on=Object.fromEntries((items??[]).filter(i=>i.equipped&&rarities.includes(i.rarity)).map(i=>[i.slot,i.rarity])),{armor="common",boots="common",gloves="common",helmet,shield,weapon}=on;
  const she=["silver","shadow"].includes(form),own=!shield,alone=she&&own,her=alone?"she_":"her_",all=alone?her:"";

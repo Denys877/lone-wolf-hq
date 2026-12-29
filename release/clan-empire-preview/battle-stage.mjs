@@ -12,12 +12,9 @@ const words={ru:{miss:"Мимо",block:"Блок",dodge:"Уклон",aimed:"То
  uk:{miss:"Повз",block:"Блок",dodge:"Ухил",aimed:"Влучно!",counter:"Контрудар!",aim:"Ціль узято",trap:"Пастка!",win:"Перемога",loss:"Поразка",gone:"Бій завершено",skip:"Пропустити",lv:"рів."},
  en:{miss:"Miss",block:"Block",dodge:"Dodge",aimed:"Precise!",counter:"Counter!",aim:"Target locked",trap:"Trapped!",win:"Victory",loss:"Defeat",gone:"The fight is over",skip:"Skip",lv:"lv."}};
 const steel={common:"#e8edf5",uncommon:"#8df0a0",rare:"#7cc0ff",epic:"#c890ff",legendary:"#ffd36a"};
-// The fighter stands in a wide stance: the sword over the head, the shield in front.
-// The pieces share one sheet; the cloak behind the back moves as the tail does.
-// Every figure has its own joints: the elbow the sword arm swings on, the paws (x, y
-// and width as shares of the picture), how tall it is drawn, and the shield, a piece of
-// its own that can be pushed forward: its middle. A she-wolf without a shield is a
-// painting of her own; the sword stands higher there, so the picture is taller.
+// The pieces of a figure share one sheet; the cloak moves as a tail does. Joints as
+// shares: the elbow of the sword arm, the paws (x, y, width); tall: drawn height;
+// shield: its middle. A she-wolf without a shield is a painting of her own.
 const figures={
  hero:{w:600,h:590,tall:196,head:[.69,.27,.17],neck:[.64,.36],legs:[[.3,.66],[.82,.66]],tail:[.13,.66,.25],elbow:[255.4/590,208.2/590],soles:[[.204,.972,.1],[.855,.926,.16]],shield:[510,278],cheer:.55},
  she:{w:600,h:680,tall:226,head:[.69,.37,.15],neck:[.65,.455],legs:[[.3,.703],[.82,.703]],tail:[.11,.71,.22],elbow:[264.5/680,306/680],soles:[[.148,.974,.1],[.905,.958,.14]],shield:[510,278],cheer:.2}
@@ -38,14 +35,20 @@ export function createStage(doc){
  let scene=null,hero=null,heroKey="",enemy=null,enemyId="",back=null,backSrc="",waits=[],t=words.ru;
  let acts=[],cues=[],clock=0,end=0,playing=false,over=null,bits=[],marks=[],shake=0,flash={you:0,foe:0},onPlay=()=>{},frame=0,last=0,held=0,turnId=0;
  // ---- pictures
- function picture(src){const img=new win.Image();img.decoding="async";const ready=new Promise(done=>{img.onload=()=>done(img);img.onerror=()=>done(null);});img.src=src;return ready;}
+ // The network of a phone may blink: a picture is asked for three times.
+ function picture(src,left=3){const img=new win.Image();img.decoding="async";return new Promise(done=>{img.onload=()=>done(img);img.onerror=()=>--left?win.setTimeout(()=>picture(src,left).then(done),500):done(null);img.src=src;});}
+ // A phone short of memory may empty a hidden canvas. Each has a corner nobody sees;
+ // when it is gone, the figure is put together anew.
+ const seal=c=>{const g=c.getContext("2d");g.globalCompositeOperation="source-over";g.fillStyle="rgba(0,0,0,.02)";g.fillRect(0,0,2,2);return c;};
+ const whole=c=>!c||c.getContext("2d").getImageData(0,0,1,1).data[3]>0;
+ function mend(){if(hero&&![hero.arm,hero.shield,hero.figure.source].every(whole))hero.build();if(enemy?.figure&&!whole(enemy.figure.source))enemy.build();}
  // The side turned to the middle of the place catches its light; the middle of the
- // figure keeps its own colours. The arm and the shield get exactly the same.
+ // figure keeps its own colours.
  const lightOf=()=>LIGHT[/([a-z_]+)\.webp$/.exec(backSrc)?.[1]];
  function lit(img,w,h,from){
   const c=doc.createElement("canvas"),g=c.getContext("2d"),light=lightOf();c.width=w;c.height=h;g.drawImage(img,0,0,w,h);
   if(light){const [rgb,a]=light,x=from>0?w:0,q=g.createLinearGradient(x,h*.55,w-x,h*.35);q.addColorStop(0,"rgba("+rgb+","+a+")");q.addColorStop(.38,"rgba("+rgb+","+a*.35+")");q.addColorStop(.72,"rgba("+rgb+",0)");g.globalCompositeOperation="source-atop";g.fillStyle=q;g.fillRect(0,0,w,h);}
-  return c;
+  return seal(c);
  }
  // The shadow has the shape of the one who throws it. Made small and drawn large
  // it is soft without a filter, which older phones do not know.
@@ -61,21 +64,24 @@ export function createStage(doc){
   heroKey=key;
   waits.push(Promise.all(layers.map(l=>picture(fightWolf(l.name)))).then(all=>{
    if(key!==heroKey)return;
+   if(all.includes(null))heroKey="";
+   const build=()=>{
    const rig=layers[0].name.startsWith("she_")?figures.she:figures.hero,{w,h}=rig,sheet=()=>{const c=doc.createElement("canvas");c.width=w;c.height=h;return [c,c.getContext("2d")];};
    // The forearm with the weapon is a separate piece, so that it can swing.
    const [body,b]=sheet(),[arm,a]=sheet(),[shield,g]=sheet(),on={weapon:a,gloves:a,shield:g};
    all.forEach((img,i)=>{const {slot}=layers[i],to=on[slot]??b;if(!img)return;if(slot==="cut")to.globalCompositeOperation="destination-out";to.drawImage(img,0,0,w,h);to.globalCompositeOperation="source-over";});
-   for(const [c,to] of [[body,b],[arm,a],[shield,g]]){const q=lit(c,w,h,1);to.clearRect(0,0,w,h);to.drawImage(q,0,0);}
+   for(const [c,to] of [[body,b],[arm,a],[shield,g]]){const q=lit(c,w,h,1);to.clearRect(0,0,w,h);to.drawImage(q,0,0);q.width=0;}
    rigs.drop(hero?.figure);
    const rarity=layers.find(l=>l.slot==="weapon")?.name.split("_").at(-1);
-   hero={rig,figure:rigs.create(body,rig),shade:shade(body,arm,shield),arm,shield,guarded:layers.some(l=>l.name.startsWith("shield_")),steel:steel[rarity]??null};
+   hero={build,rig,figure:rigs.create(body,rig),shade:shade(body,arm,shield),arm,shield,guarded:layers.some(l=>l.name.startsWith("shield_")),steel:steel[rarity]??null};
+   };build();
   }));
  }
  function meet(id){
   const key=id+(lightOf()??"");
   if(key===enemyId)return;
   enemyId=key;const cast=foeOf(id);
-  waits.push(picture(cast.src).then(img=>{if(key!==enemyId)return;rigs.drop(enemy?.figure);const seen=img&&lit(img,cast.rig.w,cast.rig.h,-1);enemy={cast,shade:seen&&shade(seen),figure:seen&&rigs.create(seen,cast.rig),half:cast.size*cast.rig.w/cast.rig.h/2};}));
+  waits.push(picture(cast.src).then(img=>{if(key!==enemyId)return;if(!img)enemyId="";const build=()=>{rigs.drop(enemy?.figure);const seen=img&&lit(img,cast.rig.w,cast.rig.h,-1);enemy={build,cast,shade:seen&&shade(seen),figure:seen&&rigs.create(seen,cast.rig),half:cast.size*cast.rig.w/cast.rig.h/2};};build();}));
  }
  function travel(src){if(src===backSrc)return;backSrc=src;waits.push(picture(src).then(img=>{if(src===backSrc)back=img;}));}
  // ---- timeline
@@ -344,10 +350,11 @@ export function createStage(doc){
   if(cues.length){cues.sort((a,b)=>a.at-b.at);while(cues.length&&cues[0].at<=clock)cues.shift().run();}
   for(const k in flash)flash[k]=Math.max(0,flash[k]-dt/(k==="all"?380:210));
   bars(dt);
+  if(visible&&now-seenAt>1500){seenAt=now;mend();}
   if(visible&&!(calm()&&quiet&&now-drawnAt<900)){draw(calm()?0:now,dt);drawnAt=now;}
   if(playing&&!cues.length&&clock>=end)stop();
  }
- let drawnAt=-1e9;
+ let drawnAt=-1e9,seenAt=0;
  const same=(a,b)=>!!a&&(a.key&&b.key?a.key===b.key:a.foe.id===b.foe.id);
  // Shows what the server reported. A new turn is acted out once; anything else,
  // for example after a reload, is simply put on the stage.
