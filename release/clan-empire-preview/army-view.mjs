@@ -55,6 +55,53 @@ export function lootText(l,language,brief=false){
 }
 // The barracks card with the squad, hiring and raids, below the scene.
 const views=new WeakMap();
+// Seven accounts of the same crossing, readable in any order.
+const crossing={
+ ru:{
+  wind:["Короткая дорога","«Кто до моста первый, речка?»\nИ стрелой по бору.\nА уж лёд колотит в сваи,\nА вода по склону.\n\n«Дети, в гору!» До рассвета\nВторила дубрава.\nВыиграл наш Ветер гривну —\nТри дня ни слова."],
+  granite:["Зарубки","Гнётся балка, гнётся тёмная,\nИ Гранит под нею.\nКто пройдёт — черкнёт по щиту\nСаблею своею.\n\n«Долго ль, братец, простоял ты?»\nОн к огню поближе\nЩит придвинул… Меж зарубок\nИ игле нет места."],
+  snarl:["Первый удар","«Режь постромки!» Мать с телеги\nОкликает сына:\n«Чем кормить детишек будем?»\nРык рубанул с маху.\n\nУнесло рекою мясо,\nДети на пригорке.\nВсю-то зиму след у Рыка\nСвеж у каждой норки."],
+  sage:["Синяя нить","У шатра Седая села,\nПлащ свой распорола,\nСиним шёлком шьёт повязки\nИз холста простого.\n\nА весною под горою\nЗасинело море.\nТо не море — ленты носят\nТе, кто встать не мог."],
+  scout:["Три ветки","Три веточки на перепутье,\nТри за поворотом.\nТрое серых выводили\nМалых из болота.\n\nСхлынула вода, тропинки\nЗатянуло тиной.\nА на сумке Следопыта —\nТри ветки калины."],
+  guard:["Последняя пара","«Все прошли?» — «Все, братец, все».\n«Кто ж там держит балку?»\nДвое кинулись на мост\nВ предрассветной мгле.\n\nТот подставил спину, этот\nВытащил Гранита.\nС той поры идут на смену\nСтражи по двое."],
+  fang:["Зубья пилы","Шесть Клыков в лесу сосновом…\nДа какие ж Клыки!\nШесть голодных, вот и всё тут,\nДа в руках пила.\n\nДо зари пилили сосны,\nА пила сломалась.\nВзяли по зубцу на память —\nТак Клыки прозвались."]
+ },
+ uk:{
+  wind:["Коротка дорога","«Хто до мосту перший, річко?»\nТа й майнув стрілою.\nА вже крига в палі стука,\nЙде вода горою.\n\n«В гору, діти!» Аж до ранку\nГомоніла діброва.\nВиграв Вітер срібну гривню —\nТри дні ані слова."],
+  granite:["Зарубки","Гнеться балка, гнеться темна,\nЩе й Граніт під нею.\nХто пройде — черкне по щиту\nШаблею своєю.\n\n«Чи то довго, брате милий?»\nВін щита до жару\nПовернув… А на тім щиті\nІ голці ніде впасти."],
+  snarl:["Перший удар","«Ріж посторонки!» А мати\nЗ воза промовляє:\n«Що ж ми взимку їсти будем?»\nРик уже рубає.\n\nВіз за водою. А діти\nТуляться до діда.\nЦілу зиму сніг не вкрив\nРикового сліду."],
+  sage:["Синя нитка","Сіла Сива край намету,\nПлащ свій розпорола,\nСинім шовком полотно те\nНа перев’язь шила.\n\nА весною попід гаєм\nСиніло, як море.\nТо їй стрічечки несли ті,\nЩо лежали хворі."],
+  scout:["Три гілки","Три гіллячки на розпутті,\nТри й за поворотом.\nТроє сірих виводили\nМалих із болота.\n\nДавно вода позбігала,\nЗаросли стежини.\nНа торбині в Слідопита —\nТри гілки калини."],
+  guard:["Остання пара","«Всі перейшли?» — «Усі, брате».\n«А хто ж держить балку?»\nДвоє кинулись до мосту\nВ сивому світанку.\n\nТой підпер, а той Граніта\nВитяг за свитину.\nЗ того часу Вартові йдуть\nПарою на зміну."],
+  fang:["Зубці пилки","Шестеро Іклів у бору —\nТа які ще Ікла!\nШість голодних, та й по всьому,\nА дорога зникла.\n\nДо зорі пиляли сосни,\nАж пилка зломилась.\nПо зубцю взяли на згадку —\nТак Ікла родились."]
+ },
+ en:{
+  wind:["The shortcut","“Race me to the bridge, old river!”\nOff he flew like an arrow.\nIce was pounding at the piles,\nWater filled the hollow.\n\n“Up the hill, pups!” All night long\nThe oak wood took his cry.\nWind won a silver coin that night\nAnd spoke no word for three days more."],
+  granite:["Notches","Low the dark beam bent and lower,\nGranite bent beneath.\nEach who crossed drew out a blade\nAnd nicked his shield in passing.\n\n“How long, brother, did you stand?”\nHe turned it to the flame.\nBetween the notches on that shield\nNo needle point could fit."],
+  snarl:["First strike","“Cut the traces!” From the cart\nHis mother called his name.\n“What shall we eat when winter comes?”\nDown his hatchet came.\n\nDownstream went the winter meat,\nThe pups ran safe ashore.\nAll winter long the falling snow\nFound fresh tracks at Snarl’s door."],
+  sage:["Blue thread","Grey sat down beside the tent\nAnd picked her cloak apart.\nShe stitched the strips of canvas up\nWith blue thread from the hem.\n\nIn spring a sea of blue came up\nBeneath the budding trees.\nThe wounded walked to bring her ribbons,\nBlue as summer seas."],
+  scout:["Three twigs","Three twigs upon the branching road,\nThree beyond the bend.\nThree grey wolves led all the young\nAcross the drowning fen.\n\nThe flood is gone, the path is lost,\nGreen moss has claimed the track.\nThree red sprigs of guelder rose\nOn every Pathfinder’s pack."],
+  guard:["The last pair","“Are all across?” “All, brother, all.”\n“Who holds the timber then?”\nThrough the mist at break of day\nTwo ran back again.\n\nOne took the beam, one hauled Granite\nBy the coat he wore.\nEver since, the Guards go two by two\nTo take the watch at dawn."],
+  fang:["Saw teeth","Six Fangs among the fallen pines…\nFangs? A pretty name!\nSix hungry wolves without a road\nWhen the black flood came.\n\nThey sawed till dawn. The saw broke clean.\nEach took a tooth to keep.\nAnd so the Fangs first earned their name\nWhile all the pups lay asleep."]
+ }
+};
+
+function addStory(add,card,view,language,id){
+ const [title,body]=(crossing[language]??crossing.ru)[id];
+ const story=add("details",undefined,"army-story",card);
+ const label=({uk:"Історія",en:"Story"})[language]??"История";
+ add("summary",label+" · "+title,"",story);
+ const verse=add("p",body,"",story);
+ verse.style.whiteSpace="pre-line";
+ story.open=view.stories?.has(id)??false;
+ story.ontoggle=()=>{
+  if(!story.isConnected)return;
+  const stories=view.stories??=new Set();
+  if(story.open)stories.add(id);
+  else stories.delete(id);
+ };
+}
+
 export function renderArmy(kit,root,{snapshot,now,language},redraw){
  const view=views.get(root)??{};views.set(root,view);
  const a=snapshot.lair.army,w=wordsFor(language),{t,add,button,status,bar}=kit,loot=l=>lootText(l,language);
@@ -87,6 +134,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
    const card=add("article",undefined,"lair-card");
    foldCard(card,add("h3",w.units[u.id].join(" ")+" · "+w.ready+" "+u.ready+(u.hurt?" · "+w.hurt+" "+u.hurt:""),"",card),"unit-"+u.id);
    add("p",w.attack+" "+u.attack+" · "+w.defense+" "+u.defense+" · "+w.carry+" "+u.carry,"",card);
+   addStory(add,card,view,language,u.id);
    const missing=kit.price(u,card);
    const reason=a.barracks.level<u.opens?w.opens+" "+u.opens:a.train?w.training:!free?w.noRoom:missing;
    if(reason){button(reason,"train:"+u.id+":1",true,card);continue;}
@@ -122,6 +170,7 @@ export function renderArmy(kit,root,{snapshot,now,language},redraw){
     add("p",line,"",card);
     add("p",amount(c.effect)+(c.effect===c.best?"":" ("+w.best+": "+(c.id==="sage"?duration(c.best*60000,t):c.best+"%")+")"),"",card);
     face(c.id,card,"lead-face"+(c.hired?"":" lead-away"));
+    addStory(add,card,view,language,c.id);
     if(c.hired){
      add("p",a.raid?.lead===c.id?"🐾 "+w.onRoad:c.nextXp?w.xp+": "+c.xp+" / "+c.nextXp:w.top,"",card);
      if(c.nextXp){const p=add("progress",undefined,"boss-health wild-rank",card);p.max=c.nextXp;p.value=c.xp;p.setAttribute("aria-label",w.xp);}
