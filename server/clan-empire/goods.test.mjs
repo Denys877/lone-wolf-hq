@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {GOODS,RESTORE,MAX_PACKS,parseBuy} from "./prices.mjs";
+import {RECIPES} from "./crafting.mjs";
+import {POTIONS} from "./potions.mjs";
+import {saleGold} from "./shop-catalog.mjs";
+import {createLairService} from "./lair/service.mjs";
+import {emptyArmy} from "./lair/army.mjs";
+import {newLair,lairView,WOOD_CAP} from "./lair/rules.mjs";
+import {DEFAULT_RULES,progression} from "./rules.mjs";
+import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
+import {resourceArt} from "../../release/clan-empire-preview/resource-art.mjs";
+const T=1800000000000,rate=GOODS.gold[0]/GOODS.gold[1];
+function world({crystals=500,energy=30,health=50,run=null}={}){
+ const max=progression(10500,DEFAULT_RULES).stats.health;
+ const w={now:T,max,crystals,gold:0,stock:{},events:[],lair:{...newLair(T),army:emptyArmy()},state:{totalXp:10500,health,healthAt:T,energy,energyAt:T}};
+ const tx={lockCharacter:async()=>({state:{...w.state},rules:DEFAULT_RULES}),serverTime:async()=>w.now,readLair:async()=>structuredClone(w.lair),saveLair:async v=>{w.lair=JSON.parse(JSON.stringify(v));},
+  readWild:async()=>({run}),saveState:async v=>{w.state=v;},
+  debitCrystals:async(k,n)=>{if(w.crystals<n)throw Error("insufficient_crystals");w.crystals-=n;w.events.push(k);},creditGold:async(k,n)=>{w.gold+=n;w.events.push(k);},gainMaterial:async(id,n)=>{w.stock[id]=(w.stock[id]??0)+n;}};
+ const act=createLairService({random:()=>0,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(tx)}});
+ w.act=(command,requestId=randomUUID())=>act({proof:"p",command,requestId});return w;
+}
+test("crystals never turn into more gold through the forge, the camp or the potions",()=>{
+ for(const r of RECIPES){const crystals=Object.entries(r.cost).reduce((n,[id,k])=>n+k*GOODS[id][1]/GOODS[id][0],0);assert.ok(crystals*rate>saleGold(r.id),r.id);}
+ // The camp gives 40 gold and 4 for each level of the hunter for a trophy.
+ assert.ok(GOODS.trophy[1]*rate>40+100*4);
+ for(const id of ["health","energy"])assert.equal(RESTORE[id]*rate,POTIONS[id].gold*100/POTIONS[id].percent);
+});
+test("only whole orders with a known thing, size and price are read",()=>{
+ assert.deepEqual(parseBuy("buy:gold.5:25"),{id:"gold",n:5,price:25,amount:2500,cost:25});
+ for(const bad of ["buy:gold.0:5","buy:gold.21:105","buy:gold.05:25","buy:energy.2:8","buy:crystals.1:1","buy:toString.1:1","buy:gold.1","buy:gold.1:0","buy:gold.1:5:1"," buy:gold.1:5"])assert.equal(parseBuy(bad),null,bad);
+ assert.equal(parseBuy(`buy:gold.${MAX_PACKS}:100`).amount,10000);
+});
+test("every good is delivered once for the shown price",async()=>{
+ const w=world();let left=500;
+ for(const [id,[pack,price]] of Object.entries(GOODS)){
+  if(id==="wood")continue;
+  const key=randomUUID(),order=`buy:${id}.2:${price*2}`,r=await w.act(order,key);assert.deepEqual(await w.act(order,key),r);
+  assert.deepEqual([r.bought,r.amount,r.crystals],[id,pack*2,price*2]);left-=price*2;assert.equal(w.crystals,left);
+  assert.equal(id==="gold"?w.gold:w.stock[id],pack*2);
+ }
+ assert.equal(new Set(w.events).size,w.events.length);
+ await assert.rejects(w.act("buy:gold.1:4"),/lair_unavailable/);assert.equal(w.crystals,left);
+ w.crystals=4;await assert.rejects(w.act("buy:gold.1:5"),/insufficient_crystals/);assert.equal(w.gold,1000);
+});
+test("wood fills the storehouse and only the last pack may rise above it",async()=>{
+ const w=world();w.lair.levels.store=2;w.lair.wood=60;const cap=WOOD_CAP[1];
+ await assert.rejects(w.act("buy:wood.5:5"),/lair_unavailable/);assert.equal(w.crystals,500);
+ await w.act("buy:wood.1:1");await w.act("buy:wood.1:1");assert.equal(w.lair.wood,260);assert.ok(w.lair.wood>=cap);
+ await assert.rejects(w.act("buy:wood.1:1"),/lair_unavailable/);assert.equal(w.crystals,498);
+});
+test("health and energy are filled to the brim, but not in a fight and not twice",async()=>{
+ const w=world();assert.equal((await w.act("buy:energy.1:4")).amount,DEFAULT_RULES.maxEnergy-30);
+ assert.deepEqual([w.state.energy,w.state.health,w.crystals],[DEFAULT_RULES.maxEnergy,50,496]);
+ await w.act("buy:health.1:2");assert.deepEqual([w.state.health,w.crystals],[w.max,494]);
+ await assert.rejects(w.act("buy:health.1:2"),/already_full/);assert.equal(w.crystals,494);
+ const busy=world({run:{}});await assert.rejects(busy.act("buy:energy.1:4"),/lair_unavailable/);assert.equal(busy.crystals,500);
+});
+test("the page receives the prices and has a picture for every material",()=>{
+ const p=validateLair(lairView({...newLair(T),army:emptyArmy()},T,15)).prices;assert.deepEqual([p.goods,p.restore],[GOODS,RESTORE]);
+ const node=()=>({setAttribute(){},append(){}}),doc={createElementNS:node};
+ for(const id of Object.keys(GOODS))if(id!=="gold")assert.ok(resourceArt(doc,id));
+});

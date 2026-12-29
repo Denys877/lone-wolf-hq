@@ -1,6 +1,7 @@
 import {all,words,icons,lairKit,duration} from "./lair-view.mjs";
 import {renderArmy,armyMessage} from "./army-view.mjs";
 import {renderWard,wardWords} from "./ward-view.mjs";
+import {boughtText,restoreOffers} from "./services.mjs";
 import {sceneNode} from "./lair-scene.mjs";
 // The lair screen: a drawn scene with one button per building, and the card
 // of the chosen building below it. Rules and prices come from the server.
@@ -14,7 +15,7 @@ export function renderLair(root,options){
  const kit=lairKit(root,options),{t,c,wood,add,button,status,bar}=kit,a=l.army,r=state.result;
  const scrolled=root.querySelector?.(".lair-detail"),at=scrolled?.dataset.of===chosen.get(root)?scrolled?.scrollTop:0;
  const done=()=>{kit.finish();const sheet=root.querySelector?.(".lair-detail");if(sheet&&at)sheet.scrollTop=at;if(focused)[...root.querySelectorAll("[data-key]")].find(n=>n.dataset.key===focused)?.focus({preventScroll:true});};
- const text=r?.command==="found"?t.founded+(r.welcome?" 🎁 +"+r.welcome+" 💰":""):r?.command==="rest"?t.healed+(r.healed?" ❤️ +"+r.healed:"")+(r.energy?" ⚡ +"+r.energy:""):r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(r?.command==="dust-day"?t.got:r?.command?.startsWith?.("dust:")?t.sped:r?.command?.startsWith?.("traps:")?t.trapSet:r?.command?.startsWith?.("build:")?t.started:"");
+ const text=boughtText(r,language)||(r?.command==="found"?t.founded+(r.welcome?" 🎁 +"+r.welcome+" 💰":""):r?.command==="rest"?t.healed+(r.healed?" ❤️ +"+r.healed:"")+(r.energy?" ⚡ +"+r.energy:""):r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(r?.command==="dust-day"?t.got:r?.command?.startsWith?.("dust:")?t.sped:r?.command?.startsWith?.("traps:")?t.trapSet:r?.command?.startsWith?.("build:")?t.started:""));
  if(kit.error||text)status(kit.error||text);
  const levels=l.founded?{...Object.fromEntries(l.buildings.map(b=>[b.id,b.level])),barracks:a?.barracks.level??0,...(l.wall?{wall:l.wall.level}:{})}:{den:0,sawmill:0,store:0,barracks:0};
  const ready=a?a.units.reduce((n,u)=>n+u.ready,0):0;
@@ -83,6 +84,7 @@ export function renderLair(root,options){
    const hunting=!!(r?.ongoing||snapshot.wilds?.run),wait=l.rest.readyAt-now;
    const why=hunting?t.hunting:wait>0?t.restIn+" "+duration(wait,t):c.health>=c.maxHealth&&(!l.rest.energy||c.energy>=c.maxEnergy)?t.healthy:"";
    inner.button("🔥 "+(why||t.rest+" · +"+l.rest.percent+"% ❤️"+(l.rest.energy?" · +"+l.rest.energy+" ⚡":"")),"rest",!!why,card);
+   if(options.onBuy)for(const o of restoreOffers(doc,{snapshot,state,language,run:options.onBuy,onError:options.onError})){const x=inner.button(o.label,"buy-"+o.id,o.off,card);x.onclick=()=>{if(!x.disabled)o.go();};}
   }
  }
  done();

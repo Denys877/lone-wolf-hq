@@ -18,9 +18,9 @@ import {CLAN,CLAN_TASKS} from "../../../release/clan-empire-preview/clan-world.m
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
 import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
-import {PRICES,MOVE_CALM} from "../prices.mjs";
+import {PRICES,MOVE_CALM,GOODS,parseBuy} from "../prices.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
-import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
+import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
@@ -33,6 +33,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "traps:FROM:TO" (traps of the palisade) |
 // "dust-day" | "dust:BUILDING.LEVEL|train|heal:SIZE" (moon dust) |
 // "path:SKILL:LEVEL" | "path-reset" (the trails of the wolf) |
+// "buy:WHAT.PACKS:CRYSTALS" (health, energy and resources for crystals) |
 // "settle" | "move:CELL" (the free one) | "move:CELL:CRYSTALS" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
 export function createLairService({verifySession,store,random,classicActive=async()=>false}){
@@ -41,8 +42,9 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const [action,id,level]=String(command).split(":");
   const clan=typeof command==="string"&&command.startsWith("clan-")?parseClan(command):null;
   const pack=parsePack(String(command));
+  const buy=parseBuy(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
+  const known=!!clan||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
@@ -406,6 +408,25 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const wood=await pay(cost);
     const end=now+quicker(s,"builder",cost.ms);
     return finish(startBuild({...s,wood},{id,to,start:now,end}),{end});
+   }
+   if(buy){
+    // An older page may have shown another price: then nothing is taken.
+    if(buy.price!==buy.cost)unavailable();
+    const paid=()=>tx.debitCrystals("buy:"+requestId,buy.cost);
+    if(buy.restore){
+     if((await tx.readWild())?.run||await classicActive(identity.subject,now,tx))unavailable();
+     const fresh={...character.state,...restoreHealth(character.state,now,rules),...restoreEnergy(character.state,now,rules)},full=buy.id==="health"?hero.stats.health:rules.maxEnergy,amount=full-fresh[buy.id];
+     if(amount<=0)throw Error("already_full");
+     await paid();
+     await tx.saveState({...fresh,[buy.id]:full,[buy.id+"At"]:now});
+     return finish(s,{bought:buy.id,amount,crystals:buy.cost});
+    }
+    // Only the last pack of wood may rise above the storehouse; nothing of it is lost.
+    if(buy.id==="wood"&&s.wood+(buy.n-1)*GOODS.wood[0]>=WOOD_CAP[s.levels.store-1])unavailable();
+    await paid();
+    if(buy.id==="gold")await tx.creditGold("lair:"+requestId,buy.amount);
+    else if(buy.id!=="wood")await tx.gainMaterial(buy.id,buy.amount);
+    return finish(buy.id==="wood"?{...s,wood:s.wood+buy.amount}:s,{bought:buy.id,amount:buy.amount,crystals:buy.cost});
    }
    if(s.restAt>now||(await tx.readWild())?.run||await classicActive(identity.subject,now,tx))unavailable();
    const max=hero.stats.health,restored=restoreHealth(character.state,now,rules);

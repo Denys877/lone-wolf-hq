@@ -84,6 +84,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(command.startsWith("pack-")&&["reward_limit","lair_unavailable"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("path")&&why==="lair_unavailable"&&!closed&&!state.pending){await session.refresh();return why;}
   if(/^(settle|march:)/.test(command)&&["place_taken","district_full"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
+  if(command.startsWith("buy:")&&["lair_unavailable","already_full","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("move:")&&["lair_unavailable","cell_taken","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("fort-")&&["lair_unavailable","insufficient_energy"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("guard")&&["lair_unavailable","clan_full"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
@@ -172,7 +173,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
    onChange:(id,action)=>session.changeEquipment(id,action).catch(report),
    onPotion:(id,action)=>session.execute("potion",id,action),onError:report,potionBusy:!!(display.result?.ongoing||snapshot?.wilds?.run)
   });
-  if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onHero:home?heroOrder:undefined,onMove:()=>map?.choose(),onError:report});
+  if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onHero:home?heroOrder:undefined,onMove:()=>map?.choose(),onBuy:home?order:undefined,now:clock(),onError:report});
   drawLair(display);
   renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...bossActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed&&!home)]:[]});
   const raids=map?.news(snapshot?.lair,clock(),language);
@@ -197,7 +198,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  // finished asks for fresh data once; everything else waits for the player.
  function drawLair(view=state){
   const now=snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0;
-  renderLair(lairRoot,{snapshot,session,state:view,now,language,onError:report});
+  renderLair(lairRoot,{onBuy:home?order:undefined,snapshot,session,state:view,now,language,onError:report});
   const live=!closed&&!!lairRoot&&snapshot?.lair?.founded===true;
   if(live&&!lairTimer)lairTimer=setInterval(()=>{if(!state.busy)tickLair();},15000);
   if(!live){clearInterval(lairTimer);lairTimer=null;}

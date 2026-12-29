@@ -43,7 +43,7 @@
 .sale-confirm h3{margin:0 0 8px;font-size:20px}.sale-confirm p{margin:0 0 8px;line-height:1.4;overflow-wrap:anywhere}
 .sale-confirm .pay-sum{color:#ffe4ad;font-weight:700}
 .sale-confirm button:disabled{color:#b9ac93}
-.sale-confirm:is(.hero-form,.pay-confirm){box-sizing:border-box;width:min(360px,94vw)}
+.sale-confirm:is(.hero-form,.pay-confirm,.goods-form){box-sizing:border-box;width:min(360px,94vw)}
 .sale-confirm .hero-name{box-sizing:border-box;width:100%;min-height:48px;padding:8px 12px;border:1px solid #5d5472;border-radius:8px;background:#121115;color:#eee9df;font:inherit;font-size:16px}
 .sale-confirm .hero-hint{font-size:14px;color:#b9ac93}
 .hero-looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
@@ -57,3 +57,9 @@
 .sale-confirm.purchase .item-artwork{width:112px;margin:0 auto 8px}
 .sale-confirm .purchase-name{color:#ffe8b4;font-weight:700}
 .sale-confirm .purchase-owned{padding:8px;border:1px solid #c98a3a;border-radius:8px;color:#ffcf8a}
+/* Resources for crystals: a picture on a card, the size of the order in one row. */
+.goods-item>svg{width:48px;height:48px;align-self:center}
+.goods-packs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.sale-confirm .goods-packs button{margin:0;padding:8px 2px;font-size:14px;background:#201a29;color:#ffe4ad}
+.sale-confirm .goods-packs button[aria-pressed=true]{outline:2px solid #e5c582;outline-offset:-2px}
+.sale-confirm .goods-packs button:disabled{opacity:.4}

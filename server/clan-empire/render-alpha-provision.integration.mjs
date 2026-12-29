@@ -478,6 +478,21 @@ try{
  assert.deepEqual([hurried.wallet.crystals,hurried.lair.build,hurried.lair.army.barracks.level],[4,null,1]);
  await owner.unsafe("update clan_empire.characters set lair_state=$2::jsonb where account_id=$1",[account.account_id,lairBefore]);
  await unthrottle();
+ // Resources, health and energy for crystals: paid once by two devices, nothing without crystals.
+ const buyId=randomUUID(),was=await a.readSnapshot(),buys=await Promise.all([a.v04.lair("buy:claw.1:10",buyId).catch(e=>e),b.v04.lair("buy:gold.1:4",randomUUID()).catch(e=>e)]);
+ assert.match(buys[0].message,/insufficient_crystals/);assert.match(buys[1].message,/lair_unavailable/);
+ await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:goods:gems',0,30)",[account.account_id]);
+ const goldId=randomUUID();await Promise.allSettled([a.v04.lair("buy:gold.2:10",goldId),b.v04.lair("buy:gold.2:10",goldId)]);
+ await a.v04.lair("buy:trophy.1:10",randomUUID());
+ await owner.unsafe("update clan_empire.characters set energy=10,energy_at=now() where account_id=$1",[account.account_id]);await unthrottle();
+ await a.v04.lair("buy:energy.1:4",randomUUID());await assert.rejects(b.v04.lair("buy:energy.1:4",randomUUID()),/already_full/);
+ const stocked=await a.readSnapshot();
+ assert.deepEqual([stocked.wallet.crystals-was.wallet.crystals,stocked.wallet.gold-was.wallet.gold,stocked.materials.trophy-(was.materials.trophy??0),stocked.character.energy],[6,1000,1,stocked.character.maxEnergy]);
+ await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:goods:undo',-1000,-6)",[account.account_id]);
+ await owner.unsafe("update clan_empire.material_stock set quantity=quantity-1 where account_id=$1 and material_id='trophy'",[account.account_id]);
+ await owner.unsafe("update clan_empire.characters set lair_state=$2::jsonb,energy=$3,energy_at=now() where account_id=$1",[account.account_id,lairBefore,was.character.energy]);
+ console.log("PASS goods for crystals: one debit for two devices, refusals take nothing, full energy, resources delivered.");
+ await unthrottle();
  const done=path=>owner.unsafe(`update clan_empire.characters set lair_state=jsonb_set(jsonb_set(lair_state,'{${path},start}','1'),'{${path},end}','2') where account_id=$1`,[account.account_id]);
  await done("build");
  await Promise.allSettled([a.v04.lair("train:scout:5",randomUUID()),b.v04.lair("train:scout:5",randomUUID())]);
