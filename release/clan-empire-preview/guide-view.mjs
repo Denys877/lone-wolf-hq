@@ -3,6 +3,8 @@ import {BOSS,DAILY,GAP,MIN_MARCH,STRIKE} from "./map-world.mjs";
 import {FORT,FORT_PRIZE} from "./fort-world.mjs";
 import {CLAN} from "./clan-world.mjs";
 const hours=ms=>ms/3600000;
+// Hours without raids after a move; the server keeps the same number in prices.mjs.
+export const CALM_HOURS=8;
 // The aim and the rules of the game; every number comes from the rules themselves.
 // First steps, ticked off from what the server already knows about the player.
 const texts={
@@ -18,7 +20,7 @@ const texts={
    ["🛡 Щит героя","Выбери щит в рюкзаке и нажми «Надеть». Его бонусы действуют на героя. Логово от набегов он не защищает."],
    ["🛡 Щит логова",`Когда вражеский отряд достигает логова, на ${hours(STRIKE.shield)} ч включается защита от новых набегов. После боя над логовом виден купол. Оставшееся время смотри на карте. Если сам начнёшь набег, щит сразу исчезнет.`],
    ["📍 Перемещение логова",`Открой «Услуги» → «Перемещение логова» → «Выбрать место». Предмет из рюкзака не нужен. Выбери свободное место в зелёной зоне не ближе ${GAP} клеток от чужого логова. Проверь координаты и подтверди перенос.`],
-   ["💎 Условия переноса","Первый перенос бесплатный, следующие стоят кристаллов. Цена видна до подтверждения. Дождись возвращения отрядов с карты и окончания нападения. Здания, войска и запасы сохранятся. После переезда 8 ч нельзя начинать набеги. Сам переезд щита не даёт."],
+   ["💎 Условия переноса",`Первый перенос бесплатный, следующие стоят кристаллов. Цена видна до подтверждения. Дождись возвращения отрядов с карты и окончания нападения. Здания, войска и запасы сохранятся. После переезда ${CALM_HOURS} ч нельзя начинать набеги. Сам переезд щита не даёт.`],
    ["👥 Клан",`Вступить можно, когда есть логово. Создать свой: с логова ${CLAN.den} уровня. Соклановцы вместе копят казну и защищают друг друга.`],
    ["🏰 Дворец",`Берут его только кланом, с логова ${FORT.den} уровня. Он принадлежит клану, пока внутри стоит хотя бы один отряд. За первый захват каждый получает ${FORT_PRIZE.crystals} кристаллов, ${FORT_PRIZE.gold} золота и ${FORT_PRIZE.wood} дерева.`],
    ["👹 Мировой босс",`Просыпается каждые ${hours(BOSS.period)} часов на ${hours(BOSS.awake)} часов. Его бьют все вместе, у каждого ${BOSS.tries} походов. Награду получает каждый, кто нанёс урон.`]],
@@ -43,7 +45,7 @@ const texts={
    ["🛡 Щит героя","Вибери щит у рюкзаку й натисни «Одягнути». Його бонуси діють на героя. Лігво від набігів він не захищає."],
    ["🛡 Щит лігва",`Коли ворожий загін дістається лігва, на ${hours(STRIKE.shield)} год вмикається захист від нових набігів. Після бою над лігвом видно купол. На мапі можна перевірити, скільки часу лишилося. Якщо сам почнеш набіг, щит одразу зникне.`],
    ["📍 Переміщення лігва",`Відкрий «Послуги» → «Переміщення лігва» → «Вибрати місце». Предмет із рюкзака не потрібен. Вибери вільне місце в зеленій зоні не ближче ніж за ${GAP} клітинки від чужого лігва. Перевір координати й підтвердь перенесення.`],
-   ["💎 Умови перенесення","Перше перенесення безкоштовне, наступні коштують кристалів. Ціну видно до підтвердження. Дочекайся повернення загонів із мапи й завершення нападу. Будівлі, військо й запаси збережуться. Після переїзду 8 год не можна починати набіги. Сам переїзд щита не дає."],
+   ["💎 Умови перенесення",`Перше перенесення безкоштовне, наступні коштують кристалів. Ціну видно до підтвердження. Дочекайся повернення загонів із мапи й завершення нападу. Будівлі, військо й запаси збережуться. Після переїзду ${CALM_HOURS} год не можна починати набіги. Сам переїзд щита не дає.`],
    ["👥 Клан",`Вступити можна, коли є лігво. Створити свій: з лігва ${CLAN.den} рівня. Соклановці разом збирають скарбницю й захищають одне одного.`],
    ["🏰 Палац",`Беруть його лише кланом, з лігва ${FORT.den} рівня. Він належить клану, доки всередині стоїть хоча б один загін. За перше захоплення кожен отримує ${FORT_PRIZE.crystals} кристалів, ${FORT_PRIZE.gold} золота й ${FORT_PRIZE.wood} дерева.`],
    ["👹 Світовий бос",`Прокидається кожні ${hours(BOSS.period)} годин на ${hours(BOSS.awake)} годин. Його б’ють усі разом, у кожного ${BOSS.tries} походів. Нагороду отримує кожен, хто завдав шкоди.`]],
@@ -68,7 +70,7 @@ const texts={
    ["🛡 Hero shield","Select a shield in your backpack and tap Equip. Its bonuses apply to your hero. It does not protect your lair from raids."],
    ["🛡 Lair shield",`When an enemy squad reaches your lair, your lair gains ${hours(STRIKE.shield)} hours of protection from new raids. A dome appears over the lair after the battle. Check the map for time remaining. Starting your own raid removes the shield immediately.`],
    ["📍 Move the lair",`Open Services → Move the lair → Choose a place. No backpack item is needed. Pick an open spot in the green zone at least ${GAP} cells from any other lair. Check the coordinates and confirm the move.`],
-   ["💎 Moving costs and limits","Your first move is free. Later moves cost crystals. You can see the price before confirming. Wait for your squads to return from the map and any attack to end. You keep your buildings, troops and supplies. Moving prevents you from starting raids for 8 hours and grants no shield."],
+   ["💎 Moving costs and limits",`Your first move is free. Later moves cost crystals. You can see the price before confirming. Wait for your squads to return from the map and any attack to end. You keep your buildings, troops and supplies. Moving prevents you from starting raids for ${CALM_HOURS} hours and grants no shield.`],
    ["👥 Clan",`You need a lair to join one, and a lair of level ${CLAN.den} to found your own. Clanmates share a treasury and defend each other.`],
    ["🏰 Palace",`Only a clan can take it, with lairs of level ${FORT.den}. It is yours while at least one squad stands inside. For the first capture everyone gets ${FORT_PRIZE.crystals} crystals, ${FORT_PRIZE.gold} gold and ${FORT_PRIZE.wood} wood.`],
    ["👹 World boss",`Wakes every ${hours(BOSS.period)} hours for ${hours(BOSS.awake)} hours. Everybody fights it together, with ${BOSS.tries} marches each. All who dealt damage get a reward.`]],

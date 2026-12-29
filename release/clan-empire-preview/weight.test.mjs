@@ -28,6 +28,6 @@ test("the code of the game stays light",async()=>{
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
  // 380 with the fight and the dome of a raid on the map,
  // 381 with the repair of a fighter who lost pictures or canvases.
- // 386 with the palace, its paved yard and the fence; 389 with the rules of the game in three languages.
- assert.ok(total<=389,"compressed KB: "+total);
+ // 386 with the palace, its paved yard and the fence; 389 with the rules of the game in three languages; 394 with seven stories of the warriors and more rules.
+ assert.ok(total<=394,"compressed KB: "+total);
 });
