@@ -3,7 +3,7 @@ import {progression,restoreEnergy} from "../rules.mjs";
 import {combatStats} from "../combat-stats.mjs";
 import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,squadPower,raidOffer,finishRaid,addHurt,wound,joinUnits} from "./army.mjs";
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
-import {applyStrikes,dismiss,guardRows,guarded,guardsAt,wounds,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
+import {applyStrikes,settleStrikes,dismiss,guardRows,guarded,guardsAt,wounds,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
 import {TRAPS_PER,isTrapOrder,trapCost} from "../../../release/clan-empire-preview/wall-world.mjs";
 import {addDust,dailyDust,foundDust,hurry} from "./dust.mjs";
 import {bossDust,isDustOrder} from "../../../release/clan-empire-preview/dust-world.mjs";
@@ -17,7 +17,7 @@ import {parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
 import {CLAN,CLAN_TASKS} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
-import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,strikeGold,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
+import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM} from "../prices.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
 import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_PERCENT,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
@@ -79,7 +79,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    if(!saved)unavailable();
    // Raids that have arrived come first: every action sees what they left.
    const raids=saved.map&&typeof tx.readStrikes==="function"?strikeRows(await tx.readStrikes()):[];
-   const s=settleLair(applyStrikes(saved,raids,now),now),{rules}=character,hero=progression(character.state.totalXp,rules);
+   const s=settleLair(await settleStrikes(tx,saved,raids,now),now),{rules}=character,hero=progression(character.state.totalXp,rules);
    // Everything is checked before the first payment.
    const pay=async({gold,wood,materials})=>{
     const stock=await tx.readStock();
@@ -189,11 +189,15 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      let theirs=null;
      try{
       const before=cleanLair(rival?.state);
-      theirs=applyStrikes(before,strikeRows(rival?.strikes??[]),now);
-      if(theirs!==before)await tx.saveRival(k.v,theirs);
+      theirs=await settleStrikes(tx,before,strikeRows(rival?.strikes??[]),now);
      }catch(e){if(e?.message!=="invalid_lair_state")throw e;console.error("STRIKE_RIVAL_INVALID");}
      const out=strikeOutcome(k,theirs);
-     if(out.loot.gold)await tx.creditGold("lair:"+requestId,out.loot.gold);
+     if(theirs?.map){
+      const {[k.there]:claimed,...pendingRaids}=theirs.map.pendingRaids??{};
+      if(k.plunder&&!claimed)unavailable();
+      await tx.saveRival(k.v,{...theirs,map:{...theirs.map,pendingRaids}});
+     }else if(k.plunder)unavailable();
+     if(out.loot.gold)await tx.creditGold(k.plunder?"raid:win:"+k.v+":"+k.there:"lair:"+requestId,out.loot.gold);
      return finish(returnStrike(s,k,out,now),{won:out.won,wounded:total(out.wounded),loot:out.loot,name:k.name,...(out.traps?{traps:out.traps}:{})});
     }
     const cell=Number(id),found=await tx.lockTarget(districtOf(map),cell),target=found&&worldRow(found.row);
@@ -211,12 +215,12 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const have=restoreEnergy(character.state,now,rules);
     if(have.energy<STRIKE.energy)throw Error("insufficient_energy");
     await tx.saveState({...character.state,...have,energy:have.energy-STRIKE.energy});
-    const {attack,carry}=squadPower(units,await lead()),gold=strikeGold(theirLevel,leftToday(map.day,now).gold);
+    const {attack,carry}=squadPower(units,await lead());
     const there=now+strikeWalk(map.home,cell),leave=there+STRIKE.fight,end=leave+there-now;
     // Whoever goes to war gives up their own shield.
-    return finish({...s,map:{...map,shield:0,day:spendDay(map.day,{gold,wood:0,materials:{}},now)},
+    return finish({...s,map:{...map,shield:0},
      army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),
-      strike:{v:target.key,home:cell,name:String(target.name),level:theirLevel,units,start:now,there,leave,end,attack,carry,roll:Math.min(9999,Math.floor(random()*10000)),gold}}},{end});
+      strike:{v:target.key,home:cell,name:String(target.name),level:theirLevel,units,start:now,there,leave,end,attack,carry,roll:Math.min(9999,Math.floor(random()*10000)),gold:0,plunder:true}}},{end});
    }
    if(["guard","guard-back","guard-home"].includes(action)){
     if(!s.map||typeof tx.saveGuarded!=="function"||typeof tx.readMates!=="function")unavailable();
@@ -234,7 +238,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      const host=await tx.lockRival(g.v);
      let n=0;
      try{
-      const seen=applyStrikes(cleanLair(host?.state),strikeRows(host?.strikes??[]),now);
+      const seen=await settleStrikes(tx,cleanLair(host?.state),strikeRows(host?.strikes??[]),now);
       if(seen?.map){n=wounds(seen,g.id);await tx.saveGuarded(g.v,dismiss(seen,g.id));}
      }catch(e){if(e?.message!=="invalid_lair_state")throw e;console.error("GUARDED_LAIR_INVALID");}
      const {wounded,healthy}=wound(g.units,n),hurt=total(wounded);

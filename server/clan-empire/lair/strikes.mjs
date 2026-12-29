@@ -22,9 +22,10 @@ export const wounds=(s,id)=>s.map?.helped?.[id]??0;
 export const guardsAt=(s,guards,at)=>guards.filter(g=>g.there<=at&&(g.gone===undefined||at<g.gone)).map(g=>{const all=total(g.units),fit=Math.max(0,all-wounds(s,g.id));return {...g,fit,force:Math.floor(g.defense*fit/all)};}).filter(g=>g.fit);
 export const guarded=(s,guards)=>helpedDefense(defenders(s),guards.reduce((n,g)=>n+g.force,0));
 export const defenders=s=>Math.floor(homeDefense(s.levels.den,squadPower(s.army.units,{attack:0,defense:0}).defense)*(100+talent(s,"ward")+WALL_GUARD*(s.levels.wall??0))/100);
-export const woodAtRisk=s=>exposedWood(s.wood,WOOD_CAP[s.levels.store-1]);
+export const woodAtRisk=s=>Math.floor(s.wood/10)*3+Math.floor(s.wood%10*3/10);
+const oldWood=s=>exposedWood(s.wood,WOOD_CAP[s.levels.store-1]);
 const remember=(log,entry)=>[entry,...(log??[])].sort((a,b)=>b.at-a.at).slice(0,8);
-export function applyStrikes(saved,rows,now){
+export function applyStrikes(saved,rows,now,onWin=null){
  let s=saved;
  for(const {name,strike:k,guards=[]} of rows){
   if(!s?.map||k.there>now||k.there<=(s.map.struck??0))continue;
@@ -32,24 +33,40 @@ export function applyStrikes(saved,rows,now){
   // The traps snap before the battle, and whoever is caught neither fights nor carries.
   const squad=total(k.units),traps=caught(squad,s.traps??0),left=n=>uncaught(n,squad,traps);
   const helpers=guardsAt(s,guards,k.there),won=k.roll<100*strikeChance(left(k.attack),guarded(s,helpers)),count=total(s.army.units);
-  const wood=won?Math.min(woodAtRisk(s),strikeLoad(left(k.carry))):0,{wounded,healthy}=wound(s.army.units,Math.floor(count*(won?.3:.1))),hurt=total(wounded);
+  const wood=!won?0:k.plunder?woodAtRisk(s):Math.min(oldWood(s),strikeLoad(left(k.carry))),{wounded,healthy}=wound(s.army.units,Math.floor(count*(won?.3:.1))),hurt=total(wounded);
   const helped={...s.map.helped};for(const g of helpers)helped[g.id]=wounds(s,g.id)+Math.floor(g.fit*(won?.3:.1));
-  s={...s,wood:s.wood-wood,...(traps?{traps:s.traps-traps}:{}),map:{...s.map,...(helpers.length?{helped}:{}),struck:k.there,shield:k.there+STRIKE.shield,log:remember(s.map.log,{at:k.there,name,in:true,won,wood,hurt,...(traps?{traps}:{}),...(helpers.length?{help:helpers.reduce((n,g)=>n+g.fit,0)}:{})})},
+  const receipt={at:k.there,name,in:true,won,wood,hurt,...(traps?{traps}:{}),...(helpers.length?{help:helpers.reduce((n,g)=>n+g.fit,0)}:{})};
+  if(k.plunder&&won)onWin?.(receipt);
+  // Keep the result until the squad returns, even if the eight-line log rolls over.
+  const pending=k.plunder?{pendingRaids:{...s.map.pendingRaids,[k.there]:receipt}}:{};
+  s={...s,wood:s.wood-wood,...(traps?{traps:s.traps-traps}:{}),map:{...s.map,...(helpers.length?{helped}:{}),struck:k.there,shield:k.there+STRIKE.shield,...pending,log:remember(s.map.log,receipt)},
    army:{...s.army,units:healthy,hurt:hurt?addHurt(s.army.hurt,{units:wounded,from:k.there,until:k.there+quicker(s,"herbs",leadership().heal)}):s.army.hurt}};
  }
  return s;
 }
+// Preview reads never mutate wallets. The debit and both lair writes share
+// the caller's transaction, including when a returning guard settles the host.
+export async function settleStrikes(tx,saved,rows,now){
+ const wins=[];
+ const next=applyStrikes(saved,rows,now,e=>wins.push(e));
+ for(const entry of wins){
+  const k=rows.find(r=>r.strike.there===entry.at).strike;
+  entry.gold=await tx.raidDebit(k.v,k.there);
+  if(!Number.isSafeInteger(entry.gold)||entry.gold<0)throw Error("invalid_raid_debit");
+ }
+ return next;
+}
 // What the attacker brings home, from the counted lair of the neighbour.
 // A neighbour who has vanished, or eight battles ago, simply lets them go.
 export function strikeOutcome(k,rival){
- const entry=rival?.map?.log?.find(e=>e.in&&e.at===k.there);
+ const entry=k.plunder?rival?.map?.pendingRaids?.[k.there]:rival?.map?.log?.find(e=>e.in&&e.at===k.there);
  if(!entry)return {won:false,loot:{gold:0,wood:0,materials:{}},...wound(k.units,0)};
  const traps=entry.traps??0,n=traps+Math.max(entry.won?0:1,Math.floor((total(k.units)-traps)*(entry.won?.15:.4)));
- return {won:entry.won,loot:{gold:entry.won?k.gold:0,wood:entry.wood,materials:{}},...(traps?{traps}:{}),...wound(k.units,n)};
+ return {won:entry.won,loot:{gold:entry.won?(k.plunder?entry.gold:k.gold):0,wood:entry.wood,materials:{}},...(traps?{traps}:{}),...wound(k.units,n)};
 }
 export function returnStrike(s,k,out,now){
  const hurt=total(out.wounded);
- return {...s,wood:s.wood+out.loot.wood,map:{...s.map,log:remember(s.map.log,{at:k.there,name:k.name,in:false,won:out.won,wood:out.loot.wood,hurt,...(out.traps?{traps:out.traps}:{})})},
+ return {...s,wood:s.wood+out.loot.wood,map:{...s.map,log:remember(s.map.log,{at:k.there,name:k.name,in:false,won:out.won,gold:out.loot.gold,wood:out.loot.wood,hurt,...(out.traps?{traps:out.traps}:{})})},
   army:{...s.army,strike:null,units:joinUnits(s.army.units,out.healthy),hurt:hurt?addHurt(s.army.hurt,{units:out.wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):s.army.hurt}};
 }
 // The squad is home again: the host forgets it and its owner heals the wounded.
