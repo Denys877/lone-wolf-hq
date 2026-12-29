@@ -485,8 +485,9 @@ try{
  const goldId=randomUUID();await Promise.allSettled([a.v04.lair("buy:gold.2:10",goldId),b.v04.lair("buy:gold.2:10",goldId)]);
  await a.v04.lair("buy:trophy.1:10",randomUUID());
  await owner.unsafe("update clan_empire.characters set energy=10,energy_at=now() where account_id=$1",[account.account_id]);await unthrottle();
- await a.v04.lair("buy:energy.1:4",randomUUID());await assert.rejects(b.v04.lair("buy:energy.1:4",randomUUID()),/already_full/);
+ await a.v04.lair("buy:energy.1:4",randomUUID());await assert.rejects(b.v04.lair("buy:energy.1:4",randomUUID()),/lair_unavailable/);await assert.rejects(b.v04.lair("buy:energy.1:8",randomUUID()),/already_full/);
  const stocked=await a.readSnapshot();
+ assert.deepEqual(stocked.lair.prices.restore,{health:2,energy:8,next:15});
  assert.deepEqual([stocked.wallet.crystals-was.wallet.crystals,stocked.wallet.gold-was.wallet.gold,stocked.materials.trophy-(was.materials.trophy??0),stocked.character.energy],[6,1000,1,stocked.character.maxEnergy]);
  await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:goods:undo',-1000,-6)",[account.account_id]);
  await owner.unsafe("update clan_empire.material_stock set quantity=quantity-1 where account_id=$1 and material_id='trophy'",[account.account_id]);

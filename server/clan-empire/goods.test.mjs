@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {GOODS,RESTORE,MAX_PACKS,parseBuy} from "./prices.mjs";
+import {ENERGY_PRICES,GOODS,HEALTH_PRICE,MAX_PACKS,parseBuy,restorePrices} from "./prices.mjs";
 import {RECIPES} from "./crafting.mjs";
 import {POTIONS} from "./potions.mjs";
 import {saleGold} from "./shop-catalog.mjs";
@@ -25,7 +25,7 @@ test("crystals never turn into more gold through the forge, the camp or the poti
  for(const r of RECIPES){const crystals=Object.entries(r.cost).reduce((n,[id,k])=>n+k*GOODS[id][1]/GOODS[id][0],0);assert.ok(crystals*rate>saleGold(r.id),r.id);}
  // The camp gives 40 gold and 4 for each level of the hunter for a trophy.
  assert.ok(GOODS.trophy[1]*rate>40+100*4);
- for(const id of ["health","energy"])assert.equal(RESTORE[id]*rate,POTIONS[id].gold*100/POTIONS[id].percent);
+ for(const id of ["health","energy"])assert.equal(restorePrices(undefined,T)[id]*rate,POTIONS[id].gold*100/POTIONS[id].percent);
 });
 test("only whole orders with a known thing, size and price are read",()=>{
  assert.deepEqual(parseBuy("buy:gold.5:25"),{id:"gold",n:5,price:25,amount:2500,cost:25});
@@ -57,8 +57,20 @@ test("health and energy are filled to the brim, but not in a fight and not twice
  await assert.rejects(w.act("buy:health.1:2"),/already_full/);assert.equal(w.crystals,494);
  const busy=world({run:{}});await assert.rejects(busy.act("buy:energy.1:4"),/lair_unavailable/);assert.equal(busy.crystals,500);
 });
+test("every next energy of the day is dearer, the next day starts from the first price",async()=>{
+ const w=world(),drain=()=>{w.state={...w.state,energy:10,energyAt:w.now};},price=()=>lairView(w.lair,w.now,15).prices.restore;
+ assert.deepEqual(ENERGY_PRICES,[4,8,15,25]);
+ for(const cost of [4,8,15,25,25]){
+  drain();const had=w.crystals,key=randomUUID(),order="buy:energy.1:"+cost;assert.equal(price().energy,cost);
+  if(cost!==4){await assert.rejects(w.act("buy:energy.1:4"),/lair_unavailable/);assert.equal(w.crystals,had);}
+  await w.act(order,key);await w.act(order,key);assert.equal(w.crystals,had-cost);assert.equal(w.state.energy,DEFAULT_RULES.maxEnergy);
+ }
+ assert.deepEqual([price().health,price().next],[HEALTH_PRICE,25]);
+ w.now+=86400000;assert.deepEqual([price().energy,price().next],[4,8]);drain();await w.act("buy:energy.1:4");assert.equal(w.lair.vigor.n,1);
+ w.lair={...w.lair,vigor:{d:-1,n:0}};await assert.rejects(w.act("rest"),/invalid_lair_state/);
+});
 test("the page receives the prices and has a picture for every material",()=>{
- const p=validateLair(lairView({...newLair(T),army:emptyArmy()},T,15)).prices;assert.deepEqual([p.goods,p.restore],[GOODS,RESTORE]);
+ const p=validateLair(lairView({...newLair(T),army:emptyArmy()},T,15)).prices;assert.deepEqual([p.goods,p.restore],[GOODS,restorePrices(undefined,T)]);
  const node=()=>({setAttribute(){},append(){}}),doc={createElementNS:node};
  for(const id of Object.keys(GOODS))if(id!=="gold")assert.ok(resourceArt(doc,id));
 });

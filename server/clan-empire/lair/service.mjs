@@ -18,7 +18,7 @@ import {CLAN,CLAN_TASKS} from "../../../release/clan-empire-preview/clan-world.m
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
 import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
-import {PRICES,MOVE_CALM,GOODS,parseBuy} from "../prices.mjs";
+import {PRICES,MOVE_CALM,GOODS,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
 import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -411,22 +411,23 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    }
    if(buy){
     // An older page may have shown another price: then nothing is taken.
-    if(buy.price!==buy.cost)unavailable();
-    const paid=()=>tx.debitCrystals("buy:"+requestId,buy.cost);
+    const cost=buy.restore?restorePrices(s.vigor,now)[buy.id]:buy.cost;
+    if(buy.price!==cost)unavailable();
+    const paid=()=>tx.debitCrystals("buy:"+requestId,cost);
     if(buy.restore){
      if((await tx.readWild())?.run||await classicActive(identity.subject,now,tx))unavailable();
      const fresh={...character.state,...restoreHealth(character.state,now,rules),...restoreEnergy(character.state,now,rules)},full=buy.id==="health"?hero.stats.health:rules.maxEnergy,amount=full-fresh[buy.id];
      if(amount<=0)throw Error("already_full");
      await paid();
      await tx.saveState({...fresh,[buy.id]:full,[buy.id+"At"]:now});
-     return finish(s,{bought:buy.id,amount,crystals:buy.cost});
+     return finish(buy.id==="energy"?{...s,vigor:nextVigor(s.vigor,now)}:s,{bought:buy.id,amount,crystals:cost});
     }
     // Only the last pack of wood may rise above the storehouse; nothing of it is lost.
     if(buy.id==="wood"&&s.wood+(buy.n-1)*GOODS.wood[0]>=WOOD_CAP[s.levels.store-1])unavailable();
     await paid();
     if(buy.id==="gold")await tx.creditGold("lair:"+requestId,buy.amount);
     else if(buy.id!=="wood")await tx.gainMaterial(buy.id,buy.amount);
-    return finish(buy.id==="wood"?{...s,wood:s.wood+buy.amount}:s,{bought:buy.id,amount:buy.amount,crystals:buy.cost});
+    return finish(buy.id==="wood"?{...s,wood:s.wood+buy.amount}:s,{bought:buy.id,amount:buy.amount,crystals:cost});
    }
    if(s.restAt>now||(await tx.readWild())?.run||await classicActive(identity.subject,now,tx))unavailable();
    const max=hero.stats.health,restored=restoreHealth(character.state,now,rules);

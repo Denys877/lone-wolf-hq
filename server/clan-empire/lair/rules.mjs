@@ -1,4 +1,4 @@
-import {PRICES,MOVE_CALM,GOODS,RESTORE} from "../prices.mjs";
+import {PRICES,MOVE_CALM,GOODS,restorePrices} from "../prices.mjs";
 import {cleanMap} from "./map.mjs";
 import {cleanDust,dustView} from "./dust.mjs";
 import {SECOND_DEN} from "../../../release/clan-empire-preview/dust-world.mjs";
@@ -74,6 +74,8 @@ export function cleanLair(raw){
  if(!plain(raw)||raw.v!==1||!plain(raw.levels)||!BUILDINGS.every(id=>level(raw.levels[id],id))||![barracks,wall].every(n=>n===0||level(n))||!whole(raw.traps??0)||(raw.traps??0)>TRAPS_PER*MAX_LEVEL||![raw.wood,raw.at,raw.restAt].every(whole)||
     [raw.build,raw.second??null].some(b=>b!==null&&(!plain(b)||!ALL_BUILDINGS.includes(b.id)||b.to!==(raw.levels[b.id]??0)+1||!level(b.to,b.id)||!whole(b.start)||!whole(b.end)||b.end<b.start))||
     raw.second&&(!raw.build||raw.build.id===raw.second.id))throw Error("invalid_lair_state");
+ // How many times energy was bought, and on which day.
+ if(raw.vigor!==undefined&&(!plain(raw.vigor)||![raw.vigor.d,raw.vigor.n].every(whole)))throw Error("invalid_lair_state");
  cleanPaths(raw.paths);cleanDust(raw.dust);
  return {...raw,levels:{...raw.levels,barracks,wall},army:cleanArmy(raw.army),map:cleanMap(raw.map)};
 }
@@ -119,7 +121,7 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,guards,
   return {id,level:s.levels[id],effect:effect(s.levels[id]),block:buildBlock(s,id,heroLevel),
    next:c?{to:s.levels[id]+1,gold:c.gold,wood:c.wood,materials:{...c.materials},ms:quicker(s,"builder",c.ms),hero:c.hero??0,effect:effect(s.levels[id]+1),...(c.den?{den:c.den}:{})}:null};
  };
- return {founded:true,...(clans?{clans:true}:{}),...(s.palace?{palace:true}:{}),prices:{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM,goods:GOODS,restore:RESTORE},wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
+ return {founded:true,...(clans?{clans:true}:{}),...(s.palace?{palace:true}:{}),prices:{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM,goods:GOODS,restore:restorePrices(s.vigor,now)},wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
   rest:{percent:REST_PERCENT[s.levels.den-1],energy:REST_ENERGY,readyAt:s.restAt},
   build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end,crystalMs:CRYSTAL_MS}:null,
   ...(s.second?{second:{id:s.second.id,to:s.second.to,start:s.second.start,end:s.second.end,crystalMs:CRYSTAL_MS}}:{}),dust:dustView(s,now),
