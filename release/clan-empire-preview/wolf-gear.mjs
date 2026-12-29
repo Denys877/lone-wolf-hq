@@ -24,11 +24,13 @@ const coat=(form,shared)=>figure[form]?(shared?figure[form]:form):form==="silver
 // (b) and gloves (g), so bare paws never show from under them. An unarmed wolf rests
 // both arms on its knees. With a weapon it holds the sword upright, the tip on the
 // ground: the lap covers the lowered arm, then come the sword and the hand around it
-// (h). Helmet and shield are shown only on the hero screen: here the face stays open
+// (h). With a sword the gloves are whole armoured arms with pauldrons, whatever armour
+// is under them (its version h), so head, braid and clasps come once more on top (top).
+// Helmet and shield are shown only on the hero screen: here the face stays open
 // and a shield of true size has no room.
 export function campLayers(items){
- const on=Object.fromEntries(equipped(items).map(({slot,name})=>[slot,name])),worn=(on.boots?"b":"")+(on.gloves?"g":""),armed=on.weapon!==bare.weapon;
- return [{slot:"armor",name:on.armor+(worn&&"-"+worn)},{slot:"amulet",name:on.amulet},{slot:"boots",name:on.boots},{slot:"lap",name:armed?"lap-"+on.armor+(on.gloves?"-g":""):null},{slot:"weapon",name:armed?on.weapon:null},{slot:"gloves",name:on.gloves?on.gloves+(armed?"-h":""):armed?"hand":null}];
+ const on=Object.fromEntries(equipped(items).map(({slot,name})=>[slot,name])),armed=on.weapon!==bare.weapon,worn=(on.boots?"b":"")+(on.gloves?armed?"h":"g":"");
+ return [{slot:"armor",name:on.armor+(worn&&"-"+worn)},{slot:"amulet",name:on.amulet},{slot:"boots",name:on.boots},{slot:"lap",name:armed?"lap-"+on.armor+(on.gloves?"-g":""):null},{slot:"weapon",name:armed?on.weapon:null},{slot:"gloves",name:on.gloves?on.gloves+(armed?"-h":""):armed?"hand":null},{slot:"top",name:on.gloves&&armed?"top-"+on.armor:null}];
 }
 export const campBag="./assets/scenes/wolf/bag.webp";
 export const campWolf=(form,name)=>"./assets/scenes/wolf/"+(name.startsWith("weapon")?"":coat(form,(form==="marked"?/^(?:amulet|gloves|boots|lap)/:/^(?:amulet|gloves|lap)/).test(name))+"-")+name+".webp";
