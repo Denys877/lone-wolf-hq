@@ -22,11 +22,7 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
   const page=await fetch(base+"/clan-empire-test/");assert.equal(page.status,200);const html=await page.text();assert.match(html,/closed-alpha-bootstrap\.mjs/);
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/wolf/silver-armor_epic-bg.webp")).headers.get("content-type"),"image/webp");
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/tracks.webp")).status,200);
-  // The palace: its model is packed on the way, whole after it, and nothing else of its kind is served.
-  {const url=base+"/clan-empire-test/assets/map/palace.glb",file=await readFile(new URL("../../release/clan-empire-preview/assets/map/palace.glb",import.meta.url)),packed=await fetch(url),plain=await fetch(url,{headers:{"accept-encoding":"identity"}});
-   assert.deepEqual([packed.status,packed.headers.get("content-type"),packed.headers.get("content-encoding"),plain.headers.get("content-encoding")],[200,"model/gltf-binary","gzip",null]);assert.match(packed.headers.get("cache-control"),/max-age=86400/);
-   assert.ok(file.equals(Buffer.from(await packed.arrayBuffer()))&&file.equals(Buffer.from(await plain.arrayBuffer())));
-   for(const [name,status] of [["palace.webp",200],["fort.webp",404],["other.glb",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/map/"+name)).status,status);}
+  for(const [name,status] of [["palace-crown.webp",200],["fence.webp",200],["land-stone.webp",200],["fort.webp",404],["palace.glb",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/map/"+name)).status,status);
   // Every drawn frame of the interface that the styles ask for is really served.
   const drawn=new Set((await Promise.all(["home.css","character.css","skin.css"].map(f=>readFile(new URL("../../release/clan-empire-preview/"+f,import.meta.url),"utf8")))).join("").match(/assets\/ui\/[a-z-]+\.webp/g));assert.equal(drawn.size,25);
   for(const href of drawn)assert.equal((await fetch(base+"/clan-empire-test/"+href)).status,200,href);

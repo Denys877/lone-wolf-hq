@@ -5,7 +5,7 @@ import {gzipSync} from "node:zlib";
 import {liveModules,read,root} from "./live-files.mjs";
 // The image checker and the optimizer: budgets in kilobytes. A budget is only
 // raised on purpose. Explained in .claude/agents/clan-images.md, clan-speed.md.
-const budget={"splash/hero":200,"splash/":48,"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/ground":270,"map/land-":200,"map/":64,"hall/ground":180,"hall/":60,"hunt/":25,"battle/place/":88,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
+const budget={"splash/hero":200,"splash/":48,"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/ground":270,"map/land-":200,"map/palace-crown":300,"map/":64,"hall/ground":180,"hall/":60,"hunt/":25,"battle/place/":88,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
 const pictures=(await readdir(new URL("assets/",root),{recursive:true})).filter(f=>/\.(webp|png|jpe?g)$/.test(f)).sort();
 test("every picture is a WebP within its budget",async()=>{
  const wrong=[];
@@ -28,7 +28,6 @@ test("the code of the game stays light",async()=>{
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
  // 380 with the fight and the dome of a raid on the map,
  // 381 with the repair of a fighter who lost pictures or canvases.
- // 389 with the palace: its model is drawn on the phone, in shaders of its own.
- // 391 with its paved yard and the fence.
- assert.ok(total<=391,"compressed KB: "+total);
+ // 386 with the palace, its paved yard and the fence.
+ assert.ok(total<=386,"compressed KB: "+total);
 });

@@ -17,7 +17,7 @@ export const yard={x0:YARD.x*CELL,y0:YARD.y*CELL,x1:(YARD.x+YARD.size)*CELL,y1:(
 // A squad comes to the gate from outside and walks on through it to the stairs.
 export const gateway={x:WORLD/2,y:yard.y1+30};
 export function through(r){
- const p=[...r.p,[palace.x,palace.y+197]],n=p.length,step=Math.hypot(p[n-1][0]-p[n-2][0],p[n-1][1]-p[n-2][1]);
+ const p=[...r.p,[palace.x-46,palace.y+330]],n=p.length,step=Math.hypot(p[n-1][0]-p[n-2][0],p[n-1][1]-p[n-2][1]);
  return {p,d:[...r.d,r.length+step],length:r.length+step};
 }
 // Every piece of the fence from the back to the front: {k,x,y,z,w}, z for the order.

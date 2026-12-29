@@ -1,19 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFile} from "node:fs/promises";
-import {fitModel,readModel} from "./map-palace.mjs";
+import {picture} from "./map-palace.mjs";
 import {FENCE,through,yard,gateway,natureOf,bossAt,palace,route,size,wallsOf,WORLD,CELL,heart,middle} from "./map-ground.mjs";
 import {YARD,SECTORS,groundOf,inYard,placesIn,near,at,WAVE,BOSS_SPOTS,PALACE,SIZE,pickHome,placesAt} from "./map-world.mjs";
-const file=await readFile(new URL("./assets/map/palace.glb",import.meta.url)),model=readModel(file.buffer.slice(file.byteOffset,file.byteOffset+file.length));
-test("the model is whole: every triangle and material, its bounding box and its highest point",()=>{
- assert.equal(model.parts.reduce((n,p)=>n+p.count/3,0),78484);assert.equal(model.parts.length,10);
- [[-71,-1,-20],[71,43.34,68]].forEach((want,i)=>model.box[i?"max":"min"].forEach((v,k)=>assert.ok(Math.abs(v-want[k])<.01)));
- assert.ok(Math.abs(model.tip[1]-43.34)<.01&&Math.abs(model.tip[0])<.1);assert.throws(()=>readModel(new ArrayBuffer(64)),/bad_model/);
-});
-test("the palace fills its cells with one scale for all sides and is the largest thing on the map",()=>{
- const f=fitModel(model,PALACE.wide*CELL,PALACE.deep*CELL);assert.ok(PALACE.wide>=4&&PALACE.deep>=4);
- assert.ok(Math.abs(f.width-PALACE.wide*CELL)<1&&f.depth<=PALACE.deep*CELL);assert.ok(Math.abs(f.width/f.depth-142/88)<.001);
- assert.ok(f.width>size.boss*2&&size.boss>size.den3&&size.den3>size.den0);assert.equal(palace.x,WORLD/2);
+test("the palace covers its cells, keeps its shape and is the largest thing on the map",()=>{
+ assert.ok(PALACE.wide>=4&&PALACE.deep>=4);assert.ok(Math.abs(picture.w/picture.h-1424/1298)<1e-6);assert.equal(palace.x,WORLD/2);
+ assert.ok(PALACE.wide*CELL>size.boss*2&&size.boss>size.den3&&size.den3>size.den0);
+ // With its flag it stays inside the yard.
+ assert.ok(palace.y+picture.tip.y-112>yard.y0&&palace.y+picture.y+picture.h<yard.y1&&palace.x+picture.x>yard.x0&&palace.x+picture.x+picture.w<yard.x1);
  assert.deepEqual([0,1,2,3,4].map(n=>bossAt(n).cell),[...BOSS_SPOTS,BOSS_SPOTS[0]]);
 });
 test("no squad walks through the palace, the boss or a lair, near or far",()=>{
@@ -22,7 +16,7 @@ test("no squad walks through the palace, the boss or a lair, near or far",()=>{
  let roads=0;const look=(r,name)=>{roads++;for(let i=1;i<r.p.length;i++)for(let k=0;k<=8;k++){const [a,b]=[r.p[i-1],r.p[i]],x=a[0]+(b[0]-a[0])*k/8,y=a[1]+(b[1]-a[1])*k/8;assert.ok(!inside(x,y),name+" "+i+"/"+r.p.length+" "+Math.round(x)+" "+Math.round(y));}};
  for(let i=0;i<24;i++){
   const h=homes[i],n=homes[(i*7+30)%300];
-  {const r=route(gate(h),gateway,walls),t=through(r);look(r,"palace");assert.deepEqual(t.p.at(-1),[palace.x,palace.y+197]);assert.ok(Math.abs(r.p.at(-1)[0]-palace.x)<1&&t.length>r.length&&t.d.length===t.p.length);}look(route(gate(h),{x:middle(BOSS_SPOTS[i%4]).x,y:middle(BOSS_SPOTS[i%4]).y+175},walls),"boss");look(route(gate(h),gate(n),walls),"raid");
+  {const r=route(gate(h),gateway,walls),t=through(r);look(r,"palace");assert.deepEqual(t.p.at(-1),[palace.x-46,palace.y+330]);assert.ok(Math.abs(r.p.at(-1)[0]-palace.x)<1&&t.length>r.length&&t.d.length===t.p.length);}look(route(gate(h),{x:middle(BOSS_SPOTS[i%4]).x,y:middle(BOSS_SPOTS[i%4]).y+175},walls),"boss");look(route(gate(h),gate(n),walls),"raid");
   const p=[...places].sort((a,b)=>Math.hypot(a.cell%SIZE-h%SIZE,(a.cell-h)/SIZE)-Math.hypot(b.cell%SIZE-h%SIZE,(b.cell-h)/SIZE))[2];look(route(gate(h),middle(p.cell),walls),"place");
  }
  assert.equal(roads,96);
