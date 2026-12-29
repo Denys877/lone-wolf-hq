@@ -4,6 +4,8 @@ import {sectionDisclosure} from "./inventory-view.mjs";
 import {BOSS,DAILY,GAP,MIN_MARCH,STRIKE} from "./map-world.mjs";
 import {FORT,FORT_PRIZE} from "./fort-world.mjs";
 import {CLAN} from "./clan-world.mjs";
+import {CIRCLE,LIMIT,REWARDS} from "./invite-world.mjs";
+const [near,far]=Object.keys(REWARDS);
 const hours=ms=>ms/3600000;
 // Hours without raids after a move; the server keeps the same number in prices.mjs.
 export const CALM_HOURS=8;
@@ -31,6 +33,8 @@ const texts={
    ["📍 Перемещение логова",`Открой «Услуги» → «Перемещение логова» → «Выбрать место». Предмет из рюкзака не нужен. Выбери свободное место в зелёной зоне не ближе ${GAP} клеток от чужого логова. Проверь координаты и подтверди перенос.`],
    ["💎 Условия переноса",`Первый перенос бесплатный, следующие стоят кристаллов. Цена видна до подтверждения. Дождись возвращения отрядов с карты и окончания нападения. Здания, войска и запасы сохранятся. После переезда ${CALM_HOURS} ч нельзя начинать набеги. Сам переезд щита не даёт.`],
    ["👥 Клан",`Вступить можно, когда есть логово. Создать свой: с логова ${CLAN.den} уровня. Соклановцы вместе копят казну и защищают друг друга.`],
+   ["🐺 Награда за друзей",`Открой «Стая» и отправь другу свою ссылку. Когда его волк дорастёт до ур. ${near}, ты получишь ${REWARDS[near].gold} золота и ${REWARDS[near].wood} дерева, а на ур. ${far} ещё ${REWARDS[far].gold} золота и ${REWARDS[far].materials.ore} железной руды. Не больше ${LIMIT.day} наград в день и ${LIMIT.total} всего. Забирай их кнопкой «Забрать».`],
+   ["🐾 Друзья друзей",`Твой друг позвал своего друга, а тот своего? За каждого из них ты получишь по ${CIRCLE.gold} золота, когда их волки дорастут до ур. ${CIRCLE.level}. Дальше цепочка не считается. Не больше ${CIRCLE.day} таких наград в день и ${CIRCLE.total} всего.`],
    ["🏰 Дворец",`Берут его только кланом, с логова ${FORT.den} уровня. Он принадлежит клану, пока внутри стоит хотя бы один отряд. За первый захват каждый получает ${FORT_PRIZE.crystals} кристаллов, ${FORT_PRIZE.gold} золота и ${FORT_PRIZE.wood} дерева.`],
    ["👹 Мировой босс",`Просыпается каждые ${hours(BOSS.period)} часов на ${hours(BOSS.awake)} часов. Его бьют все вместе, у каждого ${BOSS.tries} походов. Награду получает каждый, кто нанёс урон.`]],
   steps:[["Сходи на охоту","Нажми в лагере на глаза зверей в лесу за волком. Выбери зверя: за победу дают опыт, золото и иногда вещи."],
@@ -64,6 +68,8 @@ const texts={
    ["📍 Переміщення лігва",`Відкрий «Послуги» → «Переміщення лігва» → «Вибрати місце». Предмет із рюкзака не потрібен. Вибери вільне місце в зеленій зоні не ближче ніж за ${GAP} клітинки від чужого лігва. Перевір координати й підтвердь перенесення.`],
    ["💎 Умови перенесення",`Перше перенесення безкоштовне, наступні коштують кристалів. Ціну видно до підтвердження. Дочекайся повернення загонів із мапи й завершення нападу. Будівлі, військо й запаси збережуться. Після переїзду ${CALM_HOURS} год не можна починати набіги. Сам переїзд щита не дає.`],
    ["👥 Клан",`Вступити можна, коли є лігво. Створити свій: з лігва ${CLAN.den} рівня. Соклановці разом збирають скарбницю й захищають одне одного.`],
+   ["🐺 Нагорода за друзів",`Відкрий «Зграя» й надішли другові своє посилання. Коли його вовк доросте до рів. ${near}, ти отримаєш ${REWARDS[near].gold} золота й ${REWARDS[near].wood} деревини, а на рів. ${far} ще ${REWARDS[far].gold} золота й ${REWARDS[far].materials.ore} залізної руди. Не більше ${LIMIT.day} нагород на день і ${LIMIT.total} усього. Забирай їх кнопкою «Забрати».`],
+   ["🐾 Друзі друзів",`Твій друг покликав свого друга, а той свого? За кожного з них ти отримаєш по ${CIRCLE.gold} золота, коли їхні вовки доростуть до рів. ${CIRCLE.level}. Далі ланцюжок не рахується. Не більше ${CIRCLE.day} таких нагород на день і ${CIRCLE.total} усього.`],
    ["🏰 Палац",`Беруть його лише кланом, з лігва ${FORT.den} рівня. Він належить клану, доки всередині стоїть хоча б один загін. За перше захоплення кожен отримує ${FORT_PRIZE.crystals} кристалів, ${FORT_PRIZE.gold} золота й ${FORT_PRIZE.wood} дерева.`],
    ["👹 Світовий бос",`Прокидається кожні ${hours(BOSS.period)} годин на ${hours(BOSS.awake)} годин. Його б’ють усі разом, у кожного ${BOSS.tries} походів. Нагороду отримує кожен, хто завдав шкоди.`]],
   steps:[["Сходи на полювання","Натисни в таборі на очі звірів у лісі за вовком. Обери звіра: за перемогу дають досвід, золото й іноді речі."],
@@ -97,6 +103,8 @@ const texts={
    ["📍 Move the lair",`Open Services → Move the lair → Choose a place. No backpack item is needed. Pick an open spot in the green zone at least ${GAP} cells from any other lair. Check the coordinates and confirm the move.`],
    ["💎 Moving costs and limits",`Your first move is free. Later moves cost crystals. You can see the price before confirming. Wait for your squads to return from the map and any attack to end. You keep your buildings, troops and supplies. Moving prevents you from starting raids for ${CALM_HOURS} hours and grants no shield.`],
    ["👥 Clan",`You need a lair to join one, and a lair of level ${CLAN.den} to found your own. Clanmates share a treasury and defend each other.`],
+   ["🐺 Rewards for friends",`Open Pack and send a friend your link. When their wolf reaches lv. ${near}, you get ${REWARDS[near].gold} gold and ${REWARDS[near].wood} wood, and at lv. ${far} another ${REWARDS[far].gold} gold and ${REWARDS[far].materials.ore} iron ore. Up to ${LIMIT.day} rewards a day and ${LIMIT.total} in total. Collect them with the Take button.`],
+   ["🐾 Friends of friends",`Your friend invited a friend, who invited another? Each of those two brings you ${CIRCLE.gold} gold when their wolf reaches lv. ${CIRCLE.level}. The chain ends there. Up to ${CIRCLE.day} such rewards a day and ${CIRCLE.total} in total.`],
    ["🏰 Palace",`Only a clan can take it, with lairs of level ${FORT.den}. It is yours while at least one squad stands inside. For the first capture everyone gets ${FORT_PRIZE.crystals} crystals, ${FORT_PRIZE.gold} gold and ${FORT_PRIZE.wood} wood.`],
    ["👹 World boss",`Wakes every ${hours(BOSS.period)} hours for ${hours(BOSS.awake)} hours. Everybody fights it together, with ${BOSS.tries} marches each. All who dealt damage get a reward.`]],
   steps:[["Go hunting","In the camp, tap the eyes of the beasts in the wood behind the wolf. Pick a beast: victories give experience, gold and sometimes gear."],
