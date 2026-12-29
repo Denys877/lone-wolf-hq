@@ -10,7 +10,7 @@ import {clanForts,fortWorld,fortsView,guardsOf,settleForts} from "./lair/forts.m
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
 import {FORT,FORTS,fortWalk,isForts,landOf} from "../../release/clan-empire-preview/fort-world.mjs";
-import {BOSS_CELLS,SECTORS,SIZE,canLive,groundOf,placesAt,marchOffer,leftToday,zone} from "../../release/clan-empire-preview/map-world.mjs";
+import {PALACE,BOSS_SPOTS,bossCell,bossCells,at,SECTORS,SIZE,canLive,groundOf,placesAt,marchOffer,leftToday,zone} from "../../release/clan-empire-preview/map-world.mjs";
 const T=1800000000000,HOUR=3600000,cells=freeCells(),A=randomUUID(),B=randomUUID();
 // Everything the database keeps; players only through the real service.
 function world(clans){
@@ -34,24 +34,26 @@ function world(clans){
 // The first number r after the dice is what decides, so 0 always wins and .99.. always loses.
 const all="0.20.20";
 const winning=chance=>{for(let i=0;;i++){const r=1+i,x=r*48271%2147483647;if(x%100<chance)return i/2147483646;}},losing=(()=>{for(let i=0;;i++){if((1+i)*48271%2147483647%100>=95)return i/2147483646;}})();
-test("four strongholds stand in the middle, clear of everything, each with its quarter",()=>{
- assert.equal(FORTS.length,4);assert.deepEqual(FORTS.map(f=>landOf(f.cell)),[1,2,3,4]);
- const busy=new Set([...BOSS_CELLS,...Array.from({length:SECTORS},(_,s)=>groundOf(s)).flatMap(g=>[...g.sites.flat(),...g.rocks.map(r=>r.cell)])]);
- for(const f of FORTS)assert.ok(zone(f.cell)!=="green"&&!busy.has(f.cell));
- assert.ok(cells.every(c=>landOf(c)===0));assert.ok(placesAt(T).filter(p=>zone(p.cell)!=="green").every(p=>landOf(p.cell)>0));
+test("one palace stands in the very middle, the boss walks around it, nothing else touches either",()=>{
+ assert.equal(FORTS.length,1);assert.equal(PALACE.cells.length,PALACE.wide*PALACE.deep);
+ const p=PALACE.cells.map(at),mid=k=>(Math.min(...p.map(c=>c[k]))+Math.max(...p.map(c=>c[k]))+1)/2;assert.deepEqual([mid("x"),mid("y")],[SIZE/2,SIZE/2]);
+ const all=[...PALACE.cells,...BOSS_SPOTS.flatMap(bossCells)],busy=new Set(Array.from({length:SECTORS},(_,s)=>groundOf(s)).flatMap(g=>[...g.sites.flat(),...g.rocks.map(r=>r.cell)]));
+ assert.equal(new Set(all).size,24+4*9);for(const c of all)assert.ok(landOf(c)===1&&!busy.has(c)&&!canLive(c));
+ assert.deepEqual([0,1,2,3,4].map(bossCell),[...BOSS_SPOTS,BOSS_SPOTS[0]]);
+ assert.ok(cells.every(c=>landOf(c)===0));assert.ok(placesAt(T).filter(p=>zone(p.cell)!=="green").every(p=>landOf(p.cell)===1));
 });
 test("a pack takes a stronghold, reinforces it, earns for the treasury and comes home whole",async()=>{
  const w=world([A,A,B]),[a,b]=w.players;w.roll=winning(5);
  assert.equal(a.view().list[0].guards,FORT.guards);assert.equal(a.view().me,null);
  const id=randomUUID(),sent=await a.act("fort-send:1:"+all,id);assert.deepEqual(await a.act("fort-send:1:"+all,id),sent);
  assert.equal(sent.end,T+fortWalk(a.lair.map.home,FORTS[0].cell));assert.equal(a.energy,100-FORT.energy);assert.equal(headcount(a.lair.army),40);
- await assert.rejects(a.act("fort-send:2:0.3.0"),/lair_unavailable/);await assert.rejects(a.act("fort-back"),/lair_unavailable/);await assert.rejects(a.act("fort-home"),/lair_unavailable/);
+ await assert.rejects(a.act("fort-send:1:0.3.0"),/lair_unavailable/);await assert.rejects(a.act("fort-back"),/lair_unavailable/);await assert.rejects(a.act("fort-home"),/lair_unavailable/);
  assert.deepEqual([a.view().me.phase,a.view().moving.length,a.view().list[0].coming[0].clan.mine],["going",1,true]);
  a.arrive();const v=a.view();assert.ok(isForts(v));assert.deepEqual([v.me.phase,v.list[0].owner.name,v.list[0].owner.mine,v.list[0].squads.length],["in","Серые",true,1]);assert.equal(v.list[0].truce,w.now+FORT.truce);assert.equal(w.players[2].view().list[0].owner.mine,undefined);
  for(const x of [a.key,A,B])assert.ok(!JSON.stringify(v).includes(x));
  await b.act("fort-send:1:"+all);b.arrive();const took=v.list[0].truce-FORT.truce;assert.equal(a.view().list[0].squads.length,2);
  w.now=took+10*HOUR+5;assert.deepEqual(clanForts(w.raw(a),w.now),{gold:10*FORT.gold,wood:10*FORT.wood,held:[1]});
- await assert.rejects(a.act("fort-home"),/lair_unavailable/);const back=await a.act("fort-back");assert.deepEqual([w.clans[0].gold,w.clans[0].wood],[200,300]);
+ await assert.rejects(a.act("fort-home"),/lair_unavailable/);const back=await a.act("fort-back");assert.deepEqual([w.clans[0].gold,w.clans[0].wood],[800,1200]);
  assert.equal(clanForts(w.raw(a),w.now).gold,0,"paid once");
  assert.equal(a.view().me.phase,"back");await assert.rejects(a.act("fort-home"),/lair_unavailable/);w.now=back.end;
  const home=await a.act("fort-home");assert.deepEqual([home.why,home.wounded],["recall",2]);assert.equal(headcount(a.lair.army),40);assert.equal(a.lair.army.fort,null);assert.equal(a.view().me,null);
@@ -59,8 +61,8 @@ test("a pack takes a stronghold, reinforces it, earns for the treasury and comes
  await b.act("fort-back");assert.deepEqual([a.view().list[0].owner,a.view().list[0].guards],[null,FORT.guards]);
 });
 test("a lost attack still wears the guards down, and the squad only has wounds",async()=>{
- const w=world([A]),[a]=w.players;w.roll=losing;await a.act("fort-send:2:"+all);a.arrive();
- const v=a.view();assert.equal(v.list[1].owner,null);assert.ok(v.list[1].guards<FORT.guards);assert.deepEqual([v.me.phase,v.me.why,v.list[1].log[0].won],["back","lost",false]);
+ const w=world([A]),[a]=w.players;w.roll=losing;await a.act("fort-send:1:"+all);a.arrive();
+ const v=a.view();assert.equal(v.list[0].owner,null);assert.ok(v.list[0].guards<FORT.guards);assert.deepEqual([v.me.phase,v.me.why,v.list[0].log[0].won],["back","lost",false]);
  w.now=v.me.at;const home=await a.act("fort-home");assert.equal(home.wounded,Math.floor(40*.35));assert.equal(headcount(a.lair.army),40);
 });
 test("another clan waits for the truce, then beats the squads one after another",async()=>{
@@ -72,23 +74,27 @@ test("another clan waits for the truce, then beats the squads one after another"
  for(const p of [a,b]){assert.equal(p.view().me.why,"driven");w.now=Math.max(w.now,p.view().me.at);}
  assert.equal((await a.act("fort-home")).wounded,Math.floor(40*.4));await b.act("fort-home");assert.equal(headcount(b.lair.army),40);
 });
-test("two strongholds are the most a clan can hold",async()=>{
- const w=world([A,A,A,A]);w.roll=winning(5);const [a,b,c,d]=w.players;
- for(const [p,f] of [[a,1],[b,2],[c,3]])await p.act(`fort-send:${f}:${all}`);
- w.now=Math.max(...[a,b,c].map(p=>p.lair.army.fort.there));const v=d.view();
- assert.equal(v.list.filter(f=>f.owner).length,2);assert.equal([a,b,c].filter(p=>p.view().me.why==="limit").length,1);
- const free=v.list.find(f=>!f.owner).id;await assert.rejects(d.act(`fort-send:${free}:${all}`),/lair_unavailable/);
+test("the four strongholds of old are closed: paid until now, everybody home unhurt, the palace is free",async()=>{
+ const w=world([A,A,B,B]),[a,b,c,d]=w.players,u={scout:0,guard:20,fang:20},squad=(p,start,there,f=0)=>({k:p.key,c:p.clan,n:p.name,h:p.lair.map.home,u,a:100,d:100,start,there,r:5,f});
+ for(const [p,f] of [[a,2],[b,3],[c,4],[d,1]]){p.lair.army.units={scout:0,guard:0,fang:0};p.lair.army.fort={f,units:u,start:T-9*HOUR,there:p===b?T+HOUR:T-8*HOUR};}
+ const old=(clan,x)=>({clan,since:T-8*HOUR,paid:T-3*HOUR-5,truce:0,tired:0,squads:[],coming:[],gone:[],log:[],...x});
+ w.rows=[{id:1,state:old(null,{gone:[{k:d.key,n:d.name,h:d.lair.map.home,at:T-2*HOUR,road:HOUR,hurt:50,why:"limit"}]})},{id:2,state:old(A,{squads:[squad(a,T-9*HOUR,T-8*HOUR,3)]})},{id:3,state:old(null,{coming:[squad(b,T-HOUR,T+HOUR)]})},{id:4,state:old(B,{squads:[squad(c,T-9*HOUR,T-8*HOUR)]})}];
+ const v=a.view();assert.ok(isForts(v));assert.deepEqual([v.list.length,v.list[0].owner,v.list[0].guards,v.me.phase,v.me.why,v.moving.length],[1,null,FORT.guards,"back","recall",0]);
+ assert.equal(validateLair(lairView(a.lair,T,1,undefined,undefined,{map:true})).army.fort.f,1);
+ for(const [p,why,hurt] of [[a,"recall",0],[b,"recall",0],[c,"recall",0],[d,"left",20]]){const r=await p.act("fort-home");assert.deepEqual([r.why,r.wounded],[why,hurt]);assert.equal(headcount(p.lair.army),40);assert.equal(p.view().me,null);}
+ assert.deepEqual(w.clans.map(x=>[x.gold,x.wood]),[[60,90],[60,90]]);assert.deepEqual(w.rows.slice(1).map(r=>r.state),[{},{},{}]);
+ w.roll=winning(5);await a.act("fort-send:1:"+all);a.arrive();assert.equal(a.view().list[0].owner.name,"Серые");await assert.rejects(a.act("fort-send:2:"+all),/invalid_request/);
 });
 test("whoever leaves the clan leaves the stronghold, a closed clan loses it, nobody loses warriors",async()=>{
- const w=world([A,B]),[a,b]=w.players;w.roll=winning(5);await a.act("fort-send:1:"+all);a.arrive();await b.act("fort-send:2:"+all);
+ const w=world([A,B]),[a,b]=w.players;w.roll=winning(5);await a.act("fort-send:1:"+all);a.arrive();
  a.clan=null;assert.deepEqual([a.view().me.phase,a.view().me.why,a.view().list[0].owner],["back","left",null]);w.now=a.view().me.at;assert.equal((await a.act("fort-home")).why,"left");
- b.arrive();w.clans=w.clans.filter(c=>c.id!==B);b.clan=null;assert.equal(b.view().list[1].owner,null);assert.equal(b.view().me.why,"left");
+ await b.act("fort-send:1:"+all);b.arrive();assert.equal(b.view().list[0].owner.name,"Reds");w.clans=w.clans.filter(c=>c.id!==B);b.clan=null;assert.equal(b.view().list[0].owner,null);assert.equal(b.view().me.why,"left");
  // Damaged or lost rows: the squad simply walks home.
- w.rows=[1,2,3,4].map(id=>({id,state:id===2?{squads:"x"}:{}}));const err=console.error;console.error=()=>{};try{assert.equal((await b.act("fort-home")).wounded,0);}finally{console.error=err;}assert.equal(headcount(b.lair.army),40);
+ w.rows=[1,2,3,4].map(id=>({id,state:id===1?{squads:"x"}:{}}));const err=console.error;console.error=()=>{};try{assert.equal((await b.act("fort-home")).wounded,0);}finally{console.error=err;}assert.equal(headcount(b.lair.army),40);
 });
 test("bad orders are refused before anything is saved",async()=>{
  const w=world([A,null,A]),[a,b,c]=w.players,before=JSON.stringify([a.lair,b.lair,w.rows]);
- for(const x of ["fort-send:0:0.3.0","fort-send:5:0.3.0","fort-send:1","fort-send:1:3.0","fort-send:01:0.3.0","fort-back:1","fort-home:x"])await assert.rejects(a.act(x),/invalid_request/,x);
+ for(const x of ["fort-send:0:0.3.0","fort-send:2:0.3.0","fort-send:1","fort-send:1:3.0","fort-send:01:0.3.0","fort-back:1","fort-home:x"])await assert.rejects(a.act(x),/invalid_request/,x);
  for(const x of ["fort-send:1:0.2.0","fort-send:1:1.3.0","fort-home","fort-back"])await assert.rejects(a.act(x),/lair_unavailable/,x);
  await assert.rejects(b.act("fort-send:1:"+all),/lair_unavailable/);
  c.lair.levels.den=2;await assert.rejects(c.act("fort-send:1:"+all),/lair_unavailable/);c.lair.levels.den=3;c.energy=19;await assert.rejects(c.act("fort-send:1:"+all),/insufficient_energy/);
@@ -98,18 +104,26 @@ test("bad orders are refused before anything is saved",async()=>{
 });
 test("the land of the own stronghold gives a quarter more, within the daily limit",async()=>{
  const w=world([A,A,B]),[a,b,c]=w.players;w.roll=winning(5);await a.act("fort-send:1:"+all);a.arrive();
- const p=placesAt(w.now).find(x=>landOf(x.cell)===1&&["mine","wood"].includes(x.kind)),q=placesAt(w.now).find(x=>landOf(x.cell)===2&&["mine","wood"].includes(x.kind));
+ const p=placesAt(w.now).find(x=>landOf(x.cell)===1&&["mine","wood"].includes(x.kind));
  const power={attack:20*4+200,defense:280,carry:40},want=bonus=>marchOffer(p,b.lair.map.home,power,leftToday(null,w.now),40,w.now,bonus).loot;
  await b.act(`march:${p.id}:${all}`);assert.deepEqual(b.lair.army.march.loot,want(FORT.bonus));assert.ok(want(FORT.bonus).gold+want(FORT.bonus).wood>want(0).gold+want(0).wood);
- await c.act(`march:${q.id}:${all}`);assert.ok(c.lair.army.march.loot.gold<=500);
+ assert.equal(c.view().list[0].owner.mine,undefined);
  const rich=marchOffer(p,0,{attack:1,defense:1,carry:99999},leftToday(null,w.now),9999,w.now,25).loot;assert.ok(rich.gold<=500&&rich.wood<=800);
 });
 test("the snapshot and the map answer pass the checks of the page; old saves open unchanged",async()=>{
  const w=world([A]),[a]=w.players;assert.equal(cleanLair(newLair(T)).army.fort,null);
- await a.act("fort-send:4:0.3.0");assert.deepEqual(validateLair(lairView(a.lair,w.now,1,undefined,undefined,{map:true})).army.fort,{f:4,n:3,start:T,there:a.lair.army.fort.there});
+ await a.act("fort-send:1:0.3.0");assert.deepEqual(validateLair(lairView(a.lair,w.now,1,undefined,undefined,{map:true})).army.fort,{f:1,n:3,start:T,there:a.lair.army.fort.there});
  const read=createMapService({verifySession:async()=>({provider:"telegram",subject:"7"}),memory:memoryOf(()=>({...districtRows(w),forts:w.raw(a)}))});
  assert.ok(isForts((await read({proof:"x",area:"75.75.124.124"})).forts));assert.throws(()=>fortWorld({}),/invalid_database_response/);
  assert.throws(()=>cleanLair({...a.lair,army:{...a.lair.army,fort:{f:9}}}),/invalid_lair_state/);
  // A long siege keeps the rows small: twenty squads and a full log.
  const big=fortWorld(w.raw(a));assert.equal(guardsOf(big.forts[0]),150);assert.equal(settleForts(big,T).income.size,0);
+});
+test("a squad on its way to the palace is seen in the middle even when its lair is far away",async()=>{
+ const {createMapService}=await import("./lair/map.mjs"),home=[...cells].sort((a,b)=>a-b)[0],key="k1",A1="11111111-1111-4111-8111-aaaaaaaaaaaa",u={scout:0,guard:0,fang:9};
+ const squad={k:key,c:A1,n:"Z",h:home,u,a:9,d:9,start:T-60000,there:T+60000,r:5,f:0},state={palace:true,clan:null,since:0,paid:0,truce:0,tired:0,squads:[],coming:[squad],gone:[],log:[]};
+ const w={now:T,from:T,rows:[{key,name:"Z",home,den:3,subject:"9"}],crowd:[1],homes:[home],taken:new Map(),struck:new Map(),banner:()=>null,raw:{forts:{forts:[{id:1,state},...[2,3,4].map(id=>({id,state:{}}))],clans:[{id:A1,name:"A",crest:1}],members:[{k:key,c:A1,n:"Z"}]}}};
+ const read=area=>createMapService({verifySession:async()=>({provider:"telegram",subject:"1"}),memory:{read:async()=>w}})({proof:"x",area});
+ assert.deepEqual((await read("95.95.105.105")).players.map(p=>p.home),[home]);
+ state.coming=[];assert.deepEqual((await read("95.95.105.105")).players,[]);
 });

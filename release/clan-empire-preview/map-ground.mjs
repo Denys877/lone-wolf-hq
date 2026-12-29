@@ -1,19 +1,24 @@
-import {ACROSS,BOSS_CELLS,FORT_CELLS,SECTOR,SIZE,at,blockOf,groundOf} from "./map-world.mjs";
+import {ACROSS,BOSS_SPOTS,PALACE,SECTOR,SIZE,at,blockOf,bossCell,groundOf} from "./map-world.mjs";
 // The land of the world map. Only the sectors on the screen are ever grown, and
 // only the last few are remembered, so a phone never holds the whole district.
 export const CELL=128,WORLD=SIZE*CELL,WIDE=SECTOR*CELL;
-export const size={den0:216,den1:264,den2:304,den3:344,mine:148,wood:148,vault:148,ruins:140,beast:144,boss:240,fort:200,firs:120,trees:128,fir:76,bush:80,rock:112,stones:88,mount:196,lake:176,log:96,down0:76,down1:76,up0:76,up1:76};
+export const size={den0:216,den1:264,den2:304,den3:344,mine:148,wood:148,vault:148,ruins:140,beast:144,boss:380,firs:120,trees:128,fir:76,bush:80,rock:112,stones:88,mount:196,lake:176,log:96,down0:76,down1:76,up0:76,up1:76};
 export const middle=cell=>{const p=at(cell);return {x:(p.x+.5)*CELL,y:(p.y+.5)*CELL};};
 // The middle of the four cells of a lair, a little lower: the picture grows upwards.
 export const heart=cell=>{const {x,y}=at(blockOf(cell).cells[0]);return {x:(x+1)*CELL,y:(y+1)*CELL+40};};
-export const boss={cell:BOSS_CELLS[0],x:WORLD/2,y:WORLD/2+40,kind:"boss"};
+// Three by three cells of the boss, and the palace with its middle on the middle of the map.
+export const bossAt=round=>{const cell=bossCell(round),p=middle(cell);return {cell,x:p.x,y:p.y+110,kind:"boss"};};
+export const palace={cell:PALACE.cell,x:WORLD/2,y:WORLD/2+70,kind:"fort",fort:1};
+// What nobody walks through: {x,y,w,h}, the middle and half of the sides.
+const WALLS=[{x:WORLD/2,y:WORLD/2,w:PALACE.wide*CELL/2,h:PALACE.deep*CELL/2},...BOSS_SPOTS.map(c=>({...middle(c),w:CELL*1.5,h:CELL*1.5}))];
+export const wallsOf=homes=>[...WALLS,...homes.map(h=>{const p=heart(h);return {x:p.x,y:p.y-40,w:CELL,h:CELL};})];
 const KEEP=16,grown=new Map();
 // {k,x,y,r} of one sector: mountains and lakes first, then woods around the sites.
 export function natureOf(sector){
  const known=grown.get(sector);
  if(known){grown.delete(sector);grown.set(sector,known);return known;}
  const {rocks,sites}=groundOf(sector),left=sector%ACROSS*WIDE,top=Math.floor(sector/ACROSS)*WIDE,list=rocks.map(r=>({k:r.kind,...middle(r.cell),r:r.kind==="lake"?78:88}));
- const clearings=[...sites.flat(),...FORT_CELLS].map(middle).concat(boss).filter(p=>p.x>left-200&&p.x<left+WIDE+200&&p.y>top-200&&p.y<top+WIDE+200);
+ const clearings=sites.flat().map(middle).concat(BOSS_SPOTS.map(c=>({...middle(c),far:240})),[-300,-100,100,300].flatMap(d=>[-170,60,230].map(e=>({x:WORLD/2+d,y:WORLD/2+e,far:190})))).filter(p=>p.x>left-300&&p.x<left+WIDE+300&&p.y>top-300&&p.y<top+WIDE+300);
  // Neighbours in space only: a coarse grid keeps the growth short.
  const G=256,N=Math.ceil(WIDE/G)+2,grid=new Map(),spot=(x,y)=>Math.floor((y-top)/G+1)*N+Math.floor((x-left)/G+1);
  const keep=n=>{list.push(n);note(n);},note=n=>{const k=spot(n.x,n.y);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(n);};
@@ -23,7 +28,7 @@ export function natureOf(sector){
   const x=left+24+rnd()*(WIDE-48),y=top+40+rnd()*(WIDE-44),wood=Math.sin(x/210)+Math.cos(y/250+x/480),q=rnd();
   if(wood<0&&q>.14)continue;
   const k=wood>.25?(q<.42?"firs":q<.72?"trees":q<.92?"fir":"log"):(q<.05?"bush":q<.08?"stones":q<.1?"rock":"fir"),r=size[k]*.36;
-  if(clearings.some(p=>Math.hypot(p.x-x,(p.y-y)*1.2)<(p.kind==="boss"?130:62)+r))continue;
+  if(clearings.some(p=>Math.hypot(p.x-x,(p.y-y)*1.2)<(p.far??62)+r))continue;
   let free=true;const at0=spot(x,y);
   for(let j=-1;j<2&&free;j++)for(let h=-1;h<2&&free;h++)for(const n of grid.get(at0+j*N+h)??[])if(Math.hypot(n.x-x,(n.y-y)*1.4)<(n.r+r)*.8){free=false;break;}
   if(free)keep({k,x,y,r});
@@ -36,9 +41,18 @@ export function sectorsIn({x0,y0,x1,y1}){
  const list=[];for(let y=Math.floor(y0/SECTOR);y<=Math.floor(y1/SECTOR);y++)for(let x=Math.floor(x0/SECTOR);x<=Math.floor(x1/SECTOR);x++)list.push(y*ACROSS+x);
  return list;
 }
+// The part of a road inside a wall is replaced by the shorter way along its sides.
+function around(p,{x,y,w,h}){
+ const W=w+10,H=h+10,inside=v=>Math.abs(v[0]-x)<W&&Math.abs(v[1]-y)<H,i=p.findIndex(inside);if(i<1)return p;
+ const j=p.findLastIndex?.(inside)??p.length-1-[...p].reverse().findIndex(inside);if(j>p.length-2)return p;
+ const a=p[i-1],b=p[j+1],corner=[[x+W,y-H],[x+W,y+H],[x-W,y+H],[x-W,y-H]];
+ const side=v=>{const d=[v[1]-y+H,x+W-v[0],y+H-v[1],v[0]-x+W],k=d.indexOf(Math.min(...d));return k;},s=side(a),t=side(b),long=l=>[a,...l,b].reduce((n,v,k,q)=>k?n+Math.hypot(v[0]-q[k-1][0],v[1]-q[k-1][1]):0,0);
+ const one=[],two=[];for(let k=s;k!==t;k=(k+1)%4)one.push(corner[k]);for(let k=s;k!==t;k=(k+3)%4)two.push(corner[(k+3)%4]);
+ return [...p.slice(0,i),...(long(one)<=long(two)?one:two),...p.slice(j+1)];
+}
 // The shortest way around mountains and lakes. Short walks look at every tree,
 // long ones use a coarser grid, so even a walk across the district is quick.
-export function route(a,b){
+export function route(a,b,walls=[]){
  const span=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))/CELL,STEP=span<=14?64:span<=45?128:256,pad=4*CELL;
  const left=Math.max(0,Math.floor((Math.min(a.x,b.x)-pad)/STEP)),top=Math.max(0,Math.floor((Math.min(a.y,b.y)-pad)/STEP));
  const W=Math.min(Math.ceil(WORLD/STEP),Math.ceil((Math.max(a.x,b.x)+pad)/STEP))-left,H=Math.min(Math.ceil(WORLD/STEP),Math.ceil((Math.max(a.y,b.y)+pad)/STEP))-top;
@@ -50,6 +64,7 @@ export function route(a,b){
    if(rough[j*W+i]<slow&&Math.hypot(n.x-(i+left+.5)*STEP,(y-(j+top+.5)*STEP)*(solid?1.15:1.5))<far)rough[j*W+i]=slow;
   }
  }
+ for(const q of walls){const m=fine?26:STEP*.42;for(let j=Math.max(0,Math.floor((q.y-q.h-m)/STEP)-top);j<=Math.min(H-1,Math.floor((q.y+q.h+m)/STEP)-top);j++)for(let i=Math.max(0,Math.floor((q.x-q.w-m)/STEP)-left);i<=Math.min(W-1,Math.floor((q.x+q.w+m)/STEP)-left);i++)if(Math.abs((i+left+.5)*STEP-q.x)<q.w+m&&Math.abs((j+top+.5)*STEP-q.y)<q.h+m)rough[j*W+i]=250;}
  const cap=(n,max)=>Math.min(max-1,Math.max(0,n)),id=p=>cap(Math.floor((p.y+16)/STEP)-top,H)*W+cap(Math.floor(p.x/STEP)-left,W),s=id(a),t=id(b);
  const cost=new Float64Array(W*H).fill(Infinity),from=new Int32Array(W*H).fill(-1),h=n=>Math.hypot(n%W-t%W,Math.floor(n/W)-Math.floor(t/W));
  // A small heap of [estimate, node].
@@ -70,6 +85,11 @@ export function route(a,b){
  p.reverse();if(p.length<2)p=[[0,0],[0,0]];
  p[0]=[a.x,a.y+24];p[p.length-1]=[b.x,b.y+32];
  for(let k=0;k<3;k++)p=p.map((q,i)=>i&&i<p.length-1?[(p[i-1][0]+2*q[0]+p[i+1][0])/4,(p[i-1][1]+2*q[1]+p[i+1][1])/4]:q);
+ // A long road is found on wide steps, so it may still cut a wall: it goes around it.
+ if(walls.length){
+  p=p.flatMap((q,i)=>{const n=p[i+1],k=n?Math.ceil(Math.hypot(n[0]-q[0],n[1]-q[1])/24):1;return Array.from({length:k},(_,j)=>n?[q[0]+(n[0]-q[0])*j/k,q[1]+(n[1]-q[1])*j/k]:q);});
+  for(const w of walls)p=around(p,w);
+ }
  const d=[0];for(let i=1;i<p.length;i++)d.push(d[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
  return {p,d,length:d.at(-1)};
 }

@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {bossView,isBossRecord} from "./world-boss.mjs";
 import {fortsView} from "./forts.mjs";
-import {BOSS_CELLS,DAY,KINDS,SIZE,STRIKE,at,crowdOf,goneAt,pointOf,isCell,isSpy,sectorOf} from "../../../release/clan-empire-preview/map-world.mjs";
+import {PALACE,bossCell,bossRound,DAY,KINDS,SIZE,STRIKE,at,crowdOf,goneAt,pointOf,isCell,isSpy,sectorOf} from "../../../release/clan-empire-preview/map-world.mjs";
 import {ROLES,isBanner} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {DISTRICTS,FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
 // The player's own part of the world map, kept inside the lair state:
@@ -105,9 +105,9 @@ export function createMapService({verifySession,memory}){
   const w=await memory.read(proof,identity.subject,FIRST),{now,rows}=w,me=rows.find(r=>r.subject===identity.subject)??null;
   const role=ROLES.includes(me?.role)?me.role:null,clan=role?me.clan:null;
   const hunt=bossView(rows.filter(r=>r.boss||r.squad).map(r=>({name:r.name,me:r===me,home:r.home,boss:r.boss,squad:r.squad})),now);
-  const forts=fortsView({...w.raw.forts,me:me?.key??null,clan},now),heart=BOSS_CELLS[0];
-  const shown=rows.filter(r=>r===me||inside(area,r.home)||me&&r.strike?.v===me.key&&r.strike.end>now||
-   r.march&&r.march.end>now&&crosses(area,r.home,pointOf(r.march.p).cell)||r.strike&&r.strike.end>now&&crosses(area,r.home,r.strike.home)||hunt.squads.has(r.home)&&crosses(area,r.home,heart));
+  const forts=fortsView({...w.raw.forts,me:me?.key??null,clan},now);
+  const sieges=new Set(forts.moving.filter(m=>m.end>now).map(m=>m.home)),shown=rows.filter(r=>r===me||inside(area,r.home)||me&&r.strike?.v===me.key&&r.strike.end>now||
+   r.march&&r.march.end>now&&crosses(area,r.home,pointOf(r.march.p).cell)||r.strike&&r.strike.end>now&&crosses(area,r.home,r.strike.home)||hunt.squads.has(r.home)&&crosses(area,r.home,bossCell(bossRound(r.squad.start).n))||sieges.has(r.home)&&crosses(area,r.home,PALACE.cell));
   const closed=[];for(let s=0;s<w.crowd.length;s++)for(const c of w.taken.get(s)??[])if(c[1]>now&&inside(area,pointOf(c[0]).cell))closed.push(c);
   return {now,district:FIRST,boss:hunt.boss,clan:{role},forts,closed,crowd:w.crowd,
    mates:clan?rows.filter(r=>r!==me&&r.clan===clan).map(r=>({name:String(r.name),home:r.home})):[],...(area.all?{homes:w.homes}:{}),

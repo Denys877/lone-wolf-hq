@@ -1,21 +1,22 @@
-import {FORT_CELLS,HALF,at,zone,isCell,strikeWalk} from "./map-world.mjs";
+import {PALACE,zone,isCell,strikeWalk} from "./map-world.mjs";
 import {isBanner} from "./clan-world.mjs";
-// The four strongholds around the world boss, shared by the server and the page.
-// A clan holds one as long as a squad of its wolves stands inside. Squads fight
+// The palace in the middle of the map, shared by the server and the page. It is the
+// one stronghold of the district and brings what four of them brought before.
+// A clan holds it as long as a squad of its wolves stands inside. Squads fight
 // one after another, so a siege is the work of a whole pack.
 const HOUR=3600000;
-export const FORT=Object.freeze({den:3,energy:20,guards:150,truce:6*HOUR,most:2,gold:20,wood:30,bonus:25,
+export const FORT=Object.freeze({den:3,energy:20,guards:150,truce:6*HOUR,gold:80,wood:120,bonus:25,
  // A squad that has won is tired: what is left of its strength after a fight.
  tired:{attack:.75,defense:.9},least:.4,hurt:{lost:35,fight:5,most:60}});
-export const FORTS=Object.freeze(FORT_CELLS.map((cell,i)=>Object.freeze({id:i+1,cell})));
+export const FORTS=Object.freeze([Object.freeze({id:1,cell:PALACE.cell})]);
 export const fortOf=id=>FORTS.find(f=>f.id===id)??null;
-// A quarter of the middle belongs to each stronghold.
-export const landOf=cell=>zone(cell)==="green"?0:1+(at(cell).x>=HALF)+2*(at(cell).y>=HALF);
+// The whole middle belongs to it.
+export const landOf=cell=>zone(cell)==="green"?0:1;
 export const fortWalk=strikeWalk;
-export const FORT_WHY=Object.freeze(["lost","driven","recall","truce","limit","left"]);
+export const FORT_WHY=Object.freeze(["lost","driven","recall","truce","left"]);
 const count=n=>Number.isSafeInteger(n)&&n>=0,plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const trip=m=>plain(m)&&[m.start,m.there,m.leave,m.end].every(count);
-// What the map may answer about the strongholds.
+// What the map may answer about the palace.
 export function isForts(p){
  return plain(p)&&Array.isArray(p.list)&&p.list.length===FORTS.length&&p.list.every((f,i)=>plain(f)&&f.id===i+1&&(f.owner===null||isBanner(f.owner))&&[f.truce,f.guards].every(count)&&
    Array.isArray(f.squads)&&f.squads.every(s=>plain(s)&&typeof s.name==="string"&&count(s.defense)&&count(s.n)&&(s.me===undefined||s.me===true))&&

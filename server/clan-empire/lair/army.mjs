@@ -1,6 +1,5 @@
 import {cleanLeaders,leadership,leadersView} from "./leaders.mjs";
 import {odds,pointOf,isCell} from "../../../release/clan-empire-preview/map-world.mjs";
-import {fortOf} from "../../../release/clan-empire-preview/fort-world.mjs";
 // Pure rules of the barracks. The squad lives inside the lair state, so no
 // migration is needed. Time comes from the server and is settled when read.
 export const UNITS=Object.freeze(["scout","guard","fang"]);
@@ -45,11 +44,11 @@ export function cleanArmy(a){
   a.strike!==undefined&&a.strike!==null&&!isStrike(a.strike)||
   a.guard!==undefined&&a.guard!==null&&!isGuard(a.guard)||
   a.boss!==undefined&&a.boss!==null&&!isHunt(a.boss)||
-  a.fort!==undefined&&a.fort!==null&&(!plain(a.fort)||!fortOf(a.fort.f)||!isSquad(a.fort.units)||!whole(a.fort.start)||!whole(a.fort.there)||a.fort.there<a.fort.start)||
+  a.fort!==undefined&&a.fort!==null&&(!plain(a.fort)||![1,2,3,4].includes(a.fort.f)||!isSquad(a.fort.units)||!whole(a.fort.start)||!whole(a.fort.there)||a.fort.there<a.fort.start)||
   a.train!==null&&(!plain(a.train)||!UNITS.includes(a.train.unit)||!whole(a.train.n)||!span(a.train))||
   a.raid!==null&&(!plain(a.raid)||!Object.hasOwn(RAIDS,a.raid.id)||!isSquad(a.raid.units)||!span(a.raid)||!whole(a.raid.chance)||a.raid.chance>95||
    !isLoot(a.raid.loot)||a.raid.lead!==undefined&&!Object.hasOwn(leaders,a.raid.lead)))throw Error("invalid_lair_state");
- return {...a,march:a.march??null,strike:a.strike??null,boss:a.boss??null,fort:a.fort??null,guard:a.guard??null,leaders};
+ return {...a,march:a.march??null,strike:a.strike??null,boss:a.boss??null,fort:a.fort?{...a.fort,f:1}:null,guard:a.guard??null,leaders};
 }
 export function settleArmy(a,now){
  let units=a.units,train=a.train;

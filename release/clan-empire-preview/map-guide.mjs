@@ -1,14 +1,14 @@
-import {FORT_CELLS,GREEN,HALF,RED,SIZE,at} from "./map-world.mjs";
+import {bossCell,bossRound,GREEN,HALF,RED,SIZE,at} from "./map-world.mjs";
 import {crestColor} from "./clan-view.mjs";
 // Finding the way in a big district: the small map, a jump to coordinates and
 // places to remember. Bookmarks and the zoom are only a convenience of this device.
 const words={
  ru:{small:"Мини-карта",fold:"Свернуть мини-карту",open:"Показать мини-карту",where:"Координаты",title:"Куда идём?",here:"Ты смотришь на",go:"Перейти",own:"К моей цитадели",heart:"В центр",share:"Поделиться координатами",keep:"Запомнить это место",kept:"Запомненные места",none:"Пока пусто. Наведи карту на нужное место и запомни его.",full:"Можно запомнить не больше 12 мест.",drop:"Забыть",bad:"Введи числа от 0 до 199.",copied:"Скопировано",
-  zones:["Зелёные земли: здесь живут стаи.","Жёлтый пояс: добыча богаче, враги сильнее.","Красный центр: крепости и мировой босс."]},
+  zones:["Зелёные земли: здесь живут стаи.","Жёлтый пояс: добыча богаче, враги сильнее.","Красный центр: дворец и мировой босс."]},
  uk:{small:"Мінімапа",fold:"Згорнути мінімапу",open:"Показати мінімапу",where:"Координати",title:"Куди йдемо?",here:"Ти дивишся на",go:"Перейти",own:"До моєї цитаделі",heart:"До центру",share:"Поділитися координатами",keep:"Запам’ятати це місце",kept:"Запам’ятовані місця",none:"Поки порожньо. Наведи мапу на потрібне місце й запам’ятай його.",full:"Можна запам’ятати не більше 12 місць.",drop:"Забути",bad:"Введи числа від 0 до 199.",copied:"Скопійовано",
-  zones:["Зелені землі: тут живуть зграї.","Жовтий пояс: здобич багатша, вороги сильніші.","Червоний центр: фортеці та світовий бос."]},
+  zones:["Зелені землі: тут живуть зграї.","Жовтий пояс: здобич багатша, вороги сильніші.","Червоний центр: палац та світовий бос."]},
  en:{small:"Small map",fold:"Fold the small map",open:"Show the small map",where:"Coordinates",title:"Where to?",here:"You are looking at",go:"Go",own:"To my citadel",heart:"To the centre",share:"Share the coordinates",keep:"Remember this place",kept:"Remembered places",none:"Nothing yet. Bring the map to a place and remember it.",full:"No more than 12 places can be remembered.",drop:"Forget",bad:"Enter numbers from 0 to 199.",copied:"Copied",
-  zones:["Green lands: packs live here.","Yellow belt: richer loot, stronger enemies.","Red centre: strongholds and the world boss."]}
+  zones:["Green lands: packs live here.","Yellow belt: richer loot, stronger enemies.","Red centre: the palace and the world boss."]}
 };
 export const guideWords=language=>words[language]??words.ru;
 export const point=cell=>{const {x,y}=at(cell);return "X "+x+" · Y "+y;};
@@ -58,8 +58,8 @@ export function createSmallMap({doc,canvas,jump}){
   // Drawn again only when the answer of the server has changed.
   base({homes=[],mates=[],own,forts}){
    for(const [edge,color] of [[0,"#23412c"],[GREEN,"#5b4d22"],[RED,"#58251f"]]){b.fillStyle=color;b.fillRect(edge,edge,SIZE-2*edge,SIZE-2*edge);}
-   for(const [i,cell] of FORT_CELLS.entries()){const o=forts?.[i]?.owner;if(o){b.globalAlpha=.4;b.fillStyle=crestColor(o.crest);b.fillRect(i%2?HALF:GREEN,i>1?HALF:GREEN,HALF-GREEN,HALF-GREEN);b.globalAlpha=1;}dot(cell,"#e0d3b4",7);}
-   dot(HALF*SIZE+HALF,"#ff7a5c",9);
+   const o=forts?.[0]?.owner;if(o){b.globalAlpha=.4;b.fillStyle=crestColor(o.crest);b.fillRect(GREEN,GREEN,SIZE-2*GREEN,SIZE-2*GREEN);b.globalAlpha=1;}
+   b.fillStyle="#e0d3b4";b.fillRect(HALF-8,HALF-5,16,11);dot(bossCell(bossRound(Date.now()).n),"#ff7a5c",9);
    for(const h of homes)dot(h,"#a9c3b2",2);
    for(const m of mates)dot(m.home,"#ffd36b",5);
    if(Number.isInteger(own)){dot(own,"#14110c",10);dot(own,"#ffffff",7);}

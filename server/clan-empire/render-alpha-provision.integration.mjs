@@ -704,7 +704,7 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  const giveId=randomUUID(),old=await third.readSnapshot();await third.v04.lair("clan-give:100.50",giveId);await third.v04.lair("clan-give:100.50",giveId);const paidNow=await third.readSnapshot(),safe=(await page(a)).mine;
  assert.equal(old.wallet.gold-paidNow.wallet.gold,100);assert.ok(paidNow.lair.wood<old.lair.wood);assert.deepEqual([safe.gold,safe.wood],[100,50]);
  await refused(third,"give:1000000.0",/insufficient_gold/);await refused(third,"give:0.1000000",/insufficient_materials/);assert.equal((await page(a)).mine.gold,100);await unthrottle();
- // Strongholds: one squad across devices, one battle for everybody, paid to the treasury once.
+ // The palace: one squad across devices, one battle for everybody, paid to the treasury once.
  {
  const keep=await owner.unsafe("select account_id,lair_state from clan_empire.characters"),forts=async e=>(await mapOf(e)).forts,rows=()=>owner.unsafe("select id,state from clan_empire.forts order by id");
  await owner.unsafe("update clan_empire.characters set energy=100,energy_at=clock_timestamp()");for(const q of ["select * from clan_empire.forts","update clan_empire.forts set state='{}'","select clan_empire.forts_world_v1('"+thirdAccount+"')"])await assert.rejects(asHunter(thirdAccount,q,[]),{code:"42501"});
@@ -712,17 +712,17 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  assert.ok((await forts(a)).list.every(f=>f.owner===null));assert.equal((await rows()).length,4);
  for(const x of [account.account_id,otherAccount,thirdAccount])await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{army,units}','{\"scout\":0,\"guard\":0,\"fang\":300}') where account_id=$1",[x]);
  const goId=randomUUID(),sent=await Promise.all([a.v04.lair("fort-send:1:0.0.150",goId),b.v04.lair("fort-send:1:0.0.150",goId)]);assert.deepEqual(sent[0],sent[1]);
- await Promise.all([third.v04.lair("fort-send:1:0.0.100",randomUUID()),other.v04.lair("fort-send:2:0.0.150",randomUUID())]);await unthrottle();
- await assert.rejects(a.v04.lair("fort-send:2:0.0.3",randomUUID()),/lair_unavailable/);await assert.rejects(a.v04.lair("fort-home",randomUUID()),/lair_unavailable/);
- assert.deepEqual((await rows()).map(r=>(r.state.coming??[]).length),[2,1,0,0]);const way=await forts(other);assert.equal(way.moving.length,3);assert.equal(way.me.phase,"going");
+ await Promise.all([third.v04.lair("fort-send:1:0.0.100",randomUUID())]);await unthrottle();
+ await assert.rejects(a.v04.lair("fort-send:1:0.0.3",randomUUID()),/lair_unavailable/);await assert.rejects(a.v04.lair("fort-home",randomUUID()),/lair_unavailable/);
+ assert.deepEqual((await rows()).map(r=>(r.state.coming??[]).length),[2,0,0,0]);const way=await forts(other);assert.equal(way.moving.length,2);assert.equal(way.me,null);
  // Three hours pass: dice that win are put into the saved squads.
  const past=async(ms,win)=>{for(const r of await rows()){if(!r.state.coming)continue;const back=l=>l.map(x=>({...x,...(x.start!==undefined?{start:x.start-ms,there:x.there-ms,...(win?{r:3}:{})}:{at:x.at-ms})}));
   await owner.unsafe("update clan_empire.forts set state=$2::text::jsonb where id=$1",[r.id,JSON.stringify({...r.state,since:Math.max(0,r.state.since-ms),paid:Math.max(0,r.state.paid-ms),truce:Math.max(0,r.state.truce-ms),coming:back(r.state.coming),squads:back(r.state.squads),gone:back(r.state.gone)})]);}};
  await past(3*3600000+600000,true);await forgotten();const seen=await forts(a),same=await forts(other);
- assert.deepEqual(seen.list.map(f=>f.owner?.name??null),["Ночная стая","Red Moon",null,null]);assert.deepEqual(same.list.map(f=>f.squads.length),seen.list.map(f=>f.squads.length));assert.equal(seen.list[0].squads.length,2);assert.equal(seen.me.phase,"in");
+ assert.deepEqual(seen.list.map(f=>f.owner?.name??null),["Ночная стая"]);assert.deepEqual(same.list.map(f=>f.squads.length),seen.list.map(f=>f.squads.length));assert.equal(seen.list[0].squads.length,2);assert.equal(seen.me.phase,"in");
  for(const x of [account.account_id,thirdAccount,otherAccount,ours,theirs])assert.ok(!JSON.stringify(seen).includes(x));
- const pending=(await page(third)).mine;assert.deepEqual(pending.forts,[1]);assert.ok(pending.gold>100&&(pending.gold-100)%20===0,"earned "+pending.gold);
- const backId=randomUUID(),called=await Promise.all([a.v04.lair("fort-back",backId),b.v04.lair("fort-back",backId)]);assert.deepEqual(called[0],called[1]);await unthrottle();
+ const pending=(await page(third)).mine;assert.deepEqual(pending.forts,[1]);assert.ok(pending.gold>100&&(pending.gold-100)%80===0,"earned "+pending.gold);
+ const backId=randomUUID(),called=await Promise.all([a.v04.lair("fort-back",backId),b.v04.lair("fort-back",backId)]);assert.deepEqual(called[0],called[1]);await unthrottle();await assert.rejects(other.v04.lair("fort-send:1:0.0.150",randomUUID()),/lair_unavailable/,"the truce");await unthrottle();
  const kept=(await page(third)).mine;assert.deepEqual([kept.gold,kept.wood],[pending.gold,pending.wood]);assert.equal(Number((await owner.unsafe("select gold from clan_empire.clans where id=$1",[ours]))[0].gold),kept.gold);
  await assert.rejects(a.v04.lair("fort-home",randomUUID()),/lair_unavailable/);await past(3600000,false);
  const homeId=randomUUID(),came=await Promise.all([a.v04.lair("fort-home",homeId),b.v04.lair("fort-home",homeId)]);assert.deepEqual(came[0],came[1]);assert.equal(came[0].why,"recall");assert.equal((await forts(a)).me,null);
@@ -736,7 +736,7 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  assert.deepEqual(await bank(),{level:2,gold:25000,wood:7000});await clan(a,"grow:3");assert.deepEqual(await bank(),{level:3,gold:5000,wood:1000});assert.equal((await page(a)).mine.level,3);await unthrottle();
  }
  await owner.unsafe("update clan_empire.forts set state='{}'");await owner.unsafe("update clan_empire.clans set gold=100,wood=50 where id=$1",[ours]);await unthrottle();
- console.log("PASS strongholds: hidden before, one squad and one battle for every device, two clans apart, treasury paid once, everybody home, tables out of reach.");
+ console.log("PASS palace: hidden before, one squad and one battle for every device, a truce for the other clan, treasury paid once, everybody home, tables out of reach.");
  }
  // The fire: real events with their own dates, once across devices, for the pack only.
  {

@@ -16,7 +16,7 @@ test("a squad walks out, stays for the work and walks home",()=>{
  assert.deepEqual([50,200,350].map(now=>progress(m,now).back),[false,false,true]);
 });
 test("every place has its picture, and a page without the map markup keeps working",async()=>{
- for(const k of new Set([...Object.keys(KINDS),"mount","lake","den0","den1","den2","den3","boss","fort","ground","up0","up1","down0","down1","clash","dome"]))await access(new URL("./assets/map/"+k+".webp",import.meta.url));
+ for(const k of new Set([...Object.keys(KINDS),"mount","lake","den0","den1","den2","den3","boss","palace","ground","up0","up1","down0","down1","clash","dome"]))await access(new URL("./assets/map/"+k+".webp",import.meta.url));
  assert.equal(mountMap({doc:{getElementById:()=>null},read(){},act(){},open(){}}),null);
 });
 test("a warning names the raider in every language, and the camp marks it",()=>{
@@ -28,12 +28,12 @@ test("a scouting report is checked before it is shown",()=>{
  const spy={home:5,at:1,level:3,defense:60,wood:10,units:[1,2,3]};assert.equal(isSpy(spy),true);
  for(const bad of [null,{...spy,units:[1,2]},{...spy,home:-1},{...spy,wood:-5}])assert.equal(isSpy(bad),false);
 });
-test("the lines about a stronghold exist in every language and follow the squad",()=>{
- const t={d:"d",h:"h",m:"m"},own={f:2,start:0,there:600000},list=[1,2,3,4].map(id=>({id,owner:id===2?{name:"Pack",crest:1,mine:true}:null,truce:0,guards:0,squads:[],coming:id===2?[{name:"Z",there:900000,clan:{name:"Reds",crest:2}},{name:"Q",there:1000,clan:{name:"Pack",crest:1,mine:true}}]:[],log:[]}));
+test("the lines about the palace exist in every language and follow the squad",()=>{
+ const t={d:"d",h:"h",m:"m"},own={f:1,start:0,there:600000},list=[1].map(id=>({id,owner:id===1?{name:"Pack",crest:1,mine:true}:null,truce:0,guards:0,squads:[],coming:id===1?[{name:"Z",there:900000,clan:{name:"Reds",crest:2}},{name:"Q",there:1000,clan:{name:"Pack",crest:1,mine:true}}]:[],log:[]}));
  for(const l of ["ru","uk","en"]){
-  assert.deepEqual(Object.keys(fortWords(l)).sort(),Object.keys(fortWords("ru")).sort());assert.deepEqual(Object.keys(fortWords(l).why).sort(),[...FORT_WHY].sort());assert.equal(fortWords(l).names.length,4);
+  assert.deepEqual(Object.keys(fortWords(l)).sort(),Object.keys(fortWords("ru")).sort());assert.deepEqual(Object.keys(fortWords(l).why).sort(),[...FORT_WHY].sort());assert.equal(fortWords(l).names.length,1);
   assert.match(fortAlarm({list},0,l,t),/Reds.*15/);assert.equal(fortAlarm({list},900000,l,t),"");assert.equal(fortAlarm(undefined,0,l,t),"");assert.match(fortReport({why:"driven",wounded:3},l),/3/);
-  assert.match(fortTrip(own,null,0,l,t).text,/10/);assert.equal(fortTrip(own,{f:2,phase:"in",at:5},10,l,t).done,false);assert.equal(fortTrip(own,{f:2,phase:"back",at:5,why:"lost"},10,l,t).done,true);
+  assert.match(fortTrip(own,null,0,l,t).text,/10/);assert.equal(fortTrip(own,{f:1,phase:"in",at:5},10,l,t).done,false);assert.equal(fortTrip(own,{f:1,phase:"back",at:5,why:"lost"},10,l,t).done,true);
  }
  assert.equal(isForts({list,moving:[],me:null}),true);assert.equal(isForts({list:list.slice(1),moving:[],me:null}),false);assert.equal(isForts({list,moving:[],me:{f:9,phase:"in",at:1}}),false);
 });

@@ -23,10 +23,13 @@ export const GREEN=SIZE/4,RED=SIZE*3/8,HALF=SIZE/2;
 export const zone=cell=>{const r=ring(cell);return r<GREEN?"green":r<RED?"yellow":"red";};
 export const isCell=n=>Number.isInteger(n)&&n>=0&&n<SIZE*SIZE;
 export const near=(a,b)=>{const p=at(a),q=at(b);return Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));};
-// The four middle cells belong to the world boss.
-export const BOSS_CELLS=Object.freeze([HALF-1,HALF].flatMap(y=>[y*SIZE+HALF-1,y*SIZE+HALF]));
-// Four strongholds around it, one for every quarter of the middle.
-export const FORT_CELLS=Object.freeze([[86,87],[113,85],[85,113],[114,114]].map(([x,y])=>y*SIZE+x));
+// The palace stands exactly in the middle, on six by four cells; roads lead to PALACE.cell.
+const MIDDLE=[HALF-1,HALF].flatMap(y=>[y*SIZE+HALF-1,y*SIZE+HALF]);
+export const PALACE=Object.freeze({cell:MIDDLE[0],wide:6,deep:4,cells:Object.freeze(Array.from({length:24},(_,i)=>(HALF-2+Math.floor(i/6))*SIZE+HALF-3+i%6))});
+// The world boss covers three by three cells and wakes on the next of these four spots every round.
+export const BOSS_SPOTS=Object.freeze([[86,87],[113,85],[85,113],[114,114]].map(([x,y])=>y*SIZE+x));
+export const bossCell=n=>BOSS_SPOTS[n%BOSS_SPOTS.length];
+export const bossCells=cell=>[-SIZE,0,SIZE].flatMap(d=>[cell+d-1,cell+d,cell+d+1]);
 // The land is made of square sectors, and every sector lies in one belt only.
 // Each is drawn from its own number when it is needed, so nobody has to keep or
 // send forty thousand cells. Changing a seed or a count moves mountains under homes.
@@ -45,7 +48,7 @@ const grounds=[];
 export function groundOf(sector){
  if(grounds[sector])return grounds[sector];
  let seed=(20261227+sector*7919)%2147483647;const pick=n=>(seed=seed*48271%2147483647)%n;for(let i=0;i<9;i++)pick(9);
- const own=belt(sector),big=[...BOSS_CELLS,...FORT_CELLS],taken=[],solid=new Set(big.filter(c=>sectorOf(c)===sector));
+ const own=belt(sector),big=[...MIDDLE,...BOSS_SPOTS],taken=[],solid=new Set([...PALACE.cells,...BOSS_SPOTS.flatMap(bossCells)].filter(c=>sectorOf(c)===sector));
  const place=()=>{for(let i=0;i<20000;i++){const c=corner(sector)+(1+pick(SECTOR-2))*SIZE+1+pick(SECTOR-2);if(taken.every(t=>near(t,c)>1)&&big.every(t=>near(t,c)>2)){taken.push(c);solid.add(c);return c;}}throw Error("map_full");};
  const rocks=Array.from({length:HILLS[own]},(_,i)=>Object.freeze({cell:place(),kind:i%3===1?"lake":"mount"}));
  // Twice the places and one more: a wave never stands where the last one stood.

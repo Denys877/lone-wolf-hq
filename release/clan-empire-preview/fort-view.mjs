@@ -2,38 +2,38 @@ import {FORT,fortOf,fortWalk} from "./fort-world.mjs";
 import {MIN_MARCH,strikeChance} from "./map-world.mjs";
 import {crestNode} from "./clan-view.mjs";
 import {duration} from "./lair-view.mjs";
-// The words and the card of the four strongholds; the map draws them itself.
+// The words and the card of the palace; the map draws it itself.
 const words={
- ru:{names:["Крепость Луны","Крепость Ветра","Крепость Камня","Крепость Огня"],clan:"клан",
-  about:`Крепость держит клан, пока внутри стоит хотя бы один его отряд. В казну идёт 💰 ${FORT.gold} и 🪵 ${FORT.wood} каждый час, а волки клана берут на этой земле на ${FORT.bonus}% больше добычи.`,
-  free:"Ничья. Внутри стража, защита",held:"Держит клан",mine:"Крепость твоего клана",inside:"Внутри",power:"защита",you:"ты",truce:"Перемирие: напасть можно через",
-  enemy:"Идёт враг",ours:"Идёт подмога",at:"будет через",alarm:"Крепость в опасности",
-  land:"Земля войны кланов",noHome:"Логово здесь ставить нельзя, только за линией центра. Это место для добычи.",more:`Клан, который её держит, берёт здесь на ${FORT.bonus}% больше добычи.`,nobody:"ничья",
-  noClan:"Крепости берут кланом. Вступи в клан или создай свой.",openClan:"К кланам",den:`Нужно логово ур. ${FORT.den}.`,most:`Клан может держать не больше ${FORT.most} крепостей.`,elsewhere:"Твой отряд уже занят крепостью",few:"Нужно свободных воинов",hire:"Нанять воинов",
+ ru:{names:["Дворец"],clan:"клан",
+  about:`Дворец держит клан, пока внутри стоит хотя бы один его отряд. В казну идёт 💰 ${FORT.gold} и 🪵 ${FORT.wood} каждый час, а волки клана берут на этой земле на ${FORT.bonus}% больше добычи.`,
+  free:"Ничей. Внутри стража, защита",held:"Держит клан",mine:"Дворец твоего клана",inside:"Внутри",power:"защита",you:"ты",truce:"Перемирие: напасть можно через",
+  enemy:"Идёт враг",ours:"Идёт подмога",at:"будет через",alarm:"Дворец в опасности",
+  land:"Земля войны кланов",noHome:"Логово здесь ставить нельзя, только за линией центра. Это место для добычи.",more:`Клан, который его держит, берёт здесь на ${FORT.bonus}% больше добычи.`,nobody:"ничей",
+  noClan:"Дворец берут кланом. Вступи в клан или создай свой.",openClan:"К кланам",den:`Нужно логово ур. ${FORT.den}.`,elsewhere:"Твой отряд уже занят",few:"Нужно свободных воинов",hire:"Нанять воинов",
   join:"Встать на защиту",attack:"Напасть",way:"Дойдёт через",chance:"Шанс победить стражу",first:"Шанс победить первый отряд",beats:"Отряды бьются по очереди. Проигравший отряд уходит домой с ранеными, никто не гибнет.",stay:"Отряд останется внутри, пока ты его не позовёшь.",energy:"Энергия",tired:"Не хватает энергии",
-  going:"дойдёт через",stands:"отряд внутри",back:"дома через",home:"Отряд у ворот! Впустить домой",call:"Позвать отряд домой",last:"Последние бои",took:"взял крепость",failed:"отбит",ago:"назад",now:"только что",
-  why:{recall:"Отряд вернулся из крепости.",lost:"Нападение на крепость отбито. Отряд дома.",driven:"Крепость потеряна. Отряд отступил домой.",truce:"В крепости перемирие. Отряд вернулся без боя.",limit:`У клана уже ${FORT.most} крепости. Отряд вернулся без боя.`,left:"Отряд вернулся домой."},hurt:"Ранено",
-  refused:"Сейчас нельзя: в крепости что-то изменилось. Посмотри ещё раз.",tiredNow:"Не хватает энергии."},
- uk:{names:["Фортеця Місяця","Фортеця Вітру","Фортеця Каменю","Фортеця Вогню"],clan:"клан",
-  about:`Фортецю тримає клан, доки всередині стоїть хоча б один його загін. До скарбниці йде 💰 ${FORT.gold} і 🪵 ${FORT.wood} щогодини, а вовки клану беруть на цій землі на ${FORT.bonus}% більше здобичі.`,
-  free:"Нічия. Усередині варта, захист",held:"Тримає клан",mine:"Фортеця твого клану",inside:"Усередині",power:"захист",you:"ти",truce:"Перемир’я: напасти можна через",
-  enemy:"Іде ворог",ours:"Іде підмога",at:"буде через",alarm:"Фортеця в небезпеці",
-  land:"Земля війни кланів",noHome:"Лігво тут ставити не можна, лише за лінією центру. Це місце для здобичі.",more:`Клан, що її тримає, бере тут на ${FORT.bonus}% більше здобичі.`,nobody:"нічия",
-  noClan:"Фортеці беруть кланом. Вступи до клану або створи свій.",openClan:"До кланів",den:`Потрібне лігво рів. ${FORT.den}.`,most:`Клан може тримати не більше ${FORT.most} фортець.`,elsewhere:"Твій загін уже зайнятий фортецею",few:"Потрібно вільних воїнів",hire:"Найняти воїнів",
+  going:"дойдёт через",stands:"отряд внутри",back:"дома через",home:"Отряд у ворот! Впустить домой",call:"Позвать отряд домой",last:"Последние бои",took:"взял дворец",failed:"отбит",ago:"назад",now:"только что",
+  why:{recall:"Отряд вернулся из дворца.",lost:"Нападение на дворец отбито. Отряд дома.",driven:"Дворец потерян. Отряд отступил домой.",truce:"Во дворце перемирие. Отряд вернулся без боя.",left:"Отряд вернулся домой."},hurt:"Ранено",
+  refused:"Сейчас нельзя: во дворце что-то изменилось. Посмотри ещё раз.",tiredNow:"Не хватает энергии."},
+ uk:{names:["Палац"],clan:"клан",
+  about:`Палац тримає клан, доки всередині стоїть хоча б один його загін. До скарбниці йде 💰 ${FORT.gold} і 🪵 ${FORT.wood} щогодини, а вовки клану беруть на цій землі на ${FORT.bonus}% більше здобичі.`,
+  free:"Нічий. Усередині варта, захист",held:"Тримає клан",mine:"Палац твого клану",inside:"Усередині",power:"захист",you:"ти",truce:"Перемир’я: напасти можна через",
+  enemy:"Іде ворог",ours:"Іде підмога",at:"буде через",alarm:"Палац у небезпеці",
+  land:"Земля війни кланів",noHome:"Лігво тут ставити не можна, лише за лінією центру. Це місце для здобичі.",more:`Клан, що його тримає, бере тут на ${FORT.bonus}% більше здобичі.`,nobody:"нічий",
+  noClan:"Палац беруть кланом. Вступи до клану або створи свій.",openClan:"До кланів",den:`Потрібне лігво рів. ${FORT.den}.`,elsewhere:"Твій загін уже зайнятий",few:"Потрібно вільних воїнів",hire:"Найняти воїнів",
   join:"Стати на захист",attack:"Напасти",way:"Дійде через",chance:"Шанс перемогти варту",first:"Шанс перемогти перший загін",beats:"Загони б’ються по черзі. Загін, що програв, іде додому з пораненими, ніхто не гине.",stay:"Загін залишиться всередині, доки ти його не покличеш.",energy:"Енергія",tired:"Бракує енергії",
-  going:"дійде через",stands:"загін усередині",back:"вдома через",home:"Загін біля воріт! Впустити додому",call:"Покликати загін додому",last:"Останні бої",took:"узяв фортецю",failed:"відбито",ago:"тому",now:"щойно",
-  why:{recall:"Загін повернувся з фортеці.",lost:"Напад на фортецю відбито. Загін удома.",driven:"Фортецю втрачено. Загін відступив додому.",truce:"У фортеці перемир’я. Загін повернувся без бою.",limit:`У клану вже ${FORT.most} фортеці. Загін повернувся без бою.`,left:"Загін повернувся додому."},hurt:"Поранено",
-  refused:"Зараз не можна: у фортеці щось змінилося. Поглянь ще раз.",tiredNow:"Бракує енергії."},
- en:{names:["Moon Stronghold","Wind Stronghold","Stone Stronghold","Fire Stronghold"],clan:"clan",
-  about:`A clan holds the stronghold while at least one of its squads stands inside. The treasury gets 💰 ${FORT.gold} and 🪵 ${FORT.wood} every hour, and wolves of the clan bring ${FORT.bonus}% more loot from this land.`,
-  free:"Nobody's. Guards inside, defense",held:"Held by the clan",mine:"The stronghold of your clan",inside:"Inside",power:"defense",you:"you",truce:"Truce: it can be attacked in",
-  enemy:"Enemy coming",ours:"Help coming",at:"arrives in",alarm:"Stronghold in danger",
+  going:"дійде через",stands:"загін усередині",back:"вдома через",home:"Загін біля воріт! Впустити додому",call:"Покликати загін додому",last:"Останні бої",took:"узяв палац",failed:"відбито",ago:"тому",now:"щойно",
+  why:{recall:"Загін повернувся з палацу.",lost:"Напад на палац відбито. Загін удома.",driven:"Палац втрачено. Загін відступив додому.",truce:"У палаці перемир’я. Загін повернувся без бою.",left:"Загін повернувся додому."},hurt:"Поранено",
+  refused:"Зараз не можна: у палаці щось змінилося. Поглянь ще раз.",tiredNow:"Бракує енергії."},
+ en:{names:["Palace"],clan:"clan",
+  about:`A clan holds the palace while at least one of its squads stands inside. The treasury gets 💰 ${FORT.gold} and 🪵 ${FORT.wood} every hour, and wolves of the clan bring ${FORT.bonus}% more loot from this land.`,
+  free:"Nobody's. Guards inside, defense",held:"Held by the clan",mine:"The palace of your clan",inside:"Inside",power:"defense",you:"you",truce:"Truce: it can be attacked in",
+  enemy:"Enemy coming",ours:"Help coming",at:"arrives in",alarm:"The palace is in danger",
   land:"Land of the clan war",noHome:"No lairs here, only beyond the line of the centre. This is a place to gather loot.",more:`The clan that holds it brings ${FORT.bonus}% more loot from here.`,nobody:"nobody",
-  noClan:"Strongholds are taken by clans. Join a clan or found your own.",openClan:"To the clans",den:`Needs a lair of lv. ${FORT.den}.`,most:`A clan can hold no more than ${FORT.most} strongholds.`,elsewhere:"Your squad is already busy with",few:"Free warriors needed",hire:"Hire warriors",
+  noClan:"The palace is taken by a clan. Join a clan or found your own.",openClan:"To the clans",den:`Needs a lair of lv. ${FORT.den}.`,elsewhere:"Your squad is already busy with",few:"Free warriors needed",hire:"Hire warriors",
   join:"Defend it",attack:"Attack",way:"Arrives in",chance:"Chance against the guards",first:"Chance against the first squad",beats:"Squads fight one after another. The beaten squad goes home with wounds, nobody dies.",stay:"The squad stays inside until you call it.",energy:"Energy",tired:"Not enough energy",
-  going:"arrives in",stands:"squad inside",back:"home in",home:"The squad is at the gate! Let it in",call:"Call the squad home",last:"Recent battles",took:"took the stronghold",failed:"beaten off",ago:"ago",now:"just now",
-  why:{recall:"The squad is back from the stronghold.",lost:"The attack on the stronghold was beaten off. The squad is home.",driven:"The stronghold is lost. The squad fell back home.",truce:"There was a truce. The squad came back without a fight.",limit:`The clan already has ${FORT.most} strongholds. The squad came back without a fight.`,left:"The squad is home."},hurt:"Wounded",
-  refused:"Not possible now: something changed at the stronghold. Look again.",tiredNow:"Not enough energy."}
+  going:"arrives in",stands:"squad inside",back:"home in",home:"The squad is at the gate! Let it in",call:"Call the squad home",last:"Recent battles",took:"took the palace",failed:"beaten off",ago:"ago",now:"just now",
+  why:{recall:"The squad is back from the palace.",lost:"The attack on the palace was beaten off. The squad is home.",driven:"The palace is lost. The squad fell back home.",truce:"There was a truce. The squad came back without a fight.",left:"The squad is home."},hurt:"Wounded",
+  refused:"Not possible now: something changed at the palace. Look again.",tiredNow:"Not enough energy."}
 };
 export const fortWords=language=>words[language]??words.ru;
 export const fortName=(id,language)=>fortWords(language).names[id-1];
@@ -64,7 +64,7 @@ export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,fort
  }
  for(const s of f.coming.filter(x=>x.there>now).slice(0,4)){const ours=f.owner?.mine?s.clan?.mine:!!s.clan&&s.clan.name===f.owner?.name||s.clan?.mine;timed("world-facts",time=>(ours?"🛡 "+w.ours:"⚔️ "+w.enemy)+": "+s.name+(s.clan?" · "+s.clan.name:"")+", "+w.at+" "+left(s.there,time));}
  if(f.truce>now)timed("world-facts",time=>"🕊 "+w.truce+" "+left(f.truce,time));
- const mine=f.owner?.mine===true,held=forts.list.filter(x=>x.owner?.mine).length,ready=army.units.reduce((n,u)=>n+u.ready,0);
+ const mine=f.owner?.mine===true,ready=army.units.reduce((n,u)=>n+u.ready,0);
  if(own){
   if(own.f!==f.id)add("p",w.elsewhere+": "+w.names[own.f-1]);
   else timed("",time=>fortTrip(own,forts.me,time,language,t).text);
@@ -72,7 +72,6 @@ export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,fort
  }
  else if(!clan?.role){add("p",w.noClan);button(w.openClan,()=>open("clan"));}
  else if(den<FORT.den)add("p",w.den);
- else if(!mine&&held>=FORT.most)add("p",w.most);
  else if(ready<MIN_MARCH){add("p",w.few+": "+ready+" / "+MIN_MARCH);button(w.hire,()=>open("barracks"));}
  else{
   const road=fortWalk(home,fortOf(f.id).cell),facts=add("p","","world-facts"),team=sliders(add,army.units,()=>count());

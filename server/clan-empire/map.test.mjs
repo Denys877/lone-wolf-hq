@@ -9,7 +9,7 @@ import {districtRows,districtTx,memoryOf} from "./district-fixture.mjs";
 import {movedHome,movedLair,oldPoint} from "./lair/old-map.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {SIZE,DAY,WAVE,GAP,CAPACITY,SECTORS,SLOTS,BOSS_CELLS,FORT_CELLS,KINDS,DAILY,NEED,placesAt,isLive,goneAt,pointOf,canLive,isOpen,blockOf,pickHome,tooClose,near,openIn,groundOf,sectorOf,crowdOf,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
+import {SIZE,DAY,WAVE,GAP,CAPACITY,SECTORS,SLOTS,PALACE,BOSS_SPOTS,bossCell,bossCells,KINDS,DAILY,NEED,placesAt,isLive,goneAt,pointOf,canLive,isOpen,blockOf,pickHome,tooClose,near,openIn,groundOf,sectorOf,crowdOf,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
 import {moonOf,moonRoad} from "../../release/clan-empire-preview/moon.mjs";
 const T=1800000000000,army=(units,extra={})=>({...emptyArmy(),units:{scout:0,guard:0,fang:0,...units},...extra});
 const at2=at;
@@ -38,7 +38,7 @@ test("the land never changes under the homes of players",()=>{
   const {belt,rocks,sites}=groundOf(s),cells=[...rocks.map(r=>r.cell),...sites.flat()];all.push(...cells);
   assert.ok(cells.every(c=>sectorOf(c)===s&&zone(c)===belt&&!canLive(c)));
  }
- assert.equal(new Set([...all,...BOSS_CELLS,...FORT_CELLS]).size,all.length+8);
+ assert.equal(new Set([...all,...PALACE.cells,...BOSS_SPOTS.flatMap(bossCells)]).size,all.length+24+36);
  assert.deepEqual(["green","yellow","red"].map(b=>everySector.filter(s=>groundOf(s).belt===b).length),[48,12,4]);
 });
 test("places move in waves, never stand on each other, and grow with the district",()=>{
@@ -120,7 +120,7 @@ test("bad orders are refused before anything changes",async()=>{
  const w=world(2),[a,b]=w.players;await a.start({scout:4});w.roll=.5;await b.start({});
  const before=JSON.stringify(a.lair),p=find("mine").id;
  for(const c of ["march:p99:3.0.0","march:w1.5:3.0.0","march:x1.1.700:3.0.0","march:s1.1.9999999:3.0.0",`march:${p}:3.0`,`march:${p}:03.0.0`,`march:${p}:-3.0.0`,"move:40000","move:07","move:","move:5:","move:5:x","move:5:05000","settle:1","collect:x"])await assert.rejects(a.act(c),/invalid_request/,c);
- for(const c of [`march:${p}:2.0.0`,`march:${find("mine",1,T+WAVE).id}:3.0.0`,`march:s1.1.999999:3.0.0`,`march:${p}:5.0.0`,`march:${p}:3.1.0`,"move:"+BOSS_CELLS[0],"move:"+find("mine").cell])await assert.rejects(a.act(c),/lair_unavailable/,c);
+ for(const c of [`march:${p}:2.0.0`,`march:${find("mine",1,T+WAVE).id}:3.0.0`,`march:s1.1.999999:3.0.0`,`march:${p}:5.0.0`,`march:${p}:3.1.0`,"move:"+PALACE.cell,"move:"+find("mine").cell])await assert.rejects(a.act(c),/lair_unavailable/,c);
  for(const c of [b.lair.map.home,[-3,-2,-1,1,2,3].map(n=>b.lair.map.home+n).find(canLive)])await assert.rejects(a.act("move:"+c),/cell_taken/);
  assert.equal(JSON.stringify(a.lair),before);
  const free=pickHome([a.lair.map.home,b.lair.map.home],seeded(3));
