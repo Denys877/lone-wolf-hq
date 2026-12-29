@@ -714,7 +714,7 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  const goId=randomUUID(),sent=await Promise.all([a.v04.lair("fort-send:1:0.0.150",goId),b.v04.lair("fort-send:1:0.0.150",goId)]);assert.deepEqual(sent[0],sent[1]);
  await Promise.all([third.v04.lair("fort-send:1:0.0.100",randomUUID())]);await unthrottle();
  await assert.rejects(a.v04.lair("fort-send:1:0.0.3",randomUUID()),/lair_unavailable/);await assert.rejects(a.v04.lair("fort-home",randomUUID()),/lair_unavailable/);
- assert.deepEqual((await rows()).map(r=>(r.state.coming??[]).length),[2,0,0,0]);const way=await forts(other);assert.equal(way.moving.length,2);assert.equal(way.me,null);
+ assert.deepEqual((await rows()).map(r=>(r.state.coming??[]).length),[2,0,0,0]);await forgotten();const way=await forts(other);assert.equal(way.moving.length,2);assert.equal(way.me,null);
  // Three hours pass: dice that win are put into the saved squads.
  const past=async(ms,win)=>{for(const r of await rows()){if(!r.state.coming)continue;const back=l=>l.map(x=>({...x,...(x.start!==undefined?{start:x.start-ms,there:x.there-ms,...(win?{r:3}:{})}:{at:x.at-ms})}));
   await owner.unsafe("update clan_empire.forts set state=$2::text::jsonb where id=$1",[r.id,JSON.stringify({...r.state,since:Math.max(0,r.state.since-ms),paid:Math.max(0,r.state.paid-ms),truce:Math.max(0,r.state.truce-ms),coming:back(r.state.coming),squads:back(r.state.squads),gone:back(r.state.gone)})]);}};
