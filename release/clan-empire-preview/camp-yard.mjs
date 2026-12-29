@@ -2,17 +2,17 @@ import {FIRE,mountFire} from "./camp-fire.mjs";
 import {WIND,mountWind} from "./camp-wind.mjs";
 import {PITS,RAISE} from "./camp-pits.mjs";
 import {BAG,SCENE,WOLF,campFrame,stageOf} from "./camp-scene.mjs";
-import {campBag,campLayers,campWolf} from "./wolf-gear.mjs";
+import {campBag,campLayers,campSeat,campWolf} from "./wolf-gear.mjs";
 // The camp of another wolf as a visitor sees it: the painting of its lair, its
 // own fire pit and the wolf in the things it wears. Nothing here can be tapped.
 export function mountYard({doc,root}){
  const win=doc.defaultView,make=(cls,to,tag="div")=>{const n=doc.createElement(tag);n.className=cls;to.append(n);return n;};
  const track=make("camp-track",root),back=make("camp-back",track),air=make("camp-wind",track,"canvas"),under=make("camp-pitground",track),pit=make("camp-pit",track),canvas=make("camp-flame",track,"canvas"),still=make("camp-pitflame",track);
  make("camp-fire",track,"span");
- const figure=make("camp-wolf",track),bag=make("camp-pack",track),fire=mountFire({canvas,doc}),wind=mountWind({canvas:air,doc});
+ const seat=make("camp-seat",track),figure=make("camp-wolf",track),bag=make("camp-pack",track),fire=mountFire({canvas,doc}),wind=mountWind({canvas:air,doc});
  air.width=1024;air.height=528;canvas.width=384;canvas.height=448;root.setAttribute("aria-hidden","true");
  const put=(n,[l,t,r,b])=>{for(const [k,v,of] of [["left",l,SCENE.width],["top",t,SCENE.height],["width",r-l,SCENE.width],["height",b-t,SCENE.height]])n.style[k]=v/of*100+"%";};
- for(const [n,a] of [[figure,WOLF],[bag,BAG]])put(n,[a.left,a.top,a.left+a.width,a.top+a.height]);
+ for(const [n,a] of [[seat,WOLF],[figure,WOLF],[bag,BAG]])put(n,[a.left,a.top,a.left+a.width,a.top+a.height]);
  put(under,FIRE.box);put(air,WIND.box);
  // Pictures arrive in their own order; only those still wanted are kept.
  function fill(to,paths){
@@ -37,7 +37,8 @@ export function mountYard({doc,root}){
    const place=stageOf(den),{art}=PITS[yard?.pit??"common"],[l,t,r,b]=FIRE.box;
    root.hidden=false;if(!on){on=true;watch?.observe(root);}
    const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){fill(back,[scene]);blow();}fill(bag,[campBag]);
-   const layers=yard?campLayers(yard.worn.map(i=>({...i,equipped:true}))):[],sheets=layers.filter(x=>x.name);
+   const worn=yard?.worn.map(i=>({...i,equipped:true})),sheets=yard?campLayers(worn).filter(x=>x.name):[];
+   fill(seat,yard?[campSeat(form,worn)]:[]);
    fill(figure,sheets.map(x=>campWolf(form,x.name)));
    track.classList.toggle("camp-ownpit",!!art);fire.alone(!!art);
    for(const n of [canvas,still])put(n,art?[l,t-RAISE,r,b-RAISE]:FIRE.box);

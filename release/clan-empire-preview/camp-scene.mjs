@@ -1,4 +1,4 @@
-import {campLayers,campWolf,campBag} from "./wolf-gear.mjs";
+import {campLayers,campSeat,campWolf,campBag} from "./wolf-gear.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {FIRE,mountFire} from "./camp-fire.mjs";
 import {WIND,mountWind} from "./camp-wind.mjs";
@@ -69,11 +69,11 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
  const offers=mountFlame({act,flash:()=>wish.classList.add("camp-lit"),redraw:()=>hearth.draw(),readFire,go:id=>open(id)});
  const hearth=mountHearth({doc,card:make("section","world-card camp-card",root),offers});
  const glows=new Map([...SPOTS.map(s=>s.id),"eyes"].map(id=>[id,make("div",id==="eyes"?"camp-eyes":"camp-glow",track)]));
- const figure=make("div","camp-wolf",track),pack=make("div","camp-pack",track);
+ const seat=make("div","camp-seat",track),figure=make("div","camp-wolf",track),pack=make("div","camp-pack",track);
  const worn=new Map(campLayers().map(({slot})=>[slot,make("div","",figure)]));
  const pct=(n,of)=>n/of*100+"%",W=SCENE.width,H=SCENE.height;
  const put=(n,[l,top,r,bottom])=>{n.style.left=pct(l,W);n.style.top=pct(top,H);n.style.width=pct(r-l,W);n.style.height=pct(bottom-top,H);};
- for(const [n,at] of [[figure,WOLF],[pack,BAG]])put(n,[at.left,at.top,at.left+at.width,at.top+at.height]);
+ for(const [n,at] of [[seat,WOLF],[figure,WOLF],[pack,BAG]])put(n,[at.left,at.top,at.left+at.width,at.top+at.height]);
  for(const n of track.querySelectorAll(".camp-sky,.camp-moon"))put(n,SKY.box);
  put(guest.trail,TRAIL.art);put(guestSpot,TRAIL.box);guestMark.style.left=pct(TRAIL.at[0],W);guestMark.style.top=pct(TRAIL.at[1],H);
  put(air,WIND.box);put(flame,FIRE.box);put(under,FIRE.box);
@@ -173,6 +173,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
    }
    // Once per visit everything that can be tapped shimmers, one after another.
    if(!greeted){greeted=true;[...spots.keys(),"moon"].forEach((id,i)=>{for(const n of lights[id]??[glows.get(id)]){n.style.animationDelay=.9+i*.12+"s";n.classList.add("camp-hello");n.addEventListener("animationend",e=>{if(e.animationName.startsWith("camp-hello"))n.classList.remove("camp-hello");});}});}
+   picture(seat,campSeat(snapshot.character.form,snapshot.inventory?.items));
    for(const {slot,name} of campLayers(snapshot.inventory?.items))picture(worn.get(slot),name&&campWolf(snapshot.character.form,name));
   },
   close(){calm();hearth.hide();fire.hide();wind.hide();moon.hide();guest.hide();watch?.disconnect();watching=false;root.hidden=true;}

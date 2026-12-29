@@ -4,7 +4,7 @@ import {access,readFile} from "node:fs/promises";
 import {SCENE,SPOTS,GLOWS,campFrame,campGlow,campStage} from "./camp-scene.mjs";
 import {renderQuestBoard} from "./quest-view.mjs";
 import {TRAIL} from "./camp-guest.mjs";
-import {wolfLayers,campLayers,campWolf,campBag,portraitWolf,fightLayers,fightWolf} from "./wolf-gear.mjs";
+import {wolfLayers,campLayers,campSeat,campWolf,campBag,portraitWolf,fightLayers,fightWolf} from "./wolf-gear.mjs";
 import {homeBadges,mountHome,showView} from "./home-scene.mjs";
 import {setupBackButton} from "./closed-alpha-bootstrap.mjs";
 test("badges point at a waiting gift, an unfinished hunt and open first steps",()=>{
@@ -80,6 +80,11 @@ test("the painting follows the den and fits any screen; the wolf wears exactly w
  assert.equal(campLayers(worn("rare").filter(i=>i.slot!=="gloves")).at(-1).name,null);
  for(const form of ["black","silver","shadow","marked"])for(const rarity of ["common","uncommon","rare","epic","legendary"])for(let set=0;set<128;set++)
   for(const {name} of campLayers(worn(rarity).filter((_,i)=>set>>i&1)))if(name)await access(new URL(campWolf(form,name),import.meta.url));
+ // The log lies under the wolf as a picture of its own, so the light never takes it in.
+ assert.equal(campSeat("marked",[]),"./assets/scenes/wolf/black-log-body.webp");assert.equal(campSeat("shadow",worn("epic")),"./assets/scenes/wolf/silver-log-armor_epic.webp");
+ for(const form of ["black","silver","shadow","marked"])for(const set of [[],...["common","uncommon","rare","epic","legendary"].map(worn)])await access(new URL(campSeat(form,set),import.meta.url));
+ const scene=await readFile(new URL("./camp-scene.mjs",import.meta.url),"utf8"),css=await readFile(new URL("./home.css",import.meta.url),"utf8");
+ assert.match(scene,/hero:\[figure\]/);assert.ok(scene.indexOf('"camp-seat"')<scene.indexOf('"camp-wolf"'));assert.doesNotMatch(css,/camp-seat[^{]*\.camp-(?:lit|hello)/);
  for(const n of [0,1,2,3])for(const path of ["./assets/scenes/camp-"+n+".webp",campBag])await access(new URL(path,import.meta.url));
 });
 

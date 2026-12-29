@@ -33,6 +33,8 @@ export function campLayers(items){
  return [{slot:"armor",name:on.armor+(worn&&"-"+worn)},{slot:"amulet",name:on.amulet},{slot:"boots",name:on.boots},{slot:"lap",name:armed?"lap-"+on.armor+(on.gloves?"-g":""):null},{slot:"weapon",name:armed?on.weapon:null},{slot:"gloves",name:on.gloves?on.gloves+(armed?"-h":""):armed?"hand":null},{slot:"top",name:on.gloves&&armed?"top-"+on.armor:null}];
 }
 export const campBag="./assets/scenes/wolf/bag.webp";
+// The log is a picture of its own under the wolf: only the wolf lights up.
+export const campSeat=(form,items)=>"./assets/scenes/wolf/"+coat(form,true)+"-log-"+equipped(items)[0].name+".webp";
 export const campWolf=(form,name)=>"./assets/scenes/wolf/"+(name.startsWith("weapon")?"":coat(form,(form==="marked"?/^(?:amulet|gloves|boots|lap)/:/^(?:amulet|gloves|lap)/).test(name))+"-")+name+".webp";
 export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+(/^(?:weapon|hand).*-g$/.test(name)?"black":coat(form,(form==="marked"?/^(?:amulet|boots|gloves|shield|helmet)/:/^(?:amulet|boots|gloves|shield)/).test(name)))+"/"+name+".webp";
 // In a fight the wolf stands ready to strike, a painting taken apart by slots. The
