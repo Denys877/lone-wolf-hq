@@ -1,10 +1,10 @@
-import {FORT,fortOf,fortWalk} from "./fort-world.mjs";
+import {FORT,FORT_PRIZE,fortOf,fortWalk} from "./fort-world.mjs";
 import {MIN_MARCH,strikeChance} from "./map-world.mjs";
 import {crestNode} from "./clan-view.mjs";
 import {duration} from "./lair-view.mjs";
 // The words and the card of the palace; the map draws it itself.
 const words={
- ru:{names:["Дворец"],clan:"клан",
+ ru:{prize:"Награда за взятие дворца",once:"один раз каждому волку клана",names:["Дворец"],clan:"клан",
   about:`Дворец держит клан, пока внутри стоит хотя бы один его отряд. В казну идёт 💰 ${FORT.gold} и 🪵 ${FORT.wood} каждый час, а волки клана берут на этой земле на ${FORT.bonus}% больше добычи.`,
   free:"Ничей. Внутри стража, защита",held:"Держит клан",mine:"Дворец твоего клана",inside:"Внутри",power:"защита",you:"ты",truce:"Перемирие: напасть можно через",
   enemy:"Идёт враг",ours:"Идёт подмога",at:"будет через",alarm:"Дворец в опасности",
@@ -14,7 +14,7 @@ const words={
   going:"дойдёт через",stands:"отряд внутри",back:"дома через",home:"Отряд у ворот! Впустить домой",call:"Позвать отряд домой",last:"Последние бои",took:"взял дворец",failed:"отбит",ago:"назад",now:"только что",
   why:{recall:"Отряд вернулся из дворца.",lost:"Нападение на дворец отбито. Отряд дома.",driven:"Дворец потерян. Отряд отступил домой.",truce:"Во дворце перемирие. Отряд вернулся без боя.",left:"Отряд вернулся домой."},hurt:"Ранено",
   refused:"Сейчас нельзя: во дворце что-то изменилось. Посмотри ещё раз.",tiredNow:"Не хватает энергии."},
- uk:{names:["Палац"],clan:"клан",
+ uk:{prize:"Нагорода за взяття палацу",once:"один раз кожному вовку клану",names:["Палац"],clan:"клан",
   about:`Палац тримає клан, доки всередині стоїть хоча б один його загін. До скарбниці йде 💰 ${FORT.gold} і 🪵 ${FORT.wood} щогодини, а вовки клану беруть на цій землі на ${FORT.bonus}% більше здобичі.`,
   free:"Нічий. Усередині варта, захист",held:"Тримає клан",mine:"Палац твого клану",inside:"Усередині",power:"захист",you:"ти",truce:"Перемир’я: напасти можна через",
   enemy:"Іде ворог",ours:"Іде підмога",at:"буде через",alarm:"Палац у небезпеці",
@@ -24,7 +24,7 @@ const words={
   going:"дійде через",stands:"загін усередині",back:"вдома через",home:"Загін біля воріт! Впустити додому",call:"Покликати загін додому",last:"Останні бої",took:"узяв палац",failed:"відбито",ago:"тому",now:"щойно",
   why:{recall:"Загін повернувся з палацу.",lost:"Напад на палац відбито. Загін удома.",driven:"Палац втрачено. Загін відступив додому.",truce:"У палаці перемир’я. Загін повернувся без бою.",left:"Загін повернувся додому."},hurt:"Поранено",
   refused:"Зараз не можна: у палаці щось змінилося. Поглянь ще раз.",tiredNow:"Бракує енергії."},
- en:{names:["Palace"],clan:"clan",
+ en:{prize:"Prize for taking the palace",once:"once for every wolf of the clan",names:["Palace"],clan:"clan",
   about:`A clan holds the palace while at least one of its squads stands inside. The treasury gets 💰 ${FORT.gold} and 🪵 ${FORT.wood} every hour, and wolves of the clan bring ${FORT.bonus}% more loot from this land.`,
   free:"Nobody's. Guards inside, defense",held:"Held by the clan",mine:"The palace of your clan",inside:"Inside",power:"defense",you:"you",truce:"Truce: it can be attacked in",
   enemy:"Enemy coming",ours:"Help coming",at:"arrives in",alarm:"The palace is in danger",
@@ -37,6 +37,7 @@ const words={
 };
 export const fortWords=language=>words[language]??words.ru;
 export const fortName=(id,language)=>fortWords(language).names[id-1];
+export const prizeText=language=>fortWords(language).prize+": 💎\u00a0"+FORT_PRIZE.crystals+" · 💰\u00a0"+FORT_PRIZE.gold+" · 🪵\u00a0"+FORT_PRIZE.wood;
 export const fortReport=(r,language)=>{const w=fortWords(language);return w.why[r.why]+(r.wounded?" "+w.hurt+": "+r.wounded+".":"");};
 // The first enemy on the way to a stronghold of the own clan.
 export function fortAlarm(forts,now,language,t){
@@ -51,13 +52,14 @@ export function fortTrip(own,me,now,language,t){
  return {done:false,text:name+(phase==="going"&&at>now?w.going+" "+left(at):w.stands)};
 }
 // Everything below the name of a stronghold. Returns what must follow the clock.
-export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,forts,own,home,army,den,energy,clan,run,open}){
+export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,forts,paid,own,home,army,den,energy,clan,run,open}){
  const w=fortWords(language),left=(at,time)=>duration(Math.max(1000,at-time),t),ticks=[];
  const timed=(cls,text)=>{const p=add("p","",cls);ticks.push(time=>{p.textContent=text(time);});};
  add("h2","🏰 "+w.names[f.id-1]);
  const line=add("p","","world-clan");if(f.owner)line.append(crestNode(doc,f.owner.crest));
  add("span",f.owner?(f.owner.mine?w.mine:w.held)+" «"+f.owner.name+"»":w.free+" "+f.guards,"",line);
  add("p",w.about,"world-facts");
+ add("p",prizeText(language)+" ("+w.once+")"+(paid?" ✓":""),"world-facts");
  if(f.squads.length){
   const box=add("p","","world-facts");add("b",w.inside+": "+f.squads.length,"",box);
   for(const s of f.squads)add("span",(s.me?"⭐ ":"")+s.name+(s.me?" ("+w.you+")":"")+" · "+w.power+" "+s.defense,"world-log-line",box);

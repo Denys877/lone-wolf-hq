@@ -77,6 +77,7 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
    async saveLair(value){await one(HUNT_SQL.saveLair,[requireAccount(),value]);},
    async hasBeaten(boss){return (await one(HUNT_SQL.beaten,[requireAccount(),boss])).won===true;},
    async creditGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,int(n),0]);},
+   async creditPrize(key,gold,crystals){await one(HUNT_SQL.reward,[requireAccount(),key,int(gold),int(crystals)]);},
    async gainMaterial(id,n){await one(HUNT_SQL.materialCredit,[requireAccount(),id,int(n)]);}
   }:{};
   const map=persistMap?{

@@ -721,6 +721,10 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  await past(3*3600000+600000,true);await forgotten();const seen=await forts(a),same=await forts(other);
  assert.deepEqual(seen.list.map(f=>f.owner?.name??null),["Ночная стая"]);assert.deepEqual(same.list.map(f=>f.squads.length),seen.list.map(f=>f.squads.length));assert.equal(seen.list[0].squads.length,2);assert.equal(seen.me.phase,"in");
  for(const x of [account.account_id,thirdAccount,otherAccount,ours,theirs])assert.ok(!JSON.stringify(seen).includes(x));
+ // The prize: two devices, one payment; the other clan gets nothing; a second try is refused.
+ {await unthrottle();assert.ok(seen.prize>Date.now());assert.equal(same.prize,undefined);const was=(await a.readSnapshot()).wallet,prizeId=randomUUID(),two=await Promise.all([a.v04.lair("fort-prize",prizeId),b.v04.lair("fort-prize",prizeId)]);assert.deepEqual(two[0],two[1]);await unthrottle();
+  for(const e of [a,b,other])await assert.rejects(e.v04.lair("fort-prize",randomUUID()),/lair_unavailable/);const then=await a.readSnapshot();assert.deepEqual([then.wallet.gold-was.gold,then.wallet.crystals-was.crystals,then.lair.palace],[1000,15,true]);
+  await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:prize:back',-1000,-15)",[account.account_id]);await unthrottle();}
  const pending=(await page(third)).mine;assert.deepEqual(pending.forts,[1]);assert.ok(pending.gold>100&&(pending.gold-100)%80===0,"earned "+pending.gold);
  const backId=randomUUID(),called=await Promise.all([a.v04.lair("fort-back",backId),b.v04.lair("fort-back",backId)]);assert.deepEqual(called[0],called[1]);await unthrottle();await assert.rejects(other.v04.lair("fort-send:1:0.0.150",randomUUID()),/lair_unavailable/,"the truce");await unthrottle();
  const kept=(await page(third)).mine;assert.deepEqual([kept.gold,kept.wood],[pending.gold,pending.wood]);assert.equal(Number((await owner.unsafe("select gold from clan_empire.clans where id=$1",[ours]))[0].gold),kept.gold);

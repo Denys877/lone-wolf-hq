@@ -9,7 +9,7 @@ import {createMapService} from "./lair/map.mjs";
 import {clanForts,fortWorld,fortsView,guardsOf,settleForts} from "./lair/forts.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {FORT,FORTS,fortWalk,isForts,landOf} from "../../release/clan-empire-preview/fort-world.mjs";
+import {FORT,FORTS,FORT_PRIZE,fortWalk,isForts,landOf} from "../../release/clan-empire-preview/fort-world.mjs";
 import {PALACE,BOSS_SPOTS,bossCell,bossCells,at,SECTORS,SIZE,canLive,groundOf,placesAt,marchOffer,leftToday,zone} from "../../release/clan-empire-preview/map-world.mjs";
 const T=1800000000000,HOUR=3600000,cells=freeCells(),A=randomUUID(),B=randomUUID();
 // Everything the database keeps; players only through the real service.
@@ -24,7 +24,7 @@ function world(clans){
    saveForts:async({forts,income})=>{assert.equal(forts.length,4);w.rows=JSON.parse(JSON.stringify(forts));for(const i of income){const c=w.clans.find(x=>x.id===i.c);c.gold+=i.gold;c.wood+=i.wood;}}};
   if(w.closed)delete tx.readForts;
   const act=createLairService({random:()=>w.roll,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(tx)}});
-  p.tx=tx;p.act=(command,requestId=randomUUID())=>act({proof:"p",command,requestId});
+  p.paid=[];tx.creditPrize=async(...x)=>{p.paid.push(x);};p.tx=tx;p.act=(command,requestId=randomUUID())=>act({proof:"p",command,requestId});
   p.arrive=()=>{w.now=Math.max(w.now,p.lair.army.fort.there);};
   p.view=()=>fortsView(w.raw(p),w.now);
   return p;
@@ -126,4 +126,19 @@ test("a squad on its way to the palace is seen in the middle even when its lair 
  const read=area=>createMapService({verifySession:async()=>({provider:"telegram",subject:"1"}),memory:{read:async()=>w}})({proof:"x",area});
  assert.deepEqual((await read("95.95.105.105")).players.map(p=>p.home),[home]);
  state.coming=[];assert.deepEqual((await read("95.95.105.105")).players,[]);
+});
+test("every wolf of the clan that took the palace gets the prize once in a lifetime, within a week",async()=>{
+ const w=world([A,A,B,A,null]),[a,b,c,late,alone]=w.players;w.roll=winning(5);
+ await assert.rejects(b.act("fort-prize"),/lair_unavailable/);await a.act("fort-send:1:"+all);await assert.rejects(a.act("fort-prize"),/lair_unavailable/);a.arrive();
+ const took=w.now;assert.equal(b.view().prize,took+FORT_PRIZE.wait);assert.ok(isForts(b.view()));assert.equal(c.view().prize,undefined);
+ const id=randomUUID(),wood=b.lair.wood,r=await b.act("fort-prize",id);assert.deepEqual(await b.act("fort-prize",id),r);
+ assert.deepEqual(b.paid,[["palace:first",1000,15]]);assert.ok(b.lair.wood-wood>=100);assert.equal(cleanLair(b.lair).palace,true);assert.equal(lairView(b.lair,w.now,1,{strength:1,defense:1,endurance:1}).palace,true);
+ await assert.rejects(b.act("fort-prize"),/lair_unavailable/);for(const p of [c,alone])await assert.rejects(p.act("fort-prize"),/lair_unavailable/);
+ // The other clan takes it: its own wolves are paid, and the first clan keeps its week.
+ w.now=took+FORT.truce;await c.act("fort-send:1:"+all);c.arrive();assert.equal(c.view().list[0].owner.mine,true);await c.act("fort-prize");assert.equal(c.paid.length,1);
+ await a.act("fort-prize");assert.equal(a.paid.length,1);
+ w.now=took+FORT_PRIZE.wait;assert.equal(late.view().prize,undefined);await assert.rejects(late.act("fort-prize"),/lair_unavailable/);
+ // Taken again: whoever has been paid already gets nothing more.
+ await b.act("fort-send:1:"+all);b.arrive();assert.equal(b.view().list[0].owner.mine,true);await assert.rejects(b.act("fort-prize"),/lair_unavailable/);await late.act("fort-prize");assert.equal(late.paid.length,1);
+ await assert.rejects(a.act("fort-prize:1"),/invalid_request/);
 });

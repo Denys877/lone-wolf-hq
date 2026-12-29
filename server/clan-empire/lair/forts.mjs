@@ -1,13 +1,14 @@
 import {createHash} from "node:crypto";
 import {UNITS,total,wound} from "./army.mjs";
-import {FORT,FORTS,FORT_WHY} from "../../../release/clan-empire-preview/fort-world.mjs";
+import {FORT,FORTS,FORT_PRIZE,FORT_WHY} from "../../../release/clan-empire-preview/fort-world.mjs";
 import {isCell,strikeChance} from "../../../release/clan-empire-preview/map-world.mjs";
 // The palace is shared by everybody and saved in the first of four rows; the other
 // three held strongholds before it and stay empty. Nothing runs
 // on a timer: whoever acts next first counts, in the order of arrival, all the
 // squads that have reached a stronghold since. The dice were thrown at
 // departure, so every reader counts the same battle.
-// {clan, since, paid, truce, tired (fights of the guards), squads, coming, gone, log}
+// {clan, since, paid, truce, tired (fights of the guards), squads, coming, gone, log,
+//  won {clan: when it last took the palace}}
 // A squad: {k account, c clan, n name, h home, u units, a attack, d defense, start, there, r dice, f fights won}
 // gone waits for its owner: {k, n, h, at, road, hurt (per cent), why}
 export const FORTS_SQL="select clan_empire.read_forts_v1($1::text,$2::text) as forts";
@@ -21,7 +22,7 @@ const empty=raw=>plain(raw)&&!Object.keys(raw).length;
 function clean(raw){
  if(empty(raw))return fresh();
  if(plain(raw)&&(raw.clan===null||text(raw.clan))&&[raw.since,raw.paid,raw.truce,raw.tired].every(whole)&&[raw.squads,raw.coming,raw.gone,raw.log].every(Array.isArray)&&
-  raw.squads.every(isSquad)&&raw.coming.every(isSquad)&&raw.gone.map(g=>g?.why==="limit"?{...g,why:"left"}:g).every(isGone)&&raw.log.every(e=>plain(e)&&whole(e.at)&&text(e.name)&&text(e.clan)&&typeof e.won==="boolean"))return raw;
+  raw.squads.every(isSquad)&&raw.coming.every(isSquad)&&raw.gone.map(g=>g?.why==="limit"?{...g,why:"left"}:g).every(isGone)&&raw.log.every(e=>plain(e)&&whole(e.at)&&text(e.name)&&text(e.clan)&&typeof e.won==="boolean")&&(raw.won===undefined||plain(raw.won)&&Object.values(raw.won).every(whole)))return raw;
  // Squads of a damaged row are not lost: their owners simply call them home.
  console.error("FORT_STATE_INVALID");return fresh();
 }
@@ -83,10 +84,15 @@ export function settleForts(world,now){
   f.log=[{at,name:s.n,clan:world.clans.get(s.c).name,won:!lost},...f.log].slice(0,LOG);
   if(lost){f.gone.push(leaves(me,at,"lost",Math.min(FORT.hurt.most,bruises(me)+FORT.hurt.lost)));continue;}
   earn(f,at);
-  Object.assign(f,{clan:s.c,since:at,paid:at,truce:at+FORT.truce,tired:0,squads:[me]});
+  Object.assign(f,{clan:s.c,since:at,paid:at,truce:at+FORT.truce,tired:0,squads:[me],won:{...Object.fromEntries(Object.entries(f.won??{}).filter(([,t])=>t+FORT_PRIZE.wait>at)),[s.c]:at}});
  }
  for(const f of forts)earn(f,now);
  return {world:{...world,forts,old:[]},income};
+}
+// Until when the wolves of this clan may take their prize; 0 when there is none.
+export function prizeUntil(world,now){
+ const f=world.forts[0],at=world.clan?f.won?.[world.clan]??(f.clan===world.clan?f.since:0):0,end=at+FORT_PRIZE.wait;
+ return at&&end>now?end:0;
 }
 // Where the squad of this player is now.
 export function whereIs(world,k){
@@ -133,8 +139,8 @@ export function fortsView(raw,now){
   coming:[...f.coming].sort((a,b)=>a.there-b.there).map(s=>({name:s.n,there:s.there,clan:banner(s.c)})),log:f.log}));
  const moving=world.forts.flatMap(f=>[...f.coming.map(s=>({home:s.h,f:f.id,start:s.start,there:s.there,leave:s.there,end:2*s.there-s.start})),
   ...f.gone.filter(g=>g.at+g.road>now).map(g=>({home:g.h,f:f.id,start:Math.max(0,g.at-g.road),there:g.at,leave:g.at,end:g.at+g.road}))]);
- const place=whereIs(world,world.me);
- return {list,moving,me:place?{f:place.f,phase:place.phase,at:place.at,...(place.why?{why:place.why}:{})}:null};
+ const place=whereIs(world,world.me),prize=prizeUntil(world,now);
+ return {...(prize?{prize}:{}),list,moving,me:place?{f:place.f,phase:place.phase,at:place.at,...(place.why?{why:place.why}:{})}:null};
 }
 // What the clan has earned since the treasury was last written, and its strongholds.
 export function clanForts(raw,now){

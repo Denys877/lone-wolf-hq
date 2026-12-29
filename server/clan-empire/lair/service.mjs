@@ -11,8 +11,8 @@ import {forget,leading,learn,quicker} from "./paths.mjs";
 import {isPathOrder} from "../../../release/clan-empire-preview/path-world.mjs";
 import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from "./world-boss.mjs";
 import {parseClan,politeClan} from "./clan.mjs";
-import {comeHome,fortBonus,fortWorld,payments,recall,saved as fortRows,sendTo,settleForts} from "./forts.mjs";
-import {FORT,fortOf,fortWalk,landOf} from "../../../release/clan-empire-preview/fort-world.mjs";
+import {comeHome,fortBonus,fortWorld,payments,recall,saved as fortRows,sendTo,settleForts,prizeUntil} from "./forts.mjs";
+import {FORT,FORT_PRIZE,fortOf,fortWalk,landOf} from "../../../release/clan-empire-preview/fort-world.mjs";
 import {parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
 import {CLAN,CLAN_TASKS} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
@@ -28,7 +28,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "spy:CELL" | "strike:CELL:SCOUTS.GUARDS.FANGS" | "regroup" (raids on neighbours) |
 // "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
 // "guard:CELL:SCOUTS.GUARDS.FANGS" | "guard-back" | "guard-home" (a squad in the lair of a clanmate) |
-// "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-home" (strongholds) |
+// "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-home" | "fort-prize" (the palace) |
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
 // "traps:FROM:TO" (traps of the palisade) |
 // "dust-day" | "dust:BUILDING.LEVEL|train|heal:SIZE" (moon dust) |
@@ -42,7 +42,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const clan=typeof command==="string"&&command.startsWith("clan-")?parseClan(command):null;
   const pack=parsePack(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
+  const known=!!clan||!!pack||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
@@ -248,6 +248,12 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const there=now+strikeWalk(s.map.home,cell);
     return finish({...s,army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),
      guard:{id:requestId.slice(0,8),v:target.key,home:cell,name:String(target.name),units,defense:squadPower(units,await lead()).defense,start:now,there}}},{end:there});
+   }
+   if(action==="fort-prize"){
+    // Once in a lifetime: the mark of the wolf, and one key for ever in the journal of the wallet.
+    if(s.palace||typeof tx.readForts!=="function"||typeof tx.creditPrize!=="function"||!prizeUntil(settleForts(fortWorld(await tx.readForts(true)),now).world,now))unavailable();
+    await tx.creditPrize("palace:first",FORT_PRIZE.gold,FORT_PRIZE.crystals);
+    return finish({...s,wood:s.wood+FORT_PRIZE.wood,palace:true},{prize:true});
    }
    if(["fort-send","fort-back","fort-home"].includes(action)){
     if(!s.map||typeof tx.readForts!=="function")unavailable();

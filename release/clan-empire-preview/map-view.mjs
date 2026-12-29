@@ -11,7 +11,7 @@ import {clanError,crestColor,crestNode,paintCrest} from "./clan-view.mjs";
 import {raidChance} from "./wall-world.mjs";
 import {bossDust,dustText,mapDust} from "./dust-world.mjs";
 import {FORT,FORTS,fortOf,landOf} from "./fort-world.mjs";
-import {fortAlarm,fortCard,fortReport,fortTrip,fortWords} from "./fort-view.mjs";
+import {prizeText,fortAlarm,fortCard,fortReport,fortTrip,fortWords} from "./fort-view.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {duration} from "./lair-view.mjs";
 import {confirmPay,serviceWords} from "./services.mjs";
@@ -102,10 +102,10 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  const tidy=()=>{const g=guideWords(language),off=marks.folded();frame2.hidden=off;fold.textContent=off?"🗺":"✕";fold.setAttribute("aria-label",off?g.open:g.fold);fold.setAttribute("aria-expanded",String(!off));little.setAttribute("aria-label",g.small);};
  fold.onclick=()=>{marks.fold(!marks.folded());tidy();wake();};
  news.setAttribute("role","status");mine.type="button";target.type="button";target.append(iconNode(doc,"home"));
- const area=make("button","world-march world-area",log);area.type="button";area.onclick=()=>{glide=null;center({x:palace.x,y:palace.y-180},near1());};log.prepend(area);
+ const area=make("button","world-march world-area",log);area.type="button";area.onclick=()=>{glide=null;center({x:palace.x,y:palace.y-180},Math.min(near1(),w/860));};log.prepend(area);
  for(const n of [news,mine,card])n.hidden=true;
  const calm=win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
- const alarm=make("p","world-news world-alarm",log),raid=make("button","world-march",log),pack=make("button","world-march",log);pack.type="button";pack.hidden=true;const guard=make("button","world-march",log),aid=make("button","world-march",log);guard.type=aid.type="button";guard.hidden=aid.hidden=true;
+ const alarm=make("p","world-news world-alarm",log),raid=make("button","world-march",log),pack=make("button","world-march",log);pack.type="button";pack.hidden=true;const guard=make("button","world-march",log),aid=make("button","world-march",log);const gift=make("button","world-march world-done",log);guard.type=aid.type=gift.type="button";guard.hidden=aid.hidden=gift.hidden=true;
  area.after(alarm);alarm.setAttribute("role","status");raid.type="button";alarm.hidden=raid.hidden=true;
  let mv=moving.ru,sv=serviceWords("ru"),v=war.ru,b=hunt.ru,f=banner.ru,refusal="",readAt=0;
  const READ="clan-empire:raids-read";
@@ -304,10 +304,11 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(g){const trip=fortTrip(g,world?.forts?.me?.f===g.f?world.forts.me:null,now,language,t);guard.classList.toggle("world-done",trip.done);guard.disabled=trip.done&&busy;guard.textContent=trip.text;}
   const sent=post();aid.hidden=!sent;
   if(sent){const trip=guardTrip(sent,now,language,t);aid.classList.toggle("world-done",trip.done);aid.disabled=trip.done&&busy;aid.textContent=trip.text;}
+  gift.hidden=!(world?.forts?.prize>now)||!!snapshot.lair.palace;gift.disabled=busy;const won=prizeText(language);if(gift.textContent!==won)gift.textContent=won;
   const warning=danger?threatText(danger,now,language)+" "+v.home:fortAlarm(world?.forts,now,language,t);
   alarm.hidden=!warning;if(alarm.textContent!==warning)alarm.textContent=warning;
   const r=state.result;
-  const text=failed?t.offline:own()?.home===null&&!refusal?t.settling:back(r)&&seen!==r?r.command==="rally"?b.back+": "+r.dmg+(r.wounded?" · "+b.wounded+": "+r.wounded:""):r.command.startsWith("trophy:")?b.reward+": "+lootText(r.loot,language,true)+(r.dust?" · "+dustText(r.dust,t):""):r.command==="fort-home"?fortReport(r,language):r.command==="guard-home"?guardReport(r,language):armyMessage(r,language):refusal==="cell_taken"?mv.taken:refusal==="place_taken"?mv.gone:refusal==="district_full"?mv.crowded:refusal.startsWith("guard:")?guardRefusal(refusal,language):refusal.startsWith("fort:")?fortWords(language)[refusal==="fort:insufficient_energy"?"tiredNow":"refused"]:r?.command?.startsWith("clan-invite:")&&seen!==r?f.sent:r?.command?.startsWith("move:")&&seen!==r?mv.done:["lair_unavailable","insufficient_crystals"].includes(refusal)?mv.refused:clanError(refusal,language);
+  const text=failed?t.offline:own()?.home===null&&!refusal?t.settling:back(r)&&seen!==r?r.command==="rally"?b.back+": "+r.dmg+(r.wounded?" · "+b.wounded+": "+r.wounded:""):r.command.startsWith("trophy:")?b.reward+": "+lootText(r.loot,language,true)+(r.dust?" · "+dustText(r.dust,t):""):r.command==="fort-prize"?prizeText(language)+" ✓":r.command==="fort-home"?fortReport(r,language):r.command==="guard-home"?guardReport(r,language):armyMessage(r,language):refusal==="cell_taken"?mv.taken:refusal==="place_taken"?mv.gone:refusal==="district_full"?mv.crowded:refusal.startsWith("guard:")?guardRefusal(refusal,language):refusal.startsWith("fort:")?fortWords(language)[refusal==="fort:insufficient_energy"?"tiredNow":"refused"]:r?.command?.startsWith("clan-invite:")&&seen!==r?f.sent:r?.command?.startsWith("move:")&&seen!==r?mv.done:["lair_unavailable","insufficient_crystals"].includes(refusal)?mv.refused:clanError(refusal,language);
   news.hidden=!text;if(news.textContent!==text)news.textContent=text;
   update(now);
   // A place that has just appeared or gone is drawn at once, and its card closes.
@@ -316,7 +317,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(world&&(world.forts?.moving.length||players().some(p=>p.march||p.strike||p.hunt)))wake();
   if(picked?.id&&world&&!until(picked.id)&&(!isLive(picked.id,now,openAt(sectorOf(pointOf(picked.id).cell)))||world.closed.some(c=>c[0]===picked.id&&c[1]>now))){picked=null;draw(true);}
  }
- const back=r=>["collect","regroup","rally","fort-home","guard-home"].includes(r?.command)||!!r?.command?.startsWith("trophy:");
+ const back=r=>["collect","regroup","rally","fort-home","fort-prize","guard-home"].includes(r?.command)||!!r?.command?.startsWith("trophy:");
  function pick(p){picked=p;refusal="";if(back(state.result)||/^(clan-invite|move):/.test(state.result?.command??""))seen=state.result;draw(true);wake();}
  // A paid move: free ground answers a tap only while a place is being chosen.
  let choosing=false,standing="";
@@ -347,7 +348,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(picked.kind==="boss"){add("h2",t.boss[0],"title-face");if(lord())bossCard(add,button,order,busy);else add("p",t.boss[1]);}
   else if(picked.fort){
    if(!holds()){picked=null;card.hidden=true;tick();return;}
-   update=fortCard({doc,add,button,sliders,language,t,now:clock(),busy,fort:holds()[picked.fort-1],forts:world.forts,own:garrison(),home:own().home,army:a,den:denLevel(),energy:snapshot.character.energy,clan:world.clan,open,
+   update=fortCard({doc,add,button,sliders,language,t,now:clock(),busy,fort:holds()[picked.fort-1],forts:world.forts,paid:!!snapshot.lair.palace,own:garrison(),home:own().home,army:a,den:denLevel(),energy:snapshot.character.energy,clan:world.clan,open,
     run:command=>{pick(null);void order(command).then(why=>{if(why){refusal="fort:"+why;tick();}void load();});}});
   }
   else if(picked.war){
@@ -538,6 +539,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(me?.phase==="back"&&me.at<=clock()){guard.disabled=true;void Promise.resolve(act("fort-home")).then(why=>{if(why){refusal="fort:"+why;tick();}}).catch(onError);return;}
   const p=strongholds[g.f-1];center(p);if(holds())pick(p);
  };
+ gift.onclick=()=>{gift.disabled=true;void Promise.resolve(act("fort-prize")).then(why=>{if(why){refusal="fort:"+why;tick();}}).catch(onError);};
  aid.onclick=()=>{
   const g=post();if(!g)return;
   if(g.end<=clock()){aid.disabled=true;void Promise.resolve(act("guard-home")).then(why=>{if(why){refusal="guard:"+why;tick();}}).catch(onError);return;}

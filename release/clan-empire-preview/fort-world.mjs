@@ -8,6 +8,8 @@ const HOUR=3600000;
 export const FORT=Object.freeze({den:3,energy:20,guards:150,truce:6*HOUR,gold:80,wood:120,bonus:25,
  // A squad that has won is tired: what is left of its strength after a fight.
  tired:{attack:.75,defense:.9},least:.4,hurt:{lost:35,fight:5,most:60}});
+// For every wolf of a clan that has taken the palace, once in a lifetime; it waits a week.
+export const FORT_PRIZE=Object.freeze({crystals:15,gold:1000,wood:100,wait:7*24*HOUR});
 export const FORTS=Object.freeze([Object.freeze({id:1,cell:PALACE.cell})]);
 export const fortOf=id=>FORTS.find(f=>f.id===id)??null;
 // The whole middle belongs to it.
@@ -18,7 +20,7 @@ const count=n=>Number.isSafeInteger(n)&&n>=0,plain=v=>v!==null&&typeof v==="obje
 const trip=m=>plain(m)&&[m.start,m.there,m.leave,m.end].every(count);
 // What the map may answer about the palace.
 export function isForts(p){
- return plain(p)&&Array.isArray(p.list)&&p.list.length===FORTS.length&&p.list.every((f,i)=>plain(f)&&f.id===i+1&&(f.owner===null||isBanner(f.owner))&&[f.truce,f.guards].every(count)&&
+ return plain(p)&&count(p.prize??0)&&Array.isArray(p.list)&&p.list.length===FORTS.length&&p.list.every((f,i)=>plain(f)&&f.id===i+1&&(f.owner===null||isBanner(f.owner))&&[f.truce,f.guards].every(count)&&
    Array.isArray(f.squads)&&f.squads.every(s=>plain(s)&&typeof s.name==="string"&&count(s.defense)&&count(s.n)&&(s.me===undefined||s.me===true))&&
    Array.isArray(f.coming)&&f.coming.every(s=>plain(s)&&typeof s.name==="string"&&count(s.there)&&(s.clan===null||isBanner(s.clan)))&&
    Array.isArray(f.log)&&f.log.every(e=>plain(e)&&count(e.at)&&typeof e.name==="string"&&typeof e.clan==="string"&&typeof e.won==="boolean"))&&
