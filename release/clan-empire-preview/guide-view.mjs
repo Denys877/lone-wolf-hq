@@ -1,3 +1,4 @@
+import {BLESS,DISHES,KITCHEN} from "./flame.mjs";
 import {sectionDisclosure} from "./inventory-view.mjs";
 import {BOSS,DAILY,GAP,MIN_MARCH,STRIKE} from "./map-world.mjs";
 import {FORT,FORT_PRIZE} from "./fort-world.mjs";
@@ -36,9 +37,15 @@ const texts={
    ["Построй логово","Нажми в лагере на поле за костром. Основать логово его можно бесплатно, а лесопилка сама приносит дерево."],
    ["Построй казармы","Улучши логово до 2 уровня, потом нажми на место казарм на картинке."],
    ["Найми 3 воинов","Нажми «Казармы», вкладка «Воины». Троих уже можно отправить на вылазку за добычей."]],
-  tips:["❤️ Здоровье тратится в бою и медленно восстанавливается само. Быстрее: отдых в логове или лечебное зелье.",
-   "⚡ Энергия восстанавливается и вне игры. Базовая скорость — 1 за 3 минуты. Каждый уровень логова после первого ускоряет восстановление на 2%, лунное пламя у костра добавляет 20% на 2 часа. Таймер под шкалой показывает время до полного запаса. Зелье энергии сразу возвращает половину запаса.",
-   "🧪 Зелья откроются, если нажать на волка, купить их можно в палатке магазина. Во время боя их пить нельзя.",
+  recoveryTitle:"Восстановление здоровья и энергии",recovery:[
+   ["❤️ Здоровье героя",`Даже после поражения и вне игры волк восстанавливает 1 ед. здоровья в минуту. Если осталось 40 из 100, до полного здоровья нужен час.`],
+   ["🏠 Отдых в логове",`Закончи охоту и нажми «Отдохнуть» в логове. Раз в 6 часов можно вернуть от 25% максимального здоровья на первом уровне логова до 60% на десятом.`],
+   ["⚡ Энергия",`Даже вне игры ты получаешь 1 ед. за 3 минуты. Без бонусов ${STRIKE.energy} ед. для набега восстановятся за час, а 100 ед. — за 5 часов. Таймер под шкалой показывает время до полного запаса.`],
+   ["🔥 Как ускорить восстановление",`Каждый уровень логова после первого добавляет 2% к скорости восстановления энергии. Выбери «Лунное пламя» у костра, чтобы получить ещё 20% на ${hours(BLESS.ms)} ч. На десятом уровне вместе это +38%.`],
+   ["🍲 Еда у костра",`В день можно приготовить ${KITCHEN.day} блюда. Забери готовое блюдо и съешь его у костра. Жаркое охотника даёт ${DISHES.roast.energy} ед. энергии, лесная похлёбка — ${DISHES.stew.energy}, запечённое мясо — ${DISHES.baked.energy}.`],
+   ["🧪 Зелья",`Купи зелье в магазине и нажми на волка вне боя. Зелье возвращает половину максимального здоровья или энергии. Излишек сгорает.`],
+   ["🩹 Раненые воины",`Воины лечатся сами, обычно за 3 часа. В Ратуше открой «Лазарет», чтобы узнать, кто и когда вернётся в строй. Седая ускоряет лечение раненых с вылазки, которую возглавляет.`]],
+  tips:[
    "🎁 Заходи каждый день и забирай подарок у бревна с зарубками: награда растёт до 7 дня, пропуск начинает серию заново."]},
  uk:{title:"Як грати",next:"Далі",done:"Перші кроки пройдено!",
   aim:["Мета гри","Ти починаєш самотнім вовком. Прокачай героя, підніми лігво, збери воїнів і вступи до клану. Головна мета: разом із кланом узяти палац у центрі мапи й утримати його."],
@@ -63,9 +70,15 @@ const texts={
    ["Збудуй лігво","Натисни в таборі на поле за багаттям. Заснувати лігво його можна безкоштовно, а лісопилка сама приносить дерево."],
    ["Збудуй казарми","Покращ лігво до 2 рівня, потім натисни на місце казарм на картинці."],
    ["Найми 3 воїнів","Натисни «Казарми», вкладка «Воїни». Трьох уже можна відправити на вилазку по здобич."]],
-  tips:["❤️ Здоров’я витрачається в бою й повільно відновлюється саме. Швидше: відпочинок у лігві або лікувальне зілля.",
-   "⚡ Енергія відновлюється й поза грою. Базова швидкість — 1 за 3 хвилини. Кожен рівень лігва після першого додає 2% до швидкості, місячне полум’я біля багаття додає 20% на 2 години. Таймер під шкалою показує час до повного запасу. Зілля енергії одразу повертає половину запасу.",
-   "🧪 Зілля відкриються, якщо натиснути на вовка, купити їх можна в наметі магазину. Під час бою їх пити не можна.",
+  recoveryTitle:"Відновлення здоров’я та енергії",recovery:[
+   ["❤️ Здоров’я героя",`Навіть після поразки й поза грою вовк відновлює 1 од. здоров’я за хвилину. Якщо залишилося 40 зі 100, до повного одужання потрібна година.`],
+   ["🏠 Відпочинок у лігві",`Заверши полювання й натисни «Відпочити» в лігві. Раз на 6 годин можна відновити від 25% максимального здоров’я на першому рівні лігва до 60% на десятому.`],
+   ["⚡ Енергія",`Навіть поза грою ти отримуєш 1 од. за 3 хвилини. Без бонусів ${STRIKE.energy} од. для набігу відновляться за годину, а 100 од. — за 5 годин. Таймер під шкалою показує час до повного запасу.`],
+   ["🔥 Як прискорити відновлення",`Кожен рівень лігва після першого додає 2% до швидкості відновлення енергії. Вибери «Місячне полум’я» біля багаття, щоб отримати ще 20% на ${hours(BLESS.ms)} год. На десятому рівні разом це +38%.`],
+   ["🍲 Їжа на багатті",`За день можна приготувати ${KITCHEN.day} страви. Забери готову страву та з’їж її біля багаття. Печеня мисливця дає ${DISHES.roast.energy} од. енергії, лісова юшка — ${DISHES.stew.energy}, запечене м’ясо — ${DISHES.baked.energy}.`],
+   ["🧪 Зілля",`Купи зілля в магазині й натисни на вовка поза боєм. Зілля відновлює половину максимального здоров’я або енергії. Надлишок втрачається.`],
+   ["🩹 Поранені воїни",`Воїни одужують самі, зазвичай за 3 години. У Ратуші відкрий «Лазарет», щоб дізнатися, хто й коли повернеться до строю. Сива прискорює лікування поранених із вилазки, яку очолює.`]],
+  tips:[
    "🎁 Заходь щодня й забирай подарунок біля колоди із зарубками: нагорода росте до 7 дня, пропуск починає серію спочатку."]},
  en:{title:"How to play",next:"Next",done:"First steps complete!",
   aim:["Aim of the game","You start as a lone wolf. Train your hero, raise your lair, gather warriors and join a clan. The main aim: take the palace in the middle of the map with your clan and hold it."],
@@ -90,9 +103,15 @@ const texts={
    ["Found your lair","In the camp, tap the field behind the fire. It is free, and the sawmill brings wood by itself."],
    ["Build the barracks","Upgrade the den to level 2, then tap the barracks site in the picture."],
    ["Hire 3 warriors","Tap the barracks and open Warriors. Three are enough for a first raid."]],
-  tips:["❤️ Health is spent in battle and slowly returns by itself. Faster: rest in the lair or drink a health potion.",
-   "⚡ Recover 1 energy every 3 minutes, even offline. Each lair level after the first adds 2% speed. The moon flame at the campfire adds 20% for 2 hours. The timer under the bar shows time until full. An energy potion restores half of it at once.",
-   "🧪 Tap the wolf to find your potions; the shop sells them. They cannot be used during a battle.",
+  recoveryTitle:"Health and energy recovery",recovery:[
+   ["❤️ Hero health",`Recover 1 health per minute, even offline or after defeat. At 40 out of 100, you need an hour to heal fully.`],
+   ["🏠 Rest in your lair",`Finish your hunt and tap Rest in the lair. Once every 6 hours you can restore 25% of maximum health at lair level 1, rising to 60% at level 10.`],
+   ["⚡ Energy",`Recover 1 energy every 3 minutes, even offline. Without bonuses, ${STRIKE.energy} energy for a raid takes an hour and 100 takes 5 hours. The timer below the bar shows time until full.`],
+   ["🔥 Faster recovery",`Each lair level after the first adds 2% to energy recovery speed. Choose Moon flame at the campfire for another 20% for ${hours(BLESS.ms)} hours. At level 10 the combined bonus is 38%.`],
+   ["🍲 Campfire meals",`Cook up to ${KITCHEN.day} dishes a day. Collect the dish and eat it at the fire. Hunter’s roast restores ${DISHES.roast.energy} energy, forest stew ${DISHES.stew.energy} and baked meat ${DISHES.baked.energy}.`],
+   ["🧪 Potions",`Buy potions at the shop and tap your wolf outside battle. A potion restores half your maximum health or energy. Any excess is lost.`],
+   ["🩹 Wounded warriors",`Warriors heal automatically, usually in 3 hours. Open the Infirmary in the Hall to see when each group returns. Grey speeds up healing for warriors wounded on barracks raids she leads.`]],
+  tips:[
    "🎁 Come back daily and take the gift at the notched log: the reward grows until day 7, and a missed day restarts the streak."]}
 };
 export function guideSteps(snapshot){
@@ -118,6 +137,8 @@ export function renderGuide(root,snapshot,language="ru"){
    if(i===current){li.setAttribute("aria-current","step");add(li,"p",t.steps[i][1]);}
   });
  }
+ add(body,"h3",t.recoveryTitle,"guide-head");
+ for(const [name,rule] of t.recovery)add(add(body,"p","","guide-tip"),"b",name).after(" "+rule);
  for(const tip of t.tips)add(body,"p",tip,"guide-tip");
  add(body,"h3",t.law,"guide-head");
  for(const [name,rule] of t.laws)add(add(body,"p","","guide-tip"),"b",name).after(" "+rule);

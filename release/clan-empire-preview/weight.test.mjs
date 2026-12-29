@@ -30,5 +30,6 @@ test("the code of the game stays light",async()=>{
  // 381 with the repair of a fighter who lost pictures or canvases.
  // 386 with the palace, its paved yard and the fence; 389 with the rules of the game in three languages; 394 with seven stories of the warriors and more rules.
  // 396 with raid help in three languages, shield and energy timers.
- assert.ok(total<=396,"compressed KB: "+total);
+ // 397 with recovery instructions in three languages.
+ assert.ok(total<=397,"compressed KB: "+total);
 });
