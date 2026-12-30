@@ -5,10 +5,10 @@ import {CALM_HOURS,renderGuide} from "./guide-view.mjs";
 import {MOVE_CALM} from "../../server/clan-empire/prices.mjs";
 // The rules quote the numbers of the game itself, so they cannot grow old.
 test("the rules stand in every language and carry no numbers of their own",async()=>{
- const text=await readFile(new URL("./guide-view.mjs",import.meta.url),"utf8"),laws=[...text.matchAll(/laws:\[([\s\S]*?)\]\],/g)].map(m=>m[1]);
+ const text=await readFile(new URL("./guide-view.mjs",import.meta.url),"utf8"),laws=[...text.matchAll(/laws:\[([\s\S]*?)\]\],\n  pack:"[^"]+",packs:\[([\s\S]*?)\]\],/g)].map(m=>m[1]+"\n"+m[2]);
  assert.equal(laws.length,3);assert.equal((text.match(/ aim:\[/g)??[]).length,3);
  const used=laws.map(l=>[...l.matchAll(/\$\{([^}]+)\}/g)].map(m=>m[1]));assert.ok(used[0].length>12);
- for(const l of laws){assert.equal((l.match(/^ {3}\[/gm)??[]).length,25);assert.ok(!/\d/.test(l.replace(/\$\{[^}]+\}/g,"")));}
+ for(const l of laws){assert.equal((l.match(/^ {3}\[/gm)??[]).length,29);assert.ok(!/\d/.test(l.replace(/\$\{[^}]+\}/g,"")));}
  assert.equal(CALM_HOURS*3600000,MOVE_CALM);
  assert.deepEqual(used[1],used[0]);assert.deepEqual(used[2],used[0]);
 });
@@ -78,4 +78,18 @@ import {MAX_RANK,rankXp} from "../../server/clan-empire/wilds/engine.mjs";
 import {TIERS} from "../../server/clan-empire/wilds/animals.mjs";
 test("the help tells the real ranks of a hunter",()=>{
  assert.deepEqual(RANK,{first:rankXp(1),second:rankXp(2),most:MAX_RANK,open:TIERS.filter(t=>t.rank).map(t=>[t.level,t.rank])});
+});
+
+import {mayManage} from "./clan-world.mjs";
+test("everything about clans stands together, and the roles are the real ones",()=>{
+ const doc={createElement(tag){return {ownerDocument:doc,tag,dataset:{},children:[],append(...i){this.children.push(...i)},replaceChildren(){this.children=[]},after(s){this.rule=s},setAttribute(){}}}};
+ for(const [language,title] of [["ru","👥 Всё про клан"],["uk","👥 Усе про клан"],["en","👥 All about clans"]]){
+  const root=doc.createElement("section");renderGuide(root,{character:{totalXp:1},inventory:{items:[]}},language);
+  const body=root.children[0].children[1].children,at=body.findIndex(p=>p.tag==="h3"&&p.textContent===title),group=body.slice(at+1);
+  assert.ok(at>0);assert.equal(group.length,9);for(const p of group)assert.ok(p.children[0].rule&&!/undefined|NaN/.test(p.children[0].rule));
+  assert.match(group[1].children[0].textContent,/^👑/);assert.match(group[6].children[0].textContent,/^🏰/);
+ }
+ const acts=["raise","lower","lead","grow","kick"],can=(role,target)=>acts.filter(a=>mayManage(role,a,target));
+ assert.deepEqual([can("officer","member"),can("officer","officer"),can("member","member")],[["kick"],[],[]]);
+ assert.deepEqual([can("leader","member"),can("leader","officer")],[["raise","lead","grow","kick"],["lower","lead","grow","kick"]]);
 });
