@@ -2,11 +2,11 @@ import {foldCard} from "./fold.mjs";
 import {duration,words as lairWords} from "./lair-view.mjs";
 import {materialDescription} from "./materials.mjs";
 import {HASTE_SIGN,HORN,HORN_DAY,dustText} from "./dust-world.mjs";
-import {openSpeed,serviceWords} from "./services.mjs";
+import {openDialog,openSpeed,serviceWords} from "./services.mjs";
 import {names as bossNames} from "./boss-names.mjs";
 // The barracks, the squad and its raids, exactly as the server reported them.
 const words={
- ru:{keep:"Продолжить вылазку",cancel:"Отменить вылазку",confirm:"Вернуть отряд без добычи и опыта?",recalled:"Отряд вернулся без потерь.",tabs:{raids:"Вылазки",hire:"Воины",leaders:"Командиры"},who:"Кто поведёт отряд",alone:"Без командира",
+ ru:{disband:"Расформировать",forever:"Эти воины уйдут навсегда. Золото и ресурсы за них не вернутся.",parted:"Воины ушли из отряда",keep:"Продолжить вылазку",cancel:"Отменить вылазку",confirm:"Вернуть отряд без добычи и опыта?",recalled:"Отряд вернулся без потерь.",tabs:{raids:"Вылазки",hire:"Воины",leaders:"Командиры"},who:"Кто поведёт отряд",alone:"Без командира",
   leaders:{wind:["🌬","Ветер","Разведчик. Молодой и дерзкий.","Вылазка быстрее на N%"],granite:["🗿","Гранит","Защитник. Молчаливый и надёжный.","Защита +N%, раненых меньше на N%"],snarl:["🩸","Рык","Боец. Вспыльчивый, бьёт первым.","Атака отряда +N%"],sage:["🌿","Седая","Знахарка. Старая и мудрая.","Раненые встают через N"]},
   recruit:"Позвать в отряд",joined:"теперь в твоём отряде.",needBarracks:"Нужны казармы ур.",needBoss:"Победи босса",xp:"Опыт",level:"Ур.",best:"на 5 уровне",top:"Максимальный уровень",leads:"ведёт",onRoad:"В пути",promoted:"новый уровень",grow:"Командиры получают опыт за вылазки: час пути даёт 1, при неудаче вдвое меньше.",
   title:"Казармы и отряд",intro:"Построй казармы, чтобы нанимать воинов. Они ходят в вылазки за деревом и добычей, пока ты охотишься.",
@@ -16,7 +16,7 @@ const words={
   squad:"Отряд в логове",power:"Сила отряда",raid:"Вылазка",chance:"Шанс успеха",loot:"При победе",send:"Отправить всех",need:"Нужно воинов",
   onMap:"На карте мира",crew:["Дома","В походе","Ранены","Учатся"],there:"туда",homeward:"домой",arrived:"вернулся",horn:"Рог протрубил: отряд вернётся раньше.",feather:"Отряд уже дома. Забери добычу на карте.",spent:"На сегодня хватит",rain:"Дождь потушил логово.",stays:"на месте",boss:"Мировой босс",palace:"Дворец",back:"Отряд вернулся! Забрать добычу",road:"Отряд в пути",heal:"Первые раненые вернутся через",hint:"Воины не погибают: раненые выздоравливают за 3 часа. При неудаче добыча вчетверо меньше.",
   trained:"Обучение началось. Можно выйти из игры, оно продолжится.",sent:"Отряд вышел в путь.",won:"Победа! Отряд вернулся с добычей.",lost:"Отряд отступил.",wounded:"Ранено",gold:"Золото",wood:"Дерево",built:"Стройка началась. Можно выйти из игры, она продолжится."},
- uk:{keep:"Продовжити вилазку",cancel:"Скасувати вилазку",confirm:"Повернути загін без здобичі й досвіду?",recalled:"Загін повернувся без втрат.",tabs:{raids:"Вилазки",hire:"Воїни",leaders:"Командири"},who:"Хто поведе загін",alone:"Без командира",
+ uk:{disband:"Розформувати",forever:"Ці воїни підуть назавжди. Золото й ресурси за них не повернуться.",parted:"Воїни пішли із загону",keep:"Продовжити вилазку",cancel:"Скасувати вилазку",confirm:"Повернути загін без здобичі й досвіду?",recalled:"Загін повернувся без втрат.",tabs:{raids:"Вилазки",hire:"Воїни",leaders:"Командири"},who:"Хто поведе загін",alone:"Без командира",
   leaders:{wind:["🌬","Вітер","Розвідник. Молодий і зухвалий.","Вилазка швидша на N%"],granite:["🗿","Граніт","Захисник. Мовчазний і надійний.","Захист +N%, поранених менше на N%"],snarl:["🩸","Рик","Боєць. Запальний, б’є першим.","Атака загону +N%"],sage:["🌿","Сива","Знахарка. Стара й мудра.","Поранені встають через N"]},
   recruit:"Покликати в загін",joined:"тепер у твоєму загоні.",needBarracks:"Потрібні казарми рів.",needBoss:"Переможи боса",xp:"Досвід",level:"Рів.",best:"на 5 рівні",top:"Максимальний рівень",leads:"веде",onRoad:"У дорозі",promoted:"новий рівень",grow:"Командири отримують досвід за вилазки: година шляху дає 1, за невдачі вдвічі менше.",
   title:"Казарми й загін",intro:"Збудуй казарми, щоб наймати воїнів. Вони ходять у вилазки по деревину та здобич, поки ти полюєш.",
@@ -26,7 +26,7 @@ const words={
   squad:"Загін у лігві",power:"Сила загону",raid:"Вилазка",chance:"Шанс успіху",loot:"За перемоги",send:"Відправити всіх",need:"Потрібно воїнів",
   onMap:"На мапі світу",crew:["Вдома","У поході","Поранені","Навчаються"],there:"туди",homeward:"додому",arrived:"повернувся",horn:"Ріг просурмив: загін повернеться раніше.",feather:"Загін уже вдома. Забери здобич на карті.",spent:"На сьогодні досить",rain:"Дощ загасив лігво.",stays:"на місці",boss:"Світовий бос",palace:"Палац",back:"Загін повернувся! Забрати здобич",road:"Загін у дорозі",heal:"Перші поранені повернуться через",hint:"Воїни не гинуть: поранені одужують за 3 години. За невдачі здобич учетверо менша.",
   trained:"Навчання почалося. Можна вийти з гри, воно триватиме.",sent:"Загін вирушив у дорогу.",won:"Перемога! Загін повернувся зі здобиччю.",lost:"Загін відступив.",wounded:"Поранено",gold:"Золото",wood:"Деревина",built:"Будівництво почалося. Можна вийти з гри, воно триватиме."},
- en:{keep:"Continue raid",cancel:"Cancel raid",confirm:"Recall without loot or XP?",recalled:"Squad returned without losses.",tabs:{raids:"Raids",hire:"Warriors",leaders:"Commanders"},who:"Who leads the squad",alone:"No commander",
+ en:{disband:"Dismiss",forever:"These warriors leave for good. Their gold and resources do not come back.",parted:"Warriors dismissed",keep:"Continue raid",cancel:"Cancel raid",confirm:"Recall without loot or XP?",recalled:"Squad returned without losses.",tabs:{raids:"Raids",hire:"Warriors",leaders:"Commanders"},who:"Who leads the squad",alone:"No commander",
   leaders:{wind:["🌬","Wind","Scout. Young and bold.","Raids are N% faster"],granite:["🗿","Granite","Defender. Silent and steady.","Defense +N%, N% fewer wounded"],snarl:["🩸","Snarl","Fighter. Hot-tempered, strikes first.","Squad attack +N%"],sage:["🌿","Grey","Healer. Old and wise.","The wounded recover in N"]},
   recruit:"Invite to the squad",joined:"has joined your squad.",needBarracks:"Requires barracks Lv.",needBoss:"Defeat the boss",xp:"Experience",level:"Lv.",best:"at level 5",top:"Maximum level",leads:"leads",onRoad:"On the road",promoted:"new level",grow:"Commanders gain experience from raids: 1 per hour of the route, half for a defeat.",
   title:"Barracks and squad",intro:"Build the barracks to hire warriors. They raid for wood and loot while you hunt.",
@@ -45,6 +45,7 @@ export function armyMessage(r,language){
  const w=wordsFor(language),command=r?.command??"";
  if(r?.haste)return HASTE_SIGN[r.haste]+" "+w[r.haste];
  if(command.startsWith("recall:"))return w.recalled;
+ if(r?.disbanded)return w.parted+": "+r.disbanded+".";
  if(command.startsWith("recruit:")){const [icon,name]=w.leaders[command.slice(8)];return icon+" "+name+" "+w.joined;}
  const lead=r?.lead?" · "+w.leaders[r.lead][1]+": "+w.xp+" +"+r.xp+(r.promoted?", "+w.promoted+" "+r.level+"!":""):"";
  return command.startsWith("build:barracks")?w.built:command.startsWith("train")?w.trained:command.startsWith("raid")||command.startsWith("march")||command.startsWith("strike")||command.startsWith("hunt:")?w.sent:
@@ -118,6 +119,26 @@ export function crewLine(a,w){
  const sum=k=>a.units.reduce((n,u)=>n+u[k],0),home=sum("ready"),hurt=sum("hurt"),learn=a.train?.n??0;
  return ["🏠","🗺","🩹","🎓"].map((icon,i)=>[icon+" "+w.crew[i],[home,a.used-home-hurt-learn,hurt,learn][i]]).filter(([,n],i)=>i<2||n).map(([label,n])=>label+": "+n).join(" · ");
 }
+// How many of each kind leave, and one clear answer before they do.
+function openDisband(doc,units,{language,run}){
+ const w=wordsFor(language),t=serviceWords(language),dialog=openDialog(doc,"goods-form"),home=units.filter(u=>u.ready),all=home.reduce((n,u)=>n+u.ready,0);
+ const el=(tag,text,to=dialog)=>{const n=doc.createElement(tag);if(text)n.textContent=text;to.append(n);return n;};
+ let ready=false;el("h3",w.disband);
+ const rows=home.map(u=>{
+  const row=el("label"),text=el("span","",row),slider=el("input","",row);row.className="world-unit";
+  slider.type="range";slider.min=0;slider.max=u.ready;slider.step=1;slider.value=0;slider.oninput=()=>show();return {u,text,slider};
+ }),count=id=>Number(rows.find(r=>r.u.id===id)?.slider.value??0);
+ const sum=el("p");sum.className="pay-sum";el("p",w.forever);
+ const no=el("button",t.no),yes=el("button");no.type=yes.type="button";no.autofocus=true;
+ const show=()=>{
+  let n=0;for(const r of rows){n+=count(r.u.id);r.text.textContent=w.units[r.u.id].join(" ")+": "+count(r.u.id)+" / "+r.u.ready;}
+  sum.textContent=w.disband+": "+n+" / "+all;yes.textContent=t.pay+" · "+n+" / "+all;yes.disabled=!n||!ready;
+ };
+ no.onclick=()=>dialog.close();
+ yes.onclick=()=>{if(yes.disabled)return;yes.disabled=true;dialog.close();run("disband:"+units.map(u=>count(u.id)).join("."));};
+ setTimeout(()=>{ready=true;show();},500);
+ show();dialog.showModal();
+}
 export function renderArmy(kit,root,{snapshot,now,language,onBuy:buy,onError},redraw){
  const view=views.get(root)??{};views.set(root,view);
  const a=snapshot.lair.army,w=wordsFor(language),{t,add,button,status,bar}=kit,loot=l=>lootText(l,language);
@@ -164,6 +185,7 @@ export function renderArmy(kit,root,{snapshot,now,language,onBuy:buy,onError},re
   const tab=view.tab??(a.raid||ready>=a.minSquad?"raids":"hire"),tabs=add("div",undefined,"army-tabs");
   for(const id of ["raids","hire",...(a.leaders?["leaders"]:[])])choice(w.tabs[id],id,tab===id,v=>{view.tab=v;},tabs);
   const hire=()=>{
+  if(ready){const b=button(w.disband+"…","disband",false);b.onclick=()=>{if(!b.disabled)openDisband(root.ownerDocument,a.units,{language,run:command=>void kit.order(command)});};}
   for(const u of a.units){
    const card=add("article",undefined,"lair-card");
    foldCard(card,add("h3",w.units[u.id].join(" ")+" · "+w.ready+" "+u.ready+(u.hurt?" · "+w.hurt+" "+u.hurt:""),"",card),"unit-"+u.id);

@@ -172,5 +172,5 @@ export function lairKit(root,{snapshot,session,state,now,language="ru",onError=(
  const error=t.errors[state.error]??"";
  // Whether a price can be paid right now.
  const affordable=cost=>have(cost).every(([,n,own])=>own>=n);
- return {t,l,c,wood,add,button,status,bar,price,building,construction,dust,traps,affordable,error,into(node){body=node;return this;},finish:()=>root.replaceChildren(fragment)};
+ return {t,l,c,wood,add,button,order,status,bar,price,building,construction,dust,traps,affordable,error,into(node){body=node;return this;},finish:()=>root.replaceChildren(fragment)};
 }

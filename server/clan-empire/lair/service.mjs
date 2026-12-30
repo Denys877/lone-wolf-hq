@@ -27,6 +27,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
 // "raid:PLACE" | "raid:PLACE:COMMANDER" | "recall:START" | "return" | "recruit:COMMANDER" |
 // "spy:CELL" | "strike:CELL:SCOUTS.GUARDS.FANGS" | "regroup" (raids on neighbours) |
+// "disband:SCOUTS.GUARDS.FANGS" (warriors at home leave for good) |
 // "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
 // "guard:CELL:SCOUTS.GUARDS.FANGS" | "guard-back" | "guard-home" (a squad in the lair of a clanmate) |
 // "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-home" | "fort-prize" (the palace) |
@@ -60,6 +61,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    action==="train"&&UNITS.includes(id)&&/^[1-9]\d{0,2}$/.test(level??"")&&Number(level)<=MAX_ORDER&&command===`train:${id}:${level}`||
    action==="recall"&&Number.isSafeInteger(Number(id))&&Number(id)>=0&&command==="recall:"+Number(id)||
    action==="raid"&&Object.hasOwn(RAIDS,id??"")&&(level===undefined?command==="raid:"+id:LEADERS.includes(level)&&command===`raid:${id}:${level}`)||
+   action==="disband"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="disband:"+id||
    action==="recruit"&&LEADERS.includes(id)&&command==="recruit:"+id;
   if(!uuid.test(requestId??"")||!known)throw Error("invalid_request");
   const identity=await verifySession(proof);
@@ -384,6 +386,12 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(level!==undefined&&!Object.hasOwn(army.leaders,level))unavailable();
     const units=army.units,{ms,chance,loot}=raidOffer(id,units,await lead(),leadership(level,army.leaders[level])),end=now+ms;
     return finish({...s,army:{...army,units:Object.fromEntries(UNITS.map(k=>[k,0])),raid:{id,units,start:now,end,chance,loot,...(level?{lead:level}:{})}}},{end});
+   }
+   // Only warriors at home leave, and nothing is paid back for them.
+   if(action==="disband"){
+    const gone=Object.fromEntries(id.split(".").map((n,i)=>[UNITS[i],Number(n)])),n=total(gone);
+    if(!n||UNITS.some(u=>gone[u]>army.units[u]))unavailable();
+    return finish({...s,army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-gone[u]]))}},{disbanded:n});
    }
    if(action==="recruit"){
     const c=LEADER[id],beaten=!c.boss||await tx.hasBeaten(c.boss);

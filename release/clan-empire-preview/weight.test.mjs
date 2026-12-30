@@ -38,5 +38,6 @@ test("the code of the game stays light",async()=>{
  // 403 with the whereabouts of every squad in the barracks.
  // 409 with horns, feathers, rain and the fire over a robbed lair.
  // 411 with the chest, the gifts of the week and the help for all of it.
- assert.ok(total<=411,"compressed KB: "+total);
+ // 412 with the siege in the help and dismissing warriors.
+ assert.ok(total<=412,"compressed KB: "+total);
 });

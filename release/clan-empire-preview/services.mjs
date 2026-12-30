@@ -34,7 +34,7 @@ const words={
 export const serviceWords=language=>words[language]??words.ru;
 export const calmText=(language,ms)=>serviceWords(language).calm+" "+duration(ms,({ru:{d:"д",h:"ч",m:"мин"},uk:{d:"д",h:"год",m:"хв"},en:{d:"d",h:"h",m:"min"}})[language]??{d:"д",h:"ч",m:"мин"})+".";
 const maker=doc=>(tag,cls,text,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined&&text!==null)n.textContent=text;to.append(n);return n;};
-function openDialog(doc,cls){
+export function openDialog(doc,cls){
  const dialog=maker(doc)("dialog","sale-confirm "+cls,null,doc.body);
  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
  return dialog;
