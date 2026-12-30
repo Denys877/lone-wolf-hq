@@ -78,13 +78,15 @@ export function cleanLair(raw){
     raw.second&&(!raw.build||raw.build.id===raw.second.id))throw Error("invalid_lair_state");
  // How many times energy was bought, and on which day.
  if(raw.vigor!==undefined&&(!plain(raw.vigor)||![raw.vigor.d,raw.vigor.n].every(whole)))throw Error("invalid_lair_state");
- if(raw.clanLevel!==undefined&&!whole(raw.clanLevel)||raw.gave!==undefined&&(!plain(raw.gave)||![raw.gave.d,raw.gave.n].every(whole)))throw Error("invalid_lair_state");
+ if(raw.clanLevel!==undefined&&!whole(raw.clanLevel)||raw.gave!==undefined&&(!plain(raw.gave)||![raw.gave.d,raw.gave.n].every(whole))||raw.clanMove!==undefined&&raw.clanMove!==true)throw Error("invalid_lair_state");
  cleanPaths(raw.paths);cleanDust(raw.dust);cleanHaste(raw.haste);cleanGifts(raw.gifts);
  return {...raw,levels:{...raw.levels,barracks,wall},army:cleanArmy(raw.army),map:cleanMap(raw.map)};
 }
 // The level of the clan is read from the database with the lair; without a clan it is zero.
 export const buildMs=(s,ms)=>Math.round(quicker(s,"builder",ms)*(100-clanPerks(s.clanLevel).build)/100);
 const givenToday=(s,now)=>s.gave?.d===Math.floor(now/DAY)?s.gave.n:0;
+// The clan gives one more free move to a wolf whose own is spent: once in a lifetime, whatever the clan.
+export const canTakeMove=s=>s.clanLevel>0&&s.map?.moved===true&&s.clanMove!==true;
 // A gift to the treasury: counted for the day, and the one that reaches the sum brings the thanks.
 export function giveAway(s,n,now){
  const had=givenToday(s,now),sum=Math.min(Number.MAX_SAFE_INTEGER,had+n);
@@ -132,7 +134,7 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,guards,
   return {id,level:s.levels[id],effect:effect(s.levels[id]),block:buildBlock(s,id,heroLevel),
    next:c?{to:s.levels[id]+1,gold:c.gold,wood:c.wood,materials:{...c.materials},ms:buildMs(s,c.ms),hero:c.hero??0,effect:effect(s.levels[id]+1),...(c.den?{den:c.den}:{})}:null};
  };
- return {founded:true,...(clans?{clans:true}:{}),...(s.palace?{palace:true}:{}),...(clans&&s.clanLevel!==undefined?{perks:{...clanPerks(s.clanLevel),given:Math.min(GIVE.sum,givenToday(s,now))}}:{}),prices:{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM,goods:GOODS,speed:SPEED,restore:restorePrices(s.vigor,now)},wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
+ return {founded:true,...(clans?{clans:true}:{}),...(s.palace?{palace:true}:{}),...(clans&&s.clanLevel!==undefined?{perks:{...clanPerks(s.clanLevel),given:Math.min(GIVE.sum,givenToday(s,now)),...(canTakeMove(s)?{move:true}:{})}}:{}),prices:{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM,goods:GOODS,speed:SPEED,restore:restorePrices(s.vigor,now)},wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
   rest:{percent:REST_PERCENT[s.levels.den-1],energy:REST_ENERGY,readyAt:s.restAt},
   build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end,crystalMs:CRYSTAL_MS}:null,
   ...(s.second?{second:{id:s.second.id,to:s.second.to,start:s.second.start,end:s.second.end,crystalMs:CRYSTAL_MS}}:{}),dust:dustView(s,now),haste:hasteView(s,now),gifts:giftsView(s,now),

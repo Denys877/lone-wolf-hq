@@ -114,5 +114,9 @@ test("the level of the clan helps every lair and a gift is thanked once a day",(
  // Without the migration the page is as it was.
  assert.equal(lairView(plain,at,1,undefined,undefined,{clans:true}).perks,undefined);
  assert.deepEqual(lairView({...five,gave:{d:at/86400000,n:70}},at,1,undefined,undefined,{clans:true}).perks,{build:12,wood:20,given:70});
+ // One more free move: only in a clan, only when the own one is spent, only once.
+ const spent={...five,map:{...newHome(7),moved:true}},can=s=>lairView(s,at,1,undefined,undefined,{clans:true,map:true}).perks.move;
+ assert.deepEqual([spent,{...spent,clanLevel:0},{...spent,map:newHome(7)},{...spent,clanMove:true}].map(can),[true,undefined,undefined,undefined]);
+ assert.deepEqual(parseClan("clan-move"),{action:"move",data:{}});assert.equal(parseClan("clan-move:1"),null);
  assert.throws(()=>cleanLair({...plain,gave:{d:-1,n:0}}),/invalid_lair_state/);
 });

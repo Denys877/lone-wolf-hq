@@ -21,7 +21,7 @@ import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
 import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM,GOODS,SPEED,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
-import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,buildMs,giveAway,nextCost,buildBlock,speedCost} from "./rules.mjs";
+import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,buildMs,canTakeMove,giveAway,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
@@ -105,6 +105,10 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    };
    if(clan){
     if(typeof tx.changeClan!=="function"||clan.action==="found"&&(s.levels.den<CLAN.den||clan.price!==PRICES.clan))unavailable();
+    if(clan.action==="move"){
+     if(!canTakeMove(s))unavailable();
+     return finish({...s,clanMove:true,map:{...s.map,moved:false}},{clan:true});
+    }
     if(clan.action==="help"){
      if(typeof tx.helpClan!=="function")unavailable();
      const helped=await tx.helpClan();

@@ -14,10 +14,11 @@ export const clanKey=name=>[...name.toLowerCase()].filter(c=>!" _-".includes(c))
 // "clan-found:CREST:CRYSTALS:NAME" | "clan-ask:CLAN" | "clan-unask" | "clan-join:CLAN" | "clan-decline:CLAN" |
 // "clan-invite:CELL" | "clan-take|refuse|kick|raise|lower|lead:KEY" | "clan-give:GOLD.WOOD" |
 // "clan-link:PATH" (or "-" for none) | "clan-leave" | "clan-grow:LEVEL" |
+// "clan-move" (one more free move of the lair, once for a wolf) |
 // "clan-help" (every construction of the clan at once) | "clan-prize:WEEK.TASK"
 export function parseClan(command){
  const [,action,arg]=/^clan-([a-z]+)(?::(.+))?$/su.exec(command)??[];
- if(["unask","leave","help"].includes(action))return arg===undefined?{action,data:{}}:null;
+ if(["unask","leave","help","move"].includes(action))return arg===undefined?{action,data:{}}:null;
  if(!arg)return null;
  if(action==="found"){
   // Without the price (an older page) the server refuses, instead of charging unseen crystals.

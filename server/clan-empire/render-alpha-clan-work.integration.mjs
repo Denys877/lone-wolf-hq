@@ -100,6 +100,11 @@ try{
  await owner.unsafe("update clan_empire.characters set lair_state=lair_state||jsonb_build_object('build',null,'second',null,'wood',100,'at',floor(extract(epoch from clock_timestamp())*1000)::bigint) where account_id=any($1::uuid[])",[[ids[6],ids[15]]]);
  await owner.unsafe("insert into clan_empire.material_stock(account_id,material_id,quantity) select a,'bone',50 from unnest($1::uuid[]) a on conflict(account_id,material_id) do update set quantity=50",[[ids[6],ids[15]]]);
  const ms=async i=>{const r=await act(i,"build:sawmill:2");assert.ok(r.end,JSON.stringify(r));const {build:b}=await lair(i);return b.end-b.start;};assert.deepEqual([await ms(15),await ms(6)],[300000,264000]);
+ const spend=i=>owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{map,moved}','true') where account_id=$1",[ids[i]]);
+ assert.equal((await act(6,"clan-move")).error,"lair_unavailable","the own free move first");for(const i of [6,15])await spend(i);
+ assert.equal((await act(15,"clan-move")).error,"lair_unavailable","no clan, no gift");assert.equal((await perks(6)).move,true);
+ const takeId=randomUUID(),taken=await Promise.all([act(6,"clan-move",takeId),act(6,"clan-move",takeId)]);assert.deepEqual(taken[0],taken[1]);assert.equal(taken[0].clan,true);
+ assert.equal((await lair(6)).map.moved,false);assert.equal((await perks(6)).move,undefined);await spend(6);assert.equal((await act(6,"clan-move")).error,"lair_unavailable","once for a player");
  console.log("PASS the level of the clan: faster construction for its wolves only, one thanks a day for a gift.");
  // Direct access stays closed.
  const as=(account,q,args)=>runtime.begin(async tx=>{await tx.unsafe("set local role render_alpha_hunt");await tx.unsafe("select set_config('clan_empire.alpha_account',$1,true)",[account]);return tx.unsafe(q,args);});
