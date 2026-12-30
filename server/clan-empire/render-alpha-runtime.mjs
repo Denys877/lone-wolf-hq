@@ -53,15 +53,25 @@ export function renderRuntimeConfig(env){
  return {port,launch,invite,blocked:id=>refused.has(id),botToken:env.ALPHA_BOT_TOKEN,rateSecret:env.ALPHA_RATE_SECRET,
   db:{host:RENDER_DB_HOST,port:5432,database:DATABASE,username:LOGIN,password:env.ALPHA_RUNTIME_PASSWORD,ssl:"require",prepare:false,max:4,connect_timeout:10,idle_timeout:15,onnotice(){}}};
 }
-export async function verifyTestBot(token,fetchImpl=fetch){
+// Telegram may be slow or busy for a moment: only silence, 429 and 5xx are asked again.
+// A clear answer about a wrong bot or token ends the start at once.
+const PAUSES=[1000,2000,4000];
+export async function verifyTestBot(token,fetchImpl=fetch,wait=ms=>new Promise(r=>setTimeout(r,ms))){
  if(!botPattern.test(token??""))throw Error("test_bot_unverified");
- try{
-  const r=await fetchImpl("https://api.telegram.org/bot"+token+"/getMe",{method:"POST",redirect:"error",signal:AbortSignal.timeout(10000)});
-  if(!r.ok)throw Error("bad_response");
-  const reply=await r.json();
-  if(reply.ok!==true||reply.result?.is_bot!==true||reply.result?.username?.toLowerCase()!==botUsername.toLowerCase()||
-     String(reply.result?.id)!==token.split(":")[0])throw Error("wrong_bot");
- }catch{throw Error("test_bot_unverified");}
+ for(let n=0;;n++){
+  let reply;
+  try{
+   const r=await fetchImpl("https://api.telegram.org/bot"+token+"/getMe",{method:"POST",redirect:"error",signal:AbortSignal.timeout(10000)});
+   if(r.ok)reply=await r.json();
+   else if(r.status!==429&&r.status<500)reply=null;
+  }catch{}
+  if(reply!==undefined){
+   if(reply?.ok===true&&reply.result?.is_bot===true&&reply.result.username?.toLowerCase()===botUsername.toLowerCase()&&String(reply.result.id)===token.split(":")[0])return;
+   throw Error("test_bot_unverified");
+  }
+  if(n>=PAUSES.length)throw Error("test_bot_unverified");
+  console.log("TELEGRAM_CHECK_RETRY "+(n+1));await wait(PAUSES[n]);
+ }
 }
 const names=roles.map(s=>"'"+s+"'").join(",");
 const auditSql=`select current_setting('server_version_num')::int as version,

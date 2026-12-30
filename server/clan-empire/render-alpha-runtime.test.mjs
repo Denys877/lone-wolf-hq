@@ -26,7 +26,14 @@ test("bot identity confirmed through fixed Telegram endpoint; wrong bot and netw
  const good={ok:true,result:{is_bot:true,id:123456789,username:"LoneWolfClanEmpireTestBot"}};
  await verifyTestBot(token,async(url,o)=>{assert.equal(url,"https://api.telegram.org/bot"+token+"/getMe");assert.equal(o.redirect,"error");return Response.json(good);});
  for(const r of [{...good,result:{...good.result,username:"HQBot"}},{...good,result:{...good.result,id:123456780}},{...good,ok:false}])await assert.rejects(verifyTestBot(token,async()=>Response.json(r)),{message:"test_bot_unverified"});
- await assert.rejects(verifyTestBot(token,async()=>{throw Error(token);}),{message:"test_bot_unverified"});
+ let calls=0;const waits=[],wait=async ms=>{waits.push(ms);},ask=(...answers)=>{calls=0;waits.length=0;return verifyTestBot(token,async()=>{const a=answers[Math.min(calls++,answers.length-1)];if(a===null)throw Error(token);return a();},wait);};
+ const ok=()=>Response.json(good),busy=()=>new Response("",{status:502}),many=()=>new Response("",{status:429}),broken=()=>new Response("<html>"),denied=()=>Response.json({ok:false},{status:401});
+ // Silence is asked again, four times in all, and the token never gets into the error.
+ await assert.rejects(ask(null),{message:"test_bot_unverified"});assert.deepEqual([calls,waits],[4,[1000,2000,4000]]);
+ await ask(null,busy,many,ok);assert.equal(calls,4);await ask(broken,ok);assert.equal(calls,2);
+ // A clear no is final.
+ await assert.rejects(ask(denied,ok),{message:"test_bot_unverified"});assert.equal(calls,1);
+ await assert.rejects(ask(()=>Response.json({...good,result:{...good.result,username:"HQBot"}}),ok),{message:"test_bot_unverified"});assert.equal(calls,1);
 });
 test("runtime checks read-only role and catalog, refuses TLS/role/grant/HQ changes",async()=>{
  const role={login:"render_alpha_login",role:"render_alpha_login",db:"empire_alpha_test",rolcanlogin:true,rolsuper:false,rolinherit:false,rolcreaterole:false,rolcreatedb:false,rolreplication:false,rolbypassrls:false};
