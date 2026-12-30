@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {CLAN_SQL,clanKey,clanPage,createClanService,parseClan,politeClan} from "./lair/clan.mjs";
-import {newLair,lairView} from "./lair/rules.mjs";
+import {newLair,lairView,settleLair,cleanLair,buildMs,giveAway} from "./lair/rules.mjs";
 import {emptyArmy} from "./lair/army.mjs";
 import {newHome} from "./lair/map.mjs";
 import {createLairService} from "./lair/service.mjs";
@@ -10,7 +10,7 @@ import {DEFAULT_RULES} from "./rules.mjs";
 import {CLAN,chatPath,cleanClanName,isClanName,isClanPage,mayManage} from "../../release/clan-empire-preview/clan-world.mjs";
 import {readFile} from "node:fs/promises";
 import {helpable,teamNews} from "../../release/clan-empire-preview/clan-team.mjs";
-import {CLAN_LEVELS,CLAN_TASKS,HELP,TASK_IDS,clanSize,helpMs,taskState} from "../../release/clan-empire-preview/clan-world.mjs";
+import {GIVE,clanPerks,CLAN_LEVELS,CLAN_TASKS,HELP,TASK_IDS,clanSize,helpMs,taskState} from "../../release/clan-empire-preview/clan-world.mjs";
 import {freeCells} from "./district-fixture.mjs";
 const T=1800000000000,id=randomUUID(),cells=freeCells();
 test("a name is clean, polite and cannot imitate another",()=>{
@@ -100,4 +100,19 @@ test("help and the tasks of the week",async()=>{
  const page=clanPage(raw());page.mine.team=team;assert.ok(isClanPage(page));assert.ok(!isClanPage({...page,mine:{...page.mine,team:{...team,weeks:[team.weeks[0]]}}}));
  assert.deepEqual(TASK_IDS.map(t=>taskState(team.weeks[0],t).ready),[true,false,false],"the goal and an own part");assert.equal(taskState(team.weeks[1],"places").ready,false);
  assert.equal(helpable(page.mine).length,1);assert.ok(teamNews(page.mine));
+});
+test("the level of the clan helps every lair and a gift is thanked once a day",()=>{
+ const H=3600000,at=Math.floor(T/86400000)*86400000,plain=newLair(at),five={...plain,clanLevel:5},two={...plain,clanLevel:2};
+ assert.deepEqual([1,2,3,4,5].map(l=>Object.values(clanPerks(l))),[[0,0],[3,5],[6,10],[9,15],[12,20]]);assert.deepEqual(clanPerks(0),{build:0,wood:0});
+ assert.deepEqual([buildMs(plain,H),buildMs(two,H),buildMs(five,H)],[H,H*.97,H*.88]);
+ const grown=(s,h)=>settleLair(s,at+h*H);
+ assert.equal(grown(plain,5).wood-plain.wood,30);assert.equal(grown(five,5).wood-plain.wood,36);assert.ok(Number.isSafeInteger(grown(two,3.3).at));assert.ok(cleanLair(grown(two,3.3)));
+ // The unfinished log survives any number of readings.
+ let s=two;for(let i=1;i<=100;i++)s=settleLair(s,at+i*H/20);assert.equal(s.wood,grown(two,5).wood);
+ let g=giveAway(plain,150,at);assert.equal(g.thanks,false);g=giveAway(g.state,60,at+H);assert.equal(g.thanks,true);g=giveAway(g.state,900,at+2*H);assert.equal(g.thanks,false);
+ assert.equal(giveAway(g.state,GIVE.sum,at+25*H).thanks,true);
+ // Without the migration the page is as it was.
+ assert.equal(lairView(plain,at,1,undefined,undefined,{clans:true}).perks,undefined);
+ assert.deepEqual(lairView({...five,gave:{d:at/86400000,n:70}},at,1,undefined,undefined,{clans:true}).perks,{build:12,wood:20,given:70});
+ assert.throws(()=>cleanLair({...plain,gave:{d:-1,n:0}}),/invalid_lair_state/);
 });

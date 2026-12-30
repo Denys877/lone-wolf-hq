@@ -1,5 +1,7 @@
 -- Apply once as the table owner on the isolated Render alpha database,
 -- after render-alpha-burning.sql.
+-- The level of a clan speeds up the lairs of its wolves: the reader of the own lair
+-- and one new function tell the server this level; no lair row changes here.
 -- An invitation remembers the wolf who sent it, and the list of clans names the
 -- leaders. Invitations sent before stay without a name. An older server keeps
 -- working: it ignores the new column and the new keys.
@@ -170,5 +172,34 @@ returns jsonb language sql stable security definer set search_path='' as $$
    from clan_empire.clans c join wolves w on w.clan_id=c.id
    left join clan_empire.clan_members m on m.clan_id=c.id and m.role='leader' left join clan_empire.characters p on p.account_id=m.account_id))
  from who;
+$$;
+
+create function clan_empire.clan_perk_v1(p_account uuid) returns integer language plpgsql stable security definer set search_path='' as $$
+begin
+ if p_account is null or p_account::text is distinct from pg_catalog.current_setting('clan_empire.alpha_account',true)
+ then raise exception 'account_scope_denied' using errcode='42501'; end if;
+ return coalesce((select c.level from clan_empire.clan_members m join clan_empire.clans c on c.id=m.clan_id where m.account_id=p_account),0);
+end $$;
+revoke all on function clan_empire.clan_perk_v1(uuid) from public;
+grant execute on function clan_empire.clan_perk_v1(uuid) to render_alpha_hunt;
+
+-- The body of render-alpha-welcome.sql with the level of the clan.
+create or replace function clan_empire.read_lair_state_v1(p_token_hash text,p_subject text)
+returns jsonb language sql stable security definer set search_path='' as $$
+ select case when c.lair_state is null then '{}'::jsonb
+  when f.subject is not null and (f.gift1_at is null or
+    (f.gift5_at is null and clan_empire.reached_level_v1(c.account_id,5)) or
+    (a.account_id is not null and a.gifts_opened_at is null))
+   then c.lair_state || '{"welcomeDue":true}'::jsonb || k.perk
+  else c.lair_state || k.perk end
+ from clan_empire.telegram_sessions s
+ join clan_empire.identities i on i.provider='telegram' and i.subject=s.subject
+ join clan_empire.characters c on c.account_id=i.account_id
+ left join clan_empire.referrals f on f.subject=i.subject
+ left join clan_empire.referral_answers a on a.account_id=c.account_id
+ cross join lateral (select pg_catalog.jsonb_build_object('clanLevel',coalesce((select l.level from clan_empire.clan_members m
+   join clan_empire.clans l on l.id=m.clan_id where m.account_id=c.account_id),0)) as perk) k
+ where s.token_hash=p_token_hash and s.subject=p_subject
+  and s.revoked_at is null and s.expires_at>pg_catalog.clock_timestamp();
 $$;
 commit;

@@ -25,7 +25,7 @@ try{
  for(const m of MIGRATIONS.slice(0,-4))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
  runtime=connect("render_alpha_login",password);
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"}),p=n=>probes["create"+n+"Probe"](runtime),known=s=>Number(s)>=80000&&Number(s)<80000+N;
- const handle=createClosedAlpha({enabled:true,botToken:"fixture",origin,...driver,rateSecret:"x".repeat(64),rateLimit:async()=>true,extended:true,random:()=>0,allowSubject:known,salesAvailable:async()=>true,battlesAvailable:p("Battle"),bossesAvailable:p("Boss"),wildsAvailable:p("Wild"),lairsAvailable:p("Lair"),mapAvailable:p("Map"),strikesAvailable:p("Strike"),worldBossAvailable:p("WorldBoss"),clansAvailable:p("Clan"),clanWorkAvailable:p("ClanWork"),guardsAvailable:p("Guard"),fortsAvailable:p("Fort"),questsAvailable:p("Quest")});
+ const handle=createClosedAlpha({enabled:true,botToken:"fixture",origin,...driver,rateSecret:"x".repeat(64),rateLimit:async()=>true,extended:true,random:()=>0,allowSubject:known,salesAvailable:async()=>true,battlesAvailable:p("Battle"),bossesAvailable:p("Boss"),wildsAvailable:p("Wild"),lairsAvailable:p("Lair"),mapAvailable:p("Map"),strikesAvailable:p("Strike"),worldBossAvailable:p("WorldBoss"),clansAvailable:p("Clan"),clanWorkAvailable:p("ClanWork"),clanPerksAvailable:p("ClanPerk"),guardsAvailable:p("Guard"),fortsAvailable:p("Fort"),questsAvailable:p("Quest")});
  server=createRenderAlphaServer({enabled:true,origin,handle,deriveRateKey:()=>"fixture"});server.listen(0,"127.0.0.1");await once(server,"listening");
  const now=Date.now(),homes=[],tokens=[],ids=[];while(homes.length<N)homes.push(pickHome(homes,()=>.3));
  const den={id:"den",to:4,start:now-H,end:now+99*H},wall={id:"wall",to:2,start:now-1000,end:now+29*60000};
@@ -43,6 +43,7 @@ try{
  const act=(i,command,requestId=randomUUID())=>call(i,"lair/act",{command,requestId}),page=async i=>{const c=await call(i,"clan/read");assert.ok(isClanPage(c),JSON.stringify(c).slice(0,300));return c;};
  const lair=async i=>cleanLair((await owner.unsafe("select lair_state as s from clan_empire.characters where account_id=$1",[ids[i]]))[0].s),gold=async i=>Number((await owner.unsafe("select gold::int as g from clan_empire.wallets where account_id=$1",[ids[i]]))[0].g);
  // The new server before the migration: clans work as they did, the new orders are refused.
+ const perks=async i=>(await call(i,"snapshot/read-v2")).lair.perks;assert.equal(await perks(1),undefined);assert.equal((await act(1,"clan-give:200.0")).dust,undefined);assert.equal((await lair(1)).gave,undefined);await owner.unsafe("update clan_empire.wallets set gold=1000 where account_id=$1",[ids[1]]);
  assert.equal((await page(1)).mine.team,undefined);assert.equal((await act(1,"clan-help")).error,"lair_unavailable");
  assert.deepEqual(await applyAlphaUpgrade(owner),["clan-work","guards","burning","clan-hosts"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
  assert.equal(await probes.auditRenderRuntime(runtime,{requireTls:false}),true);
@@ -89,9 +90,20 @@ try{
  await owner.unsafe("update clan_empire.clan_members set clan_id=$2 where account_id=$1",[ids[2],clans[1]]);await owner.unsafe("insert into clan_empire.clan_weeks(clan_id,week,account_id,places) values($1,$2,$3,99)",[clans[1],week,ids[2]]);
  assert.equal((await prize(2,"places")).error,"lair_unavailable");
  console.log("PASS tasks of the week: wins are counted by kind, the goal and an own part are needed, one payment, only this and the last week.");
+ // The level helps the lair at once, and a gift is thanked once a day, however many devices send it.
+ await owner.unsafe("delete from clan_empire.rate_windows");
+ assert.deepEqual(await perks(6),{build:0,wood:0,given:0});assert.deepEqual(await perks(15),{build:0,wood:0,given:0});
+ await owner.unsafe("update clan_empire.clans set level=5 where id=$1",[clans[0]]);assert.deepEqual(await perks(6),{build:12,wood:20,given:0});assert.deepEqual(await perks(15),{build:0,wood:0,given:0});
+ const dustOf=async i=>(await lair(i)).dust?.q??0,q=await dustOf(6),twice=randomUUID();assert.equal((await act(6,"clan-give:150.0")).dust,undefined);
+ const thanked=await Promise.all([act(6,"clan-give:60.0",twice),act(6,"clan-give:60.0",twice)]);assert.deepEqual(thanked[0],thanked[1]);assert.deepEqual(thanked[0].dust,{q:2});
+ assert.equal((await act(6,"clan-give:300.0")).dust,undefined);assert.equal(await dustOf(6),q+2);assert.equal(await gold(6),490);assert.equal((await perks(6)).given,200);
+ await owner.unsafe("update clan_empire.characters set lair_state=lair_state||jsonb_build_object('build',null,'second',null,'wood',100,'at',floor(extract(epoch from clock_timestamp())*1000)::bigint) where account_id=any($1::uuid[])",[[ids[6],ids[15]]]);
+ await owner.unsafe("insert into clan_empire.material_stock(account_id,material_id,quantity) select a,'bone',50 from unnest($1::uuid[]) a on conflict(account_id,material_id) do update set quantity=50",[[ids[6],ids[15]]]);
+ const ms=async i=>{const r=await act(i,"build:sawmill:2");assert.ok(r.end,JSON.stringify(r));const {build:b}=await lair(i);return b.end-b.start;};assert.deepEqual([await ms(15),await ms(6)],[300000,264000]);
+ console.log("PASS the level of the clan: faster construction for its wolves only, one thanks a day for a gift.");
  // Direct access stays closed.
  const as=(account,q,args)=>runtime.begin(async tx=>{await tx.unsafe("set local role render_alpha_hunt");await tx.unsafe("select set_config('clan_empire.alpha_account',$1,true)",[account]);return tx.unsafe(q,args);});
- for(const q of ["help_clan_v1($1::uuid)","count_clan_work_v1($1::uuid,'helps',1)","claim_clan_prize_v1($1::uuid,"+week+",'helps')"]){await assert.rejects(runtime.unsafe("select clan_empire."+q,[ids[1]]),{code:"42501"});await assert.rejects(as(ids[3],"select clan_empire."+q,[ids[1]]),{code:"42501"});}
+ for(const q of ["clan_perk_v1($1::uuid)","help_clan_v1($1::uuid)","count_clan_work_v1($1::uuid,'helps',1)","claim_clan_prize_v1($1::uuid,"+week+",'helps')"]){await assert.rejects(runtime.unsafe("select clan_empire."+q,[ids[1]]),{code:"42501"});await assert.rejects(as(ids[3],"select clan_empire."+q,[ids[1]]),{code:"42501"});}
  for(const name of ["clan_helps","clan_weeks","clan_prizes"])await assert.rejects(as(ids[1],"select * from clan_empire."+name,[]),{code:"42501"});
  assert.equal((await call(15,"clan/read")).mine,null);
  // Leaving and closing a clan with a history works as before.

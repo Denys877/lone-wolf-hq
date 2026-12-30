@@ -41,5 +41,6 @@ test("the code of the game stays light",async()=>{
  // 413 with the siege in the help and dismissing warriors.
  // 414 with the fallen of an attack.
  // 415 with the leader, the inviter and the handing over of a clan.
- assert.ok(total<=415,"compressed KB: "+total);
+ // 416 with the use of the clan treasury and its page in the help.
+ assert.ok(total<=416,"compressed KB: "+total);
 });

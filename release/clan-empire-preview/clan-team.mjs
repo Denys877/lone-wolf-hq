@@ -20,6 +20,7 @@ export function helpable(m){
 export const teamNews=m=>!!m?.team&&(helpable(m).length>0||m.team.weeks.some(w=>TASK_IDS.some(id=>taskState(w,id).ready)));
 export function teamText(result,language){
  const t=words[language]??words.ru;
+ if(result?.command?.startsWith("clan-give:")&&result.dust)return "🎁 "+dustText(result.dust,lair[language]??lair.ru);
  return result?.command==="clan-help"?"🤝 "+t.sent+": "+result.helped:"";
 }
 export function renderTeam({m,card,add,button,run,language}){

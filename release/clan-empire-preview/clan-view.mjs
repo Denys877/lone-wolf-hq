@@ -1,6 +1,7 @@
 import {confirmPay,serviceWords} from "./services.mjs";
 import {foldCard} from "./fold.mjs";
-import {CLAN,CLAN_LEVELS,clanSize,chatPath,cleanClanName,isClanName,mayManage} from "./clan-world.mjs";
+import {CLAN,CLAN_LEVELS,GIVE,clanPerks,clanSize,chatPath,cleanClanName,isClanName,mayManage} from "./clan-world.mjs";
+import {DUST} from "./dust-world.mjs";
 import {FORT} from "./fort-world.mjs";
 import {renderTeam,teamNews,teamText} from "./clan-team.mjs";
 // The clan window behind the red banner of the camp. The list and every right
@@ -40,7 +41,7 @@ const words={
  ru:{load:"Загружаем кланы…",offline:"Не удалось загрузить кланы. Повторяю…",hut:"Сначала построй логово: без него в клан не вступить.",about:"До 30 волков под одним гербом. Соклановцы не грабят друг друга и вместе копят казну.",
   invites:"Тебя зовут",join:"Вступить",decline:"Отклонить",list:"Кланы",none:"Кланов пока нет. Создай первый!",ask:"Подать заявку",asked:"Заявка отправлена",unask:"Отозвать",full:"мест нет",
   create:"Создать клан",name:"Название клана",crest:"Герб",found:"Создать",need:"Нужно логово ур.",have:"у тебя",badName:"Название: от 3 до 24 букв и цифр, первой идёт буква.",gold:"Не хватает золота",
-  size:"Волков",role:{leader:"Лидер",officer:"Офицер",member:"Участник"},treasury:"Казна клана",use:"За казну растёт уровень клана. Дворец в центре карты тоже пополняет её. Забрать взнос обратно нельзя.",forts:"Дворец клана",hour:"в час",give:"Внести",giveGold:"Золото",giveWood:"Дерево",mine:"есть",
+  size:"Волков",role:{leader:"Лидер",officer:"Офицер",member:"Участник"},thanks:"Внеси за день {n} золота или дерева и получи 🌙 лунную пыль на {m} мин. Сегодня внесено",thanked:"Награда за взнос сегодня получена, завтра можно снова.",now:"Сейчас клан даёт",perk:{size:"места:",build:"стройка быстрее на",wood:"лесопилка даёт больше на"},treasury:"Казна клана",use:"За казну растёт уровень клана. Дворец в центре карты тоже пополняет её. Забрать взнос обратно нельзя.",forts:"Дворец клана",hour:"в час",give:"Внести",giveGold:"Золото",giveWood:"Дерево",mine:"есть",
   asks:"Заявки",take:"Принять",refuse:"Отклонить",invited:"Приглашены",cancel:"Отменить",how:"Чтобы пригласить волка, открой карту мира (верх доски в лагере) и нажми на его логово.",wolves:"Состав",you:"ты",paid:"вклад",level:"ур.",
   raise:"Сделать офицером",lower:"Снять офицера",lead:"Передать лидерство",kick:"Исключить",sure:"Точно? Нажми ещё раз",leave:"Выйти из клана",close:"Распустить клан",stay:"Лидер может выйти, только если передаст клан другому.",calls:"Приглашает",hand:"Передать клан",heir:"Кому передать",handAsk:n=>"Лидером станет "+n+". Ты останешься в клане офицером.",handBack:"Вернуть лидерство сможет только новый лидер.",
   chat:"Чат клана в Telegram",link:"Ссылка на чат",save:"Сохранить",drop:"Убрать ссылку",badLink:"Нужна ссылка вида t.me/название или t.me/+приглашение.",
@@ -49,7 +50,7 @@ const words={
  uk:{load:"Завантажуємо клани…",offline:"Не вдалося завантажити клани. Повторюю…",hut:"Спершу збудуй лігво: без нього до клану не вступити.",about:"До 30 вовків під одним гербом. Соклановці не грабують одне одного й разом збирають скарбницю.",
   invites:"Тебе кличуть",join:"Вступити",decline:"Відхилити",list:"Клани",none:"Кланів поки немає. Створи перший!",ask:"Подати заявку",asked:"Заявку надіслано",unask:"Відкликати",full:"місць немає",
   create:"Створити клан",name:"Назва клану",crest:"Герб",found:"Створити",need:"Потрібне лігво рів.",have:"у тебе",badName:"Назва: від 3 до 24 літер і цифр, першою йде літера.",gold:"Бракує золота",
-  size:"Вовків",role:{leader:"Лідер",officer:"Офіцер",member:"Учасник"},treasury:"Скарбниця клану",use:"За скарбницю росте рівень клану. Палац у центрі мапи теж поповнює її. Забрати внесок назад не можна.",forts:"Палац клану",hour:"на годину",give:"Внести",giveGold:"Золото",giveWood:"Деревина",mine:"є",
+  size:"Вовків",role:{leader:"Лідер",officer:"Офіцер",member:"Учасник"},thanks:"Внеси за день {n} золота чи деревини й отримай 🌙 місячний пил на {m} хв. Сьогодні внесено",thanked:"Нагороду за внесок сьогодні отримано, завтра можна знову.",now:"Зараз клан дає",perk:{size:"місця:",build:"будівництво швидше на",wood:"лісопилка дає більше на"},treasury:"Скарбниця клану",use:"За скарбницю росте рівень клану. Палац у центрі мапи теж поповнює її. Забрати внесок назад не можна.",forts:"Палац клану",hour:"на годину",give:"Внести",giveGold:"Золото",giveWood:"Деревина",mine:"є",
   asks:"Заявки",take:"Прийняти",refuse:"Відхилити",invited:"Запрошені",cancel:"Скасувати",how:"Щоб запросити вовка, відкрий мапу світу (верх дошки в таборі) й натисни на його лігво.",wolves:"Склад",you:"ти",paid:"внесок",level:"рів.",
   raise:"Зробити офіцером",lower:"Зняти офіцера",lead:"Передати лідерство",kick:"Виключити",sure:"Точно? Натисни ще раз",leave:"Вийти з клану",close:"Розпустити клан",stay:"Лідер може вийти, лише якщо передасть клан іншому.",calls:"Запрошує",hand:"Передати клан",heir:"Кому передати",handAsk:n=>"Лідером стане "+n+". Ти залишишся в клані офіцером.",handBack:"Повернути лідерство зможе лише новий лідер.",
   chat:"Чат клану в Telegram",link:"Посилання на чат",save:"Зберегти",drop:"Прибрати посилання",badLink:"Потрібне посилання виду t.me/назва або t.me/+запрошення.",
@@ -58,7 +59,7 @@ const words={
  en:{load:"Loading clans…",offline:"Clans did not load. Trying again…",hut:"Build a lair first: you cannot join a clan without one.",about:"Up to 30 wolves under one crest. Clanmates never raid each other and fill a shared treasury.",
   invites:"You are invited",join:"Join",decline:"Decline",list:"Clans",none:"No clans yet. Found the first one!",ask:"Ask to join",asked:"Request sent",unask:"Withdraw",full:"no room",
   create:"Found a clan",name:"Clan name",crest:"Crest",found:"Found",need:"Needs a lair of lv.",have:"yours is",badName:"Name: 3 to 24 letters and digits, starting with a letter.",gold:"Not enough gold",
-  size:"Wolves",role:{leader:"Leader",officer:"Officer",member:"Member"},treasury:"Clan treasury",use:"The treasury pays for the level of the clan. The palace in the middle of the map fills it too. Gifts cannot be taken back.",forts:"The palace of the clan",hour:"an hour",give:"Give",giveGold:"Gold",giveWood:"Wood",mine:"have",
+  size:"Wolves",role:{leader:"Leader",officer:"Officer",member:"Member"},thanks:"Give {n} gold or wood in a day and get 🌙 moon dust for {m} min. Given today",thanked:"The reward for giving is taken today; come back tomorrow.",now:"The clan gives now",perk:{size:"places:",build:"construction is faster by",wood:"the sawmill gives more by"},treasury:"Clan treasury",use:"The treasury pays for the level of the clan. The palace in the middle of the map fills it too. Gifts cannot be taken back.",forts:"The palace of the clan",hour:"an hour",give:"Give",giveGold:"Gold",giveWood:"Wood",mine:"have",
   asks:"Requests",take:"Accept",refuse:"Decline",invited:"Invited",cancel:"Cancel",how:"To invite a wolf, open the world map (the top of the camp board) and tap its lair.",wolves:"Wolves",you:"you",paid:"gave",level:"lv.",
   raise:"Make officer",lower:"Remove officer",lead:"Hand over leadership",kick:"Remove from clan",sure:"Sure? Tap again",leave:"Leave the clan",close:"Disband the clan",stay:"A leader can leave only after handing the clan over.",calls:"Invited by",hand:"Hand the clan over",heir:"New leader",handAsk:n=>n+" will become the leader. You stay in the clan as an officer.",handBack:"Only the new leader can return the leadership.",
   chat:"Clan chat in Telegram",link:"Link to the chat",save:"Save",drop:"Remove the link",badLink:"Use a link like t.me/name or t.me/+invite.",
@@ -85,7 +86,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
  function draw(force){
   if(!shown())return;
   const wood=snapshot.lair.wood??0,gold=snapshot.wallet.gold,crystals=snapshot.wallet.crystals,level=snapshot.lair.buildings?.find(b=>b.id==="den")?.level??0,off=blocked();
-  const key=JSON.stringify([page,failed,language,off,why,said,wood,gold,crystals,level,sure,picked]);
+  const key=JSON.stringify([page,failed,language,off,why,said,wood,gold,crystals,level,sure,picked,snapshot.lair.perks]);
   if(!force&&key===drawn)return;
   // Typing is never interrupted by a list that has just been refreshed.
   if(!force&&root.contains(doc.activeElement)&&["INPUT","SELECT"].includes(doc.activeElement.tagName)&&!state.busy)return;
@@ -157,11 +158,14 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   const send=button(t.give,()=>{const [g,w]=sums.map(([k])=>Number(form[k]||0));form.gold=form.wood="";doc.activeElement?.blur?.();void run("clan-give:"+g+"."+w);},safe,{cls:"clan-main"});
   const check=()=>{let good=true,sum=0;for(const [k,max,input] of sums){form[k]=input.value;const n=Number(input.value||0);if(!Number.isInteger(n)||n<0||n>max)good=false;sum+=n;}send.disabled=off||!good||!sum;};
   for(const [,,input] of sums)input.oninput=check;check();
+  const perks=snapshot.lair.perks,gain=(size,{build,wood})=>[t.perk.size+" "+size,build&&t.perk.build+" "+build+"%",wood&&t.perk.wood+" "+wood+"%"].filter(Boolean).join(" · ");
+  if(perks)add("p","🎁 "+(perks.given>=GIVE.sum?t.thanked:t.thanks.replace("{n}",GIVE.sum).replace("{m}",GIVE.dust.q*DUST.q/60000)+": "+perks.given+" / "+GIVE.sum),"",safe);
   add("p",t.use,"clan-label",safe);
   const next=CLAN_LEVELS[m.level],rank=card(t.rank+": "+m.level+" / "+CLAN_LEVELS.length,"","rank");
+  if(perks)add("p",t.now+": "+gain(clanSize(m.level),clanPerks(m.level)),"",rank);
   if(!next)add("p",t.most,"clan-label",rank);
   else{
-   add("p",t.next+": "+clanSize(m.level)+" → "+next.size+" "+t.seats,"clan-label",rank);
+   add("p",t.next+": "+(perks?gain(next.size,clanPerks(m.level+1)):clanSize(m.level)+" → "+next.size+" "+t.seats),"clan-label",rank);
    for(const [mark,have,need] of [["💰",m.gold,next.gold],["🪵",m.wood,next.wood]]){const line=add("p",mark+" "+Math.min(have,need)+" / "+need,"clan-label",rank),bar=add("progress",undefined,"",line);bar.max=need;bar.value=Math.min(have,need);}
    if(mayManage(m.role,"grow")){
     const poor=m.gold<next.gold||m.wood<next.wood,go=button(poor?t.errors.clan_treasury_low:t.grow,()=>{go.disabled=false;confirmPay(doc,{title:t.grow,lines:[t.level+" "+m.level+" → "+(m.level+1)+" · 💰 "+next.gold+" · 🪵 "+next.wood,t.growAsk],price:0,crystals:0,language,freeAction:t.grow,run:()=>{if(!blocked())void run("clan-grow:"+(m.level+1));}});},rank,{cls:"clan-main",disabled:off||poor});

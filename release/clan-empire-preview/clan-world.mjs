@@ -1,7 +1,11 @@
 // Pure rules of a clan, shared by the server and the screen.
 export const CLAN=Object.freeze({den:3,gold:500,size:20,crests:8,min:3,max:24,gift:1000000});
 // The size of a clan and what its treasury pays for every level; the database keeps the same numbers.
-export const CLAN_LEVELS=Object.freeze([{size:20},{size:22,gold:5000,wood:2000},{size:24,gold:20000,wood:6000},{size:27,gold:60000,wood:15000},{size:30,gold:150000,wood:35000}].map(Object.freeze));
+// build: percent off every construction of a clanmate; saw: percent more from the sawmill.
+export const CLAN_LEVELS=Object.freeze([{size:20,build:0,saw:0},{size:22,build:3,saw:5,gold:5000,wood:2000},{size:24,build:6,saw:10,gold:20000,wood:6000},{size:27,build:9,saw:15,gold:60000,wood:15000},{size:30,build:12,saw:20,gold:150000,wood:35000}].map(Object.freeze));
+export const clanPerks=level=>{const {build=0,saw=0}=CLAN_LEVELS[level-1]??{};return {build,wood:saw};};
+// Whoever gives this much gold and wood in one day takes a gift, once a day.
+export const GIVE=Object.freeze({sum:200,dust:Object.freeze({q:2})});
 export const clanSize=level=>CLAN_LEVELS[level-1]?.size??CLAN.size;
 // Clanmates shorten each other's constructions by a hundredth, from a minute to an hour; one wolf helps a construction once.
 export const HELP=Object.freeze({most:10,least:60000});

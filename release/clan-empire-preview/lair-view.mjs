@@ -50,6 +50,7 @@ export function validateLair(l){
  need([l.wood,l.cap,l.rate,l.rest?.percent,l.rest?.readyAt].every(int)&&l.rate>0&&Array.isArray(l.buildings)&&l.buildings.length===ids.length);
  for(const b of [l.build,l.second??null])need(b===null||plain(b)&&all.includes(b.id)&&level(b.to,b.id)&&int(b.start)&&int(b.end)&&b.end>=b.start&&(b.crystalMs===undefined||int(b.crystalMs)&&b.crystalMs>0));
  if(l.dust!==undefined)need(isDust(l.dust)&&typeof l.dust.day==="boolean"&&int(l.dust.left));
+ if(l.perks!==undefined)need(plain(l.perks)&&[l.perks.build,l.perks.wood,l.perks.given].every(int));
  if(l.haste!==undefined)need(isHaste(l.haste));
  if(l.gifts!==undefined)need(isGifts(l.gifts));
  l.buildings.forEach((b,i)=>building(b,ids[i],1));
@@ -103,7 +104,9 @@ export function duration(ms,t){
 // Building blocks shared by the lair screen and the barracks. now: the server clock advanced by the
 // time since the snapshot arrived.
 // The sawmill works between two reads: the same count everywhere on the screen.
-export function woodNow({lair:l,character:c},now){return !l?.founded?0:l.wood>=l.cap?l.wood:Math.min(l.cap,l.wood+Math.max(0,Math.floor((now-c.serverTime)*l.rate/3600000)));}
+// Wood in an hour with the help of the clan.
+export const woodRate=l=>Math.round(l.rate*(100+(l.perks?.wood??0))/10)/10;
+export function woodNow({lair:l,character:c},now){return !l?.founded?0:l.wood>=l.cap?l.wood:Math.min(l.cap,l.wood+Math.max(0,Math.floor((now-c.serverTime)*woodRate(l)/3600000)));}
 export function lairKit(root,{snapshot,session,state,now,language="ru",onError=()=>{}}){
  const l=snapshot.lair,t=words[language]??words.ru,doc=root.ownerDocument,c=snapshot.character;
  const waiting=!!(state.busy||state.pending||state.refreshRequired);

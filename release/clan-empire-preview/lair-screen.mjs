@@ -1,4 +1,4 @@
-import {all,words,icons,lairKit,duration} from "./lair-view.mjs";
+import {all,words,icons,lairKit,duration,woodRate} from "./lair-view.mjs";
 import {renderArmy,armyMessage} from "./army-view.mjs";
 import {renderWard,wardWords} from "./ward-view.mjs";
 import {boughtText,rainOffer,restoreOffers,serviceWords} from "./services.mjs";
@@ -22,7 +22,7 @@ export function renderLair(root,options){
  if(l.founded){
   const top=add("p",undefined,"lair-stock");
   add("span","💰 "+snapshot.wallet.gold,"lair-gold",top);
-  add("span","🪵 "+wood+" / "+l.cap+(wood>=l.cap?"":" · +"+l.rate+"/"+t.h),wood>=l.cap?"lair-full":"",top);
+  add("span","🪵 "+wood+" / "+l.cap+(wood>=l.cap?"":" · +"+woodRate(l)+"/"+t.h),wood>=l.cap?"lair-full":"",top);
   if(levels.barracks)add("span","👥 "+a.used+" / "+a.capacity,"",top);
  }
  const ward=levels.barracks>0&&Array.isArray(a?.ward);

@@ -15,13 +15,13 @@ import {parseClan,politeClan} from "./clan.mjs";
 import {comeHome,fortBonus,fortWorld,payments,recall,saved as fortRows,sendTo,settleForts,prizeUntil} from "./forts.mjs";
 import {FORT,FORT_PRIZE,fortOf,fortWalk,landOf} from "../../../release/clan-empire-preview/fort-world.mjs";
 import {CIRCLE,circlePay,GIFTS,parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
-import {CLAN,CLAN_TASKS} from "../../../release/clan-empire-preview/clan-world.mjs";
+import {CLAN,CLAN_TASKS,GIVE} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
 import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM,GOODS,SPEED,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
-import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
+import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,buildMs,giveAway,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
@@ -69,7 +69,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   return store.transaction(identity,async tx=>{
    const character=await tx.lockCharacter();
    if(!character)throw Error("character_not_found");
-   const saved=cleanLair(await tx.readLair()),now=await tx.serverTime();
+   const stored=cleanLair(await tx.readLair()),now=await tx.serverTime();
+   const saved=stored&&typeof tx.readClanLevel==="function"?{...stored,clanLevel:await tx.readClanLevel()}:stored;
    if(saved?.last?.id===requestId){
     if(saved.last.result.command!==command)throw Error("request_conflict");
     return saved.last.result;
@@ -129,7 +130,13 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(s.wood<wood)throw Error("insufficient_materials");
     if(gold)await tx.debitGold("lair:"+requestId,gold);
     if(clan.action==="found")await tx.debitCrystals("clan:"+requestId,PRICES.clan);
-    return finish({...s,wood:s.wood-wood},{clan:true});
+    const left={...s,wood:s.wood-wood};
+    // Before the migration of the levels nothing promises a gift, and nothing gives it.
+    if(clan.action==="give"&&s.clanLevel!==undefined){
+     const {state,thanks}=giveAway(left,gold+wood,now);
+     return finish(thanks?addDust(state,GIVE.dust):state,{clan:true,...(thanks?{dust:{...GIVE.dust}}:{})});
+    }
+    return finish(left,{clan:true});
    }
    if(pack){
     // The mark in the database and the payment commit together, so it pays once.
@@ -431,7 +438,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const to=Number(level),cost=nextCost(s,id);
     if(to!==s.levels[id]+1||buildBlock(s,id,hero.level))unavailable();
     const wood=await pay(cost);
-    const end=now+quicker(s,"builder",cost.ms);
+    const end=now+buildMs(s,cost.ms);
     return finish(startBuild({...s,wood},{id,to,start:now,end}),{end});
    }
    if(buy){
