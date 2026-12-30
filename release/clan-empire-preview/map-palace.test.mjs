@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {picture} from "./map-palace.mjs";
+import {picture,sentry,onCourt} from "./map-palace.mjs";
 import {through,castle,wallAt,gateway,natureOf,bossAt,palace,route,size,wallsOf,WORLD,CELL,heart,middle} from "./map-ground.mjs";
 import {YARD,SECTORS,groundOf,inYard,placesIn,near,at,WAVE,BOSS_SPOTS,PALACE,SIZE,pickHome,placesAt,canLive,tooClose} from "./map-world.mjs";
 const own={x0:YARD.x*CELL,y0:YARD.y*CELL,x1:(YARD.x+YARD.size)*CELL,y1:(YARD.y+YARD.size)*CELL};
@@ -86,4 +86,23 @@ test("scorch marks follow a recorded battle only and fade away",()=>{
  const battle={log:[{at:10000}]};
  assert.equal(siege({log:[]},10000),0);
  assert.deepEqual([9000,10000,160000,310000,500000].map(t=>siege(battle,t)),[0,1,.5,0,0]);
+});
+test("sentries stay on the paving, clear of the gate, and return after a patrol",()=>{
+ for(const side of [-1,1]){
+  assert.deepEqual(sentry(side,0),sentry(side,12000));
+  for(let t=0;t<12000;t+=100){
+   const q=sentry(side,t);
+   assert.ok(onCourt(q.x,q.y));
+   assert.ok((q.x-gateway.x)*side>=155);
+   assert.ok(q.y>wallAt(q.x));
+  }
+ }
+});
+test("the approach is loaded once and kept clear of trees",()=>{
+ const files=[],keep=createPalace({doc:{createElement:()=>canvasOn([])},load:name=>{files.push(name);return {naturalWidth:1050,naturalHeight:700};}});
+ const c=canvasOn([]).getContext("2d");
+ keep.ground(c,0);keep.ground(c,100);
+ assert.deepEqual(files,["palace-court"]);
+ assert.ok(onCourt(gateway.x,gateway.y+250));
+ assert.ok(!onCourt(gateway.x+500,gateway.y+250));
 });

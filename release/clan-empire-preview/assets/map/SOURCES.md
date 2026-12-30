@@ -21,3 +21,5 @@
 Происхождение и лицензию исходной картинки перед продажей игры нужно подтвердить.
 
 `blaze.webp` — пламя пожара: десять кадров из пламени костра `scenes/fire.webp`, клуб дыма посчитан программой.
+
+- `palace-court.webp` — original stone forecourt and approach generated with OpenAI ImageGen for Clan Empire, resized and encoded as transparent WebP.
