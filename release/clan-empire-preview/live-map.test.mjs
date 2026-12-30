@@ -6,7 +6,7 @@ import {progress} from "./map-view.mjs";
 import {packOf,veils} from "./map-squads.mjs";
 import {mistIn} from "./map-weather.mjs";
 import {createFloor,createShelf} from "./map-gl.mjs";
-import {createReports,mountWorld} from "./map-door.mjs";
+import {createReports,mountWorld,parts} from "./map-door.mjs";
 const road=()=>route({x:1000,y:1000},{x:2400,y:1900},[]),far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 test("the wolves walk where the server puts the squad and turn round for the way home",()=>{
  const r=road(),m={start:0,there:1000,leave:3000,end:4000};
@@ -78,4 +78,13 @@ test("the drawing files send no commands, and the map draws in 2D unless told ot
  const {createMarks}=await import("./map-guide.mjs"),kept=new Map(),win={localStorage:{getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v)}};
  assert.equal(createMarks(win).render(),"");kept.set("clan-empire:map-render",'"webgl"');assert.equal(createMarks(win).render(),"webgl");
  assert.doesNotMatch(await read("server-game-view.mjs"),/from "\.\/map-view\.mjs"/);
+});
+test("everything only the map needs is asked for at once",async()=>{
+ const walk=async(name,seen)=>{
+  if(seen.has(name))return seen;seen.add(name);
+  for(const [,from] of (await read(name)).matchAll(/(?:^|\n)\s*(?:import|export)\s*(?:[^"';]*?from\s*)?"(\.[^"]+)"/g))await walk(new URL(from,new URL(name,"https://x/release/clan-empire-preview/")).pathname.replace("/release/clan-empire-preview/","").replace(/^\//,"../../"),seen);
+  return seen;
+ };
+ const start=await walk("closed-alpha-bootstrap.mjs",new Set()),map=await walk("map-view.mjs",new Set());
+ assert.deepEqual(parts.map(p=>p.slice(2)).concat("map-view.mjs").sort(),[...map].filter(n=>!start.has(n)).sort());
 });

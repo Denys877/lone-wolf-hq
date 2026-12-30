@@ -233,9 +233,11 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   if(flip){c.save();c.translate(x,0);c.scale(-1,1);c.drawImage(i,-sw/2,y-sh,sw,sh);c.restore();}else c.drawImage(i,x-sw/2,y-sh,sw,sh);
  }
  function shadow(k,x,y){const s=shade[k];if(s)c.drawImage(s.o,x-s.w*.5,y-s.h*.62,s.w,s.h);}
+ // The width of a text is measured once; every second it is forgotten, so a font that came late counts too.
+ const wide=new Map();
  function tag(text,x,y,color,crest){
   const f=Math.max(1,.85/view.z);c.font="700 "+14*f+"px Forum,Georgia,serif";
-  const tw=c.measureText(text).width+16*f;c.fillStyle="#14110cd9";c.beginPath();
+  if(!wide.has(text))wide.set(text,c.measureText(text).width/f);const tw=(wide.get(text)+16)*f;c.fillStyle="#14110cd9";c.beginPath();
   if(c.roundRect)c.roundRect(x-tw/2,y,tw,22*f,8*f);else c.rect(x-tw/2,y,tw,22*f);
   c.fill();c.fillStyle=color;c.textAlign="center";c.textBaseline="middle";c.fillText(text,x,y+11.5*f);
   if(crest)paintCrest(c,crest,x,y+20*f,24*f);
@@ -612,7 +614,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   root.hidden=doc.body?.dataset?.view!=="map"||!own();
   if(!shown()){picked=glide=null;choosing=false;clearInterval(timer);timer=0;floor?.rest();return;}
   pictures();ground();fit();settle();
-  if(!timer){timer=setInterval(()=>{if(Date.now()-asked>=RELOAD)void load();tick();},1000);void load();}
+  if(!timer){timer=setInterval(()=>{if(Date.now()-asked>=RELOAD)void load();wide.clear();tick();},1000);void load();}
   draw();wake();seek();
  }
  target.onclick=()=>{if(Number.isInteger(own()?.home)){glide=null;center(heart(own().home),near1());pick({cell:own().home,me:true,level:players().at(-1).level});}};
@@ -645,7 +647,9 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
  place.onclick=()=>pick({nav:true,cell:picked?.cell??placeOf(view.x,view.y)});
  const fingers=new Map();let moved=0,gap=0,speed=null;
  function zoom(k,x,y){const X=view.x+(x-w/2)/view.z,Y=view.y+(y-h/2)/view.z;view.z*=k;clamp();view.x=X-(x-w/2)/view.z;view.y=Y-(y-h/2)/view.z;clamp();wake();}
- const spot=e=>{const b=canvas.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top];};
+ // The canvas does not move under a finger: its place is asked for when a touch begins, not at every step of it.
+ let box=null;
+ const spot=e=>{if(!box||e.type!=="pointermove")box=canvas.getBoundingClientRect();const b=box;return [e.clientX-b.left,e.clientY-b.top];};
  canvas.onpointerdown=e=>{try{canvas.setPointerCapture(e.pointerId);}catch{}fingers.set(e.pointerId,spot(e));moved=fingers.size===1?0:Infinity;gap=0;glide=speed=null;};
  canvas.onpointermove=e=>{
   const was=fingers.get(e.pointerId);if(!was||!view)return;
