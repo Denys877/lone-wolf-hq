@@ -1,8 +1,8 @@
 import {fallen,strikeHurt,BOSS_SPOTS,bossCell,SECTORS,SIZE,GREEN,RED,HALF,fitHome,blockOf,placesIn,openIn,tooClose,isLive,sectorOf,near,goneAt,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeLoad,strikeWalk} from "./map-world.mjs";
 import {underAttack,shieldOf,hides,castSoot,drawBlaze,drawRain,drawClash,drawRing,drawDome} from "./map-battle.mjs";
 import {castShadow,createLand} from "./map-land.mjs";
-import {createPalace,drawFence} from "./map-palace.mjs";
-import {CELL,WORLD,along,FENCE,bossAt,gateway,heart,palace,through,wallsOf,middle,natureOf,placeOf,route,sectorsIn,size} from "./map-ground.mjs";
+import {createPalace} from "./map-palace.mjs";
+import {CELL,WORLD,along,bossAt,castle as keep,gateway,heart,palace,through,wallAt,wallsOf,middle,natureOf,placeOf,route,sectorsIn,size} from "./map-ground.mjs";
 import {guardCard,guardList,guardRefusal,guardReport,guardTrip,helpNote} from "./guard-view.mjs";
 import {createMarks,createSmallMap,guideCard,guideWords,point as spell} from "./map-guide.mjs";
 import {districtName} from "./district-world.mjs";
@@ -110,7 +110,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  const tidy=()=>{const g=guideWords(language),off=marks.folded();frame2.hidden=off;fold.textContent=off?"🗺":"✕";fold.setAttribute("aria-label",off?g.open:g.fold);fold.setAttribute("aria-expanded",String(!off));little.setAttribute("aria-label",g.small);};
  fold.onclick=()=>{marks.fold(!marks.folded());tidy();wake();};
  news.setAttribute("role","status");mine.type="button";target.type="button";target.append(iconNode(doc,"home"));
- const area=make("button","world-march world-area",log);area.type="button";area.onclick=()=>{glide=null;center({x:palace.x,y:palace.y-180},Math.min(near1(),w/860));};log.prepend(area);
+ const area=make("button","world-march world-area",log);area.type="button";area.onclick=()=>{glide=null;center({x:palace.x,y:palace.y-110},Math.min(near1(),w/1240));};log.prepend(area);
  for(const n of [news,mine,card])n.hidden=true;
  const opened=tapGuard(card,()=>win.performance.now());
  const calm=win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -158,7 +158,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(land)return;
   const load=(name,done)=>{const i=doc.createElement("img");i.onload=()=>{done?.(i);wake();};i.src=new URL("./assets/map/"+name+".webp",import.meta.url).href;return i;};
   for(const name of Object.keys(size))img[name]=load(name,i=>{shade[name]=castShadow(doc,i,size[name]);if(name.startsWith("den"))soot[name]=castSoot(doc,i);});
-  for(const name of ["clash","dome","fence","blaze"])img[name]=load(name);
+  for(const name of ["clash","dome","blaze"])img[name]=load(name);
   land=createLand({doc,load,wake});castle=createPalace({doc,load});
   for(const [name,color] of [["fire","#ffa64a55"],["cold","#4aa0c855"],["boss","#ff3a2060"]]){
    const o=halo[name]=doc.createElement("canvas");o.width=o.height=160;const g=o.getContext("2d"),r=g.createRadialGradient(80,80,6,80,80,80);
@@ -232,16 +232,15 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(choosing){c.fillStyle="#5a14147a";c.fillRect(GREEN*CELL,GREEN*CELL,(SIZE-2*GREEN)*CELL,(SIZE-2*GREEN)*CELL);c.fillStyle="#5a14144d";for(const p of list)if(!p.me){const m=heart(p.home);c.fillRect(m.x-CELL,m.y-40-CELL,2*CELL,2*CELL);}}
   const x0=view.x-w/2/view.z-250,x1=view.x+w/2/view.z+250,y0=view.y-h/2/view.z-120,y1=view.y+h/2/view.z+320,on=o=>o.x>x0&&o.x<x1&&o.y>y0&&o.y<y1;
   const dens=list.map(p=>({...p,...heart(p.home),...(q=>({fight:underAttack(p,list,now),shield:q.until,since:q.since}))(shieldOf(p,list,now))})),places=[...spots(),...(holds()?strongholds:[]),bossNow()],items=[],crowd=[...dens,...places.filter(p=>p.id)].filter(on);
-  for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&(view.z>.24||n.r>40)&&!crowd.some(p=>p.home===undefined?Math.abs(p.x-n.x)<100&&n.y>p.y-70&&n.y<p.y+110:Math.abs(p.x-n.x)<(n.k==="mount"||n.k==="lake"?128:size[stageOf(p.level)]*.5+34)&&n.y>p.y-130&&n.y<p.y+130)){if(view.z>.24)shadow(n.k,n.x,n.y);const thin=dens.some(p=>hides(n,p));items.push({y:n.y,f:()=>{c.globalAlpha=thin?.3:1;sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
+  for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&(view.z>.24||n.r>40)&&!crowd.some(p=>p.home===undefined?Math.abs(p.x-n.x)<100&&n.y>p.y-70&&n.y<p.y+110:Math.abs(p.x-n.x)<(n.k==="mount"||n.k==="lake"?128:size[stageOf(p.level)]*.5+34)&&n.y>p.y-130&&n.y<p.y+130)){if(view.z>.24)shadow(n.k,n.x,n.y);const thin=dens.some(p=>hides(n,p));items.push({y:n.y>keep.y0&&n.y>(wallAt(n.x)??WORLD)?Math.max(n.y,keep.y1-109):n.y,f:()=>{c.globalAlpha=thin?.3:1;sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
   for(const p of crowd)if(p.home===undefined)land.patch(c,p.x,p.y+2,96);else land.patch(c,p.x,p.y-40,170,true);
   // The land of a lair is a square of two by two cells, so neighbours stand wall to wall.
   const plot=p=>{const mine=!p.me&&p.clan?.mine,on=p.home===picked?.cell;c.strokeStyle=on?"#ffe29a":mine?"#ffd36b":p.me?"#d6b66e":"#d8c7a066";c.lineWidth=on||mine?5:p.me?4:2;c.strokeRect(p.x-CELL+6,p.y-34-CELL,2*CELL-12,2*CELL-12);};
   const base=(o,k)=>{if(o.cell===picked?.cell){c.strokeStyle="#ffe29a";c.lineWidth=4;c.beginPath();c.ellipse(o.x,o.y+4,size[k]*.56,size[k]*.27,0,0,7);c.stroke();}};
-  if(img.fence.naturalWidth)for(const q of FENCE)if(Math.abs(q.x-view.x)<w/2/view.z+100&&Math.abs(q.y-view.y)<h/2/view.z+160)items.push({y:q.z,f:()=>drawFence(c,img.fence,q)});
   for(const p of places)if(p.fort){
-   if(Math.abs(p.x-view.x)>w/2/view.z+520||Math.abs(p.y-view.y)>h/2/view.z+700)continue;
-   const o=holds()[0].owner;glow=true;if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p.x+16,p.y+60,450,220,0,0,7);c.stroke();}
-   items.push({y:p.y+230,f:()=>{if(castle.draw(c,p,view.z*dpr,o?crestColor(o.crest):null))castle.flag(c,p,o?crestColor(o.crest):"#a89a80",o?(x,y,s)=>paintCrest(c,o.crest,x,y,s):null,calm?0:stamp);}});
+   if(Math.abs(p.x-view.x)>w/2/view.z+640||Math.abs(p.y-view.y)>h/2/view.z+700)continue;
+   const o=holds()[0].owner;glow=true;if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p.x,keep.y1-300,640,330,0,0,7);c.stroke();}
+   land.patch(c,gateway.x,gateway.y-14,120);items.push({y:keep.y1-110,f:()=>{if(castle.draw(c,view.z*dpr,o?crestColor(o.crest):null))castle.flag(c,o?crestColor(o.crest):"#a89a80",o?(x,y,s)=>paintCrest(c,o.crest,x,y,s):null,calm?0:stamp);}});
   }else if(on(p)){
    const shut=p.kind==="boss"?!awake(now):p.id&&until(p.id),r=p.kind==="boss"?330:150;
    if(!shut)c.drawImage(halo[p.kind==="boss"?"boss":p.kind==="vault"||p.kind==="ruins"?"cold":"fire"],p.x-r,p.y-24-r,2*r,2*r);
@@ -268,9 +267,9 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
    items.push({y:q.y+(busy?40:0),f:()=>{const y=q.y+(busy?16:0);c.fillStyle="#0006";c.beginPath();c.ellipse(q.x,y-4,30,10,0,0,7);c.fill();sprite((dy<-3?"up":"down")+walking,q.x,y-2*walking,dx<0);}});
   }
   items.sort((a,b)=>a.y-b.y);for(const i of items)i.f();
-  for(const p of places)if(p.fort&&on({x:p.x,y:p.y+200})){
+  for(const p of places)if(p.fort&&on({x:p.x,y:keep.y1})){
    const f=holds()[p.fort-1],foe=f.coming.some(s=>s.there>now&&(f.owner?.mine?!s.clan?.mine:s.clan?.name!==f.owner?.name));
-   tag((foe?"⚔️ ":"")+(f.owner?.name??fortWords(language).names[p.fort-1]),p.x,p.y+268,f.owner?.mine?"#ffe29a":f.owner?"#ffb3a1":"#e0d3b4",f.owner?.crest);
+   tag((foe?"⚔️ ":"")+(f.owner?.name??fortWords(language).names[p.fort-1]),p.x,keep.y1+30,f.owner?.mine?"#ffe29a":f.owner?"#ffb3a1":"#e0d3b4",f.owner?.crest);
   }
   for(const p of places)if(on(p)&&!p.fort&&(p.kind==="boss"||view.z>.55)){const shut=p.id&&until(p.id);tag(p.kind==="boss"?bossTag(now):shut?"⏳ "+duration(shut-now,t):t.level+" "+p.level,p.x,p.y+44,shut?"#b9b09b":p.kind==="boss"?"#ffb3a1":"#e0d3b4");}
   for(const p of dens)if(on(p)&&(p.me||p.clan?.mine||p.cell===picked?.cell||view.z>.3))tag((p.fight?"⚔️ ":(p.shield>now?"🛡 ":"")+(p.fire>now?"🔥 ":""))+p.name+" · "+p.level,p.x,p.y+(p.fight?108:44),p.me||p.clan?.mine?"#ffe29a":"#cfe3ee",p.clan?.crest);
@@ -596,11 +595,11 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   const [px,py]=spot(e);
   if(sign&&Math.hypot(px-sign.x,py-sign.y)<28){center(heart(own().home),near1());return;}
   const x=view.x+(px-w/2)/view.z,y=view.y+(py-h/2)/view.z;
-  const things=[...[...spots(),...(holds()?strongholds:[]),bossNow()].map(p=>({...p,s:size[p.kind]??780})),...players().map(p=>({...heart(p.home),cell:p.home,name:p.name,level:p.level,...(p.me?{me:true}:{}),s:size[stageOf(p.level)]}))];
+  const things=[...[...spots(),...(holds()?strongholds:[]),bossNow()].map(p=>({...p,s:size[p.kind]??1152})),...players().map(p=>({...heart(p.home),cell:p.home,name:p.name,level:p.level,...(p.me?{me:true}:{}),s:size[stageOf(p.level)]}))];
   // While a new place is being chosen, free land behind a tall neighbour can be tapped too.
   const spare=choosing&&!tied()&&!landOf(placeOf(x,y))?fitHome(placeOf(x,y),(world?.players??[]).filter(p=>!p.me).map(p=>p.home)):null,mineNow=blockOf(own().home).cells.includes(placeOf(x,y));
   if(spare!==null&&!mineNow&&!things.some(p=>p.id&&p.cell===placeOf(x,y))){pick({cell:spare,free:true});return;}
-  const hit=things.filter(p=>Math.abs(p.x-x)<p.s*.5&&(p.fort?y<p.y+300&&y>p.y-560:y<p.y+66&&y>p.y+40-p.s*.85)).sort((a,b)=>!!b.id-!!a.id||b.y-a.y)[0];
+  const hit=things.filter(p=>Math.abs(p.x-x)<p.s*.5&&(p.fort?y<keep.y1&&y>p.y-520:y<p.y+66&&y>p.y+40-p.s*.85)).sort((a,b)=>!!b.id-!!a.id||b.y-a.y)[0];
   if(hit){const {cell,id,kind,name,level,me,fort}=hit;pick({cell,id,kind,name,level,me,...(fort?{fort}:{})});return;}
   const cell=placeOf(x,y),others=(world?.players??[]).filter(p=>!p.me).map(p=>p.home);
   const may=(own()?.moved===false||choosing)&&!tied();

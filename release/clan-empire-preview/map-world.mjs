@@ -26,7 +26,7 @@ export const near=(a,b)=>{const p=at(a),q=at(b);return Math.max(Math.abs(p.x-q.x
 // The palace stands exactly in the middle, on six by four cells; roads lead to PALACE.cell.
 const MIDDLE=[HALF-1,HALF].flatMap(y=>[y*SIZE+HALF-1,y*SIZE+HALF]);
 export const PALACE=Object.freeze({cell:MIDDLE[0],wide:6,deep:4,cells:Object.freeze(Array.from({length:24},(_,i)=>(HALF-2+Math.floor(i/6))*SIZE+HALF-3+i%6))});
-// Its paved yard with the fence around it: ten by ten cells. Nothing else stands there.
+// The land under its walls: ten by ten cells. Nobody settles and nothing is hunted there.
 export const YARD=Object.freeze({x:HALF-5,y:HALF-5,size:10});
 const atYard=(cell,more=0)=>{const {x,y}=at(cell);return x>=YARD.x-more&&y>=YARD.y-more&&x<YARD.x+YARD.size+more&&y<YARD.y+YARD.size+more;};
 export const inYard=cell=>isCell(cell)&&atYard(cell);

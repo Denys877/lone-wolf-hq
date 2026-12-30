@@ -1,4 +1,4 @@
-import {CELL,gateway,natureOf,sectorsIn,size,yard} from "./map-ground.mjs";
+import {CELL,natureOf,sectorsIn,size} from "./map-ground.mjs";
 import {GREEN,RED,SIZE} from "./map-world.mjs";
 // The face of the land: grass, moss, bare soil and forest litter that grow into each
 // other. It is painted in square pieces, each one once, and a phone keeps only the
@@ -41,12 +41,6 @@ export function cover(x,y,wood,stone,h){
   litter:step(.42,.62,wood*.9+(patch-.5)*.3+(h.litter-.5)*.42+fine*.16)
  };
 }
-// The paving of the palace: worn at the edge, with a step before the gate.
-export function paved(x,y){
- const inside=Math.min(x-yard.x0,yard.x1-x,y-yard.y0,yard.y1-y)+16,step1=Math.min(92-Math.abs(x-gateway.x),y-yard.y1+60,yard.y1+88-y);
- return step(0,15,Math.max(inside,step1)+(noise(x/11,y/11)-.5)*20+(noise(x/37+9,y/37)-.5)*16);
-}
-const meets=(x,y,W)=>x<yard.x1+40&&x+W>yard.x0-40&&y<yard.y1+110&&y+W>yard.y0-40;
 // Tufts and pebbles: the same ones on every phone, drawn into the land itself. They
 // stand in groups with quiet ground between them, as grass does.
 export function growth(x0,y0,x1,y1,few=1){
@@ -64,9 +58,6 @@ export function createLand({doc,load,wake}){
  const make=(a,b=a)=>{const o=doc.createElement("canvas");o.width=a;o.height=b;return o;},pic={},high={},sheets=new Map(),kept=new Map();
  let left=LAYERS.length+1,turn=0,job=null,work=null,mask=null;
  for(const name of [...LAYERS,"growth"])pic[name]=load(name,()=>{left--;if(!left)wake();});
- // The stone is only loaded when the yard comes near; what was painted without it stays until it is painted again.
- let stone=0;
- const pave=()=>{if(!stone){stone=1;pic["land-stone"]=load("land-stone",()=>{stone=2;job=null;for(const [key,e] of [...kept]){const [k,X,Y]=key.split(":").map(Number),W=spanOf(k);if(meets(X*W,Y*W,W))e.old=true;}wake();});}return stone===2;};
  // Each picture is made smaller step by step, so far land does not sparkle.
  function sheet(name,k){
   const key=name+k;if(sheets.has(key))return sheets.get(key);
@@ -84,8 +75,7 @@ export function createLand({doc,load,wake}){
  }
  // A piece grows in small steps, so the finger never waits for the land.
  function* grow(k,X,Y){
-  const D=LEVELS[k],W=spanOf(k),x0=X*W,y0=Y*W,o=make(PIECE),g=o.getContext("2d",{alpha:false}),n=GRID+2,d=W/GRID,{wood,stone:hard}=feel(x0-d/2,y0-d/2,d,n,k>2?40:0),yarded=meets(x0,y0,W)&&pave();
-  if(yarded&&!sheets.has("land-stone"+k)){sheet("land-stone",k);yield;}
+  const D=LEVELS[k],W=spanOf(k),x0=X*W,y0=Y*W,o=make(PIECE),g=o.getContext("2d",{alpha:false}),n=GRID+2,d=W/GRID,{wood,stone:hard}=feel(x0-d/2,y0-d/2,d,n,k>2?40:0);
   yield;for(const name of LAYERS)if(!high[name]){heights(name);yield;}for(const name of LAYERS)if(!sheets.has(name+k)){sheet(name,k);yield;}
   work??=make(PIECE,STRIP);mask??=make(n);const wg=work.getContext("2d"),mg=mask.getContext("2d",{willReadFrequently:true});
   // The pattern starts at the corner of the world, whatever the piece.
@@ -95,13 +85,12 @@ export function createLand({doc,load,wake}){
    else{const a=mod(x0),b=mod(y0);to.translate(-a,-b);to.fillStyle=sheet(name,k).fill;to.fillRect(a,b,PIECE,PIECE);}
    to.restore();
   };
-  const H=Object.fromEntries(LAYERS.map(l=>[l,heights(l)])),shares={turned:new Uint8ClampedArray(n*n),moss:new Uint8ClampedArray(n*n),soil:new Uint8ClampedArray(n*n),litter:new Uint8ClampedArray(n*n),paving:new Uint8ClampedArray(n*n)},tone=mg.createImageData(n,n),per=GRID/TILE;
+  const H=Object.fromEntries(LAYERS.map(l=>[l,heights(l)])),shares={turned:new Uint8ClampedArray(n*n),moss:new Uint8ClampedArray(n*n),soil:new Uint8ClampedArray(n*n),litter:new Uint8ClampedArray(n*n)},tone=mg.createImageData(n,n),per=GRID/TILE;
   yield;
   for(let j=0;j<n;j++){if(j%8===7)yield;for(let i=0;i<n;i++){
    const x=x0+(i-.5)*d,y=y0+(j-.5)*d,q=j*n+i,u=(Math.floor(y*per)&GRID-1)*GRID+(Math.floor(x*per)&GRID-1);
    const c=cover(x,y,wood[q],hard[q],{moss:H["land-moss"][u],soil:H["land-soil"][u],litter:H["land-litter"][u]});
    shares.moss[q]=c.moss*235;shares.soil[q]=c.soil*245;shares.litter[q]=c.litter*250;
-   if(yarded)shares.paving[q]=255*paved(x,y);
    shares.turned[q]=255*step(.42,.58,noise(x/150+60,y/150+20)+(H["land-grass"][u]-.5)*.2);
    // Wide, quiet light and shade hide what is left of the repeating.
    const m=soft(x/640+17,y/640+71)-.5,s=noise(x/95+5,y/95+9)-.5,v=m*1.5+s*.5,p=q*4;
@@ -110,7 +99,7 @@ export function createLand({doc,load,wake}){
   // One pixel of the mask more on every side keeps the borders of the pieces unseen.
   const rim=PIECE/GRID,spread=(to,from)=>{to.imageSmoothingEnabled=true;to.drawImage(from,-rim,-rim,PIECE+2*rim,PIECE+2*rim);};
   lay(g,"land-grass",false);
-  for(const [name,share,turned] of [["land-grass","turned",true],["land-moss","moss"],["land-soil","soil"],["land-litter","litter"],...(yarded?[["land-stone","paving"]]:[])]){
+  for(const [name,share,turned] of [["land-grass","turned",true],["land-moss","moss"],["land-soil","soil"],["land-litter","litter"]]){
    const a=shares[share];let any=false;const im=mg.createImageData(n,n);for(let i=0;i<a.length;i++)if(a[i]){im.data[i*4+3]=a[i];any=true;}
    if(!any)continue;
    mg.putImageData(im,0,0);
@@ -120,7 +109,6 @@ export function createLand({doc,load,wake}){
   if(k<4){
    const M=40;g.setTransform(D,0,0,D,-x0*D,-y0*D);g.imageSmoothingQuality="high";
    for(const t of growth(x0-M,y0-M,x0+W+M,y0+W+M,k===3?.5:1)){
-    if(paved(t.x,t.y)>.3&&(t.stone||t.s>18))continue;
     g.save();g.translate(t.x,t.y);if(t.flip)g.scale(-1,1);g.drawImage(pic.growth,t.n*ATLAS,t.stone?ATLAS:0,ATLAS,ATLAS,-t.s/2,-t.s*.86,t.s,t.s);g.restore();
    }
    g.setTransform(1,0,0,1,0,0);
