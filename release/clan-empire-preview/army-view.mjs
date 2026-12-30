@@ -36,6 +36,16 @@ const words={
   squad:"Squad at home",power:"Squad power",raid:"Raid",chance:"Chance of success",loot:"On victory",send:"Send everyone",need:"Warriors needed",
   onMap:"On the world map",crew:["At home","Away","Wounded","In training"],there:"on the way there",homeward:"on the way home",arrived:"is back",horn:"The horn has sounded: the squad will be back sooner.",feather:"The squad is home. Take the loot on the map.",spent:"Enough for today",rain:"The rain has put out the fire.",stays:"in place",boss:"World boss",palace:"Palace",back:"The squad is back! Collect the loot",road:"The squad is away",heal:"First wounded return in",hint:"Warriors never die on these raids: the wounded recover in 3 hours. A defeat brings a quarter of the loot.",
   trained:"Training has begun. It continues even if you close the game.",sent:"The squad has set out.",won:"Victory! The squad returned with loot.",lost:"The squad retreated.",wounded:"Wounded",dead:"Dead",gold:"Gold",wood:"Wood",built:"Building has begun. It continues even if you close the game."},
+ ar:{disband:"تسريح",forever:"سيرحل هؤلاء المحاربون إلى الأبد. لن يعود الذهب ولا الموارد التي أُنفقت عليهم.",parted:"رحل المحاربون",keep:"متابعة الحملة",cancel:"إلغاء الحملة",confirm:"إعادة الفرقة بلا غنائم وبلا خبرة؟",recalled:"عادت الفرقة إلى البيت بلا خسائر.",tabs:{raids:"الحملات",hire:"المحاربون",leaders:"القادة"},who:"من يقود الفرقة",alone:"بلا قائد",
+  leaders:{wind:["🌬","السريع","كشّاف. شاب وجريء.","الحملات أسرع بنسبة N%"],granite:["🗿","الصخرة","حارس. صامت وموثوق.","الدفاع +N%، والجرحى أقل بنسبة N%"],snarl:["🩸","الزئير","مقاتل. حاد الطبع ويضرب أولًا دائمًا.","هجوم الفرقة +N%"],sage:["🌿","الشيباء","مداوية. كبيرة في السن وحكيمة.","يتعافى الجرحى خلال N"]},
+  recruit:"ضم إلى الفرقة",joined:"انضم إلى فرقتك.",needBarracks:"مستوى الثكنة المطلوب",needBoss:"اهزم الزعيم أولًا",xp:"الخبرة",level:"المستوى",best:"عند المستوى 5",top:"أعلى مستوى",leads:"يقود الفرقة",onRoad:"في الطريق",promoted:"وصل إلى المستوى",grow:"يكسب القادة الخبرة في الحملات: نقطة عن كل ساعة طريق، ونصفها عند الفشل.",
+  title:"الثكنة والفرقة",intro:"ابنِ الثكنة لتجنيد المحاربين. يخرجون في حملات لجلب الخشب والغنائم وأنت في الصيد.",
+  units:{scout:["🐾","مستكشف"],guard:["🛡","حارس"],fang:["⚔️","ناب"]},raids:{grove:["🌲","الغابة القريبة"],pass:["⛰","الممر الجبلي"],ruins:["🏚","الأطلال القديمة"]},
+  attack:"الهجوم",defense:"الدفاع",carry:"الغنائم",places:"الأماكن المشغولة",hero:"البطل يزيد قوة الفرقة",room:"أماكن",ready:"جاهزون",hurt:"جرحى",
+  train:"تجنيد",opens:"مستوى الثكنة المطلوب",noRoom:"لا توجد أماكن شاغرة",training:"قيد التدريب",left:"باقٍ",done:"جاهز! حدّث اللعبة",
+  squad:"الفرقة في البيت",power:"قوة الفرقة",raid:"حملة",chance:"فرصة النجاح",loot:"عند الفوز",send:"إرسال الجميع",need:"المحاربون المطلوبون",
+  onMap:"على خريطة العالم",crew:["في البيت","في الخارج","الجرحى","قيد التدريب"],there:"في الطريق إلى",homeward:"في طريق العودة",arrived:"عادت",horn:"دوّى البوق: ستعود الفرقة أبكر.",feather:"الفرقة في البيت. خذ الغنائم من الخريطة.",spent:"هذا يكفي لليوم",rain:"أطفأ المطر النار.",stays:"في المكان",boss:"زعيم العالم",palace:"القصر",back:"عادت الفرقة! خذ الغنائم",road:"الفرقة في الطريق",heal:"سيتعافى أول الجرحى خلال",hint:"لا يموت المحاربون في الحملات: يتعافى الجرحى خلال 3 ساعات. الفشل يجلب ربع الغنائم فقط.",
+  trained:"بدأ التدريب. يستمر واللعبة مغلقة.",sent:"خرجت الفرقة.",won:"نصر! عادت الفرقة بالغنائم.",lost:"تراجعت الفرقة.",wounded:"الجرحى",dead:"القتلى",gold:"ذهب",wood:"خشب",built:"بدأ البناء. يستمر واللعبة مغلقة."},
  zh:{disband:"遣散",forever:"这些战士会永远离开，花在他们身上的金币和资源不会退回。",parted:"战士已离队",keep:"继续远征",cancel:"取消远征",confirm:"不带战利品和经验召回小队？",recalled:"小队无损返回。",tabs:{raids:"远征",hire:"战士",leaders:"指挥官"},who:"由谁带队",alone:"不带指挥官",
   leaders:{wind:["🌬","疾风","侦察手。年轻又大胆。","远征速度加快N%"],granite:["🗿","磐石","守护者。沉默而可靠。","防御+N%，伤员减少N%"],snarl:["🩸","咆哮","斗士。脾气火爆，总是先出手。","小队攻击+N%"],sage:["🌿","苍鬃","女医者。年长而睿智。","伤员恢复需要N"]},
   recruit:"招入小队",joined:"加入了你的小队。",needBarracks:"需要兵营等级",needBoss:"先击败首领",xp:"经验",level:"等级",best:"5级时",top:"已满级",leads:"正在带队",onRoad:"在路上",promoted:"升到等级",grow:"指挥官靠远征获得经验：每小时路程1点，失败减半。",
@@ -108,6 +118,15 @@ const crossing={
   guard:["The last pair","“Are all across?” “All, brother, all.”\n“Who holds the timber then?”\nThrough the mist at break of day\nTwo ran back again.\n\nOne took the beam, one hauled Granite\nBy the coat he wore.\nEver since, the Guards go two by two\nTo take the watch at dawn."],
   fang:["Saw teeth","Six Fangs among the fallen pines…\nFangs? A pretty name!\nSix hungry wolves without a road\nWhen the black flood came.\n\nThey sawed till dawn. The saw broke clean.\nEach took a tooth to keep.\nAnd so the Fangs first earned their name\nWhile all the pups lay asleep."]
  },
+ ar:{
+  wind:["الطريق الأقصر","«من يصل الجسر أولًا يا نهر؟»\nوانطلق مثل السهم.\nالجليد يضرب ركائزه،\nوالماء يملأ الوادي.\n\n«إلى التل يا صغار!»\nظل البلوط يردد ليلًا.\nربح السريع قطعة فضة\nوصمت ثلاثة أيام."],
+  granite:["العلامات","يهبط الجسر الأسود رويدًا،\nوالصخرة تحته منحنٍ.\nكل ذئب عبر استل سكينه\nوحفر على درعه علامة.\n\n«كم صمدت يا أخي؟»\nفأدار الدرع نحو النار.\nعلامة بجوار علامة،\nولا موضع لإبرة بينها."],
+  snarl:["الضربة الأولى","«اقطع الحبال!» ومن العربة\nأمه تناديه باسمه.\n«وماذا نأكل في الشتاء؟»\nلكن الفأس هوت.\n\nمضى لحم الشتاء مع الماء،\nوبلغ الصغار الضفة.\nوفي ذلك الشتاء عند باب الزئير\nآثار جديدة كل صباح."],
+  sage:["الخيط الأزرق","جلست الشيباء قرب الخيمة\nوفكت خيوط عباءتها.\nوبالخيط الأزرق من حاشيتها\nخاطت القماش قطعة قطعة.\n\nوفي الربيع تحت البراعم\nفاض الزهر الأزرق كالبحر.\nوجاء من شفي بشريط\nأزرق كلون الصيف."],
+  scout:["ثلاثة أغصان","ثلاثة أغصان عند المفترق،\nوثلاثة بعد المنعطف.\nثلاثة ذئاب رمادية تقود الصغار\nعبر مستنقع غمره الماء.\n\nرحل الفيضان وضاع الدرب،\nوغطى الطحلب الآثار.\nوعلى حقيبة كل كشّاف\nثلاثة أغصان من التوت الأحمر."],
+  guard:["آخر اثنين","«عبر الجميع؟» «الجميع يا أخي.»\n«ومن يحمل العارضة؟»\nفي ضباب الفجر عاد\nذئبان يركضان.\n\nحملها واحد، وشد الآخر\nالصخرة من ياقته.\nومنذ ذلك اليوم يقف الحراس\nاثنين اثنين عند الفجر."],
+  fang:["السن المكسورة","في الصنوبر الساقط ستة أنياب...\nأنياب؟ يا له من اسم!\nستة جياع لا مفر لهم\nأمام السيل الأسود.\n\nنشروا حتى الفجر وانكسر المنشار،\nفأخذ كل واحد سنًا منه.\nهكذا وُلد اسم الأنياب\nوالصغار ما زالوا نيامًا."]
+ },
  zh:{
   wind:["近路","“老河，看谁先到桥头！”\n他像箭一样飞奔。\n冰块撞着桥桩响，\n洼地灌满了大水。\n\n“小家伙们，快上山！”\n橡林整夜传着喊声。\n疾风赢得一枚银币，\n三天没说一句话。"],
   granite:["刻痕","黑黑的横梁越压越低，\n磐石在梁下弯着腰。\n过桥的狼都拔出刀，\n在他盾上刻一道。\n\n“兄弟，你撑了多久？”\n他把盾转向火光。\n刻痕挨着刻痕，\n一根针也插不进。"],
@@ -131,7 +150,7 @@ const crossing={
 function addStory(add,card,view,language,id){
  const [title,body]=(crossing[language]??crossing.ru)[id];
  const story=add("details",undefined,"army-story",card);
- const label=({uk:"Історія",en:"Story",zh:"故事",fr:"Histoire"})[language]??"История";
+ const label=({uk:"Історія",en:"Story",ar:"القصة",zh:"故事",fr:"Histoire"})[language]??"История";
  add("summary",label+" · "+title,"",story);
  const verse=add("p",body,"",story);
  verse.style.whiteSpace="pre-line";

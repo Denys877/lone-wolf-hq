@@ -35,7 +35,7 @@ body[data-view] :is(#alpha-status,#demo,#notice):empty{display:none}
 #home-hud::before{content:"";position:absolute;inset:0;border-style:solid;border-width:50px 88px 40px 84px;border-image:url(./assets/ui/hud.webp) 168 293 134 281 fill/50px 88px 40px 84px stretch;pointer-events:none}
 #home-hud::after{content:"";position:absolute;inset:-6px 0 -4px;background:url(./assets/ui/hud-wolf.webp) top/122px auto no-repeat,url(./assets/ui/hud-gem.webp) bottom/116px auto no-repeat;pointer-events:none}
 #home-info{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:2px 16px;align-items:center}
-#home-info .home-who{display:flex;align-items:center;gap:8px;grid-column:1/-1;min-width:0;min-height:44px;margin:0 calc(44px*3 + 12px) 0 0;padding:0;border:0;background:none;color:#f1e6cf;font:700 1rem var(--text);text-align:left}
+#home-info .home-who{display:flex;align-items:center;gap:8px;grid-column:1/-1;min-width:0;min-height:44px;margin:0 calc(44px*3 + 12px) 0 0;padding:0;border:0;background:none;color:#f1e6cf;font:700 1rem var(--text);text-align:start}
 #home-hud:has([data-open=daily][hidden]) .home-who{margin-right:calc(44px*2 + 8px)}
 .home-who .icon-hero{display:none}
 .home-who::before{content:"";flex:none;width:36px;height:36px;background:url(./assets/ui/crest.webp) center/contain no-repeat}
@@ -111,7 +111,7 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .camp-trail svg{animation:camp-trail 3.2s ease-in-out infinite}
 .camp-trail.camp-lit{filter:brightness(1.4)}
 @keyframes camp-trail{0%,100%{opacity:.55}40%{opacity:1}}
-.world-card .guest-pick{padding:8px 12px;text-align:left}
+.world-card .guest-pick{padding:8px 12px;text-align:start}
 .guest-pick span,.guest-pick small{display:block}
 .guest-pick small{color:#c9b98f;font-size:.875rem}
 .world-card h3{margin:16px 0 0;color:#e5c582;font:700 1rem/1.2 var(--text)}
@@ -182,7 +182,7 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 #world .world-alarm{border-color:#a5553f;background:#2a1712f0;color:#ffd9c9}
 .world-log-line{display:block;padding:4px 0;border-top:1px solid #3b3549;font-size:.875rem}
 .world-news{margin:0;padding:8px 12px;border:1px solid #8a7aa8;border-radius:12px;background:#0f0d12f0;color:#f0d9a6;font-size:.875rem}
-.world-march{min-height:44px;margin:0;padding:8px 12px;border:1px solid #5d5472;border-radius:12px;background:#0f0d12e6;color:#f3e6c8;font:inherit;font-size:.875rem;text-align:left;pointer-events:auto}
+.world-march{min-height:44px;margin:0;padding:8px 12px;border:1px solid #5d5472;border-radius:12px;background:#0f0d12e6;color:#f3e6c8;font:inherit;font-size:.875rem;text-align:start;pointer-events:auto}
 .world-march.world-done{border-color:#b58cf2;background:linear-gradient(#6a3fb0,#35195f);color:#fff0c9;font-size:1rem;font-weight:700}
 .world-home{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid #8a7aa8;border-radius:12px;background:#18151c;color:#f0d9a6}
 .world-aside{position:absolute;right:8px;bottom:8px;display:grid;justify-items:end;gap:4px;pointer-events:none}
@@ -257,8 +257,8 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .clan-panel .clan-label{color:#b9b09b;font-size:.875rem}
 .clan-label[hidden]{display:none}
 .clan-sum{color:#e5c582!important;font-weight:700}
-.clan-note{padding:8px 12px;border-left:3px solid #8a7aa8;background:#0e0d11;color:#ffe1a3!important}
-.clan-wolf{display:block;width:100%;padding:8px 12px;border:1px solid #3b3549;border-radius:12px;text-align:left;overflow-wrap:anywhere}
+.clan-note{padding:8px 12px;border-inline-start:3px solid #8a7aa8;background:#0e0d11;color:#ffe1a3!important}
+.clan-wolf{display:block;width:100%;padding:8px 12px;border:1px solid #3b3549;border-radius:12px;text-align:start;overflow-wrap:anywhere}
 .clan-panel button.clan-wolf{border-color:#5d5472;background:#18151c}
 .clan-wolf b{color:#f0d9a6}
 .clan-acts{display:grid;gap:8px;padding:0 0 8px 12px}
@@ -322,7 +322,7 @@ body{--pl-face:64px}
 .pl-head{display:grid;gap:8px;margin-bottom:12px}
 .pl-title{margin:0 0 8px;color:#e5c582;font-size:1rem}
 .pl-list{display:grid;gap:8px;--pl-face:48px}
-.pl-line{display:flex;align-items:center;gap:16px;width:100%;min-height:64px;margin:0;padding:8px 12px;border:1px solid #3d3946;border-radius:12px;background:#121016;color:#eee5d5;font:inherit;text-align:left}
+.pl-line{display:flex;align-items:center;gap:16px;width:100%;min-height:64px;margin:0;padding:8px 12px;border:1px solid #3d3946;border-radius:12px;background:#121016;color:#eee5d5;font:inherit;text-align:start}
 .pl-line[aria-expanded=true]{border-color:#9a63e0}
 .pl-text{display:grid;min-width:0}
 .pl-text b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -331,7 +331,7 @@ body{--pl-face:64px}
 /* Settings: one window with a line for each switch, the spare refresh key below. */
 body[data-view=settings] main>header{position:relative;display:grid;gap:4px;margin:8px 0 12px;padding:24px 24px 16px;border:1px solid transparent;border-image:url(./assets/ui/window.webp) 182 181 167 180 fill/51px 51px 47px 50px stretch}
 body[data-view=settings] main>header :is(.brand,.subtitle){display:none}
-body[data-view=settings] main>header label[for=lang]{position:static;clip-path:none;width:auto;height:auto;font-size:1rem;text-align:left}
+body[data-view=settings] main>header label[for=lang]{position:static;clip-path:none;width:auto;height:auto;font-size:1rem;text-align:start}
 body[data-view=settings] main>header select{width:100%;margin-bottom:8px}
 body[data-view=settings] main>header label:not([for]){display:flex;flex-direction:row-reverse;justify-content:space-between;min-height:48px;padding:0;border-top:1px solid #3b3347;font-size:1rem}
 body[data-view=settings] main>header input[type=checkbox]{width:24px;height:24px;accent-color:#8f5be0}
@@ -345,7 +345,7 @@ body[data-view=hunt] #action-panel>.section-disclosure[open]>.section-disclosure
 #action-panel>[data-section=wild]{--art:url(./assets/hunt/wild.webp)}#action-panel>[data-section=hunt]{--art:url(./assets/hunt/hunt.webp)}
 #action-panel>[data-section=boss]{--art:url(./assets/hunt/boss.webp)}#action-panel>[data-section=training]{--art:url(./assets/hunt/training.webp)}
 body[data-view=hunt] #action-panel>.section-disclosure>.section-disclosure-content{padding:8px 0 4px}
-.closed-alpha #action-panel .hunt-target{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:64px;padding:4px;text-align:left}
+.closed-alpha #action-panel .hunt-target{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:64px;padding:4px;text-align:start}
 .hunt-target .target-art{width:112px;height:64px;object-fit:cover;border-radius:4px}
 .hunt-target span{display:grid;gap:4px;min-width:0}.hunt-target b{font-size:1rem;overflow-wrap:anywhere}.hunt-target small{font-size:.875rem;font-weight:400;color:#d9c9a4}
 .hunt-target:disabled .target-art{filter:grayscale(.8) brightness(.6)}

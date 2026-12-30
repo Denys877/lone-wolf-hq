@@ -7,6 +7,7 @@ const words={
  ru:["Шлем","Броня","Оружие","Перчатки","Щит","Сапоги","Амулет","Кольцо","Артефакт","Инвентарь","Рюкзак","Надеть","Снять","Сила","Защита","Выносливость","Пусто","Обычный","Необычный","Редкий","Эпический","Легендарный"],
  uk:["Шолом","Броня","Зброя","Рукавиці","Щит","Чоботи","Амулет","Перстень","Артефакт","Інвентар","Рюкзак","Одягнути","Зняти","Сила","Захист","Витривалість","Порожньо","Звичайний","Незвичайний","Рідкісний","Епічний","Легендарний"],
  en:["Helmet","Armor","Weapon","Gloves","Shield","Boots","Amulet","Ring","Artifact","Inventory","Backpack","Equip","Unequip","Strength","Defense","Endurance","Empty","Common","Uncommon","Rare","Epic","Legendary"],
+ ar:["خوذة","درع","سلاح","قفازات","ترس","حذاء","تميمة","خاتم","أثر","الأغراض","الحقيبة","ارتداء","خلع","القوة","الدفاع","التحمل","فارغ","عادي","جيد","نادر","ملحمي","أسطوري"],
  zh:["头盔","护甲","武器","手套","盾牌","靴子","护符","戒指","神器","物品","背包","装备","卸下","力量","防御","耐力","空","普通","优秀","稀有","史诗","传说"],
  fr:["Casque","Armure","Arme","Gants","Bouclier","Bottes","Amulette","Anneau","Artefact","Inventaire","Sac à dos","Équiper","Retirer","Force","Défense","Endurance","Vide","Commun","Peu commun","Rare","Épique","Légendaire"]
 };
@@ -54,7 +55,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  n.dataset.rarity=item.rarity;
  n.append(el("span","inventory-rarity",w[17+rarities.indexOf(item.rarity)]));
  const description=itemDescription(item,language);if(description)n.append(itemArtwork(doc,item.templateId,description),el("span","inventory-item-description",description));
- if(!item.equipped&&item.bonuses&&inventory.items.filter(i=>i.equipped&&i.slot===item.slot).every(i=>i.bonuses)){const delta=equipmentDelta(item,inventory.items.find(i=>i.equipped&&i.slot===item.slot));if(delta){const comparison=el("div","inventory-comparison");comparison.append(el("span","",({ru:"При замене",uk:"При заміні",en:"On equip",zh:"装备后",fr:"Une fois équipé"})[language]??"On equip"));Object.entries(delta).forEach(([k,v],i)=>{if(v!==0)comparison.append(el("span",v>0?"delta-positive":"delta-negative",w[13+i]+": "+(v>0?"+":"")+v));});if(Object.values(delta).every(v=>v===0))comparison.append(el("span","",({ru:"Без изменений",uk:"Без змін",en:"No change",zh:"没有变化",fr:"Aucun changement"})[language]??"No change"));n.append(comparison);}}
+ if(!item.equipped&&item.bonuses&&inventory.items.filter(i=>i.equipped&&i.slot===item.slot).every(i=>i.bonuses)){const delta=equipmentDelta(item,inventory.items.find(i=>i.equipped&&i.slot===item.slot));if(delta){const comparison=el("div","inventory-comparison");comparison.append(el("span","",({ru:"При замене",uk:"При заміні",en:"On equip",ar:"بعد الارتداء",zh:"装备后",fr:"Une fois équipé"})[language]??"On equip"));Object.entries(delta).forEach(([k,v],i)=>{if(v!==0)comparison.append(el("span",v>0?"delta-positive":"delta-negative",w[13+i]+": "+(v>0?"+":"")+v));});if(Object.values(delta).every(v=>v===0))comparison.append(el("span","",({ru:"Без изменений",uk:"Без змін",en:"No change",ar:"بلا تغيير",zh:"没有变化",fr:"Aucun changement"})[language]??"No change"));n.append(comparison);}}
  const button=el("button","inventory-action",item.equipped?w[12]:w[11]);button.type="button";button.disabled=busy||typeof onChange!=="function";
  button.addEventListener("click",()=>onChange?.(item.id,item.equipped?"unequip":"equip"));n.append(button);
  if(!item.equipped&&typeof onSell==="function"&&typeof salePrice==="function"){
@@ -73,7 +74,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  resources?.(bagRoot);
  const grid=el("div","inventory-bag");
  const filter=filters.get(root)??{slot:"all",rarity:"all"};filters.set(root,filter);
- const t=({ru:["Все","Тип предмета","Редкость","Нет подходящих предметов"],uk:["Усі","Тип предмета","Рідкість","Немає відповідних предметів"],en:["All","Item type","Rarity","No matching items"],zh:["全部","物品类型","稀有度","没有符合的物品"],fr:["Tout","Type d’objet","Rareté","Aucun objet trouvé"]})[language]??["All","Item type","Rarity","No matching items"];
+ const t=({ru:["Все","Тип предмета","Редкость","Нет подходящих предметов"],uk:["Усі","Тип предмета","Рідкість","Немає відповідних предметів"],en:["All","Item type","Rarity","No matching items"],ar:["الكل","نوع الغرض","الندرة","لا توجد أغراض مناسبة"],zh:["全部","物品类型","稀有度","没有符合的物品"],fr:["Tout","Type d’objet","Rareté","Aucun objet trouvé"]})[language]??["All","Item type","Rarity","No matching items"];
  const controls=el("div","inventory-filters");
  const count=el("p","inventory-filter-count");
  function drawBag(){const visible=filterBag(inventory.items,filter.slot,filter.rarity);const all=filter.slot==="all"&&filter.rarity==="all";grid.replaceChildren();for(let i=0;i<(all?20:visible.length);i++)grid.append(cell(visible[i],visible[i]?.slot));if(!all&&!visible.length)grid.append(el("p","",t[3]));count.textContent=visible.length+" / "+bag.length;count.hidden=all;}
@@ -162,6 +163,7 @@ const saleText={
  ru:["Продать","Подтвердить продажу","Отмена","Продажа пока отключена на сервере.","В рюкзаке нет вещей для продажи. Сними предмет в инвентаре."],
  uk:["Продати","Підтвердити продаж","Скасувати","Продаж поки вимкнено на сервері.","Немає речей для продажу. Зніми предмет в інвентарі."],
  en:["Sell","Confirm sale","Cancel","Sales are currently disabled on the server.","No items to sell. Unequip an item first."],
+ ar:["بيع","تأكيد البيع","إلغاء","أوقف الخادم البيع مؤقتًا.","لا توجد أغراض للبيع. اخلع غرضًا أولًا."],
  zh:["出售","确认出售","取消","服务器暂时关闭了出售。","没有可出售的物品。请先卸下一件。"],
  fr:["Vendre","Confirmer la vente","Annuler","La vente est désactivée sur le serveur pour l’instant.","Rien à vendre. Retire d’abord un objet."]
 };

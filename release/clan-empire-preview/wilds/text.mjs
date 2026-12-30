@@ -25,7 +25,7 @@ export function parseStories(source){
 export const getText=language=>cache.get(language)??null;
 export async function loadText(language){
  if(!cache.has(language)){
-  const m=language==="uk"?await import("./text-uk.mjs"):language==="fr"?await import("./text-fr.mjs"):language==="zh"?await import("./text-zh.mjs"):language==="en"?await import("./text-en.mjs"):await import("./text-ru.mjs");
+  const m=language==="uk"?await import("./text-uk.mjs"):language==="fr"?await import("./text-fr.mjs"):language==="zh"?await import("./text-zh.mjs"):language==="ar"?await import("./text-ar.mjs"):language==="en"?await import("./text-en.mjs"):await import("./text-ru.mjs");
   cache.set(language,Object.freeze({...m.default,...parseStories(m.default.stories)}));
  }
  return cache.get(language);

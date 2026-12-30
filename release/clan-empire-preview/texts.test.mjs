@@ -29,14 +29,14 @@ test("resets are told in the player's own time",()=>{
  assert.match(localReset("en",true,now,"America/New_York"),/^Sunday.*19:00$/);
  assert.equal(localReset("uk",false,Date.UTC(2027,6,1,9),kyiv),"03:00");
 });
-test("every text that speaks Ukrainian speaks French and Chinese too",async()=>{
+test("every text that speaks Ukrainian speaks French, Chinese and Arabic too",async()=>{
  for(const file of await liveModules()){
   const source=await read(file),count=lang=>[...source.matchAll(new RegExp("(?<![\\p{L}\\d_])"+lang+":(?!:)","gu"))].length;
-  assert.equal(count("fr"),count("uk"),file);assert.equal(count("zh"),count("uk"),file);
+  assert.equal(count("fr"),count("uk"),file);assert.equal(count("zh"),count("uk"),file);assert.equal(count("ar"),count("uk"),file);
  }
 });
 test("the forest beasts have their own names in every language",async()=>{
  const {forestActions}=await import("./forest-actions.mjs"),snapshot={character:{level:60,energy:100,health:100}};
- const names=["ru","uk","en","fr","zh"].map(l=>forestActions(snapshot,l).map(a=>a.label).join());
- assert.equal(new Set(names).size,5);assert.doesNotMatch(names[4],/[A-Za-zА-я]/);assert.ok(!names.some(n=>/undefined/.test(n)));
+ const names=["ru","uk","en","fr","zh","ar"].map(l=>forestActions(snapshot,l).map(a=>a.label).join());
+ assert.equal(new Set(names).size,6);assert.doesNotMatch(names[4],/[A-Za-zА-я]/);assert.ok(!names.some(n=>/undefined/.test(n)));
 });

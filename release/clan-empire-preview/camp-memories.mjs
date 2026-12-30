@@ -28,6 +28,13 @@ const words={
   detail:{leader:"Commander",raid:"Place",boss:"Boss",clan:"Pack"},
   alone:"Only you can be heard by this fire so far. Join a pack and the voices of its wolves will reach you here.",find:"Find a pack",visit:"Open the clan",quiet:"The pack is quiet for now. News will appear here.",
   told:{founded:"The pack was founded",joined:"Now in the pack",left:"No longer in the pack",lead:"Now leads the pack",gift:"A gift to the treasury",den:"Den upgraded, level",leader:"New commander",raid:"Successful raid",beast:"Boss defeated",world:"A share in the victory over the world boss"},gold:"Gold",wood:"Wood"},
+ ar:{past:"ذكريات الذئب",pastNote:"دربك والوقت",voices:"صوت القطيع",voicesNote:"جديد أبناء العشيرة",wait:"النار تتذكر...",fail:"لا يُسمع شيء. تحقق من الاتصال.",again:"حاول مجددًا",back:"رجوع",long:"منذ زمن بعيد",tap:"المس ذكرى لتقرأها.",
+  empty:"ليس لدى النار ما ترويه بعد. ستظهر أول ذكرى بعد أول صيد ناجح.",ahead:"ما زال أمامك",unsure:"لم تكن النار تسجل قبل ذلك اليوم، فربما حدث هذا أبكر.",
+  names:{hunt:"أول صيد ناجح",den:"أول ترقية للعرين",leader:"أول قائد",raid:"أول حملة ناجحة",boss:"أول نصر على زعيم",clan:"قطيع لك",world:"نصر على زعيم العالم"},later:{raid:"حملة ناجحة"},
+  tales:{hunt:"أول طريدة. ومنذ ذلك اليوم تعرف الغابة خطواتك.",den:"صار العرين أمتن. الجو أدفأ في الداخل، والريح تبحث عن شق آخر.",leader:"انضم قائد إلى الفرقة. صار للمحاربين من يتبعونه.",raid:"عادت الفرقة بنصر وغنائم. كان المكان ضيقًا حول النار تلك الليلة.",boss:"سقط وحش عظيم. قصص كهذه تُروى طويلًا قرب النار.",clan:"صار هناك من يجيب عواءك.",world:"طارده العالم كله، ولفرقتك نصيب من هذا النصر."},
+  detail:{leader:"القائد",raid:"المكان",boss:"الزعيم",clan:"القطيع"},
+  alone:"هذه النار لا تسمع سواك الآن. انضم إلى قطيع، وستصل أصوات رفاقك إلى هنا.",find:"البحث عن قطيع",visit:"فتح العشيرة",quiet:"القطيع هادئ الآن. ستظهر الأخبار هنا.",
+  told:{founded:"تأسس القطيع",joined:"انضم إلى القطيع",left:"غادر القطيع",lead:"يقود القطيع الآن",gift:"تبرع للخزينة",den:"ترقية العرين الرئيسي، المستوى",leader:"قائد جديد",raid:"حملة ناجحة",beast:"نصر على الزعيم",world:"ساهم في النصر على زعيم العالم"},gold:"ذهب",wood:"خشب"},
  zh:{past:"狼的回忆",pastNote:"你走过的路，以及时间",voices:"狼群的声音",voicesNote:"同族的新消息",wait:"火焰在回忆……",fail:"什么也听不到。请检查网络。",again:"再试一次",back:"返回",long:"很久以前",tap:"点一段回忆来阅读。",
   empty:"火焰还没有故事可讲。第一次狩猎成功后，就会有第一段回忆。",ahead:"还在前方",unsure:"火焰在那天之前没有记录，所以事情也许发生得更早。",
   names:{hunt:"第一次狩猎成功",den:"第一次升级主巢",leader:"第一位指挥官",raid:"第一次远征成功",boss:"第一次击败首领",clan:"有了自己的狼群",world:"战胜世界首领"},later:{raid:"远征成功"},
@@ -45,8 +52,8 @@ const words={
 };
 export const memoryWords=language=>words[language]??words.ru;
 export const PAGES=Object.freeze(["past","voices"]);
-const day=(at,language)=>new Intl.DateTimeFormat(["uk","en","fr","zh"].includes(language)?language:"ru",{day:"numeric",month:"long",year:"numeric"}).format(at);
-const moment=(at,language)=>new Intl.DateTimeFormat(["uk","en","fr","zh"].includes(language)?language:"ru",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}).format(at);
+const day=(at,language)=>new Intl.DateTimeFormat(["uk","en","fr","zh","ar"].includes(language)?(language==="ar"?"ar-u-nu-latn":language):"ru",{day:"numeric",month:"long",year:"numeric"}).format(at);
+const moment=(at,language)=>new Intl.DateTimeFormat(["uk","en","fr","zh","ar"].includes(language)?(language==="ar"?"ar-u-nu-latn":language):"ru",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}).format(at);
 const nameOf=(kind,detail,language)=>{
  const own=armyNames(language),i=bosses.indexOf(detail);
  return kind==="leader"?own.leaders[detail]?.[1]??"":kind==="raid"?own.raids[detail]?.[1]??"":kind==="boss"||kind==="beast"?i<0?"":(bossNames[language]??bossNames.ru)[i+1]:kind==="clan"||kind==="den"?detail:"";

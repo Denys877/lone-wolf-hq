@@ -6,6 +6,7 @@ const words={
  ru:{ask:"Купить эту вещь?",cost:"Цена",have:"У тебя",no:"Отмена",yes:"Купить",again:"Такая вещь у тебя уже есть",more:"Купить ещё одну",done:"Куплено!",bag:"Вещь лежит в рюкзаке.",wear:"Надеть",close:"Хорошо",worn:"Надето",stored:"В рюкзаке"},
  uk:{ask:"Купити цю річ?",cost:"Ціна",have:"У тебе",no:"Скасувати",yes:"Купити",again:"Така річ у тебе вже є",more:"Купити ще одну",done:"Куплено!",bag:"Річ лежить у рюкзаку.",wear:"Одягнути",close:"Добре",worn:"Одягнено",stored:"У рюкзаку"},
  en:{ask:"Buy this item?",cost:"Price",have:"You have",no:"Cancel",yes:"Buy",again:"You already have this item",more:"Buy another one",done:"Bought!",bag:"The item is in your backpack.",wear:"Equip",close:"OK",worn:"Equipped",stored:"In the backpack"},
+ ar:{ask:"شراء هذا الغرض؟",cost:"الثمن",have:"لديك",no:"إلغاء",yes:"شراء",again:"لديك هذا الغرض",more:"شراء واحد آخر",done:"تم الشراء!",bag:"الغرض في الحقيبة.",wear:"ارتداء",close:"حسنًا",worn:"ارتُدي الغرض",stored:"في الحقيبة"},
  zh:{ask:"购买这件物品？",cost:"价格",have:"你有",no:"取消",yes:"购买",again:"你已经有这件物品",more:"再买一件",done:"已购买！",bag:"物品已放进背包。",wear:"装备",close:"好",worn:"已装备",stored:"在背包里"},
  fr:{ask:"Acheter cet objet ?",cost:"Prix",have:"Tu as",no:"Annuler",yes:"Acheter",again:"Tu as déjà cet objet",more:"En acheter un autre",done:"Acheté !",bag:"L’objet est dans ton sac à dos.",wear:"Équiper",close:"OK",worn:"Équipé",stored:"Dans le sac à dos"}
 };

@@ -11,6 +11,7 @@ const W=400,H=300,GROUND=273,HERO=196,HX=100,FX=300,TAU=Math.PI*2;
 const words={ru:{miss:"Мимо",block:"Блок",dodge:"Уклон",aimed:"Точно!",counter:"Контрудар!",aim:"Цель взята",trap:"Ловушка!",win:"Победа",loss:"Поражение",gone:"Бой окончен",skip:"Пропустить",lv:"ур."},
  uk:{miss:"Повз",block:"Блок",dodge:"Ухил",aimed:"Влучно!",counter:"Контрудар!",aim:"Ціль узято",trap:"Пастка!",win:"Перемога",loss:"Поразка",gone:"Бій завершено",skip:"Пропустити",lv:"рів."},
  en:{miss:"Miss",block:"Block",dodge:"Dodge",aimed:"Precise!",counter:"Counter!",aim:"Target locked",trap:"Trapped!",win:"Victory",loss:"Defeat",gone:"The fight is over",skip:"Skip",lv:"lv."},
+ ar:{miss:"أخطأ",block:"صد",dodge:"تفادٍ",aimed:"دقيقة!",counter:"رد!",aim:"الهدف محدد",trap:"في الفخ!",win:"نصر",loss:"هزيمة",gone:"انتهى القتال",skip:"تخطي",lv:"المستوى",first:true},
  zh:{miss:"未命中",block:"格挡",dodge:"闪避",aimed:"精准！",counter:"反击！",aim:"锁定目标",trap:"中了陷阱！",win:"胜利",loss:"失败",gone:"战斗结束",skip:"跳过",lv:"级"},
  fr:{miss:"Raté",block:"Bloqué",dodge:"Esquive",aimed:"Précis !",counter:"Riposte !",aim:"Cible verrouillée",trap:"Pris au piège !",win:"Victoire",loss:"Défaite",gone:"Le combat est terminé",skip:"Passer",lv:"niv."}};
 const steel={common:"#e8edf5",uncommon:"#8df0a0",rare:"#7cc0ff",epic:"#c890ff",legendary:"#ffd36a"};
@@ -192,7 +193,7 @@ export function createStage(doc){
  }
  function paint(s,before){
   for(const [side,p] of [[you,s.hero],[foe,s.foe]]){
-   side.name.className=side===foe&&foeOf(p.id).boss?"battle-name title-face":"battle-name";side.name.textContent=p.name+(p.level?" · "+p.level+" "+t.lv:"");side.max=Math.max(1,p.max??Math.max(p.least??1,same(before,s)?side.max:1));side.bar.max=side.max;
+   side.name.className=side===foe&&foeOf(p.id).boss?"battle-name title-face":"battle-name";side.name.textContent=p.name+(p.level?" · "+(t.first?t.lv+" "+p.level:p.level+" "+t.lv):"");side.max=Math.max(1,p.max??Math.max(p.least??1,same(before,s)?side.max:1));side.bar.max=side.max;
    side.bar.setAttribute("aria-label",p.name);side.tags.replaceChildren(...(p.effects??[]).map(x=>{const n=doc.createElement("span");n.textContent=x;return n;}));
   }
   caption.textContent=s.caption??"";node.dataset.end=s.end??"";node.classList.toggle("battle-rage",!!s.foe.enraged);

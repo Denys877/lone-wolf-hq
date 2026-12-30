@@ -7,6 +7,7 @@ const titles={
  ru:{home:"Лагерь",map:"Карта мира",lair:"Ратуша",bag:"Рюкзак",hero:"Волк",hunt:"Охота",craft:"Крафт",shop:"Магазин",daily:"Награда",guide:"Помощь",pack:"Стая",clan:"Клан",quests:"Задания",settings:"Настройки",back:"Назад",gift:"есть подарок",news:"есть новое",level:"Ур.",health:"Здоровье",energy:"Энергия",gold:"Золото",menu:"Разделы игры",retry:"Повторить",refresh:"Обновить"},
  uk:{home:"Табір",map:"Мапа світу",lair:"Ратуша",bag:"Рюкзак",hero:"Вовк",hunt:"Полювання",craft:"Крафт",shop:"Магазин",daily:"Нагорода",guide:"Допомога",pack:"Зграя",clan:"Клан",quests:"Завдання",settings:"Опції",back:"Назад",gift:"є подарунок",news:"є нове",level:"Рів.",health:"Здоров’я",energy:"Енергія",gold:"Золото",menu:"Розділи гри",retry:"Повторити",refresh:"Оновити"},
  en:{home:"Camp",map:"World map",lair:"Hall",bag:"Backpack",hero:"Wolf",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",clan:"Clan",quests:"Quests",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"},
+ ar:{home:"المخيم",map:"خريطة العالم",lair:"القاعة",bag:"الحقيبة",hero:"الذئب",hunt:"الصيد",craft:"الصناعة",shop:"المتجر",daily:"المكافآت",guide:"مساعدة",pack:"القطيع",clan:"العشيرة",quests:"المهام",settings:"الإعدادات",back:"رجوع",gift:"هدية تنتظرك",news:"هناك جديد",level:"Lv.",health:"الصحة",energy:"الطاقة",gold:"ذهب",menu:"أقسام اللعبة",retry:"إعادة",refresh:"تحديث"},
  zh:{home:"营地",map:"世界地图",lair:"大厅",bag:"背包",hero:"狼",hunt:"狩猎",craft:"制作",shop:"商店",daily:"奖励",guide:"帮助",pack:"狼群",clan:"氏族",quests:"任务",settings:"设置",back:"返回",gift:"有礼物等着你",news:"有新内容",level:"Lv.",health:"生命",energy:"体力",gold:"金币",menu:"游戏分区",retry:"重试",refresh:"刷新"},
  fr:{home:"Camp",map:"Carte",lair:"Salle",bag:"Sac à dos",hero:"Loup",hunt:"Chasse",craft:"Artisanat",shop:"Boutique",daily:"Cadeau",guide:"Aide",pack:"Meute",clan:"Clan",quests:"Quêtes",settings:"Réglages",back:"Retour",gift:"un cadeau t’attend",news:"du nouveau",level:"Niv.",health:"Santé",energy:"Énergie",gold:"Or",menu:"Parties du jeu",retry:"Réessayer",refresh:"Actualiser"}
 };
@@ -73,7 +74,7 @@ export function mountHome({doc,act,readFire}){
   const seconds=Math.max(0,Math.ceil((fullAt-now)/1000));
   const pad=n=>String(n).padStart(2,"0");
   const time=Math.floor(seconds/3600)+":"+pad(Math.floor(seconds/60)%60)+":"+pad(seconds%60);
-  const label=({ru:"До полной энергии",uk:"До повної енергії",en:"Full energy in",zh:"体力回满还需",fr:"Énergie pleine dans"})[countdown.lang]??"До полной энергии";
+  const label=({ru:"До полной энергии",uk:"До повної енергії",en:"Full energy in",ar:"تمتلئ الطاقة بعد",zh:"体力回满还需",fr:"Énergie pleine dans"})[countdown.lang]??"До полной энергии";
   countdown.hidden=!seconds;
   countdown.textContent="⏳ "+time;
   countdown.title=label+" "+time;

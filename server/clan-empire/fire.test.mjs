@@ -30,7 +30,7 @@ test("voices need a clan, stay few and carry no ids",()=>{
  for(const bad of [{...p,clan:null},{...p,extra:1},{...p,voices:[{...p.voices[0],key:"x"}]},{...p,memories:[{kind:"crown",detail:"",at:T,first:true}]},null])assert.ok(!isFirePage(bad));
 });
 test("every kind has its words in three languages",()=>{
- for(const l of ["ru","uk","en","fr","zh"]){const t=memoryWords(l);for(const k of MEMORIES)assert.ok(t.names[k]&&t.tales[k],l+k);for(const k of VOICES)assert.ok(voiceLine({kind:k,detail:""},l),l+k);}
+ for(const l of ["ru","uk","en","fr","zh","ar"]){const t=memoryWords(l);for(const k of MEMORIES)assert.ok(t.names[k]&&t.tales[k],l+k);for(const k of VOICES)assert.ok(voiceLine({kind:k,detail:""},l),l+k);}
  assert.equal(voiceLine({kind:"gift",detail:"100.0"},"ru"),"Дар в казну: Золото 100");assert.equal(voiceLine({kind:"raid",detail:"pass"},"ru"),"Удачная вылазка: Горный перевал");
  assert.equal(voiceLine({kind:"den",detail:"5"},"ru"),"Логово улучшено, уровень 5");assert.equal(voiceLine({kind:"beast",detail:"blood_fang"},"en"),"Boss defeated: Blood Fang");assert.equal(voiceLine({kind:"leader",detail:"toString"},"ru"),"Новый командир");
 });

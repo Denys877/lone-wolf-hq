@@ -37,6 +37,17 @@ const text={
   trophy:"A rare find from strong beasts. Used to hire a commander.",
   wood:"Cut by the sawmill, brought by the squad, kept in the storehouse. Used for buildings and warriors.",
   food:"Cooked on the fire from meat. Restores energy. Eat it below, under “Ready food”, or by the fire."}},
+ ar:{title:"الموارد",hint:"المس موردًا لتعرف من أين يأتي.",things:"الأغراض",wood:"خشب",food:"الطعام الجاهز",of:"/",about:{
+  hide:"من الصيد وحملات الفرقة. للعتاد والعرين الرئيسي والحراس.",
+  bone:"من الصيد وحملات الفرقة. للعتاد والأبنية.",
+  fang:"من الخنازير البرية والذئاب والزعماء. للحلي والمحاربين والأبنية.",
+  ore:"من المناجم على خريطة العالم ومن الحملات. للعتاد الجيد وما فوقه وللأبنية.",
+  essence:"من الزعماء وأقوى الوحوش. للعتاد الملحمي والأسطوري وللعرين الرئيسي.",
+  meat:"من الصيد. للطبخ على النار ولتجنيد المستكشفين.",
+  claw:"من صيد الوحوش المفترسة. لضم القادة.",
+  trophy:"تذكار نادر من الوحوش القوية. لضم القادة.",
+  wood:"تنتجه المنشرة وتجلبه الفرقة ويُحفظ في المستودع. للأبنية والمحاربين.",
+  food:"يُطبخ من اللحم على النار ويعيد الطاقة. كُله من «الطعام الجاهز» في الأسفل أو عند النار."}},
  zh:{title:"资源",hint:"点一种资源，看看从哪里获得。",things:"物品",wood:"木材",food:"做好的食物",of:"/",about:{
   hide:"来自狩猎和小队远征。用于装备、主巢和守卫。",
   bone:"来自狩猎和小队远征。用于装备和建筑。",

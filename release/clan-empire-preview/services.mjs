@@ -30,6 +30,13 @@ const words={
   form:"New look",formText:"Your level, items and everything else stay.",changeForm:"Change look",now:"Now",formAsk:"Change your look:",
   named:"Done. Your name is now",formed:"Done. Your new look:",rejected:"This name does not fit. Try another. No crystals were taken.",failed:"It did not work now. No crystals were taken.",
   goods:"Resources for crystals",health:"Full health",energy:"Full energy",gold:"Gold",wood:"Wood",buy:"Buy",how:"How much to buy?",full:"Already full",fight:"On a hunt",stock:"The storehouse is full",have2:"You have",got:"Bought",later:"The next one today",dust:"Moon dust",rain:"Moon rain",rainText:"Puts out the fire in the lair after a raid",burns:"The lair is burning, left",horn:"Wolf horn",feather:"Raven feather",min:"15 min",hour:"h",hornText:"A squad raid is {h} h shorter, up to {n} times a day",featherText:"A squad on its way home from a neighbour is back at once",much:"No room for more"},
+ ar:{title:"الخدمات",have:"الرصيد",cost:"الثمن",free:"مرة مجانًا",lack:"البلورات لا تكفي",no:"إلغاء",pay:"تأكيد",back:"رجوع",wait:"انتظر لحظة...",
+  move:"نقل العرين",moveText:"انقل العرين إلى مكان خالٍ آخر على خريطة العالم.",pick:"اختيار المكان",hut:"أسس عرينًا أولًا.",
+  here:"النقل إلى هنا",moveAsk:"نقل العرين إلى المكان المختار؟",calm:"تبقى لك الأبنية والمحاربون والمؤن. الإغارة على الجيران متاحة بعد",
+  name:"اسم جديد",nameText:"يتغير الاسم في كل مكان: في المخيم وعلى الخريطة وفي العشيرة.",changeName:"تغيير الاسم",nameRule:"من 2 إلى 32 حرفًا، بلا كلمات بذيئة.",same:"هذا هو اسمك الآن.",nameAsk:"تغيير الاسم إلى",
+  form:"مظهر جديد",formText:"يبقى مستواك وأغراضك وكل شيء آخر كما هو.",changeForm:"تغيير المظهر",now:"الآن",formAsk:"تغيير المظهر:",
+  named:"تم. اسمك الآن",formed:"تم. مظهرك الجديد:",rejected:"هذا الاسم غير مناسب. جرّب غيره. لم تؤخذ بلورات.",failed:"لم ينجح الأمر هذه المرة. لم تؤخذ بلورات.",
+  goods:"موارد مقابل البلورات",health:"صحة كاملة",energy:"طاقة كاملة",gold:"ذهب",wood:"خشب",buy:"شراء",how:"كم تشتري؟",full:"ممتلئ",fight:"الصيد جارٍ",stock:"المستودع ممتلئ",have2:"لديك",got:"تم الشراء",later:"التالي اليوم",dust:"غبار القمر",rain:"مطر القمر",rainText:"يطفئ حريق العرين بعد الغارة",burns:"العرين يحترق، باقٍ",horn:"بوق الذئب",feather:"ريشة الغراب",min:"15 د",hour:"س",hornText:"حملة الفرقة أقصر بمقدار {h} س، حتى {n} مرات في اليوم",featherText:"تعود فورًا الفرقة العائدة من عند جار",much:"لا مكان للمزيد"},
  zh:{title:"服务",have:"余额",cost:"价格",free:"免费一次",lack:"水晶不足",no:"取消",pay:"确认",back:"返回",wait:"请稍候……",
   move:"搬迁巢穴",moveText:"把巢穴搬到世界地图上另一块空地。",pick:"选择地点",hut:"请先建造巢穴。",
   here:"搬到这里",moveAsk:"把巢穴搬到选好的地点？",calm:"建筑、战士和储备都归你。可以再次突袭邻居还需",
@@ -46,7 +53,7 @@ const words={
   goods:"Ressources contre des cristaux",health:"Santé pleine",energy:"Énergie pleine",gold:"Or",wood:"Bois",buy:"Acheter",how:"Combien en acheter ?",full:"Déjà au maximum",fight:"À la chasse",stock:"L’entrepôt est plein",have2:"Tu as",got:"Acheté",later:"Le prochain aujourd’hui",dust:"Poussière de lune",rain:"Pluie de lune",rainText:"Éteint l’incendie du repaire après un raid",burns:"Le repaire brûle, reste",horn:"Cor du loup",feather:"Plume de corbeau",min:"15 min",hour:"h",hornText:"Une expédition est plus courte de {h} h, jusqu’à {n} fois par jour",featherText:"Une troupe qui revient de chez un voisin est là aussitôt",much:"Plus de place"}
 };
 export const serviceWords=language=>words[language]??words.ru;
-export const calmText=(language,ms)=>serviceWords(language).calm+" "+duration(ms,({ru:{d:"д",h:"ч",m:"мин"},uk:{d:"д",h:"год",m:"хв"},en:{d:"d",h:"h",m:"min"},zh:{d:"天",h:"小时",m:"分钟"},fr:{d:"j",h:"h",m:"min"}})[language]??{d:"д",h:"ч",m:"мин"})+".";
+export const calmText=(language,ms)=>serviceWords(language).calm+" "+duration(ms,({ru:{d:"д",h:"ч",m:"мин"},uk:{d:"д",h:"год",m:"хв"},en:{d:"d",h:"h",m:"min"},ar:{d:"ي",h:"س",m:"د"},zh:{d:"天",h:"小时",m:"分钟"},fr:{d:"j",h:"h",m:"min"}})[language]??{d:"д",h:"ч",m:"мин"})+".";
 const maker=doc=>(tag,cls,text,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined&&text!==null)n.textContent=text;to.append(n);return n;};
 export function openDialog(doc,cls){
  const dialog=maker(doc)("dialog","sale-confirm "+cls,null,doc.body);

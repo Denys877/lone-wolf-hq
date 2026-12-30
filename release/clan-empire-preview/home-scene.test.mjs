@@ -106,7 +106,7 @@ test("the camp board has two buttons that never share a point; the notes pay onl
  assert.ok(map[3]<=quests[1]&&map[0]===quests[0]&&map[2]===quests[2]);
  const node=tag=>({tag,children:[],textContent:"",append(...n){this.children.push(...n);},replaceChildren(...n){this.children=n;},setAttribute(){}}),root={...node("section"),ownerDocument:{createElement:node}};
  const all=n=>[n,...n.children.flatMap(all)],list=[["daily_hunts",3,3],["daily_wins",0,2],["weekly_hunts",7,20],["weekly_wins",1,15]].map(([id,progress,target])=>({id,progress,target,reward:{gold:15,crystals:2,xp:30}}));
- for(const lang of ["ru","uk","en","fr","zh"]){
+ for(const lang of ["ru","uk","en","fr","zh","ar"]){
   renderQuestBoard(root,list,lang);const nodes=all(root);
   assert.equal(root.hidden,false);assert.equal(nodes.filter(n=>n.tag==="progress").length,4);assert.equal(nodes.filter(n=>n.tag==="button").length,0);
   assert.equal(nodes.filter(n=>n.className==="quest-full").length,1);
@@ -133,7 +133,7 @@ test("a free track of the wolf shows a mark, and the trails have words in every 
  const {pathWords}=await import("./paths-view.mjs"),{SKILLS}=await import("./path-world.mjs"),{wardWords}=await import("./ward-view.mjs");
  const hero=(points,used)=>homeBadges({snapshot:{lair:{founded:true,paths:{points,used}}},state:{},claimed:true,steps:[]}).hero;
  assert.deepEqual([hero(2,1),hero(2,2),hero(0,0)],["!","",""]);
- for(const l of ["ru","uk","en","fr","zh"]){assert.deepEqual(Object.keys(pathWords(l)).sort(),Object.keys(pathWords("ru")).sort());for(const id of Object.keys(SKILLS))assert.equal(pathWords(l)[id].length,2);assert.deepEqual(Object.keys(wardWords(l)),Object.keys(wardWords("ru")));}
+ for(const l of ["ru","uk","en","fr","zh","ar"]){assert.deepEqual(Object.keys(pathWords(l)).sort(),Object.keys(pathWords("ru")).sort());for(const id of Object.keys(SKILLS))assert.equal(pathWords(l)[id].length,2);assert.deepEqual(Object.keys(wardWords(l)),Object.keys(wardWords("ru")));}
 });
 test("in a fight the wolf stands in a stance of its own, dressed in what is equipped",async()=>{
  const worn=(rarity,...slots)=>slots.map(slot=>({slot,rarity,equipped:true})),all=["armor","boots","helmet","shield","weapon","gloves"];

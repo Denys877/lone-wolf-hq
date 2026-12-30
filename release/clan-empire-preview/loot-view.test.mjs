@@ -13,7 +13,7 @@ test("the shown chances are the ones the server draws by",()=>{
  assert.deepEqual(Object.values(lootChances(1)).map(p=>p>0),[true,false,false,false,false]);
 });
 test("the list names five rarities, 45 items and the level that opens them",()=>{
- for(const l of ["ru","uk","en","fr","zh"]){const w=lootWords(l);assert.equal(w.rarity.length,5);assert.equal(w.slots.length,9);}
+ for(const l of ["ru","uk","en","fr","zh","ar"]){const w=lootWords(l);assert.equal(w.rarity.length,5);assert.equal(w.slots.length,9);}
  const {doc,root,all}=page();renderLootList(doc,root,{level:25,language:"ru"});const text=all(root);
  assert.ok(text.includes("примерно 1 раз за 48 побед")&&text.includes("Откроется с уровня 50")&&text.includes("Откроется с уровня 100"));assert.equal(text.filter(x=>x==="Амулет").length,5);
 });

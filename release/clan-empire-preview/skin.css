@@ -44,7 +44,7 @@ body[data-view] :is(#daily-calendar,#invite-panel,#players-panel,#clan-panel,#qu
 /* Cards that close to their heading:the whole heading is the button. */
 .folded>:not(.fold-head){display:none!important}
 .folded>.fold-head{grid-column:1/-1;margin-bottom:0}
-:is(#skin,.fold-key){display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin:-8px 0;padding:0 4px 0 0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-align:left;overflow-wrap:anywhere;touch-action:manipulation}
+:is(#skin,.fold-key){display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin:-8px 0;padding:0;padding-inline-end:4px;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-align:start;overflow-wrap:anywhere;touch-action:manipulation}
 .fold-key span{min-width:0}
 .fold-key::after{content:"";flex:none;width:10px;height:10px;border:solid;border-width:2px 0 0 2px;transform:translateY(2px) rotate(45deg)}
 .folded>.fold-head .fold-key::after{transform:translateY(-2px) rotate(225deg)}
@@ -56,3 +56,7 @@ body[data-view] :is(#daily-calendar,#invite-panel,#players-panel,#clan-panel,#qu
 .meter progress::-webkit-progress-value{background:#8f5ad6}.meter progress::-moz-progress-bar{background:#8f5ad6}
 .meter.health progress::-webkit-progress-value{background:#b3453a}.meter.health progress::-moz-progress-bar{background:#b3453a}
 .meter.energy progress::-webkit-progress-value{background:#c9a562}.meter.energy progress::-moz-progress-bar{background:#c9a562}
+/* Arabic: the windows turn around, scenes and rows that slide keep their sides. */
+html[dir=rtl] :is(.lair-scene,.battle-stage,.pl-row){direction:ltr}
+html[dir=rtl] :is(.lair-label,.pl-strip>*){direction:rtl}
+html[dir=rtl] body *{letter-spacing:0!important}

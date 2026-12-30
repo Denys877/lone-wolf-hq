@@ -28,6 +28,7 @@ const names={
  ru:{black:"Чёрный волк",silver:"Серебряная волчица",shadow:"Чёрная волчица",marked:"Меченый волк",choose:"Выбери форму",missing:"Портрет пока недоступен",fallback:"Резервный портрет",unlocked:"Новый облик открыт",risen:"Новое звание",stages:["Одинокий волк","Охотник","Воин","Ветеран","Альфа","Вожак клана","Волчий лорд","Повелитель земель","Живая легенда","Волчий император","Вечный Альфа"]},
  uk:{black:"Чорний вовк",silver:"Срібна вовчиця",shadow:"Чорна вовчиця",marked:"Мічений вовк",choose:"Обери форму",missing:"Портрет поки недоступний",fallback:"Резервний портрет",unlocked:"Новий вигляд відкрито",risen:"Нове звання",stages:["Самотній вовк","Мисливець","Воїн","Ветеран","Альфа","Ватажок клану","Вовчий лорд","Володар земель","Жива легенда","Вовчий імператор","Вічний Альфа"]},
  en:{black:"Black wolf",silver:"Silver she-wolf",shadow:"Black she-wolf",marked:"Marked wolf",choose:"Choose a form",missing:"Portrait not yet available",fallback:"Fallback portrait",unlocked:"New appearance unlocked",risen:"New rank",stages:["Lone Wolf","Hunter","Warrior","Veteran","Alpha","Clan Leader","Wolf Lord","Land Sovereign","Living Legend","Wolf Emperor","Eternal Alpha"]},
+ ar:{black:"ذئب أسود",silver:"ذئبة فضية",shadow:"ذئبة سوداء",marked:"ذئب موسوم",choose:"اختر الهيئة",missing:"الصورة غير متاحة بعد",fallback:"صورة بديلة",unlocked:"مظهر جديد متاح",risen:"لقب جديد",stages:["ذئب وحيد","صياد","محارب","محارب قديم","ألفا","زعيم العشيرة","سيد الذئاب","سيد الأراضي","أسطورة حية","إمبراطور الذئاب","الألفا الأبدي"]},
  zh:{black:"黑狼",silver:"银色母狼",shadow:"黑色母狼",marked:"带印记的狼",choose:"选择形态",missing:"肖像暂时没有",fallback:"备用肖像",unlocked:"解锁新外形",risen:"新称号",stages:["孤狼","猎人","战士","老兵","头狼","氏族首席","狼之主","大地之主","活着的传说","狼皇","永恒头狼"]},
  fr:{black:"Loup noir",silver:"Louve argentée",shadow:"Louve noire",marked:"Loup marqué",choose:"Choisis une forme",missing:"Portrait pas encore disponible",fallback:"Portrait de remplacement",unlocked:"Nouvelle apparence débloquée",risen:"Nouveau rang",stages:["Loup solitaire","Chasseur","Guerrier","Vétéran","Alpha","Chef de clan","Seigneur des loups","Souverain des terres","Légende vivante","Empereur des loups","Alpha éternel"]}
 };
@@ -36,6 +37,7 @@ const femaleStages={
  ru:["Одинокая волчица","Охотница","Воительница","Ветеран","Альфа","Вожак клана","Волчья леди","Повелительница земель","Живая легенда","Волчья императрица","Вечная Альфа"],
  uk:["Самотня вовчиця","Мисливиця","Воїтелька","Ветеранка","Альфа","Ватажок клану","Вовча леді","Володарка земель","Жива легенда","Вовча імператриця","Вічна Альфа"],
  en:["Lone She-Wolf","Huntress","Warrior","Veteran","Alpha","Clan Leader","Wolf Lady","Land Sovereign","Living Legend","Wolf Empress","Eternal Alpha"],
+ ar:["ذئبة وحيدة","صيادة","محاربة","محارب قديم","ألفا","زعيم العشيرة","سيدة الذئاب","سيد الأراضي","أسطورة حية","إمبراطورة الذئاب","الألفا الأبدي"],
  zh:["孤身母狼","女猎手","女战士","老兵","头狼","氏族首席","狼夫人","大地之主","活着的传说","狼女皇","永恒头狼"],
  fr:["Louve solitaire","Chasseresse","Guerrière","Vétéran","Alpha","Chef de clan","Dame des loups","Souveraine des terres","Légende vivante","Impératrice des loups","Alpha éternelle"]
 };
@@ -55,7 +57,7 @@ function maybePreload(doc,record,level){
  record.preloaded.decoding="async";
  record.preloaded.src=stageImagePath(record.id+1,512,record.form);
 }
-const rarityWords={ru:["Обычный","Необычный","Редкий","Эпический","Легендарный","Мифический","Вечный"],uk:["Звичайний","Незвичайний","Рідкісний","Епічний","Легендарний","Міфічний","Вічний"],fr:["Commun","Peu commun","Rare","Épique","Légendaire","Mythique","Éternel"],zh:["普通","优秀","稀有","史诗","传说","神话","永恒"]};
+const rarityWords={ru:["Обычный","Необычный","Редкий","Эпический","Легендарный","Мифический","Вечный"],uk:["Звичайний","Незвичайний","Рідкісний","Епічний","Легендарний","Міфічний","Вічний"],fr:["Commun","Peu commun","Rare","Épique","Légendaire","Mythique","Éternel"],zh:["普通","优秀","稀有","史诗","传说","神话","永恒"],ar:["عادي","جيد","نادر","ملحمي","أسطوري","خارق","أبدي"]};
 const rarityOrder=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Eternal"];
 export const rarityName=(id,language)=>rarityWords[language]?.[rarityOrder.indexOf(RARITIES[id-1])]??RARITIES[id-1];
 // The portrait in the clothes the player really wears; the level only gives the title.

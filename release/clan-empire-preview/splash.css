@@ -38,7 +38,7 @@
 #splash .online{margin:0;min-height:20px;font-size:1rem;line-height:20px;color:#f0dfb4;text-shadow:0 1px 2px #000,0 0 8px #000}
 @media (max-width:389px){#splash header{column-gap:8px}#splash header label,#splash header select{font-size:.875rem}#splash header label{gap:4px}#splash header select{padding-left:8px}}
 /* The light of the counter, here and in the window of the pack. */
-.online::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:99px;background:radial-gradient(circle at 35% 30%,#c6ffb4,#4fd34a 45%,#1f8a2c);box-shadow:0 0 8px #52e04fb0;vertical-align:0}
+.online::before{content:"";display:inline-block;width:10px;height:10px;margin-inline-end:8px;border-radius:99px;background:radial-gradient(circle at 35% 30%,#c6ffb4,#4fd34a 45%,#1f8a2c);box-shadow:0 0 8px #52e04fb0;vertical-align:0}
 
 .splash-foot{position:absolute;z-index:2;left:50%;top:calc(var(--tall) - var(--below) - var(--tall)*.065);width:min(90vw,var(--w)*.9);transform:translate(-50%,-100%);text-align:center}
 .splash-word{margin:0 0 4px;font-size:1.5rem;line-height:1.2;color:#f3e3bd;text-shadow:0 2px 4px #000,0 0 12px #000}

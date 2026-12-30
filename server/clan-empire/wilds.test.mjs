@@ -50,7 +50,7 @@ test("animals differ in habits and hunts differ in structure",()=>{
  const shapes=Object.values(QUESTS).map(q=>JSON.stringify([q.animals,q.place,q.scenes,q.rules]));
  assert.equal(new Set(shapes).size,shapes.length);
 });
-for(const language of ["ru","uk","en","fr","zh"])test("stories are complete and unique: "+language,async()=>{
+for(const language of ["ru","uk","en","fr","zh","ar"])test("stories are complete and unique: "+language,async()=>{
  const t=await loadText(language),expected={};
  for(const [id,q] of Object.entries(QUESTS))for(const [s,scene] of Object.entries(q.scenes))expected[id+"/"+s]=scene;
  for(const [id,e] of Object.entries(EVENTS))expected["!"+id]=e.scene;
@@ -255,7 +255,7 @@ test("ranks and commands",()=>{
 
 test("night guest: fourteen stories, whole in three languages, fair and for any wolf",()=>{
  assert.equal(STORIES,14);
- for(const lang of ["ru","uk","en","fr","zh"]){
+ for(const lang of ["ru","uk","en","fr","zh","ar"]){
   const short=lang==="zh"?.3:1,t=guestText(lang);assert.equal(t.stories.length,STORIES);assert.deepEqual(Object.keys(t.ui),Object.keys(guestText("ru").ui));
   for(const [i,s] of t.stories.entries()){
    const where=lang+(i+1),starts=typeof s.start==="string"?[s.start]:Object.values(s.start);

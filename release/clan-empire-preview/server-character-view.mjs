@@ -1,5 +1,5 @@
 import {renderCharacter} from "./character.mjs";
-const unavailable={ru:"Волк не загрузился. Обнови игру",uk:"Вовк не завантажився. Онови гру",en:"Character data unavailable",zh:"角色信息不可用",fr:"Personnage indisponible"};
+const unavailable={ru:"Волк не загрузился. Обнови игру",uk:"Вовк не завантажився. Онови гру",en:"Character data unavailable",ar:"الشخصية غير متاحة",zh:"角色信息不可用",fr:"Personnage indisponible"};
 export function renderServerCharacter(doc,snapshot,language="ru",waiting=false){
  const panel=doc.getElementById("character-panel");
  if(!snapshot?.character||!snapshot?.wallet||!snapshot?.inventory){
