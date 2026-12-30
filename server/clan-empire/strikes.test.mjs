@@ -13,7 +13,7 @@ import {TRAPS_PER,WALL_GUARD,caught,isTrapOrder,raidChance,trapCost} from "../..
 import {COSTS,settleLair} from "./lair/rules.mjs";
 import {isDustOrder} from "../../release/clan-empire-preview/dust-world.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {fallen,strikeHurt,DAILY,STRIKE,strikeWalk,strikeBlock,strikeChance,homeDefense,exposedWood} from "../../release/clan-empire-preview/map-world.mjs";
+import {fallen,strikeHurt,DAILY,STRIKE,strikeWalk,strikeBlock,strikeChance,homeDefense,exposedWood,tooClose} from "../../release/clan-empire-preview/map-world.mjs";
 const T=1800000000000,HOUR=3600000,cells=freeCells();
 const warriors=u=>({...emptyArmy(),units:{scout:0,guard:0,fang:0,...u}});
 // Players on one shared map; every row is read exactly as the SQL does.
@@ -141,7 +141,7 @@ test("the numbers stay fair and the shared map keeps the accounts secret",async(
 test("the first move is free, the next ones cost crystals and hold new raids for a while",async()=>{
  const w=world({units:{fang:20}},{units:{fang:20}},{}),[a,b,c]=w.players,busy=c.lair.map.home;
  for(const x of ["move:"+cells[200]+":5","move:"+busy])await assert.rejects(a.act(x),x==="move:"+busy?/cell_taken/:/lair_unavailable/);
- await assert.rejects(a.act("move:"+(busy+3)),/cell_taken|lair_unavailable/);assert.equal(a.lair.map.moved,false,"a refusal keeps the gift");
+ await assert.rejects(a.act("move:"+[1,-1,200,-200].map(n=>busy+n).find(c=>tooClose(c,[busy]))),/cell_taken|lair_unavailable/);assert.equal(a.lair.map.moved,false,"a refusal keeps the gift");
  await a.act("move:"+cells[200]);assert.equal(a.lair.map.calm,T+MOVE_CALM,"a gift brings the same pause");
  a.crystals=4;const before=JSON.stringify(a.lair);
  await assert.rejects(a.act("move:"+cells[201]+":5"),/insufficient_crystals/);

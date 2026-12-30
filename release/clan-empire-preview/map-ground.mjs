@@ -2,7 +2,7 @@ import {ACROSS,BOSS_SPOTS,YARD,PALACE,SECTOR,SIZE,at,blockOf,bossCell,groundOf} 
 // The land of the world map. Only the sectors on the screen are ever grown, and
 // only the last few are remembered, so a phone never holds the whole district.
 export const CELL=128,WORLD=SIZE*CELL,WIDE=SECTOR*CELL;
-export const size={den0:216,den1:264,den2:304,den3:344,mine:148,wood:148,vault:148,ruins:140,beast:144,boss:380,firs:120,trees:128,fir:76,bush:80,rock:112,stones:88,mount:196,lake:176,log:96,down0:76,down1:76,up0:76,up1:76};
+export const size={den0:208,den1:236,den2:260,den3:280,mine:148,wood:148,vault:148,ruins:140,beast:144,boss:380,firs:120,trees:128,fir:76,bush:80,rock:112,stones:88,mount:196,lake:176,log:96,down0:76,down1:76,up0:76,up1:76};
 export const middle=cell=>{const p=at(cell);return {x:(p.x+.5)*CELL,y:(p.y+.5)*CELL};};
 // The middle of the four cells of a lair, a little lower: the picture grows upwards.
 export const heart=cell=>{const {x,y}=at(blockOf(cell).cells[0]);return {x:(x+1)*CELL,y:(y+1)*CELL+40};};
@@ -62,8 +62,9 @@ export function sectorsIn({x0,y0,x1,y1}){
 }
 // The part of a road inside a wall is replaced by the shorter way along its sides.
 function around(p,{x,y,w,h}){
- const W=w+10,H=h+10,inside=v=>Math.abs(v[0]-x)<W&&Math.abs(v[1]-y)<H,i=p.findIndex(inside);if(i<1)return p;
- const j=p.findLastIndex?.(inside)??p.length-1-[...p].reverse().findIndex(inside);if(j>p.length-2)return p;
+ const W=w+10,H=h+10,inside=v=>Math.abs(v[0]-x)<W&&Math.abs(v[1]-y)<H,first=p.findIndex(inside);if(first<0)return p;const i=Math.max(1,first);
+ // Next to a neighbour the gate itself lies at the edge of its wall: only the ends stay there.
+ const j=Math.min(p.length-2,p.length-1-[...p].reverse().findIndex(inside));if(j<i)return p;
  const a=p[i-1],b=p[j+1],corner=[[x+W,y-H],[x+W,y+H],[x-W,y+H],[x-W,y-H]];
  const side=v=>{const d=[v[1]-y+H,x+W-v[0],y+H-v[1],v[0]-x+W],k=d.indexOf(Math.min(...d));return k;},s=side(a),t=side(b),long=l=>[a,...l,b].reduce((n,v,k,q)=>k?n+Math.hypot(v[0]-q[k-1][0],v[1]-q[k-1][1]):0,0);
  const one=[],two=[];for(let k=s;k!==t;k=(k+1)%4)one.push(corner[k]);for(let k=s;k!==t;k=(k+3)%4)two.push(corner[(k+3)%4]);
@@ -83,7 +84,9 @@ export function route(a,b,walls=[]){
    if(rough[j*W+i]<slow&&Math.hypot(n.x-(i+left+.5)*STEP,(y-(j+top+.5)*STEP)*(solid?1.15:1.5))<far)rough[j*W+i]=slow;
   }
  }
- for(const q of walls){const m=fine?26:STEP*.42;for(let j=Math.max(0,Math.floor((q.y-q.h-m)/STEP)-top);j<=Math.min(H-1,Math.floor((q.y+q.h+m)/STEP)-top);j++)for(let i=Math.max(0,Math.floor((q.x-q.w-m)/STEP)-left);i<=Math.min(W-1,Math.floor((q.x+q.w+m)/STEP)-left);i++)if(Math.abs((i+left+.5)*STEP-q.x)<q.w+m&&Math.abs((j+top+.5)*STEP-q.y)<q.h+m)rough[j*W+i]=250;}
+ for(const q of walls){const m=fine?26:STEP*.42;for(let j=Math.max(0,Math.floor((q.y-q.h-m)/STEP)-top);j<=Math.min(H-1,Math.floor((q.y+q.h+m)/STEP)-top);j++)for(let i=Math.max(0,Math.floor((q.x-q.w-m)/STEP)-left);i<=Math.min(W-1,Math.floor((q.x+q.w+m)/STEP)-left);i++)if(Math.abs((i+left+.5)*STEP-q.x)<q.w+m&&Math.abs((j+top+.5)*STEP-q.y)<q.h+m){
+   // Lairs may stand side by side: the seam between them is a narrow lane, the middle is not.
+   const deep=Math.min(q.w-Math.abs((i+left+.5)*STEP-q.x),q.h-Math.abs((j+top+.5)*STEP-q.y));rough[j*W+i]=Math.max(rough[j*W+i],fine&&deep<40?60:250);}}
  const cap=(n,max)=>Math.min(max-1,Math.max(0,n)),id=p=>cap(Math.floor((p.y+16)/STEP)-top,H)*W+cap(Math.floor(p.x/STEP)-left,W),s=id(a),t=id(b);
  const cost=new Float64Array(W*H).fill(Infinity),from=new Int32Array(W*H).fill(-1),h=n=>Math.hypot(n%W-t%W,Math.floor(n/W)-Math.floor(t/W));
  // A small heap of [estimate, node].

@@ -44,5 +44,6 @@ test("the code of the game stays light",async()=>{
  // 416 with the use of the clan treasury and its page in the help.
  // 417 with the free move from the clan.
  // 418 with the two kinds of experience in the help.
- assert.ok(total<=418,"compressed KB: "+total);
+ // 419 with square lands and lairs side by side.
+ assert.ok(total<=419,"compressed KB: "+total);
 });

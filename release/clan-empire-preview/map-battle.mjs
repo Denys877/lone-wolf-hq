@@ -45,12 +45,14 @@ export function drawClash(c,i,p,stamp,calm){
 // blaze.webp: ten moments of a flame and a puff of smoke. A robbed lair burns for an
 // hour; where the flames stand on every size of the lair: x, y and scale.
 const BLAZE={den0:[[-26,-95,.55],[3,-86,.45]],den1:[[-11,-124,.62],[36,-129,.72],[-39,-101,.42],[77,-81,.5]],den2:[[41,-164,.62],[-8,-137,.62],[21,-110,.45],[-106,-145,.38],[99,-113,.38],[127,-73,.4]],den3:[[-45,-197,.5],[14,-209,.62],[-13,-167,.42],[-119,-184,.4],[121,-179,.4],[-70,-139,.36],[70,-242,.34]]},FW=128,FH=160,FRAMES=10;
+// The fires were measured on larger pictures; every lair now keeps to its own square.
+const FIT={den0:208/216,den1:236/264,den2:260/304,den3:280/344};
 // The walls under the flames are black with soot.
 export function castSoot(doc,i){const o=doc.createElement("canvas");o.width=i.naturalWidth;o.height=i.naturalHeight;const g=o.getContext("2d");g.drawImage(i,0,0);g.globalCompositeOperation="source-atop";const f=g.createLinearGradient(0,0,0,o.height);f.addColorStop(0,"#120a06b0");f.addColorStop(.7,"#1a0e0880");f.addColorStop(1,"#1a0e0800");g.fillStyle=f;g.fillRect(0,0,o.width,o.height);return o;}
 // left: 1 while it burns, down to 0 while the rain puts it out.
 export function drawBlaze(c,i,p,stage,stamp,calm,left=1){
  if(!i?.naturalWidth)return;
- const at=calm?0:stamp,spots=BLAZE[stage],y0=p.y+40;c.save();
+ const at=calm?0:stamp,spots=BLAZE[stage].map(([x,y,s])=>[x*FIT[stage],y*FIT[stage],s*FIT[stage]]),y0=p.y+40;c.save();
  spots.forEach(([x,y,s],n)=>{
   if(n%2&&n>2)return;
   for(let k=0;k<4;k++){const u=(at/5200+k/4+n*.137)%1,r=(46+92*u)*(.7+s);c.globalAlpha=Math.min(1,u*5)*(1-u*u)*.95;c.drawImage(i,FRAMES*FW,0,FH,FH,p.x+x-r/2+u*34+Math.sin(u*5+n)*7,y0+y-60*s-r/2-u*150,r,r);}
@@ -74,7 +76,7 @@ export function drawRain(c,p,stage,stamp,k){
 }
 // dome.webp: the glass and, beside it, the lit pattern for the wave of light.
 const DW=304,DH=240,DR=140,FOOT=172,FLAT=Math.sin(20*Math.PI/180);
-const RADIUS={den0:166,den1:180,den2:200,den3:250};
+const RADIUS={den0:160,den1:161,den2:171,den3:203};
 const grown=(since,now)=>{const k=Math.min(1,Math.max(0,(now-since)/900));return 1-(1-k)**3;};
 // The far half of the ring lies behind the lair.
 export function drawRing(c,p,stage,since,now){

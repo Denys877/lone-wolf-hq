@@ -9,7 +9,7 @@ import {districtRows,districtTx,memoryOf} from "./district-fixture.mjs";
 import {movedHome,movedLair,oldPoint} from "./lair/old-map.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {SIZE,DAY,WAVE,GAP,CAPACITY,SECTORS,SLOTS,PALACE,BOSS_SPOTS,bossCell,bossCells,KINDS,DAILY,NEED,placesAt,isLive,goneAt,pointOf,canLive,isOpen,blockOf,pickHome,tooClose,near,openIn,groundOf,sectorOf,crowdOf,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
+import {SIZE,DAY,WAVE,GAP,CAPACITY,SECTORS,SLOTS,PALACE,BOSS_SPOTS,bossCell,bossCells,KINDS,DAILY,NEED,placesAt,isLive,goneAt,pointOf,canLive,isOpen,blockOf,pickHome,tooClose,fitHome,near,openIn,groundOf,sectorOf,crowdOf,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
 import {moonOf,moonRoad} from "../../release/clan-empire-preview/moon.mjs";
 const T=1800000000000,army=(units,extra={})=>({...emptyArmy(),units:{scout:0,guard:0,fang:0,...units},...extra});
 const at2=at;
@@ -78,7 +78,16 @@ test("a thousand players find homes of their own with work nearby, and the next 
  assert.equal(pickHome(homes,random),null);
  // Each covers four open cells with its own among them, and no two lairs share one.
  const blocks=homes.map(blockOf);assert.ok(blocks.every((b,i)=>b.free&&b.cells.includes(homes[i])&&b.cells.every(isOpen)));assert.equal(new Set(blocks.flatMap(b=>b.cells)).size,4*CAPACITY);
- assert.deepEqual([tooClose(homes[0]+GAP-1,[homes[0]]),tooClose(homes[0]+GAP,[homes[0]])],[true,false]);
+ for(let i=0;i<homes.length;i++)for(let j=0;j<i;j++)assert.ok(near(homes[i],homes[j])>=GAP);
+});
+test("players may build wall to wall, but two lairs never share a cell",()=>{
+ const homes=[];for(let c=3*SIZE+3;homes.length<300;c++){if(c%SIZE>40){c+=SIZE-38;continue;}if(canLive(c)&&!tooClose(c,homes))homes.push(c);}
+ const blocks=homes.map(blockOf);assert.equal(new Set(blocks.flatMap(b=>b.cells)).size,4*homes.length);
+ assert.ok(homes.filter((h,i)=>blocks.some((b,j)=>j!==i&&b.cells.some(c=>blocks[i].cells.some(o=>near(o,c)===1&&(at(o).x===at(c).x||at(o).y===at(c).y))))).length>200,"most of them touch");
+ assert.ok(homes.every(h=>tooClose(h,[h])));
+ // A tap on free land finds the square that covers it and touches nobody's.
+ let found=0;for(let c=0;c<20*SIZE;c++){const f=fitHome(c,homes);if(f===null)continue;found++;assert.ok(canLive(f)&&!tooClose(f,homes)&&blockOf(f).cells.includes(c));}
+ assert.ok(found>500);const random=seeded(9),next=pickHome(homes,random);assert.ok(homes.every(h=>near(h,next)>=GAP),"a newcomer still gets room");
 });
 test("the page counts a squad exactly like the server",()=>{
  const units={scout:3,guard:7,fang:2},bonus={attack:13,defense:9};
@@ -121,7 +130,7 @@ test("bad orders are refused before anything changes",async()=>{
  const before=JSON.stringify(a.lair),p=find("mine").id;
  for(const c of ["march:p99:3.0.0","march:w1.5:3.0.0","march:x1.1.700:3.0.0","march:s1.1.9999999:3.0.0",`march:${p}:3.0`,`march:${p}:03.0.0`,`march:${p}:-3.0.0`,"move:40000","move:07","move:","move:5:","move:5:x","move:5:05000","settle:1","collect:x"])await assert.rejects(a.act(c),/invalid_request/,c);
  for(const c of [`march:${p}:2.0.0`,`march:${find("mine",1,T+WAVE).id}:3.0.0`,`march:s1.1.999999:3.0.0`,`march:${p}:5.0.0`,`march:${p}:3.1.0`,"move:"+PALACE.cell,"move:"+find("mine").cell])await assert.rejects(a.act(c),/lair_unavailable/,c);
- for(const c of [b.lair.map.home,[-3,-2,-1,1,2,3].map(n=>b.lair.map.home+n).find(canLive)])await assert.rejects(a.act("move:"+c),/cell_taken/);
+ for(const c of [b.lair.map.home,[-1,1,-SIZE,SIZE,SIZE+1,-SIZE-1].map(n=>b.lair.map.home+n).find(c=>canLive(c)&&tooClose(c,[b.lair.map.home]))])await assert.rejects(a.act("move:"+c),/cell_taken/);
  assert.equal(JSON.stringify(a.lair),before);
  const free=pickHome([a.lair.map.home,b.lair.map.home],seeded(3));
  assert.equal((await a.act("move:"+free)).home,free);

@@ -2,7 +2,7 @@
 // march and draw it. One district is SIZE by SIZE cells.
 import {moonRoad} from "./moon.mjs";
 export const SIZE=200,CELL_MS=10000,DAY=86400000,HOUR=3600000,ENERGY=10,MIN_MARCH=3;
-// Two lairs keep GAP cells between them on at least one axis; a district holds CAPACITY of them.
+// A newcomer is settled GAP cells away from the others when there is room; players may move side by side; a district holds CAPACITY of them.
 export const GAP=4,CAPACITY=1000;
 export const DAILY=Object.freeze({gold:500,wood:800,items:20});
 const minute=60000;
@@ -114,17 +114,19 @@ export function blockOf(cell){
  }
  return {cells,free:least<9};
 }
-// A home may stand on any cell of the quiet edge with room, GAP cells away from the others.
+// A home may stand on any cell of the quiet edge with room. Two lairs may touch, but never share a cell.
 export const canLive=cell=>isOpen(cell)&&blockOf(cell).free;
-export const tooClose=(cell,homes)=>homes.some(h=>near(h,cell)<GAP);
+export const tooClose=(cell,homes)=>{const close=homes.filter(h=>near(h,cell)<3);if(!close.length)return false;const own=blockOf(cell).cells;return close.some(h=>blockOf(h).cells.some(c=>own.includes(c)));};
+// The home whose square covers this cell and touches nobody, the cell itself first.
+export const fitHome=(cell,homes)=>[cell,cell-1,cell-SIZE,cell-SIZE-1,cell+1,cell+SIZE,cell+SIZE+1,cell+1-SIZE,cell-1+SIZE].find(c=>isCell(c)&&near(c,cell)<2&&canLive(c)&&blockOf(c).cells.includes(cell)&&!tooClose(c,homes))??null;
 // A newcomer goes to one of the emptiest sectors, so nobody is crowded into a
 // corner. Inside it the lair stands where it leaves the most room for the next.
 export function pickHome(homes,random){
  if(homes.length>=CAPACITY)return null;
  const crowd=crowdOf(homes),roll=n=>Math.min(n-1,Math.floor(random()*n)),order=crowd.map((n,s)=>({n,s,r:random()})).filter(o=>belt(o.s)==="green").sort((a,b)=>a.n-b.n||a.r-b.r);
- for(const {n,s} of order){
+ for(const tight of [false,true])for(const {n,s} of order){
   const from=at(corner(s)),around=homes.filter(h=>{const p=at(h);return p.x>=from.x-8&&p.x<from.x+SECTOR+8&&p.y>=from.y-8&&p.y<from.y+SECTOR+8;}),open=[];
-  for(let y=0;y<SECTOR;y++)for(let x=0;x<SECTOR;x++){const c=corner(s)+y*SIZE+x;if(ring(c)>0&&canLive(c)&&!tooClose(c,around))open.push(c);}
+  for(let y=0;y<SECTOR;y++)for(let x=0;x<SECTOR;x++){const c=corner(s)+y*SIZE+x;if(ring(c)>0&&canLive(c)&&!(tight?tooClose(c,around):around.some(h=>near(h,c)<GAP)))open.push(c);}
   if(!open.length)continue;
   const free=new Set(open),{rocks,sites}=groundOf(s),stands=sites.flat();
   const cost=c=>30*rocks.filter(r=>near(r.cell,c)<2).length+4*stands.filter(t=>near(t,c)<2).length+(n?open.filter(o=>near(o,c)<GAP).length:0);

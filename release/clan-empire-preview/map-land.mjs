@@ -163,14 +163,17 @@ export function createLand({doc,load,wake}){
   return miss;
  }
  // A trodden yard for a lair or a place: soil that fades into the grass.
- let yard=null;
- function patch(c,x,y,r){
+ let yard=null,plot=null;
+ function patch(c,x,y,r,square=false){
   if(left)return;
-  if(!yard){
-   yard=make(256,160);const g=yard.getContext("2d"),im=g.createImageData(256,160);
-   for(let j=0;j<160;j++)for(let i=0;i<256;i++){const q=Math.hypot((i-128)/128,(j-80)/80);im.data[(j*256+i)*4+3]=235*(1-step(.5,.92,q+(noise(i/14,j/11)-.5)*.42+(noise(i/5+9,j/4)-.5)*.16));}
-   g.putImageData(im,0,0);g.globalCompositeOperation="source-in";g.fillStyle=sheet("land-soil",2).fill;g.fillRect(0,0,256,160);
-  }
+  const make1=(h,far)=>{
+   const o=make(256,h),g=o.getContext("2d"),im=g.createImageData(256,h);
+   for(let j=0;j<h;j++)for(let i=0;i<256;i++){const q=far((i-128)/128,(j-h/2)/(h/2));im.data[(j*256+i)*4+3]=235*(1-step(.5,.92,q+(noise(i/14,j/11)-.5)*.42+(noise(i/5+9,j/4)-.5)*.16));}
+   g.putImageData(im,0,0);g.globalCompositeOperation="source-in";g.fillStyle=sheet("land-soil",2).fill;g.fillRect(0,0,256,h);return o;
+  };
+  // A lair stands on its square of land.
+  if(square){plot??=make1(256,(a,b)=>Math.max(Math.abs(a),Math.abs(b)));c.drawImage(plot,x-r,y-r,2*r,2*r);return;}
+  yard??=make1(160,Math.hypot);
   c.drawImage(yard,x-r,y-r*.625,2*r,r*1.25);
  }
  return {draw,patch,ready:()=>!left,kept:()=>kept.size};

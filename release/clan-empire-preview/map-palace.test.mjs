@@ -2,10 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {picture} from "./map-palace.mjs";
 import {FENCE,through,yard,gateway,natureOf,bossAt,palace,route,size,wallsOf,WORLD,CELL,heart,middle} from "./map-ground.mjs";
-import {YARD,SECTORS,groundOf,inYard,placesIn,near,at,WAVE,BOSS_SPOTS,PALACE,SIZE,pickHome,placesAt} from "./map-world.mjs";
+import {YARD,SECTORS,groundOf,inYard,placesIn,near,at,WAVE,BOSS_SPOTS,PALACE,SIZE,pickHome,placesAt,canLive,tooClose} from "./map-world.mjs";
 test("the palace covers its cells, keeps its shape and is the largest thing on the map",()=>{
  assert.ok(PALACE.wide>=4&&PALACE.deep>=4);assert.ok(Math.abs(picture.w/picture.h-1424/1298)<1e-6);assert.equal(palace.x,WORLD/2);
  assert.ok(PALACE.wide*CELL>size.boss*2&&size.boss>size.den3&&size.den3>size.den0);
+ // Neighbours stand wall to wall, so a lair keeps to its own square.
+ assert.ok(size.den3<=2*CELL*1.1&&size.den2<=2*CELL*1.1);
  // With its flag it stays inside the yard.
  assert.ok(palace.y+picture.tip.y-112>yard.y0&&palace.y+picture.y+picture.h<yard.y1&&palace.x+picture.x>yard.x0&&palace.x+picture.x+picture.w<yard.x1);
  assert.deepEqual([0,1,2,3,4].map(n=>bossAt(n).cell),[...BOSS_SPOTS,BOSS_SPOTS[0]]);
@@ -20,6 +22,15 @@ test("no squad walks through the palace, the boss or a lair, near or far",()=>{
   const p=[...places].sort((a,b)=>Math.hypot(a.cell%SIZE-h%SIZE,(a.cell-h)/SIZE)-Math.hypot(b.cell%SIZE-h%SIZE,(b.cell-h)/SIZE))[2];look(route(gate(h),middle(p.cell),walls),"place");
  }
  assert.equal(roads,96);
+});
+test("squads leave a crowd of lairs along the seams between them",()=>{
+ const homes=[];for(let c=3*SIZE+3;homes.length<200;c++){if(c%SIZE>40){c+=SIZE-38;continue;}if(canLive(c)&&!tooClose(c,homes))homes.push(c);}
+ const walls=wallsOf(homes),gate=h=>{const p=heart(h);return {x:p.x,y:p.y+80};};let deepest=0,all=0,bad=0;
+ for(let i=0;i<60;i++){
+  const r=route(gate(homes[i*3]),i%2?gateway:gate(homes[(i*41+90)%200]),walls);
+  for(const [x,y] of r.p){all++;const d=Math.max(...walls.map(q=>Math.min(q.w-Math.abs(x-q.x),q.h-Math.abs(y-q.y))));deepest=Math.max(deepest,d);if(d>40)bad++;}
+ }
+ assert.ok(bad/all<.01,bad+" of "+all+", deepest "+Math.round(deepest));
 });
 test("the yard is ten by ten cells around the palace and nothing stands in it or at its fence",()=>{
  assert.deepEqual([yard.x0+yard.x1,yard.y0+yard.y1,yard.x1-yard.x0,yard.y1-yard.y0],[WORLD,WORLD,10*CELL,10*CELL]);assert.ok(PALACE.cells.every(inYard));
