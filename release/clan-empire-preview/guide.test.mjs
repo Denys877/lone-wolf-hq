@@ -8,7 +8,7 @@ test("the rules stand in every language and carry no numbers of their own",async
  const text=await readFile(new URL("./guide-view.mjs",import.meta.url),"utf8"),laws=[...text.matchAll(/laws:\[([\s\S]*?)\]\],/g)].map(m=>m[1]);
  assert.equal(laws.length,3);assert.equal((text.match(/ aim:\[/g)??[]).length,3);
  const used=laws.map(l=>[...l.matchAll(/\$\{([^}]+)\}/g)].map(m=>m[1]));assert.ok(used[0].length>12);
- for(const l of laws){assert.equal((l.match(/^ {3}\[/gm)??[]).length,20);assert.ok(!/\d/.test(l.replace(/\$\{[^}]+\}/g,"")));}
+ for(const l of laws){assert.equal((l.match(/^ {3}\[/gm)??[]).length,21);assert.ok(!/\d/.test(l.replace(/\$\{[^}]+\}/g,"")));}
  assert.equal(CALM_HOURS*3600000,MOVE_CALM);
  assert.deepEqual(used[1],used[0]);assert.deepEqual(used[2],used[0]);
 });
@@ -53,5 +53,22 @@ test("recovery help matches the timers before and after onboarding in every lang
   assert.deepEqual(numbers(1).filter(n=>n!==1&&n!==10),[REST_COOLDOWN/hour,REST_PERCENT[0],REST_PERCENT.at(-1),REST_ENERGY]);
   const {regenMs,maxEnergy}=DEFAULT_RULES;
   assert.deepEqual(numbers(2),[1,regenMs/60000,STRIKE.energy,maxEnergy,maxEnergy*regenMs/hour]);
+ }
+});
+
+import {siege} from "./guide-view.mjs";
+import {FORT} from "./fort-world.mjs";
+import {settleForts,fortWorld} from "../../server/clan-empire/lair/forts.mjs";
+test("the help tells the chance of a siege the server really gives",()=>{
+ const T=FORT.truce,N=6000;let seed=11;const dice=()=>(seed=seed*48271%2147483647);
+ for(const n of [1,3,5]){
+  let won=0;
+  for(let i=0;i<N;i++){
+   const squads=Array.from({length:n},(_,k)=>({k:"p"+k,c:"c",n:"W",h:15,u:{scout:0,guard:0,fang:10},a:100,d:40,start:T,there:T+k+1,r:dice(),f:0}));
+   const state={palace:true,clan:null,since:0,paid:0,truce:0,tired:0,squads:[],coming:squads,gone:[],log:[]};
+   const world=fortWorld({me:"p0",clan:"c",clans:[{id:"c",name:"A",crest:1}],members:squads.map(s=>({k:s.k,c:"c",n:"W"})),forts:[{id:1,state}]});
+   if(settleForts(world,T+n+1).world.forts[0].clan==="c")won++;
+  }
+  assert.ok(Math.abs(100*won/N-siege(100,n))<2.5,n+": "+100*won/N+" / "+siege(100,n));
  }
 });
