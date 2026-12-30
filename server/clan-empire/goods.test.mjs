@@ -1,13 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {ENERGY_PRICES,GOODS,HEALTH_PRICE,MAX_PACKS,parseBuy,restorePrices} from "./prices.mjs";
+import {ENERGY_PRICES,GOODS,SPEED,HEALTH_PRICE,MAX_PACKS,parseBuy,restorePrices} from "./prices.mjs";
 import {RECIPES} from "./crafting.mjs";
 import {POTIONS} from "./potions.mjs";
 import {saleGold} from "./shop-catalog.mjs";
 import {createLairService} from "./lair/service.mjs";
+import {HORN,HORN_DAY,DUST} from "../../release/clan-empire-preview/dust-world.mjs";
 import {emptyArmy} from "./lair/army.mjs";
-import {newLair,lairView,WOOD_CAP} from "./lair/rules.mjs";
+import {newLair,cleanLair,lairView,speedCost,WOOD_CAP} from "./lair/rules.mjs";
 import {DEFAULT_RULES,progression} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
 import {resourceArt} from "../../release/clan-empire-preview/resource-art.mjs";
@@ -73,4 +74,32 @@ test("the page receives the prices and has a picture for every material",()=>{
  const p=validateLair(lairView({...newLair(T),army:emptyArmy()},T,15)).prices;assert.deepEqual([p.goods,p.restore],[GOODS,restorePrices(undefined,T)]);
  const node=()=>({setAttribute(){},append(){}}),doc={createElementNS:node};
  for(const id of Object.keys(GOODS))if(id!=="gold")assert.ok(resourceArt(doc,id));
+});
+
+test("moon dust never costs less than finishing at once, horns and feathers are stocked without loss",async()=>{
+ for(const [id,size] of [["dustq","q"],["dusth","h"]])assert.equal(SPEED[id][1],speedCost({end:DUST[size]*SPEED[id][0]},0));
+ assert.ok(SPEED.duste[1]<=speedCost({end:DUST.e},0));
+ const w=world();await w.act("buy:dustq.5:5");await w.act("buy:duste.1:15");await w.act("buy:horn.1:3");await w.act("buy:feather.20:60");
+ assert.deepEqual([w.lair.dust.q,w.lair.dust.e,w.lair.haste.horn,w.lair.haste.feather,w.crystals],[10,1,1,20,417]);
+ w.lair.haste.feather=98;const had=w.crystals;await assert.rejects(w.act("buy:feather.5:15"),/lair_unavailable/);assert.equal(w.crystals,had);
+ assert.deepEqual(validateLair(lairView(w.lair,T,15)).haste,{horn:1,feather:98,left:HORN_DAY});
+ w.lair.haste.horn=-1;assert.throws(()=>cleanLair(w.lair),/invalid_lair_state/);
+});
+test("a horn takes an hour off this very expedition, three times a day",async()=>{
+ const w=world(),HOUR=3600000,raid=(start,ms)=>({id:"ruins",units:{scout:3,guard:0,fang:0},start,end:start+ms,chance:50,loot:{gold:1,wood:1,materials:{}}});
+ w.lair.haste={horn:9,feather:0,d:0,n:0};w.lair.army.raid=raid(T,8*HOUR);
+ const id=randomUUID(),r=await w.act("haste:horn:"+T,id);assert.deepEqual(await w.act("haste:horn:"+T,id),r);assert.equal(r.end,T+8*HOUR-HORN);assert.equal(w.lair.haste.horn,8);
+ await assert.rejects(w.act("haste:horn:"+(T-1)),/lair_unavailable/);
+ await w.act("haste:horn:"+T);w.lair.army.raid=raid(T,HOUR/2);assert.equal((await w.act("haste:horn:"+T)).end,T);
+ await assert.rejects(w.act("haste:horn:"+T),/lair_unavailable/);
+ w.lair.army.raid=raid(T,8*HOUR);assert.equal(lairView(w.lair,T,15).haste.left,0);await assert.rejects(w.act("haste:horn:"+T),/lair_unavailable/);assert.equal(w.lair.haste.horn,6);
+ w.now+=86400000;w.lair.army.raid=raid(w.now,8*HOUR);await w.act("haste:horn:"+w.now);assert.equal(w.lair.haste.horn,5);
+ for(const bad of ["haste:horn","haste:wing:1","haste:horn:01","haste:horn:-1"])await assert.rejects(w.act(bad),/invalid_request/,bad);
+});
+test("a feather works only on the way home, never towards a neighbour",async()=>{
+ const w=world(),m=60000,strike={v:"11111111-1111-4111-8111-111111111111",name:"B",home:15,level:3,start:T-20*m,there:T+m,leave:T+2*m,end:T+30*m,units:{scout:3,guard:0,fang:0},attack:80,carry:1,roll:0,gold:0};
+ w.lair.haste={horn:0,feather:2,d:0,n:0};w.lair.army.strike=strike;
+ await assert.rejects(w.act("haste:feather:"+strike.start),/lair_unavailable/);w.now=T+m+1;await assert.rejects(w.act("haste:feather:"+strike.start),/lair_unavailable/);
+ w.now=T+5*m;await w.act("haste:feather:"+strike.start);assert.deepEqual([w.lair.army.strike.end,w.lair.army.strike.there,w.lair.haste.feather],[w.now,strike.there,1]);
+ await assert.rejects(w.act("haste:feather:"+strike.start),/lair_unavailable/);assert.equal(w.lair.haste.feather,1);
 });

@@ -5,8 +5,8 @@ import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,total,capacity,headcount,heroBonus,
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
 import {applyStrikes,settleStrikes,dismiss,guardRows,guarded,guardsAt,wounds,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
 import {WALL_PRIZE,TRAPS_PER,isTrapOrder,trapCost} from "../../../release/clan-empire-preview/wall-world.mjs";
-import {addDust,dailyDust,foundDust,hurry} from "./dust.mjs";
-import {bossDust,isDustOrder} from "../../../release/clan-empire-preview/dust-world.mjs";
+import {addDust,dailyDust,foundDust,hurry,addHaste,hasten,stockSpeed} from "./dust.mjs";
+import {isHasteOrder,bossDust,isDustOrder} from "../../../release/clan-empire-preview/dust-world.mjs";
 import {forget,leading,learn,quicker} from "./paths.mjs";
 import {isPathOrder} from "../../../release/clan-empire-preview/path-world.mjs";
 import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from "./world-boss.mjs";
@@ -18,7 +18,7 @@ import {CLAN,CLAN_TASKS} from "../../../release/clan-empire-preview/clan-world.m
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
 import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
-import {PRICES,MOVE_CALM,GOODS,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
+import {PRICES,MOVE_CALM,GOODS,SPEED,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
 import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -33,6 +33,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "traps:FROM:TO" (traps of the palisade) |
 // "dust-day" | "dust:BUILDING.LEVEL|train|heal:SIZE" (moon dust) |
 // "path:SKILL:LEVEL" | "path-reset" (the trails of the wolf) |
+// "haste:horn|feather:START" (an expedition or a raid on its way home) |
 // "buy:WHAT.PACKS:CRYSTALS" (health, energy and resources for crystals) |
 // "settle" | "move:CELL" (the free one) | "move:CELL:CRYSTALS" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
@@ -44,7 +45,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const pack=parsePack(String(command));
   const buy=parseBuy(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
+  const known=!!clan||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isHasteOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
@@ -110,7 +111,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(typeof tx.claimClanPrize!=="function"||!await tx.claimClanPrize(clan.data.week,clan.data.task))unavailable();
      const {gold,wood,dust}=CLAN_TASKS[clan.data.task];
      if(gold)await tx.creditGold("lair:"+requestId,gold);
-     return finish({...addDust(s,dust),wood:s.wood+wood},{clan:true});
+     return finish({...addHaste(addDust(s,dust),"horn"),wood:s.wood+wood},{clan:true});
     }
     if(!politeClan(clan))throw Error("clan_name_rude");
     if(clan.action==="grow"&&typeof tx.readForts==="function"){
@@ -161,6 +162,11 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(!next)unavailable();
     return finish(settleLair(next.state,now),{dust:true,end:next.end});
    }
+   if(action==="haste"){
+    const next=hasten(s,id,Number(level),now);
+    if(!next)unavailable();
+    return finish(next.state,{haste:id,end:next.end});
+   }
    if(action==="path"||action==="path-reset"){
     // The level in the request makes a doubled press harmless.
     const next=action==="path"?learn(s,id,Number(level),hero.level):forget(s,now);
@@ -183,7 +189,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(loot.gold)await tx.creditGold("lair:"+requestId,loot.gold);
      for(const [k,q] of Object.entries(loot.materials))await tx.gainMaterial(k,q);
      const dust=bossDust(won.stage);
-     return finish(addDust({...s,map:{...map,boss:markPaid(map.boss,n)}},dust),{stage:won.stage,loot,dust});
+     return finish(addHaste(addDust({...s,map:{...map,boss:markPaid(map.boss,n)}},dust),"feather"),{stage:won.stage,loot,dust});
     }
     const units=Object.fromEntries(id.split(".").map((n,i)=>[UNITS[i],Number(n)])),there=now+moonRoad(walk(map.home,bossCell(round.n)),now);
     if(h||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u])||there>=round.until||(roundOf(map.boss,round.n)?.hits.length??0)>=BOSS.tries||
@@ -424,7 +430,10 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     }
     // Only the last pack of wood may rise above the storehouse; nothing of it is lost.
     if(buy.id==="wood"&&s.wood+(buy.n-1)*GOODS.wood[0]>=WOOD_CAP[s.levels.store-1])unavailable();
+    const stocked=Object.hasOwn(SPEED,buy.id)?stockSpeed(s,buy.id,buy.amount):null;
+    if(Object.hasOwn(SPEED,buy.id)&&!stocked)unavailable();
     await paid();
+    if(stocked)return finish(stocked,{bought:buy.id,amount:buy.amount,crystals:cost});
     if(buy.id==="gold")await tx.creditGold("lair:"+requestId,buy.amount);
     else if(buy.id!=="wood")await tx.gainMaterial(buy.id,buy.amount);
     return finish(buy.id==="wood"?{...s,wood:s.wood+buy.amount}:s,{bought:buy.id,amount:buy.amount,crystals:cost});

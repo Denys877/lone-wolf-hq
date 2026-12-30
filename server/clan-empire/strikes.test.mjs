@@ -1,5 +1,5 @@
 import test from "node:test";
-import {PRICES,MOVE_CALM,GOODS,restorePrices} from "./prices.mjs";
+import {PRICES,MOVE_CALM,GOODS,SPEED,restorePrices} from "./prices.mjs";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {newLair,lairView,cleanLair,WOOD_CAP} from "./lair/rules.mjs";
@@ -150,7 +150,7 @@ test("the first move is free, the next ones cost crystals and hold new raids for
  assert.equal(JSON.stringify(a.lair),before);assert.equal(a.crystals,12);
  const {last,...rest}=structuredClone(a.lair);await a.act("move:"+cells[201]+":5");
  assert.equal(a.crystals,7);const calm=T+MOVE_CALM,{last:_,...after}=a.lair;assert.deepEqual(after,{...rest,map:{...rest.map,home:cells[201],moved:true,calm}},"only the place changes");
- assert.equal(validateLair(a.view()).map.calm,calm);assert.deepEqual(a.view().prices,{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM,goods:GOODS,restore:restorePrices(undefined,0)});
+ assert.equal(validateLair(a.view()).map.calm,calm);assert.deepEqual(a.view().prices,{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM,goods:GOODS,speed:SPEED,restore:restorePrices(undefined,0)});
  await assert.rejects(a.act(hit(b,"0.0.5")),/lair_unavailable/);await a.act("spy:"+b.lair.map.home);
  // Others may still attack whoever has moved, and then nobody moves away.
  await b.act(hit(a,"0.0.5"));await assert.rejects(a.act("move:"+cells[202]+":5"),/lair_unavailable/);assert.equal(a.crystals,7);

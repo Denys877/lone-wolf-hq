@@ -33,7 +33,7 @@ export function renderTeam({m,card,add,button,run,language}){
  else add("p",t.calm,"clan-label",box);
  for(const w of works.filter(w=>who.get(w.key)?.me))add("p",t.own+": "+name(w)+" · "+left(w)+" · 🤝 "+t.helped+" "+w.n+" / "+HELP.most,"clan-sum",box);
  add("p",t.rule,"clan-label",box);
- const [week,last]=weeks,tasks=card(t.week,"","week"),pay=id=>{const p=CLAN_TASKS[id];return [p.gold&&"💰 "+p.gold,p.wood&&"🪵 "+p.wood,dustText(p.dust,l)].filter(Boolean).join(" · ");};
+ const [week,last]=weeks,tasks=card(t.week,"","week"),pay=id=>{const p=CLAN_TASKS[id];return [p.gold&&"💰 "+p.gold,p.wood&&"🪵 "+p.wood,dustText(p.dust,l),"📯 ×1"].filter(Boolean).join(" · ");};
  for(const id of TASK_IDS)if(taskState(last,id).ready)button("🎁 "+t.last+": "+t.tasks[id]+" · "+pay(id),()=>run("clan-prize:"+last.week+"."+id),tasks,{cls:"clan-main"});
  for(const id of TASK_IDS){
   const s=taskState(week,id);

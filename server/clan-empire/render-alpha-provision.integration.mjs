@@ -484,12 +484,15 @@ try{
  await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:goods:gems',0,30)",[account.account_id]);
  const goldId=randomUUID();await Promise.allSettled([a.v04.lair("buy:gold.2:10",goldId),b.v04.lair("buy:gold.2:10",goldId)]);
  await a.v04.lair("buy:trophy.1:10",randomUUID());
+ const featherId=randomUUID();await Promise.allSettled([a.v04.lair("buy:feather.1:3",featherId),b.v04.lair("buy:feather.1:3",featherId)]);
+ await assert.rejects(a.v04.lair("haste:feather:1",randomUUID()),/lair_unavailable/);
  await owner.unsafe("update clan_empire.characters set energy=10,energy_at=now() where account_id=$1",[account.account_id]);await unthrottle();
  await a.v04.lair("buy:energy.1:4",randomUUID());await assert.rejects(b.v04.lair("buy:energy.1:4",randomUUID()),/lair_unavailable/);await assert.rejects(b.v04.lair("buy:energy.1:8",randomUUID()),/already_full/);
  const stocked=await a.readSnapshot();
+ assert.deepEqual(stocked.lair.haste,{horn:0,feather:1,left:3});
  assert.deepEqual(stocked.lair.prices.restore,{health:2,energy:8,next:15});
- assert.deepEqual([stocked.wallet.crystals-was.wallet.crystals,stocked.wallet.gold-was.wallet.gold,stocked.materials.trophy-(was.materials.trophy??0),stocked.character.energy],[6,1000,1,stocked.character.maxEnergy]);
- await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:goods:undo',-1000,-6)",[account.account_id]);
+ assert.deepEqual([stocked.wallet.crystals-was.wallet.crystals,stocked.wallet.gold-was.wallet.gold,stocked.materials.trophy-(was.materials.trophy??0),stocked.character.energy],[3,1000,1,stocked.character.maxEnergy]);
+ await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:goods:undo',-1000,-3)",[account.account_id]);
  await owner.unsafe("update clan_empire.material_stock set quantity=quantity-1 where account_id=$1 and material_id='trophy'",[account.account_id]);
  await owner.unsafe("update clan_empire.characters set lair_state=$2::jsonb,energy=$3,energy_at=now() where account_id=$1",[account.account_id,lairBefore,was.character.energy]);
  {

@@ -1,8 +1,29 @@
-import {DUST,DUST_DAY,DUST_IDS,DUST_MAP,DUST_MAX,isDust,mapDust} from "../../../release/clan-empire-preview/dust-world.mjs";
+import {HASTE_IDS,HORN,HORN_DAY,DUST,DUST_DAY,DUST_IDS,DUST_MAP,DUST_MAX,isDust,mapDust} from "../../../release/clan-empire-preview/dust-world.mjs";
 // Moon dust inside the lair state: {q,h,e, day: last gift, d: day of the map count, n: found on the map that day}.
 const DAY=86400000,none={q:0,h:0,e:0,day:0,d:0,n:0},whole=n=>Number.isSafeInteger(n)&&n>=0;
 export function cleanDust(d){if(d!==undefined&&(!isDust(d)||![d.day,d.d,d.n].every(whole)))throw Error("invalid_lair_state");}
 const today=now=>Math.floor(now/DAY);
+// Horns and feathers: how many there are, d and n count the horns blown today.
+const bare={horn:0,feather:0,d:0,n:0};
+export function cleanHaste(h){if(h!==undefined&&(h===null||typeof h!=="object"||![h.horn,h.feather,h.d,h.n].every(whole)))throw Error("invalid_lair_state");}
+export const addHaste=(s,id,n=1)=>{const h=s.haste??bare;return {...s,haste:{...h,[id]:Math.min(DUST_MAX,h[id]+n)}};};
+// Buying never burns: what does not fit is not sold.
+export function stockSpeed(s,id,n){
+ if(HASTE_IDS.includes(id))return (s.haste??bare)[id]+n>DUST_MAX?null:addHaste(s,id,n);
+ const size=id.slice(4);return (s.dust??none)[size]+n>DUST_MAX?null:addDust(s,{[size]:n});
+}
+const blown=(h,now)=>h.d===today(now)?h.n:0;
+// start names the very trip the button was drawn for.
+export function hasten(s,id,start,now){
+ const h=s.haste??bare,{army}=s;if(!(h[id]>0))return null;
+ if(id==="horn"){
+  const r=army.raid,n=blown(h,now);if(!r||r.start!==start||r.end<=now||n>=HORN_DAY)return null;
+  const end=Math.max(now,r.end-HORN);return {state:{...s,haste:{...h,horn:h.horn-1,d:today(now),n:n+1},army:{...army,raid:{...r,end}}},end};
+ }
+ const k=army.strike;if(!k||k.start!==start||k.leave>now||k.end<=now)return null;
+ return {state:{...s,haste:{...h,feather:h.feather-1},army:{...army,strike:{...k,end:now}}},end:now};
+}
+export const hasteView=(s,now)=>{const h=s.haste??bare;return {horn:h.horn,feather:h.feather,left:HORN_DAY-blown(h,now)};};
 export const addDust=(s,gain)=>{const d=s.dust??none;return {...s,dust:{...d,...Object.fromEntries(DUST_IDS.map(id=>[id,Math.min(DUST_MAX,d[id]+(gain[id]??0))]))}};};
 export function dailyDust(s,now){
  if((s.dust??none).day>=today(now))return null;

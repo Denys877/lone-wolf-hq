@@ -2,7 +2,7 @@ import {sectionDisclosure} from "./inventory-view.mjs";
 import {materialName} from "./materials.mjs";
 import {isCell,isSpy,pointOf} from "./map-world.mjs";
 import {fortOf} from "./fort-world.mjs";
-import {DUST_IDS,SECOND_DEN,isDust} from "./dust-world.mjs";
+import {isHaste,DUST_IDS,SECOND_DEN,isDust} from "./dust-world.mjs";
 import {WALL_PRIZE,trapCost} from "./wall-world.mjs";
 import {isPaths} from "./path-world.mjs";
 // Shows the lair the server reported. Prices, times and effects come with the
@@ -49,12 +49,13 @@ export function validateLair(l){
  need([l.wood,l.cap,l.rate,l.rest?.percent,l.rest?.readyAt].every(int)&&l.rate>0&&Array.isArray(l.buildings)&&l.buildings.length===ids.length);
  for(const b of [l.build,l.second??null])need(b===null||plain(b)&&all.includes(b.id)&&level(b.to,b.id)&&int(b.start)&&int(b.end)&&b.end>=b.start&&(b.crystalMs===undefined||int(b.crystalMs)&&b.crystalMs>0));
  if(l.dust!==undefined)need(isDust(l.dust)&&typeof l.dust.day==="boolean"&&int(l.dust.left));
+ if(l.haste!==undefined)need(isHaste(l.haste));
  l.buildings.forEach((b,i)=>building(b,ids[i],1));
  if(l.wall!==undefined){building(l.wall,"wall",0);need(int(l.wall.traps)&&int(l.wall.room)&&(l.wall.next===null||int(l.wall.next.den)));}
  if(l.army!==undefined)army(l.army);
  if(l.map!==undefined)need(plain(l.map)&&(l.map.home===null||isCell(l.map.home)&&typeof l.map.moved==="boolean"&&[l.map.left?.gold,l.map.left?.wood,l.map.left?.items].every(int)));
  if(l.paths!==undefined)need(isPaths(l.paths));
- if(l.prices!==undefined)need(plain(l.prices)&&[l.prices.clan,l.prices.move,l.prices.calm].every(int)&&(l.prices.goods===undefined||plain(l.prices.goods)&&Object.values(l.prices.goods).every(g=>Array.isArray(g)&&g.length===2&&g.every(n=>int(n)&&n>0)))&&(l.prices.restore===undefined||plain(l.prices.restore)&&[l.prices.restore.health,l.prices.restore.energy,l.prices.restore.next??0].every(int)));
+ if(l.prices!==undefined)need(plain(l.prices)&&[l.prices.clan,l.prices.move,l.prices.calm].every(int)&&[l.prices.goods,l.prices.speed].every(list=>list===undefined||plain(list)&&Object.values(list).every(g=>Array.isArray(g)&&g.length===2&&g.every(n=>int(n)&&n>0)))&&(l.prices.restore===undefined||plain(l.prices.restore)&&[l.prices.restore.health,l.prices.restore.energy,l.prices.restore.next??0].every(int)));
  if(l.map?.calm!==undefined)need(int(l.map.calm));
  if(l.map?.boss!==undefined)need(plain(l.map.boss)&&int(l.map.boss.n)&&int(l.map.boss.tries)&&typeof l.map.boss.reward==="boolean");
  if(l.map?.strikes!==undefined)strikes(l.map);

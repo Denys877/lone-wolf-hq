@@ -15,11 +15,14 @@ export function restorePrices(vigor,now){const n=energyBought(vigor,now);return 
 // What one pack holds and what it costs. Essence is dear on purpose: things forged
 // from bought materials must never sell for more gold than the crystals would buy.
 export const GOODS=Object.freeze({gold:[500,5],wood:[100,1],hide:[10,5],bone:[10,5],fang:[10,10],ore:[10,10],essence:[1,15],meat:[10,2],claw:[5,10],trophy:[1,10]});
+// Moon dust costs what finishing at once costs: half an hour for a crystal.
+export const SPEED=Object.freeze({dustq:[2,1],dusth:[1,2],duste:[1,15],horn:[1,3],feather:[1,3]});
+const shelf=Object.freeze({...GOODS,...SPEED});
 export const MAX_PACKS=20;
 // "buy:energy.1:4", "buy:gold.5:25": what, how many packs, the price the page showed.
 export function parseBuy(command){
  const m=/^buy:([a-z]+)\.([1-9]\d?):([1-9]\d{0,3})$/.exec(command);if(!m)return null;
  const [,id,packs,price]=m,n=Number(packs);
  if(id==="health"||id==="energy")return n===1?{id,n,price:Number(price),restore:true}:null;
- return Object.hasOwn(GOODS,id)&&n<=MAX_PACKS?{id,n,price:Number(price),amount:n*GOODS[id][0],cost:n*GOODS[id][1]}:null;
+ return Object.hasOwn(shelf,id)&&n<=MAX_PACKS?{id,n,price:Number(price),amount:n*shelf[id][0],cost:n*shelf[id][1]}:null;
 }
