@@ -155,12 +155,16 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  const tidy=()=>{const g=guideWords(language),off=marks.folded();frame2.hidden=off;fold.textContent=off?"":"✕";fold.classList.toggle("world-chart",off);fold.setAttribute("aria-label",off?g.open:g.fold);fold.setAttribute("aria-expanded",String(!off));little.setAttribute("aria-label",g.small);};
  fold.onclick=()=>{marks.fold(!marks.folded());tidy();wake();};
  news.setAttribute("role","status");mine.type="button";target.type="button";target.append(iconNode(doc,"home"));
- const area=make("button","world-march world-area",log);area.type="button";area.onclick=()=>{glide=null;center({x:palace.x,y:palace.y-110},Math.min(near1(),w/1240));};log.prepend(area);
+ const head=make("div","world-head",log),area=make("button","world-march world-area",head),lines=make("button","world-march world-lines",head),many=make("b","",lines);area.type=lines.type="button";area.onclick=()=>{glide=null;center({x:palace.x,y:palace.y-110},Math.min(near1(),w/1240));};log.prepend(head);
+ // Folded, only the lines that need nothing from the player are hidden: a warning, an answer and a reward stay.
+ const quiet=()=>{const g=guideWords(language),off=marks.quiet();log.classList.toggle("quiet",off);lines.setAttribute("aria-label",off?g.show:g.hide);lines.setAttribute("aria-expanded",String(!off));count();};
+ const count=()=>{const n=marks.quiet()?[mine,raid,pack,guard,aid].filter(b=>!b.hidden&&!b.classList.contains("world-done")).length:0;many.hidden=!n;if(many.textContent!==String(n))many.textContent=String(n);};
+ lines.onclick=()=>{marks.hush(!marks.quiet());quiet();};
  for(const n of [news,mine,card])n.hidden=true;
  const opened=tapGuard(card,()=>win.performance.now());
  const calm=win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
  const alarm=make("p","world-news world-alarm",log),raid=make("button","world-march",log),pack=make("button","world-march",log);pack.type="button";pack.hidden=true;const guard=make("button","world-march",log),aid=make("button","world-march",log);const gift=make("button","world-march world-done",log);guard.type=aid.type=gift.type="button";guard.hidden=aid.hidden=gift.hidden=true;
- area.after(alarm);alarm.setAttribute("role","status");raid.type="button";alarm.hidden=raid.hidden=true;
+ head.after(alarm);alarm.setAttribute("role","status");raid.type="button";alarm.hidden=raid.hidden=true;
  let mv=moving.ru,sv=serviceWords("ru"),v=war.ru,b=hunt.ru,f=banner.ru,refusal="",readAt=0;
  const READ="clan-empire:raids-read";
  // Which report was read is only a convenience of this device.
@@ -367,7 +371,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(g){const trip=fortTrip(g,world?.forts?.me?.f===g.f?world.forts.me:null,now,language,t);guard.classList.toggle("world-done",trip.done);guard.disabled=trip.done&&busy;guard.textContent=trip.text;}
   const sent=post();aid.hidden=!sent;
   if(sent){const trip=guardTrip(sent,now,language,t);aid.classList.toggle("world-done",trip.done);aid.disabled=trip.done&&busy;aid.textContent=trip.text;}
-  gift.hidden=!(world?.forts?.prize>now)||!!snapshot.lair.palace;gift.disabled=busy;const won=prizeText(language);if(gift.textContent!==won)gift.textContent=won;
+  gift.hidden=!(world?.forts?.prize>now)||!!snapshot.lair.palace;gift.disabled=busy;count();const won=prizeText(language);if(gift.textContent!==won)gift.textContent=won;
   const warning=danger?threatText(danger,now,language)+" "+v.home:fortAlarm(world?.forts,now,language,t);
   alarm.hidden=!warning;if(alarm.textContent!==warning)alarm.textContent=warning;
   const r=state.result;
@@ -665,7 +669,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   render(next){
    const before=state.result,home=own()?.home;
    ({snapshot,state,language,now:clock}=next);t=words[language]??words.ru;v=war[language]??war.ru;mv=moving[language]??moving.ru;sv=serviceWords(language);b=hunt[language]??hunt.ru;f=banner[language]??banner.ru;
-   const zone=districtName(world?.district,language);canvas.setAttribute("aria-label",t.land+". "+zone);area.textContent=zone+" · "+t.heart;place.setAttribute("aria-label",guideWords(language).where);tidy();target.setAttribute("aria-label",t.home);
+   const zone=districtName(world?.district,language);canvas.setAttribute("aria-label",t.land+". "+zone);area.textContent=zone+" · "+t.heart;place.setAttribute("aria-label",guideWords(language).where);tidy();quiet();target.setAttribute("aria-label",t.home);
    doused();enter();if(!shown())return;
    if(own()?.home!==home&&Number.isInteger(own()?.home)){center(heart(own().home),near1());everybody=0;}
    if(state.result&&state.result!==before)void load();

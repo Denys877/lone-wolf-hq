@@ -48,3 +48,8 @@ test("a card never takes the touch that opened it",async()=>{
  opened();assert.equal(click(),false,"the next card waits again");
  assert.equal(click(0),true,"a keyboard still works");
 });
+test("the folded messages of the map stay folded on this phone",async()=>{
+ const {createMarks,guideWords}=await import("./map-guide.mjs"),kept=new Map(),win={localStorage:{getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v)}};
+ assert.equal(createMarks(win).quiet(),false);createMarks(win).hush(true);assert.equal(createMarks(win).quiet(),true);assert.equal(createMarks(win).folded(),false);
+ for(const l of ["ru","uk","en","fr","zh","ar"])assert.ok(guideWords(l).hide&&guideWords(l).show);
+});

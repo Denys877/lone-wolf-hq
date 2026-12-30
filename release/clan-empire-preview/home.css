@@ -179,6 +179,12 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 /* The world map:a canvas between the top panel and the dock, cards over it. */
 .world-land{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .world-log{position:absolute;top:8px;left:8px;right:64px;display:grid;justify-items:start;gap:4px;pointer-events:none}
+.world-head{display:flex;gap:4px;max-width:100%}
+.world-head .world-area{min-width:0}
+#world .world-lines{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;padding:0 12px}
+.world-lines::after{content:"";width:8px;height:8px;border:solid;border-width:2px 0 0 2px;transform:translateY(2px) rotate(45deg)}
+.quiet .world-lines::after{transform:translateY(-2px) rotate(225deg)}
+.world-lines b[hidden],.quiet .world-march:not(.world-done,.world-lines){display:none}
 #world .world-alarm{border-color:#a5553f;background:#2a1712f0;color:#ffd9c9}
 .world-log-line{display:block;padding:4px 0;border-top:1px solid #3b3549;font-size:.875rem}
 .world-news{margin:0;padding:8px 12px;border:1px solid #8a7aa8;border-radius:12px;background:#0f0d12f0;color:#f0d9a6;font-size:.875rem}
