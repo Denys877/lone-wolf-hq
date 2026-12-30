@@ -4,12 +4,13 @@ import {flameText} from "./flame-text.mjs";
 import {resourceArt} from "./resource-art.mjs";
 import {sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 // What was in stock when a potion was ordered: more of it now means it is bought.
-const ordered=new WeakMap(),bought={ru:"Куплено",uk:"Куплено",en:"Bought"};
+const ordered=new WeakMap(),bought={ru:"Куплено",uk:"Куплено",en:"Bought",fr:"Acheté"};
 const items=[["health",100,"🧪"],["energy",200,"⚡"]];
 const words={
  ru:["Зелья","Зелье здоровья","Зелье энергии","Восстановление 50% от максимума","В запасе","Купить","Использовать","Золото","Не больше {n} в день","Сегодня можно выпить"],
  uk:["Зілля","Зілля здоров’я","Зілля енергії","Відновлення 50% від максимуму","У запасі","Купити","Використати","Золото","Не більше {n} на день","Сьогодні можна випити"],
- en:["Potions","Health potion","Energy potion","Restores 50% of maximum","In stock","Buy","Use","Gold","No more than {n} a day","Left to drink today"]
+ en:["Potions","Health potion","Energy potion","Restores 50% of maximum","In stock","Buy","Use","Gold","No more than {n} a day","Left to drink today"],
+ fr:["Potions","Potion de santé","Potion d’énergie","Rend 50% du maximum","En réserve","Acheter","Utiliser","Or","Pas plus de {n} par jour","Encore à boire aujourd’hui"]
 };
 export function potionOptions(snapshot,mode){
  if(!snapshot?.potions||!snapshot?.character||!snapshot?.wallet)return [];
@@ -38,7 +39,7 @@ export function renderPotionView(root,{snapshot,mode,language="ru",busy=false,on
 }
 // The dishes from the camp fire, eaten right from the backpack. The order is the same
 // as at the fire, so the server keeps its rules: nothing above full energy.
-const meals={ru:["В запасе","Сейчас готовой еды нет. Её готовят на костре."],uk:["У запасі","Зараз готової їжі немає. Її готують на багатті."],en:["In stock","No ready food now. It is cooked on the camp fire."]};
+const meals={ru:["В запасе","Сейчас готовой еды нет. Её готовят на костре."],uk:["У запасі","Зараз готової їжі немає. Її готують на багатті."],en:["In stock","No ready food now. It is cooked on the camp fire."],fr:["En réserve","Aucun plat prêt. On cuisine sur le feu de camp."]};
 export function mealOptions(snapshot){
  const stock=snapshot?.wilds?.flame?.food?.stock,wolf=snapshot?.character;if(!stock||!wolf)return null;
  const room=Math.max(0,wolf.maxEnergy-wolf.energy);

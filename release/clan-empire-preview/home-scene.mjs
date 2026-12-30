@@ -6,7 +6,8 @@ import {mountCamp} from "./camp-scene.mjs";
 const titles={
  ru:{home:"Лагерь",map:"Карта мира",lair:"Ратуша",bag:"Рюкзак",hero:"Волк",hunt:"Охота",craft:"Крафт",shop:"Магазин",daily:"Награда",guide:"Помощь",pack:"Стая",clan:"Клан",quests:"Задания",settings:"Настройки",back:"Назад",gift:"есть подарок",news:"есть новое",level:"Ур.",health:"Здоровье",energy:"Энергия",gold:"Золото",menu:"Разделы игры",retry:"Повторить",refresh:"Обновить"},
  uk:{home:"Табір",map:"Мапа світу",lair:"Ратуша",bag:"Рюкзак",hero:"Вовк",hunt:"Полювання",craft:"Крафт",shop:"Магазин",daily:"Нагорода",guide:"Допомога",pack:"Зграя",clan:"Клан",quests:"Завдання",settings:"Опції",back:"Назад",gift:"є подарунок",news:"є нове",level:"Рів.",health:"Здоров’я",energy:"Енергія",gold:"Золото",menu:"Розділи гри",retry:"Повторити",refresh:"Оновити"},
- en:{home:"Camp",map:"World map",lair:"Hall",bag:"Backpack",hero:"Wolf",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",clan:"Clan",quests:"Quests",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"}
+ en:{home:"Camp",map:"World map",lair:"Hall",bag:"Backpack",hero:"Wolf",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",clan:"Clan",quests:"Quests",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"},
+ fr:{home:"Camp",map:"Carte",lair:"Salle",bag:"Sac à dos",hero:"Loup",hunt:"Chasse",craft:"Artisanat",shop:"Boutique",daily:"Cadeau",guide:"Aide",pack:"Meute",clan:"Clan",quests:"Quêtes",settings:"Réglages",back:"Retour",gift:"un cadeau t’attend",news:"du nouveau",level:"Niv.",health:"Santé",energy:"Énergie",gold:"Or",menu:"Parties du jeu",retry:"Réessayer",refresh:"Actualiser"}
 };
 const views=["home","map","lair","bag","hero","hunt","craft","shop","daily","guide","pack","clan","quests","settings"];
 // Every section has its sign in the camp, so the bottom only leads back there;
@@ -71,7 +72,7 @@ export function mountHome({doc,act,readFire}){
   const seconds=Math.max(0,Math.ceil((fullAt-now)/1000));
   const pad=n=>String(n).padStart(2,"0");
   const time=Math.floor(seconds/3600)+":"+pad(Math.floor(seconds/60)%60)+":"+pad(seconds%60);
-  const label=({ru:"До полной энергии",uk:"До повної енергії",en:"Full energy in"})[countdown.lang]??"До полной энергии";
+  const label=({ru:"До полной энергии",uk:"До повної енергії",en:"Full energy in",fr:"Énergie pleine dans"})[countdown.lang]??"До полной энергии";
   countdown.hidden=!seconds;
   countdown.textContent="⏳ "+time;
   countdown.title=label+" "+time;

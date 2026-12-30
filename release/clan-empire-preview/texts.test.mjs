@@ -29,3 +29,9 @@ test("resets are told in the player's own time",()=>{
  assert.match(localReset("en",true,now,"America/New_York"),/^Sunday.*19:00$/);
  assert.equal(localReset("uk",false,Date.UTC(2027,6,1,9),kyiv),"03:00");
 });
+test("every text that speaks Ukrainian speaks French too",async()=>{
+ for(const file of await liveModules()){
+  const source=await read(file),count=lang=>[...source.matchAll(new RegExp("(?<![\\p{L}\\d_])"+lang+":(?!:)","gu"))].length;
+  assert.equal(count("fr"),count("uk"),file);
+ }
+});

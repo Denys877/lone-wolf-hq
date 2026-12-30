@@ -6,7 +6,7 @@ import {DEFAULT_RULES} from "../../server/clan-empire/rules.mjs";
 
 test("forest controls mirror server level, energy and health boundaries in three languages",()=>{
  const cost=DEFAULT_RULES.costs.hunt;
- for(const lang of ["ru","uk","en"]){
+ for(const lang of ["ru","uk","en","fr"]){
   const list=(level,energy=cost,health=1)=>forestActions({character:{level,energy,health}},lang);
   assert.deepEqual(list(100).map(a=>a.args[0]),Object.keys(ENEMIES));
   for(const [index,enemy] of Object.values(ENEMIES).entries()){

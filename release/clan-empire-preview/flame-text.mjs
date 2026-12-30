@@ -177,5 +177,64 @@ const en={
   ["Give your word","The wolf nods and melts into the snow. For a moment the flame grows taller, and you feel warmer."],
   ["Give him your bowl","He leaves the old one in return. A gold coin is stuck in the crack, and there are a few more behind it."],
   ["Share your food","The wolf eats for the first time in days. In farewell he takes a fang from his neck and hangs it on a branch."]]}]};
-const texts={ru,uk,en};
+const fr={
+ ui:{food:"Cuisine au feu",foodNew:"Tu peux préparer un plat",foodReady:"Le plat est prêt, prends-le",foodCook:"En cuisson",foodAsk:"La viande vient de la chasse. Tu peux cuisiner {n} plats par jour, reste aujourd’hui :",foodStock:"Plats prêts",foodFull:"L’étagère est pleine. Mange d’abord quelque chose.",foodDone:"Plus de cuisine aujourd’hui.",cookSure:"Préparer ce plat ?",cookYes:"Mettre sur le feu",cookDone:"La viande grésille sur les braises. Le plat sera bientôt prêt.",take:"Prendre",takeDone:"Tout le camp en sent l’odeur. Le plat attend parmi les plats prêts.",eat:"Manger",eatDone:"Tes forces reviennent.",energy:"énergie",sated:"L’énergie est pleine",lack:"pas assez",dishes:{roast:"Rôti du chasseur",stew:"Ragoût de la forêt",baked:"Viande cuite"},tale:"Récits de la flamme",wish:"Un vœu près du feu",moon:"Flamme lunaire",back:"Retour",close:"Fermer",taleNew:"Le feu a une histoire à raconter",wishNew:"Le feu est prêt à exaucer un vœu",moonNew:"Choisis une bénédiction",tomorrow:"Demain",left:"reste :",h:"h",m:"min",got:"Reçu",gold:"Or",xp:"Expérience",wishAsk:"Un vœu par jour. Que demandes-tu au feu ?",wishSure:"Faire ce vœu ?",wishYes:"Faire le vœu",wishDone:"Une étincelle monte vers le ciel. Ton vœu est exaucé.",moonAsk:"Une bénédiction par jour pour {h} heures. Elle agit seulement sur les victoires en Chasse sauvage, même quand le feu est éteint.",moonSure:"Accepter cette bénédiction ?",moonYes:"Accepter",moonDone:"Un instant, la flamme devient argentée. La bénédiction est avec toi.",goldAbout:"+{p}% d’or",xpAbout:"+{p}% d’expérience",materialAbout:"{p}% de chance de doubler chaque peau, os, viande et griffe",again:"La flamme s’est calmée. Une nouvelle histoire viendra demain.",reconnect:"Connexion perdue. On la rétablit, ne touche à rien…",brought:"a donné"},
+ stories:[
+ {title:"La première étincelle",start:"Le feu montre un hiver d’autrefois. Un loup solitaire avance dans la tempête, la dernière braise dans un bol d’argile. Le bol est fendu, la braise faiblit.",picks:[
+  ["Protéger la braise avec tes pattes","La braise survit à la tempête. Ton feu brûle à l’endroit même où le loup l’a posée. De vieilles pièces brillent dans la cendre."],
+  ["Entasser de l’écorce sèche","L’écorce prend aussitôt. Tu sais maintenant faire du feu même dans la neige."],
+  ["Chercher un abri","Il y a une grotte sèche sous le rocher. Ceux qui y vivaient ont laissé une peau chaude."]]},
+ {title:"Deux ombres se disputent",start:"Deux ombres assises sur la bûche se disputent : qui a pris la plus grosse proie ? L’une écarte les pattes jusqu’à la tente. L’autre, sans un mot, les écarte encore plus.",picks:[
+  ["Soutenir la première ombre","La première ombre rayonne de fierté et montre un croc de cette bête. Le croc n’est vraiment pas mal."],
+  ["Soutenir la deuxième ombre","La deuxième ombre hoche la tête et avoue : la bête était un lièvre très en colère. Mais elle partage la viande honnêtement."],
+  ["Demander une preuve","Les ombres se regardent, gênées, et disparaissent. Il reste sur la bûche une poignée de griffes, toutes petites."]]},
+ {title:"La garde du vieux mur",start:"Une forteresse disparue apparaît dans les braises. Un jeune guetteur se tient sur le mur. Il lutte contre le sommeil, tandis que les lumières de la forêt s’éteignent une à une.",picks:[
+  ["Faire signe au guetteur","Le guetteur sursaute et sonne du cor. La forteresse est sauvée. Elle s’en souvient et paie sa dette en or."],
+  ["Compter les lumières éteintes","Il y a sept lumières, mais huit pas dans le noir. Tu apprends à voir ce qui échappe aux autres."],
+  ["Examiner la porte","Le verrou de la porte est presque brisé. Parmi les éclats, un morceau de bon minerai pour en faire un neuf."]]},
+ {title:"Le loup qui ne hurlait jamais",start:"Le feu parle d’un loup qui ne hurlait jamais à la lune. La meute riait de lui. Mais une nuit, la forêt elle-même hurla, et lui seul sut répondre.",picks:[
+  ["Écouter sa réponse","Le loup dit un seul mot à la forêt, et le vent tombe. C’est un mot court, et maintenant tu le connais aussi."],
+  ["Demander pourquoi on riait de lui","La meute se tait, puis apporte des excuses et un régal. Le régal est bien plus gros."],
+  ["Suivre le hurlement","C’était le vent dans un tronc creux. Des os solides y brillent, tout blancs."]]},
+ {title:"La forge sous la neige",start:"Un marteau sonne dans les flammes. Un vieux maître forge une lame et murmure : « Il manque un coup. » À travers le feu, il te tend le marteau.",picks:[
+  ["Frapper avec le marteau","La lame chante. Le maître est content et te donne le fer qui reste : il n’en a plus besoin."],
+  ["Lui dire où frapper","Le maître plisse les yeux, frappe et rit : « Juste ! » Il paie les bons conseils en pièces."],
+  ["Simplement regarder","Tu retiens chaque geste. Chez toi, tes pattes les referont tous."]]},
+ {title:"La queue en feu",start:"Une étincelle saute du feu droit sur la queue de ton ombre. L’ombre court autour de la bûche, siffle et exige que tu fasses quelque chose !",picks:[
+  ["Écraser l’étincelle","L’ombre est sauvée, même si sa queue est plus courte. Fière, elle t’apporte un os, comme un vrai chien. Mieux vaut ne pas le lui dire."],
+  ["Laisser courir l’ombre","L’ombre file vers les buissons et revient avec la peau de quelqu’un. D’où elle vient, elle ne le dira pas."],
+  ["Faire comme si de rien n’était","L’ombre s’assoit, vexée. Puis elle grogne et laisse tomber deux griffes. La paix est faite, semble-t-il."]]},
+ {title:"Le Gardien de la forêt",start:"Une immense silhouette aux bois de branches se lève dans le feu. C’est le Gardien de la forêt dans sa jeunesse. Il plante le premier arbre et lui cherche une place.",picks:[
+  ["Montrer le ruisseau","L’arbre prend racine en une nuit. Les bêtes cachent leurs réserves entre ses racines, et une part est à toi."],
+  ["Montrer la colline","L’arbre de la colline se voit de partout. Les voyageurs laissent des pièces dessous, pour la chance."],
+  ["Demander à quoi sert une forêt","« À avoir quelqu’un à qui raconter des histoires », dit le Gardien. Tu penses longtemps à ces mots."]]},
+ {title:"La nuit des deux lunes",start:"Les anciens disent que deux lunes se levèrent un jour sur la forêt. Le feu montre cette nuit : une lune est vraie, l’autre descend, on ne sait pourquoi, vers l’eau.",picks:[
+  ["Aller vers l’eau","La deuxième lune est l’éclat d’un immense bouclier. Il tombe en morceaux dans tes pattes, mais le fer reste."],
+  ["Rester sous la vraie lune","Les bêtes sortent dans la clairière sans se craindre. L’une d’elles te laisse un croc en souvenir."],
+  ["Hurler vers les deux","Les lunes clignotent, troublées. Toutes les meutes voisines entendent, et tu reconnais de nouvelles voix dans la réponse."]]},
+ {title:"Le cuisinier de la grande meute",start:"Le feu sent le rôti. Un cuisinier s’agite dans les flammes : la meute va rentrer, et il a oublié ce qu’il a mis dans la marmite. Il a peur d’y goûter.",picks:[
+  ["Goûter toi-même","Délicieux ! Un petit goût de botte, tout de même. Reconnaissant, le cuisinier te donne les meilleurs morceaux de viande."],
+  ["Fouiller le fond de la marmite","Au fond, il y a une botte. À côté, un bel os que le cuisinier cherche depuis l’hiver dernier."],
+  ["Nommer le plat « Surprise »","La meute adore et en redemande. Sans bruit, le cuisinier te glisse sa part d’or."]]},
+ {title:"Croc sanglant",start:"Les flammes s’assombrissent. Une bête s’y tient, celle qu’on appellera plus tard Croc sanglant. Elle est encore jeune, blessée, et gronde au moindre bruit.",picks:[
+  ["Laisser à manger et reculer","La bête mange sans te quitter des yeux. Au matin, un croc est posé là, comme un signe."],
+  ["Observer ses gestes","Elle protège toujours son côté gauche. Un jour, cela servira."],
+  ["Contourner sa tanière","Derrière la tanière pendent des peaux laissées par des chasseurs. Ils devaient être très pressés."]]},
+ {title:"Le pont dans le brouillard",start:"Les braises dessinent un pont étroit. De l’autre côté, quelqu’un agite une lanterne et t’appelle par ton nom. La voix est familière, mais tu ne sais plus à qui elle est.",picks:[
+  ["Traverser le pont","De l’autre côté, il n’y a qu’une lanterne et un mot : « Merci d’avoir continué. » Des pièces sont posées sous la lanterne."],
+  ["Demander qui est là","« Celui que tu deviendras », dit la voix. La lanterne s’éteint, et tu te sens étrangement calme."],
+  ["Tester les planches d’une patte","La troisième planche grince. Dessous, une cachette : quelqu’un y a mis du fer et n’est jamais revenu."]]},
+ {title:"La plus longue chasse",start:"Le feu montre une vieille chasseresse et un cerf. Ils se suivent depuis des années. Tous deux ont grisonné, et tous deux font semblant de prendre la poursuite au sérieux.",picks:[
+  ["Aider la chasseresse","La chasseresse te menace de son arc : « Ne t’en mêle pas ! » Puis elle rit et te donne une peau de ses vieilles réserves."],
+  ["Prévenir le cerf","Le cerf hoche la tête : il le savait depuis longtemps. Il te mène là où les loups perdent leurs vieilles griffes."],
+  ["S’asseoir et regarder","Le soir, tous deux se couchent près du même ruisseau. On dirait qu’ils font route ensemble depuis bien des années."]]},
+ {title:"La pierre des noms",start:"Une pierre plate apparaît sous le feu. Elle porte les noms de tous ceux qui se sont réchauffés ici. La dernière ligne est vide.",picks:[
+  ["Graver ton nom","La pierre se réchauffe sous ta patte. La griffe avec laquelle tu écris n’est pas la tienne : il y en a toute une poignée ici."],
+  ["Lire les noms à voix haute","Le feu tressaille à chaque nom. Quelqu’un d’invisible te remercie et pose des pièces à côté de toi."],
+  ["Soulever la pierre","Les os d’anciens festins sont bien rangés sous la pierre. Les hôtes veulent bien que tu en prennes."]]},
+ {title:"La dernière braise",start:"Le feu montre de nouveau la tempête et le loup au bol fendu. Il se retourne et, pour la première fois, te regarde droit dans les yeux. « Ne la laisse pas mourir », dit-il.",picks:[
+  ["Donner ta parole","Le loup hoche la tête et se fond dans la neige. Un instant, la flamme grandit, et tu as plus chaud."],
+  ["Lui donner ton bol","Il te laisse l’ancien en échange. Une pièce d’or est coincée dans la fente, et il y en a d’autres derrière."],
+  ["Partager ton repas","Le loup mange pour la première fois depuis des jours. En adieu, il prend un croc à son cou et l’accroche à une branche."]]}]};
+const texts={ru,uk,en,fr};
 export const flameText=language=>texts[language]??ru;

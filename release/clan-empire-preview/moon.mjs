@@ -35,7 +35,12 @@ const words={
   silver:["Silver moon","🌕",`A Wild hunt victory gives ${MOON.xp}% more experience.`],
   fog:["Misty moon","🌫️",`Squads walk ${MOON.road}% faster on the world map. Raids are not affected.`],
   dark:["Dark moon","🌑",`A Wild hunt victory has a ${MOON.essence}% chance of essence, a victory over a hunt boss ${MOON.boss}%.`],
-  today:"The moon today",next:"Next",left:"in",close:"Close",h:"h",m:"min",xp:"experience",gift:"brought",road:"shorter road"}
+  today:"The moon today",next:"Next",left:"in",close:"Close",h:"h",m:"min",xp:"experience",gift:"brought",road:"shorter road"},
+ fr:{blood:["Lune de sang","🔴",`Une victoire en Chasse sauvage a ${MOON.extra}% de chance de donner un butin de plus. À partir du niveau ${MOON.from}, les bêtes frappent ${MOON.fury}% plus fort.`],
+  silver:["Lune d’argent","🌕",`Une victoire en Chasse sauvage donne ${MOON.xp}% d’expérience en plus.`],
+  fog:["Lune de brume","🌫️",`Les troupes marchent ${MOON.road}% plus vite sur la carte du monde. Les raids ne changent pas.`],
+  dark:["Lune noire","🌑",`Une victoire en Chasse sauvage a ${MOON.essence}% de chance de donner de l’essence, une victoire sur un boss de chasse ${MOON.boss}%.`],
+  today:"La lune aujourd’hui",next:"Suivante",left:"dans",close:"Fermer",h:"h",m:"min",xp:"expérience",gift:"a donné",road:"route plus courte"}
 };
 export const moonWords=language=>words[language]??words.ru;
 export function moonLine(now,language){const [name,sign,about]=moonWords(language)[moonOf(now)];return sign+" "+name+". "+about;}

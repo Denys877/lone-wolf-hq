@@ -5,7 +5,8 @@ import {itemArtwork} from "./item-artwork.mjs";
 const words={
  ru:{ask:"Купить эту вещь?",cost:"Цена",have:"У тебя",no:"Отмена",yes:"Купить",again:"Такая вещь у тебя уже есть",more:"Купить ещё одну",done:"Куплено!",bag:"Вещь лежит в рюкзаке.",wear:"Надеть",close:"Хорошо",worn:"Надето",stored:"В рюкзаке"},
  uk:{ask:"Купити цю річ?",cost:"Ціна",have:"У тебе",no:"Скасувати",yes:"Купити",again:"Така річ у тебе вже є",more:"Купити ще одну",done:"Куплено!",bag:"Річ лежить у рюкзаку.",wear:"Одягнути",close:"Добре",worn:"Одягнено",stored:"У рюкзаку"},
- en:{ask:"Buy this item?",cost:"Price",have:"You have",no:"Cancel",yes:"Buy",again:"You already have this item",more:"Buy another one",done:"Bought!",bag:"The item is in your backpack.",wear:"Equip",close:"OK",worn:"Equipped",stored:"In the backpack"}
+ en:{ask:"Buy this item?",cost:"Price",have:"You have",no:"Cancel",yes:"Buy",again:"You already have this item",more:"Buy another one",done:"Bought!",bag:"The item is in your backpack.",wear:"Equip",close:"OK",worn:"Equipped",stored:"In the backpack"},
+ fr:{ask:"Acheter cet objet ?",cost:"Prix",have:"Tu as",no:"Annuler",yes:"Acheter",again:"Tu as déjà cet objet",more:"En acheter un autre",done:"Acheté !",bag:"L’objet est dans ton sac à dos.",wear:"Équiper",close:"OK",worn:"Équipé",stored:"Dans le sac à dos"}
 };
 const text=language=>words[language]??words.ru;
 export function ownedLine(items,templateId,language="ru"){

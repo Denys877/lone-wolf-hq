@@ -31,7 +31,7 @@ test("training receipt cannot replace current energy or level from another devic
  assert.equal(root.children[1].textContent,"Training complete · +5 XP · Level: 2 · Energy: 80");
 });
 test("expired sessions direct players to Telegram instead of retrying with an invalid token",()=>{
- for(const language of ["ru","uk","en"]){
+ for(const language of ["ru","uk","en","fr"]){
   const root=fixture();
   renderV04ActionPanel(root,{state:{error:"authentication_required",pending:{},refreshRequired:true},actions:[],language});
   assert.equal(root.children.length,1);

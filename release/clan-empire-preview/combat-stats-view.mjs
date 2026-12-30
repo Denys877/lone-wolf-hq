@@ -1,7 +1,8 @@
 const labels=Object.freeze({
  ru:["Здоровье","Сила","Защита","Выносливость","Снижение урона от экипировки"],
  uk:["Здоров’я","Сила","Захист","Витривалість","Зменшення шкоди від спорядження"],
- en:["Health","Strength","Defense","Endurance","Equipment damage reduction"]
+ en:["Health","Strength","Defense","Endurance","Equipment damage reduction"],
+ fr:["Santé","Force","Défense","Endurance","Réduction des dégâts par l’équipement"]
 });
 export function combatStatsRows(snapshot,language="ru"){
  const stats=snapshot?.stats;

@@ -20,7 +20,12 @@ const words={
   cart:"One lot holds up to",road:"on the road",from:"from",yours:"You have",buys:"Bought today",posts:"Listed today",lots:"Lots now",gold:"Not enough gold",amount:"Amount",price:"Price",get:"You get",fee:"the market takes",each:"each",shop:"in the shop",
   sell:"List",buy:"Buy",arrives:"The goods arrive in",take:"Take",back:"Withdraw",left:"on sale for",over:"not sold",sold:"sold",comes:"arrives in",here:"delivered",paid:"The gold leaves at once.",
   all:"All",full:"No free place on the counter",day:"That is all for today, come back tomorrow",
-  done:{sell:"The goods are listed",buy:"Bought. The cart is on its way",goods:"Received",gold:"Received for the goods"},errors:{lot_gone:"This lot is gone: bought or withdrawn.",trade_limit:"The limit of deals for today, or the counter is full.",lair_unavailable:"Not available right now.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough goods."}}
+  done:{sell:"The goods are listed",buy:"Bought. The cart is on its way",goods:"Received",gold:"Received for the goods"},errors:{lot_gone:"This lot is gone: bought or withdrawn.",trade_limit:"The limit of deals for today, or the counter is full.",lair_unavailable:"Not available right now.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough goods."}},
+ fr:{tabs:{buy:"Acheter",sell:"Vendre",mine:"Affaires"},load:"Chargement du marché…",offline:"Le marché ne se charge pas. Nouvel essai…",home:"Installe-toi d’abord sur la carte du monde.",none:"Personne ne vend rien pour l’instant.",nothing:"Tu n’as rien au marché.",
+  cart:"Un lot contient jusqu’à",road:"en route",from:"de",yours:"Tu as",buys:"Achats aujourd’hui",posts:"Lots mis en vente aujourd’hui",lots:"Lots en cours",gold:"Pas assez d’or",amount:"Quantité",price:"Prix",get:"Tu reçois",fee:"le marché garde",each:"pièce",shop:"à la boutique",
+  sell:"Mettre en vente",buy:"Acheter",arrives:"La marchandise arrive dans",take:"Prendre",back:"Retirer",left:"en vente encore",over:"pas vendu",sold:"vendu",comes:"arrive dans",here:"livré",paid:"L’or part aussitôt.",
+  all:"Tout",full:"Plus de place au comptoir",day:"C’est tout pour aujourd’hui, reviens demain",
+  done:{sell:"La marchandise est en vente",buy:"Acheté. La charrette est en route",goods:"Reçu",gold:"Reçu pour la marchandise"},errors:{lot_gone:"Ce lot n’est plus là : acheté ou retiré.",trade_limit:"Trop d’affaires pour aujourd’hui, ou le comptoir est plein.",lair_unavailable:"Impossible pour l’instant.",insufficient_gold:"Pas assez d’or.",insufficient_materials:"Pas assez de marchandise."}}
 };
 const wordsFor=language=>words[language]??words.ru;
 export const marketError=(error,language)=>wordsFor(language).errors[error]??"";

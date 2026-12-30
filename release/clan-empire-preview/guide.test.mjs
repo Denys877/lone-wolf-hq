@@ -7,7 +7,7 @@ import {MOVE_CALM} from "../../server/clan-empire/prices.mjs";
 const folds=root=>root.children[0].children[1].children.filter(n=>n.tag==="details"),group=(root,key)=>folds(root).find(n=>n.dataset.section==="guide-"+key).children[1].children;
 test("the rules stand in every language and carry no numbers of their own",async()=>{
  const text=await readFile(new URL("./guide-view.mjs",import.meta.url),"utf8"),laws=[...text.matchAll(/laws:\[([\s\S]*?)\]\],\n  pack:"[^"]+",packs:\[([\s\S]*?)\]\],/g)].map(m=>m[1]+"\n"+m[2]);
- assert.equal(laws.length,3);assert.equal((text.match(/ aim:\[/g)??[]).length,3);
+ assert.equal(laws.length,4);assert.equal((text.match(/ aim:\[/g)??[]).length,4);
  const used=laws.map(l=>[...l.matchAll(/\$\{([^}]+)\}/g)].map(m=>m[1]));assert.ok(used[0].length>12);
  for(const l of laws){assert.equal((l.match(/^ {3}\[/gm)??[]).length,35);assert.ok(!/\d/.test(l.replace(/\$\{[^}]+\}/g,"")));}
  assert.equal(CALM_HOURS*3600000,MOVE_CALM);
@@ -40,7 +40,7 @@ test("recovery help matches the timers before and after onboarding in every lang
  const hour=3600000;
  assert.equal(60*HEALTH_REGEN_MS,hour);
  assert.equal(STRIKE.energy*DEFAULT_RULES.regenMs,hour);
- for(const language of ["ru","uk","en"])for(const done of [false,true]){
+ for(const language of ["ru","uk","en","fr"])for(const done of [false,true]){
   const root=doc.createElement("section");
   renderGuide(root,{character:{totalXp:+done},inventory:{items:[{equipped:done}]},
    lair:{founded:done,army:{barracks:{level:1},used:3}}},language);
@@ -81,7 +81,7 @@ test("the help tells the real ranks of a hunter",()=>{
 import {mayManage} from "./clan-world.mjs";
 test("everything about clans stands together, and the roles are the real ones",()=>{
  const doc={createElement(tag){return {ownerDocument:doc,tag,dataset:{},children:[],append(...i){this.children.push(...i)},replaceChildren(){this.children=[]},setAttribute(){}}}};
- for(const [language,title] of [["ru","👥 Всё про клан"],["uk","👥 Усе про клан"],["en","👥 All about clans"]]){
+ for(const [language,title] of [["ru","👥 Всё про клан"],["uk","👥 Усе про клан"],["en","👥 All about clans"],["fr","👥 Tout sur les clans"]]){
   const root=doc.createElement("section");renderGuide(root,{character:{totalXp:1},inventory:{items:[]}},language);
   const clan=group(root,"clan");
   assert.equal(folds(root).at(-1).children[0].textContent,title);assert.equal(clan.length,12);

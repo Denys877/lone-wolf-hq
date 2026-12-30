@@ -3,7 +3,8 @@
 const words={
  ru:{title:"У костра",fire:"Зажги лунное пламя. На 2 часа скорость восстановления энергии вырастет на 20%, даже если ты выйдешь из игры.",close:"Закрыть"},
  uk:{title:"Біля багаття",fire:"Запали місячне полум’я. На 2 години енергія відновлюватиметься на 20% швидше, навіть поза грою.",close:"Закрити"},
- en:{title:"By the fire",fire:"Light the moon flame to recover energy 20% faster for 2 hours, even offline.",close:"Close"}
+ en:{title:"By the fire",fire:"Light the moon flame to recover energy 20% faster for 2 hours, even offline.",close:"Close"},
+ fr:{title:"Au coin du feu",fire:"Allume la flamme lunaire pour récupérer l’énergie 20% plus vite pendant 2 heures, même hors ligne.",close:"Fermer"}
 };
 const TICK=60000;
 export const hearthWords=language=>words[language]??words.ru;

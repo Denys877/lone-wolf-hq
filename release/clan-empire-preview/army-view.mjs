@@ -35,7 +35,17 @@ const words={
   train:"Hire",opens:"Requires barracks Lv.",noRoom:"No free places",training:"In training",left:"left",done:"Done! Refresh the game",
   squad:"Squad at home",power:"Squad power",raid:"Raid",chance:"Chance of success",loot:"On victory",send:"Send everyone",need:"Warriors needed",
   onMap:"On the world map",crew:["At home","Away","Wounded","In training"],there:"on the way there",homeward:"on the way home",arrived:"is back",horn:"The horn has sounded: the squad will be back sooner.",feather:"The squad is home. Take the loot on the map.",spent:"Enough for today",rain:"The rain has put out the fire.",stays:"in place",boss:"World boss",palace:"Palace",back:"The squad is back! Collect the loot",road:"The squad is away",heal:"First wounded return in",hint:"Warriors never die on these raids: the wounded recover in 3 hours. A defeat brings a quarter of the loot.",
-  trained:"Training has begun. It continues even if you close the game.",sent:"The squad has set out.",won:"Victory! The squad returned with loot.",lost:"The squad retreated.",wounded:"Wounded",dead:"Dead",gold:"Gold",wood:"Wood",built:"Building has begun. It continues even if you close the game."}
+  trained:"Training has begun. It continues even if you close the game.",sent:"The squad has set out.",won:"Victory! The squad returned with loot.",lost:"The squad retreated.",wounded:"Wounded",dead:"Dead",gold:"Gold",wood:"Wood",built:"Building has begun. It continues even if you close the game."},
+ fr:{disband:"Renvoyer",forever:"Ces guerriers partent pour toujours. L’or et les ressources dépensés pour eux ne reviennent pas.",parted:"Guerriers renvoyés",keep:"Continuer l’expédition",cancel:"Annuler l’expédition",confirm:"Rappeler la troupe sans butin ni expérience ?",recalled:"La troupe est revenue sans pertes.",tabs:{raids:"Expéditions",hire:"Guerriers",leaders:"Commandants"},who:"Qui mène la troupe",alone:"Sans commandant",
+  leaders:{wind:["🌬","Vent","Éclaireur. Jeune et audacieux.","Expédition plus rapide de N%"],granite:["🗿","Granit","Défenseur. Silencieux et solide.","Défense +N%, N% de blessés en moins"],snarl:["🩸","Rugissant","Combattant. Sanguin, il frappe le premier.","Attaque de la troupe +N%"],sage:["🌿","Grise","Guérisseuse. Vieille et sage.","Les blessés se remettent en N"]},
+  recruit:"Appeler dans la troupe",joined:"rejoint ta troupe.",needBarracks:"Il faut une caserne de niv.",needBoss:"Bats le boss",xp:"Expérience",level:"Niv.",best:"au niveau 5",top:"Niveau maximum",leads:"mène la troupe",onRoad:"En route",promoted:"nouveau niveau",grow:"Les commandants gagnent de l’expérience en expédition : 1 par heure de route, la moitié en cas de défaite.",
+  title:"Caserne et troupe",intro:"Construis la caserne pour recruter des guerriers. Ils partent chercher du bois et du butin pendant que tu chasses.",
+  units:{scout:["🐾","Pisteur"],guard:["🛡","Garde"],fang:["⚔️","Croc"]},raids:{grove:["🌲","Forêt voisine"],pass:["⛰","Col de montagne"],ruins:["🏚","Vieilles ruines"]},
+  attack:"Attaque",defense:"Défense",carry:"Butin",places:"Places occupées",hero:"Ton héros renforce la troupe",room:"places",ready:"prêts",hurt:"blessés",
+  train:"Recruter",opens:"Il faut une caserne de niv.",noRoom:"Aucune place libre",training:"En formation",left:"reste",done:"C’est prêt ! Actualise le jeu",
+  squad:"Troupe au repaire",power:"Force de la troupe",raid:"Expédition",chance:"Chance de réussite",loot:"En cas de victoire",send:"Envoyer tout le monde",need:"Guerriers nécessaires",
+  onMap:"Sur la carte du monde",crew:["Au repaire","En marche","Blessés","En formation"],there:"à l’aller",homeward:"au retour",arrived:"est de retour",horn:"Le cor a sonné : la troupe reviendra plus tôt.",feather:"La troupe est rentrée. Prends le butin sur la carte.",spent:"C’est assez pour aujourd’hui",rain:"La pluie a éteint l’incendie.",stays:"sur place",boss:"Boss mondial",palace:"Palais",back:"La troupe est de retour ! Prendre le butin",road:"La troupe est en route",heal:"Premiers blessés remis dans",hint:"Les guerriers ne meurent jamais en expédition : les blessés se remettent en 3 heures. Une défaite rapporte un quart du butin.",
+  trained:"La formation a commencé. Elle continue même si tu fermes le jeu.",sent:"La troupe s’est mise en route.",won:"Victoire ! La troupe est revenue avec du butin.",lost:"La troupe a battu en retraite.",wounded:"Blessés",dead:"Morts",gold:"Or",wood:"Bois",built:"La construction a commencé. Elle continue même si tu fermes le jeu."}
 };
 const bosses=["forest_guardian","blood_fang","cursed_werewolf","ancient_alpha","dark_lord"];
 const wordsFor=language=>words[language]??words.ru;
@@ -87,13 +97,22 @@ const crossing={
   scout:["Three twigs","Three twigs upon the branching road,\nThree beyond the bend.\nThree grey wolves led all the young\nAcross the drowning fen.\n\nThe flood is gone, the path is lost,\nGreen moss has claimed the track.\nThree red sprigs of guelder rose\nOn every Pathfinder’s pack."],
   guard:["The last pair","“Are all across?” “All, brother, all.”\n“Who holds the timber then?”\nThrough the mist at break of day\nTwo ran back again.\n\nOne took the beam, one hauled Granite\nBy the coat he wore.\nEver since, the Guards go two by two\nTo take the watch at dawn."],
   fang:["Saw teeth","Six Fangs among the fallen pines…\nFangs? A pretty name!\nSix hungry wolves without a road\nWhen the black flood came.\n\nThey sawed till dawn. The saw broke clean.\nEach took a tooth to keep.\nAnd so the Fangs first earned their name\nWhile all the pups lay asleep."]
+ },
+ fr:{
+  wind:["Le raccourci","« La course jusqu’au pont, rivière ! »\nIl fila comme une flèche.\nLa glace cognait les pilotis,\nL’eau montait dans la brèche.\n\n« Sur la colline, les petits ! »\nLe bois porta sa voix.\nVent gagna là sa pièce d’argent\nEt se tut pour trois jours."],
+  granite:["Les entailles","La poutre sombre se courbait,\nGranit pliait dessous.\nChacun, passant, tirait sa lame\nEt marquait son bouclier.\n\n« As-tu tenu longtemps, mon frère ? »\nIl le tourna vers le feu :\nEntre deux marques, pas la place\nD’y poser une aiguille."],
+  snarl:["Le premier coup","« Coupez les traits ! » De la charrette\nSa mère cria son nom.\n« Que mangerons-nous cet hiver ? »\nSa hache s’abattit.\n\nLa viande partit au fil de l’eau,\nLes petits touchèrent terre.\nTout l’hiver, devant chez Rugissant,\nLa neige eut des traces fraîches."],
+  sage:["Le fil bleu","Grise s’assit devant la tente\nEt défit son manteau.\nElle recousit les toiles\nAvec le fil bleu de l’ourlet.\n\nAu printemps, une mer d’azur\nMonta sous les bourgeons.\nLes blessés vinrent lui offrir\nDes rubans bleus comme l’été."],
+  scout:["Trois brindilles","Trois brindilles à la fourche,\nTrois après le tournant.\nTrois loups gris menaient les petits\nÀ travers le marais.\n\nLa crue est loin, le sentier perdu,\nLa mousse a tout couvert.\nTrois brins de viorne rouge ornent\nLe sac de chaque Pisteur."],
+  guard:["La dernière paire","« Tous sont passés ? — Tous, mon frère.\n— Et qui tient donc la poutre ? »\nDans la brume du petit jour\nDeux loups firent demi-tour.\n\nL’un prit la poutre, l’autre Granit\nPar le col de son manteau.\nDepuis, les Gardes vont par deux\nPrendre la veille à l’aube."],
+  fang:["Les dents de scie","Six Crocs parmi les pins tombés…\nDes Crocs ? Le joli nom !\nSix loups affamés, sans chemin,\nQuand vint la crue noire.\n\nIls scièrent jusqu’au matin.\nLa scie cassa net.\nChacun garda une dent : voilà\nD’où les Crocs tiennent leur nom."]
  }
 };
 
 function addStory(add,card,view,language,id){
  const [title,body]=(crossing[language]??crossing.ru)[id];
  const story=add("details",undefined,"army-story",card);
- const label=({uk:"Історія",en:"Story"})[language]??"История";
+ const label=({uk:"Історія",en:"Story",fr:"Histoire"})[language]??"История";
  add("summary",label+" · "+title,"",story);
  const verse=add("p",body,"",story);
  verse.style.whiteSpace="pre-line";

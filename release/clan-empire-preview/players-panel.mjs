@@ -19,7 +19,11 @@ const words={
  en:{friends:"Friends",online:"Online",server:"Server",all:"All players",find:"Search the server",search:"Search",stop:"Close the search",prev:"Back along the list",next:"Further along the list",pack:"Pack: all players and the invitation",level:"lv.",
   load:"Loading wolves…",offline:"The list did not load. Trying again…",none:"Nobody found",noFriends:"No friends yet. Tap a wolf in “Server” and choose “Add friend”.",
   here:"online",away:"offline",add:"Add friend",drop:"Remove friend",map:"Show on the map",me:"This is you",hero:"Open the hero",yard:"Visit the camp",back:"To your camp",hall:"Hall",sawmill:"Sawmill",store:"Storehouse",barracks:"Barracks",empty:"The lair is not built yet",look:"Looking around…",lost:"The camp did not show.",again:"Try again",close:"Close",leader:"Pack gatherer",total:"Wolves on the server",first:"showing the first",
-  errors:{friends_full:"You already have 100 friends. Remove somebody first.",player_unavailable:"This wolf is gone.",other:"That did not work. Try again."}}
+  errors:{friends_full:"You already have 100 friends. Remove somebody first.",player_unavailable:"This wolf is gone.",other:"That did not work. Try again."}},
+ fr:{friends:"Amis",online:"En ligne",server:"Serveur",all:"Tous les joueurs",find:"Chercher sur le serveur",search:"Chercher",stop:"Fermer la recherche",prev:"Reculer dans la liste",next:"Avancer dans la liste",pack:"Meute : tous les joueurs et l’invitation",level:"niv.",
+  load:"Chargement des loups…",offline:"La liste ne se charge pas. Nouvel essai…",none:"Personne trouvé",noFriends:"Pas encore d’amis. Touche un loup dans « Serveur » et choisis « Ajouter en ami ».",
+  here:"en ligne",away:"hors ligne",add:"Ajouter en ami",drop:"Retirer des amis",map:"Montrer sur la carte",me:"C’est toi",hero:"Ouvrir le héros",yard:"Visiter le camp",back:"Vers ton camp",hall:"Salle",sawmill:"Scierie",store:"Entrepôt",barracks:"Caserne",empty:"Le repaire n’est pas encore bâti",look:"On regarde…",lost:"Le camp ne s’affiche pas.",again:"Réessayer",close:"Fermer",leader:"Rassembleur de meute",total:"Loups sur le serveur",first:"affichés, les premiers",
+  errors:{friends_full:"Tu as déjà 100 amis. Retire d’abord quelqu’un.",player_unavailable:"Ce loup n’est plus là.",other:"Ça n’a pas marché. Réessaie."}}
 };
 export const RELOAD=60000,FRESH=15000;
 const STRIP=60;

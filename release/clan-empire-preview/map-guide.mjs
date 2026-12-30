@@ -8,7 +8,9 @@ const words={
  uk:{small:"Мінімапа",fold:"Згорнути мінімапу",open:"Показати мінімапу",where:"Координати",title:"Куди йдемо?",here:"Ти дивишся на",go:"Перейти",own:"До моєї цитаделі",heart:"До центру",share:"Поділитися координатами",keep:"Запам’ятати це місце",kept:"Запам’ятовані місця",none:"Поки порожньо. Наведи мапу на потрібне місце й запам’ятай його.",full:"Можна запам’ятати не більше 12 місць.",drop:"Забути",bad:"Введи числа від 0 до 199.",copied:"Скопійовано",
   zones:["Зелені землі: тут живуть зграї.","Жовтий пояс: здобич багатша, вороги сильніші.","Червоний центр: палац та світовий бос."]},
  en:{small:"Small map",fold:"Fold the small map",open:"Show the small map",where:"Coordinates",title:"Where to?",here:"You are looking at",go:"Go",own:"To my citadel",heart:"To the centre",share:"Share the coordinates",keep:"Remember this place",kept:"Remembered places",none:"Nothing yet. Bring the map to a place and remember it.",full:"No more than 12 places can be remembered.",drop:"Forget",bad:"Enter numbers from 0 to 199.",copied:"Copied",
-  zones:["Green lands: packs live here.","Yellow belt: richer loot, stronger enemies.","Red centre: the palace and the world boss."]}
+  zones:["Green lands: packs live here.","Yellow belt: richer loot, stronger enemies.","Red centre: the palace and the world boss."]},
+ fr:{small:"Petite carte",fold:"Replier la petite carte",open:"Montrer la petite carte",where:"Coordonnées",title:"Où aller ?",here:"Tu regardes",go:"Aller",own:"Vers ma citadelle",heart:"Vers le centre",share:"Partager les coordonnées",keep:"Retenir ce lieu",kept:"Lieux retenus",none:"Rien encore. Amène la carte sur un lieu et retiens-le.",full:"On ne peut pas retenir plus de 12 lieux.",drop:"Oublier",bad:"Écris des nombres de 0 à 199.",copied:"Copié",
+  zones:["Terres vertes : les meutes vivent ici.","Ceinture jaune : meilleur butin, ennemis plus forts.","Centre rouge : le palais et le boss mondial."]}
 };
 export const guideWords=language=>words[language]??words.ru;
 export const point=cell=>{const {x,y}=at(cell);return "X "+x+" · Y "+y;};

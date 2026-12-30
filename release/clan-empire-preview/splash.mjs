@@ -9,7 +9,8 @@ const PATIENCE=45000,PICTURES=8000;
 export const words=Object.freeze({
  ru:{lang:"Язык",music:"Музыка",sounds:"Звуки",load:"Загрузка",wait:"Связь прервалась. Восстанавливаю",title:"Не удалось загрузить игру",again:"Попробовать ещё раз",files:"Файлы игры не загрузились. Проверь интернет.",offline:"Нет интернета. Проверь связь."},
  uk:{lang:"Мова",music:"Музика",sounds:"Звуки",load:"Завантаження",wait:"Зв’язок перервався. Відновлюю",title:"Не вдалося завантажити гру",again:"Спробувати ще раз",files:"Файли гри не завантажилися. Перевір інтернет.",offline:"Немає інтернету. Перевір зв’язок."},
- en:{lang:"Language",music:"Music",sounds:"Sounds",load:"Loading",wait:"Connection lost. Restoring it",title:"The game could not be loaded",again:"Try again",files:"The game files did not load. Check your internet.",offline:"No internet. Check your connection."}
+ en:{lang:"Language",music:"Music",sounds:"Sounds",load:"Loading",wait:"Connection lost. Restoring it",title:"The game could not be loaded",again:"Try again",files:"The game files did not load. Check your internet.",offline:"No internet. Check your connection."},
+ fr:{lang:"Langue",music:"Musique",sounds:"Sons",load:"Chargement",wait:"Connexion perdue. On la rétablit",title:"Le jeu n’a pas pu se charger",again:"Réessayer",files:"Les fichiers du jeu ne se sont pas chargés. Vérifie ton internet.",offline:"Pas d’internet. Vérifie ta connexion."}
 });
 export function mountSplash(doc,{patience=PATIENCE}={}){
  const root=doc.getElementById("splash"),win=doc.defaultView;

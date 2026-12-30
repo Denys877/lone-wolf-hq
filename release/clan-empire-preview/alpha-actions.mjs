@@ -7,7 +7,7 @@ export function alphaActions(snapshot,language,{enableDaily=false,enableBosses=f
  if(!c)return [];
  const actions=[];
  if(enableDaily===true){
-  const daily={ru:"Ежедневная награда",uk:"Щоденна нагорода",en:"Daily reward"};
+  const daily={ru:"Ежедневная награда",uk:"Щоденна нагорода",en:"Daily reward",fr:"Récompense du jour"};
   actions.push({kind:"daily",args:[],label:daily[language]??daily.ru});
  }
  if(enableBosses===true){

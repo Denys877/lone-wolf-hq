@@ -23,7 +23,7 @@ test("the code of the game stays light",async()=>{
  // 115 with the outer market: its numbers and its counter.
  // 112 with the fight and the dome of a raid on the map.
  // 113 with the palace in the middle of the map.
- assert.ok(modules.length<=115,"modules: "+modules.length);
+ assert.ok(modules.length<=116,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
@@ -53,5 +53,6 @@ test("the code of the game stays light",async()=>{
  // 432 with the outer market: the counter, the sale and its help in three languages.
  // 433 with the part of a squad that may leave the palace.
  // 434 with the help about squads of clanmates in the palace.
- assert.ok(total<=434,"compressed KB: "+total);
+ // 486 with the French language: a fourth voice in every window and its own stories.
+ assert.ok(total<=486,"compressed KB: "+total);
 });

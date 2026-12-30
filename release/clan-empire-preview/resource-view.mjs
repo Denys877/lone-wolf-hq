@@ -36,7 +36,18 @@ const text={
   claw:"From predators on a hunt. Used to hire a commander.",
   trophy:"A rare find from strong beasts. Used to hire a commander.",
   wood:"Cut by the sawmill, brought by the squad, kept in the storehouse. Used for buildings and warriors.",
-  food:"Cooked on the fire from meat. Restores energy. Eat it below, under “Ready food”, or by the fire."}}
+  food:"Cooked on the fire from meat. Restores energy. Eat it below, under “Ready food”, or by the fire."}},
+ fr:{title:"Ressources",hint:"Touche une ressource pour savoir où la trouver.",things:"Objets",wood:"Bois",food:"Plats prêts",of:"sur",about:{
+  hide:"Des chasses et des expéditions. Pour l’équipement, la tanière et les gardes.",
+  bone:"Des chasses et des expéditions. Pour l’équipement et les bâtiments.",
+  fang:"Des sangliers, des loups et des boss. Pour les bijoux, les guerriers et les bâtiments.",
+  ore:"De la mine sur la carte du monde et des expéditions. Pour l’équipement peu commun et mieux, et pour les bâtiments.",
+  essence:"Des boss et des bêtes les plus fortes. Pour l’équipement épique et légendaire et pour la tanière.",
+  meat:"De la chasse. Pour cuisiner sur le feu et pour les pisteurs.",
+  claw:"Des prédateurs à la chasse. Pour engager un commandant.",
+  trophy:"Une trouvaille rare sur les bêtes fortes. Pour engager un commandant.",
+  wood:"Coupé par la scierie, rapporté par la troupe, gardé dans l’entrepôt. Pour les bâtiments et les guerriers.",
+  food:"Cuisinés sur le feu avec de la viande. Ils rendent de l’énergie. Mange-les plus bas, dans « Plats prêts », ou près du feu."}}
 };
 const order=["hide","bone","fang","claw","meat","ore","essence","trophy"];
 export function resourceRows(snapshot,language="ru",now=snapshot?.character?.serverTime){

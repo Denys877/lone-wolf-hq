@@ -14,7 +14,11 @@ const words={
  en:{title:"Wolf trails",free:"Free tracks",about:`Every ${PATH_EVERY} levels the wolf gets one track. Choose a trail: there are never enough tracks for all of them.`,next:"Next track at level",
   gather:"Trail of the gatherer",lead:"Trail of the leader",guard:"Trail of the keeper",learn:"Take",top:"Max",now:"now",
   back:["🎒 Strong back","The squad carries more loot"],builder:["🔨 Quick paws","Building goes faster"],fury:["🔥 Fury of the pack","The squad attacks harder"],teacher:["🎯 Mentor","Warriors train faster"],ward:["🧱 Home ground","The lair is better defended against raids"],herbs:["🌿 Herbalist","The wounded recover faster"],
-  reset:"Start the trails again",sure:"Sure? All tracks become free",wait:"You can start again in",refused:"That did not work. Check your tracks and try again."}
+  reset:"Start the trails again",sure:"Sure? All tracks become free",wait:"You can start again in",refused:"That did not work. Check your tracks and try again."},
+ fr:{title:"Sentiers du loup",free:"Traces libres",about:`Tous les ${PATH_EVERY} niveaux, le loup reçoit une trace. Choisis un sentier : il n’y a jamais assez de traces pour tous.`,next:"Prochaine trace au niveau",
+  gather:"Sentier du cueilleur",lead:"Sentier du meneur",guard:"Sentier du gardien",learn:"Prendre",top:"Max",now:"maintenant",
+  back:["🎒 Dos solide","La troupe porte plus de butin"],builder:["🔨 Pattes agiles","Les constructions vont plus vite"],fury:["🔥 Fureur de la meute","La troupe attaque plus fort"],teacher:["🎯 Mentor","Les guerriers se forment plus vite"],ward:["🧱 Terre natale","Le repaire est mieux défendu contre les raids"],herbs:["🌿 Herboriste","Les blessés se remettent plus vite"],
+  reset:"Recommencer les sentiers",sure:"C’est sûr ? Toutes les traces redeviennent libres",wait:"Tu pourras recommencer dans",refused:"Ça n’a pas marché. Vérifie tes traces et réessaie."}
 };
 export const pathWords=language=>words[language]??words.ru;
 const faster=["builder","teacher","herbs"],asked=new WeakMap(),refused=new WeakSet();

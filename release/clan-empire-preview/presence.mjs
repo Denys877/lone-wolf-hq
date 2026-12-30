@@ -1,5 +1,5 @@
 // The number of players in the game, refreshed once a minute while visible.
-const words={ru:"Сейчас в игре",uk:"Зараз у грі",en:"Playing now"};
+const words={ru:"Сейчас в игре",uk:"Зараз у грі",en:"Playing now",fr:"En jeu maintenant"};
 export const PING_MS=60000;
 export function mountPresence({doc,root,ping,onInvite=()=>{},onCount=()=>{},ready=()=>true,language}){
  if(!root||typeof ping!=="function")return Object.freeze({setLanguage(){},close(){}});

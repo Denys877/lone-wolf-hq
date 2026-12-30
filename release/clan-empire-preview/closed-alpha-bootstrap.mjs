@@ -7,15 +7,15 @@ const initialStages=new Map([["/v1/session/login","LOGIN"],["/v1/character/read"
 const stateErrors=new Map([["authentication_required","AUTH"],["rate_limited","RATE"],["invalid_response","INVALID"],["invalid_request","REQUEST"],["service_unavailable","SERVICE"]]);
 // What failed, told by the last answer of the server. A refused sign-in keeps its old words.
 const causes={
- auth:{ru:"Вход не завершён. Открой игру заново из тестового бота.",uk:"Вхід не завершено. Відкрий гру знову з тестового бота.",en:"Sign-in incomplete. Reopen the game from the test bot."},
- offline:{ru:"Нет интернета. Проверь связь.",uk:"Немає інтернету. Перевір зв’язок.",en:"No internet. Check your connection."},
- timeout:{ru:"Сервер отвечает слишком долго.",uk:"Сервер відповідає надто довго.",en:"The server takes too long to answer."},
- server:{ru:"Сервер недоступен. Попробуй чуть позже.",uk:"Сервер недоступний. Спробуй трохи пізніше.",en:"The server is unavailable. Try a little later."},
- rate:{ru:"Слишком быстро. Подожди минуту.",uk:"Зашвидко. Зачекай хвилину.",en:"Too fast. Wait a minute."},
- player:{ru:"Сведения об игроке не пришли.",uk:"Відомості про гравця не надійшли.",en:"The player data did not arrive."},
- wolf:{ru:"Волк не загрузился.",uk:"Вовк не завантажився.",en:"The wolf did not load."}
+ auth:{ru:"Вход не завершён. Открой игру заново из тестового бота.",uk:"Вхід не завершено. Відкрий гру знову з тестового бота.",en:"Sign-in incomplete. Reopen the game from the test bot.",fr:"Connexion inachevée. Rouvre le jeu depuis le bot de test."},
+ offline:{ru:"Нет интернета. Проверь связь.",uk:"Немає інтернету. Перевір зв’язок.",en:"No internet. Check your connection.",fr:"Pas d’internet. Vérifie ta connexion."},
+ timeout:{ru:"Сервер отвечает слишком долго.",uk:"Сервер відповідає надто довго.",en:"The server takes too long to answer.",fr:"Le serveur met trop de temps à répondre."},
+ server:{ru:"Сервер недоступен. Попробуй чуть позже.",uk:"Сервер недоступний. Спробуй трохи пізніше.",en:"The server is unavailable. Try a little later.",fr:"Le serveur est indisponible. Réessaie un peu plus tard."},
+ rate:{ru:"Слишком быстро. Подожди минуту.",uk:"Зашвидко. Зачекай хвилину.",en:"Too fast. Wait a minute.",fr:"Trop vite. Attends une minute."},
+ player:{ru:"Сведения об игроке не пришли.",uk:"Відомості про гравця не надійшли.",en:"The player data did not arrive.",fr:"Les informations du joueur ne sont pas arrivées."},
+ wolf:{ru:"Волк не загрузился.",uk:"Вовк не завантажився.",en:"The wolf did not load.",fr:"Le loup ne s’est pas chargé."}
 };
-const codeWord={ru:"Код",uk:"Код",en:"Code"};
+const codeWord={ru:"Код",uk:"Код",en:"Code",fr:"Code"};
 export function failureCause(code,{online=true,late=false}={}){
  if(online===false)return "offline";
  if(/-(401|409)-|-AUTH$/.test(code))return "auth";
@@ -27,26 +27,26 @@ let forget=()=>{};
 function showFailure(doc,status,code,hint,telegram,cause="auth"){
  forget();
  const messages={
-  INVITE:{ru:"В игру пускают по приглашению. Попроси у друга ссылку: в игре есть кнопка «Пригласить волка». Твой номер Telegram:",uk:"До гри пускають за запрошенням. Попроси в друга посилання: у грі є кнопка «Запросити вовка». Твій номер Telegram:",en:"You need an invitation to play. Ask a friend for a link: the game has an \"Invite a wolf\" button. Your Telegram number:"},
-  FULL:{ru:"Мест в тесте пока нет. Попробуй зайти по этой ссылке позже.",uk:"Місць у тесті поки немає. Спробуй зайти за цим посиланням пізніше.",en:"The test is full right now. Try this link again later."},
-  REPLAY:{ru:"Открой игру через Telegram ещё раз. Если игра не откроется, закрой её и нажми Play в боте.",uk:"Цей вхід уже використано. Закрий гру й відкрий її з бота.",en:"This sign-in was already used. Close the game and reopen it from the bot."},
-  ACTIVE:{ru:"Игра уже открыта на нескольких устройствах.",uk:"Гра вже відкрита на кількох пристроях.",en:"The game is already open on several devices."},
-  WINDOW:{ru:"Слишком много входов за 10 минут.",uk:"Забагато входів за 10 хвилин.",en:"Too many sign-ins in 10 minutes."}
+  INVITE:{ru:"В игру пускают по приглашению. Попроси у друга ссылку: в игре есть кнопка «Пригласить волка». Твой номер Telegram:",uk:"До гри пускають за запрошенням. Попроси в друга посилання: у грі є кнопка «Запросити вовка». Твій номер Telegram:",en:"You need an invitation to play. Ask a friend for a link: the game has an \"Invite a wolf\" button. Your Telegram number:",fr:"Il faut une invitation pour jouer. Demande un lien à un ami : le jeu a un bouton « Inviter un loup ». Ton numéro Telegram :"},
+  FULL:{ru:"Мест в тесте пока нет. Попробуй зайти по этой ссылке позже.",uk:"Місць у тесті поки немає. Спробуй зайти за цим посиланням пізніше.",en:"The test is full right now. Try this link again later.",fr:"Le test est complet pour l’instant. Réessaie ce lien plus tard."},
+  REPLAY:{ru:"Открой игру через Telegram ещё раз. Если игра не откроется, закрой её и нажми Play в боте.",uk:"Цей вхід уже використано. Закрий гру й відкрий її з бота.",en:"This sign-in was already used. Close the game and reopen it from the bot.",fr:"Cette connexion a déjà servi. Ferme le jeu et rouvre-le depuis le bot."},
+  ACTIVE:{ru:"Игра уже открыта на нескольких устройствах.",uk:"Гра вже відкрита на кількох пристроях.",en:"The game is already open on several devices.",fr:"Le jeu est déjà ouvert sur plusieurs appareils."},
+  WINDOW:{ru:"Слишком много входов за 10 минут.",uk:"Забагато входів за 10 хвилин.",en:"Too many sign-ins in 10 minutes.",fr:"Trop de connexions en 10 minutes."}
  };
  const selector=doc.getElementById("lang");
  function render(){
-  const unavailable={ru:"Закрытая альфа недоступна. Открой игру через тестового бота Telegram.",uk:"Закрита альфа недоступна. Відкрий гру через тестового бота Telegram.",en:"Closed alpha unavailable. Open the game from the Telegram test bot."};
+  const unavailable={ru:"Закрытая альфа недоступна. Открой игру через тестового бота Telegram.",uk:"Закрита альфа недоступна. Відкрий гру через тестового бота Telegram.",en:"Closed alpha unavailable. Open the game from the Telegram test bot.",fr:"L’alpha fermée est indisponible. Ouvre le jeu depuis le bot de test Telegram."};
   if(hint){
-   const lang=["ru","uk","en"].includes(selector?.value)?selector.value:"ru";
-   const wait={ru:"Открой игру из бота через",uk:"Відкрий гру з бота через",en:"Reopen from the bot in"};
-   const unit={ru:"мин.",uk:"хв.",en:"min."};
+   const lang=["ru","uk","en","fr"].includes(selector?.value)?selector.value:"ru";
+   const wait={ru:"Открой игру из бота через",uk:"Відкрий гру з бота через",en:"Reopen from the bot in",fr:"Rouvre depuis le bot dans"};
+   const unit={ru:"мин.",uk:"хв.",en:"min.",fr:"min."};
    status.textContent=messages[hint.reason][lang]+(hint.minutes?" "+wait[lang]+" "+hint.minutes+" "+unit[lang]:"")+" "+code+"-"+hint.reason;
    const id=telegram?.initDataUnsafe?.user?.id;
    if(hint.reason==="INVITE"&&Number.isSafeInteger(id)&&id>0&&doc.createElement&&status.append){
     status.textContent=messages.INVITE[lang]+" "+id;
     const copy=doc.createElement("button");
     copy.type="button";
-    copy.textContent={ru:"Скопировать номер",uk:"Скопіювати номер",en:"Copy number"}[lang];
+    copy.textContent={ru:"Скопировать номер",uk:"Скопіювати номер",en:"Copy number",fr:"Copier le numéro"}[lang];
     copy.onclick=()=>doc.defaultView?.navigator?.clipboard?.writeText(String(id)).then(()=>{copy.textContent="✓ "+id;},()=>{});
     status.append(copy);
     return;
@@ -55,7 +55,7 @@ function showFailure(doc,status,code,hint,telegram,cause="auth"){
     const launch=gameLink;
     const reopen=doc.createElement("button");
     reopen.type="button";
-    reopen.textContent={ru:"Открыть игру заново",uk:"Відкрити гру знову",en:"Reopen game"}[lang];
+    reopen.textContent={ru:"Открыть игру заново",uk:"Відкрити гру знову",en:"Reopen game",fr:"Rouvrir le jeu"}[lang];
     reopen.onclick=()=>{
      if(typeof telegram?.openTelegramLink==="function"){
       try{telegram.openTelegramLink(launch);return;}catch{/* Use the HTTPS link on older clients. */}
@@ -66,21 +66,21 @@ function showFailure(doc,status,code,hint,telegram,cause="auth"){
     if(typeof telegram?.close==="function"){
      const close=doc.createElement("button");
      close.type="button";
-     close.textContent={ru:"Закрыть игру",uk:"Закрити гру",en:"Close game"}[lang];
+     close.textContent={ru:"Закрыть игру",uk:"Закрити гру",en:"Close game",fr:"Fermer le jeu"}[lang];
      close.onclick=()=>telegram.close();
      status.append(close);
     }
    }
    return;
   }
-  const lang=["ru","uk","en"].includes(selector?.value)?selector.value:"ru";
+  const lang=["ru","uk","en","fr"].includes(selector?.value)?selector.value:"ru";
   status.textContent=code?causes[cause][lang]+" "+codeWord[lang]+": "+code:unavailable[lang];
  }
  render();
  selector?.addEventListener?.("change",render);
  forget=()=>{selector?.removeEventListener?.("change",render);forget=()=>{};};
 }
-const refusedTitle={ru:"Вход не завершён",uk:"Вхід не завершено",en:"Sign-in incomplete"};
+const refusedTitle={ru:"Вход не завершён",uk:"Вхід не завершено",en:"Sign-in incomplete",fr:"Connexion inachevée"};
 // Use Telegram's native window controls. An unavailable bridge must not block login.
 export function configureGameWindow(doc,app){
  if(!app)return;
@@ -102,7 +102,7 @@ export function configureGameWindow(doc,app){
   doc.documentElement?.classList.toggle("game-fullscreen",!!app.isFullscreen);
   if(control){
    control.hidden=!!app.isFullscreen;
-   control.textContent=({ru:"На весь экран",uk:"На весь екран",en:"Full screen"})[language?.value]??"Full screen";
+   control.textContent=({ru:"На весь экран",uk:"На весь екран",en:"Full screen",fr:"Plein écran"})[language?.value]??"Full screen";
   }
  };
  const request=()=>call("requestFullscreen");
@@ -118,7 +118,8 @@ const gameLink="https://t.me/LoneWolfClanEmpireTestBot?startapp";
 const invites={
  ru:["🐺 Пригласить волка","Вступай в мою стаю в LONE WOLF: CLAN EMPIRE! 🐺 Открой ссылку и создай своего волка."],
  uk:["🐺 Запросити вовка","Вступай до моєї зграї в LONE WOLF: CLAN EMPIRE! 🐺 Відкрий посилання та створи свого вовка."],
- en:["🐺 Invite a wolf","Join my pack in LONE WOLF: CLAN EMPIRE! 🐺 Open the link and create your wolf."]
+ en:["🐺 Invite a wolf","Join my pack in LONE WOLF: CLAN EMPIRE! 🐺 Open the link and create your wolf."],
+ fr:["🐺 Inviter un loup","Rejoins ma meute dans LONE WOLF: CLAN EMPIRE ! 🐺 Ouvre le lien et crée ton loup."]
 };
 export function setupInvite(doc,telegram){
  const button=doc.getElementById("invite"),selector=doc.getElementById("lang");
@@ -218,9 +219,10 @@ export async function bootClosedAlpha({doc,telegram,fetchImpl=fetch,start=startI
  }
 }
 // Remember the choice before entry reads it for the first render.
-export function restoreLanguage(select,storage=()=>localStorage){
+export function restoreLanguage(select,storage=()=>localStorage,code=()=>globalThis.Telegram?.WebApp?.initDataUnsafe?.user?.language_code){
  const key="clan-empire.language";
- try{const saved=storage().getItem(key);if(["ru","uk","en"].includes(saved))select.value=saved;}catch{}
+ // A French Telegram opens in French until the player chooses.
+ try{const saved=storage().getItem(key);if(["ru","uk","en","fr"].includes(saved))select.value=saved;else if(String(code()).startsWith("fr"))select.value="fr";}catch{}
  select.addEventListener("change",()=>{try{storage().setItem(key,select.value);}catch{}});
 }
 // Back returns from a window to the home scene. Before that screen exists it folds open sections. With none open, Telegram closes as usual.
@@ -241,7 +243,7 @@ if(typeof document!=="undefined")void bootClosedAlpha({doc:document,telegram:glo
 function setupMusic(toggle){
  const lang=document.getElementById("lang");
  const label=document.getElementById("music-label"),speech=document.querySelector("label[for=lang]");
- const translate=()=>{speech.textContent=({ru:"Язык",uk:"Мова",en:"Language"})[lang.value]||"Language";label.textContent=({ru:"Музыка",uk:"Музика",en:"Music"})[lang.value]||"Music";};
+ const translate=()=>{speech.textContent=({ru:"Язык",uk:"Мова",en:"Language",fr:"Langue"})[lang.value]||"Language";label.textContent=({ru:"Музыка",uk:"Музика",en:"Music",fr:"Musique"})[lang.value]||"Music";};
  translate();
  lang.addEventListener("change",translate);
  const track=new Audio();
@@ -277,7 +279,7 @@ if(typeof document!=="undefined"&&document.getElementById("music"))setupMusic(do
 function setupFeedback(toggle){
  const lang=document.getElementById("lang");
  const label=document.getElementById("effects-label");
- const translate=()=>{label.textContent=({ru:"Звуки",uk:"Звуки",en:"Sounds"})[lang.value]||"Sounds";};
+ const translate=()=>{label.textContent=({ru:"Звуки",uk:"Звуки",en:"Sounds",fr:"Sons"})[lang.value]||"Sounds";};
  translate();
  lang.addEventListener("change",translate);
  const key="clan-empire.effects";

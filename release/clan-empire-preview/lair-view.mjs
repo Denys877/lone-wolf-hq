@@ -96,7 +96,17 @@ export const words={
   founded:"The lair is founded. A little wood is already in store.",started:"Building has begun. It continues even if you close the game.",healed:"You rested by the fire.",
   dust:"Moon dust",take:"Take the dust of the day",taken:"The dust of the day is taken. The world boss and places of lv. 3–4 on the map give more.",sped:"The moon dust worked: less time to wait.",got:"You take the moon dust of the day. It speeds up building, training and healing.",second:"A second construction at the same time opens with a den of lv.",
   d:"d",h:"h",m:"min",
-  errors:{lair_unavailable:"Not available right now. Refresh the game.",insufficient_crystals:"Not enough crystals.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough materials.",already_full:"Health is already full."}}
+  errors:{lair_unavailable:"Not available right now. Refresh the game.",insufficient_crystals:"Not enough crystals.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough materials.",already_full:"Health is already full."}},
+ fr:{title:"Repaire",intro:"Le lieu où le loup se repose et prend des forces. Bâtis ton repaire : ta forteresse commence ici.",found:"Fonder le repaire · gratuit",close:"Fermer",tap:"Touche un bâtiment pour l’améliorer.",squad:"Troupe",home:"La troupe est de retour !",away:"Troupe en route",training:"Entraînement",plot:"Construire",
+  names:["Tanière","Scierie","Entrepôt","Caserne","Palissade","Marché extérieur"],hints:["Le repos rend","Bois par heure","Bois stocké","Places de guerriers","Défense du repaire plus forte de","Lots au comptoir"],
+  wallPrize:`🎁 Construire la palissade rapporte automatiquement ${WALL_PRIZE} 💎, une seule fois.`,traps:"Pièges",set:"Poser",trapHint:"Un piège blesse un assaillant avant le combat, mais ensemble ils ne prennent pas plus d’un tiers de la troupe. Un piège déclenché doit être reposé.",trapFull:"Tous les pièges sont posés",trapSet:"Les pièges sont posés. Une surprise attend les visiteurs indésirables.",wallHint:"Construis la palissade : elle renforce la défense contre les raids et a de la place pour des pièges.",
+  level:"Niv.",wood:"Bois",perHour:"par heure",full:"entrepôt plein",gold:"Or",upgrade:"Améliorer au niv.",raise:"Construire",denLevel:"Il faut une tanière de niv.",time:"Temps",need:"Il manque",
+  hero:"Il faut un héros de niv.",den:"Améliore d’abord la tanière",busy:"Termine d’abord la construction en cours",max:"Niveau maximum",building:"En construction",left:"reste",ready:"C’est prêt ! Actualise le jeu",speed:"Terminer maintenant",poor:"Pas assez de cristaux",hurried:"Terminé d’un coup. Dépensé 💎",
+  rest:"Se reposer",restIn:"Repos possible dans",healthy:"Santé et énergie au maximum",hunting:"Termine d’abord ta chasse",
+  founded:"Le repaire est fondé. Il y a déjà un peu de bois en réserve.",started:"La construction a commencé. Elle continue même si tu fermes le jeu.",healed:"Le repos près du feu t’a fait du bien.",
+  dust:"Poussière de lune",take:"Prendre la poussière du jour",taken:"La poussière du jour est prise. Le boss mondial et les lieux de niv. 3–4 sur la carte en donnent aussi.",sped:"La poussière de lune a agi : l’attente est plus courte.",got:"Tu prends la poussière de lune du jour. Elle accélère les constructions, la formation et les soins.",second:"Une deuxième construction en même temps s’ouvre avec une tanière de niv.",
+  d:"j",h:"h",m:"min",
+  errors:{lair_unavailable:"Impossible pour l’instant. Actualise le jeu.",insufficient_crystals:"Pas assez de cristaux.",insufficient_gold:"Pas assez d’or.",insufficient_materials:"Pas assez de matériaux.",already_full:"La santé est déjà pleine."}}
 };
 export const icons=["🐺","🪵","📦","⚔️","🛡","⚖️"];
 export function duration(ms,t){

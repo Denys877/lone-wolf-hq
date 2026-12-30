@@ -10,7 +10,8 @@ import {fightLayers,fightWolf} from "./wolf-gear.mjs";
 const W=400,H=300,GROUND=273,HERO=196,HX=100,FX=300,TAU=Math.PI*2;
 const words={ru:{miss:"Мимо",block:"Блок",dodge:"Уклон",aimed:"Точно!",counter:"Контрудар!",aim:"Цель взята",trap:"Ловушка!",win:"Победа",loss:"Поражение",gone:"Бой окончен",skip:"Пропустить",lv:"ур."},
  uk:{miss:"Повз",block:"Блок",dodge:"Ухил",aimed:"Влучно!",counter:"Контрудар!",aim:"Ціль узято",trap:"Пастка!",win:"Перемога",loss:"Поразка",gone:"Бій завершено",skip:"Пропустити",lv:"рів."},
- en:{miss:"Miss",block:"Block",dodge:"Dodge",aimed:"Precise!",counter:"Counter!",aim:"Target locked",trap:"Trapped!",win:"Victory",loss:"Defeat",gone:"The fight is over",skip:"Skip",lv:"lv."}};
+ en:{miss:"Miss",block:"Block",dodge:"Dodge",aimed:"Precise!",counter:"Counter!",aim:"Target locked",trap:"Trapped!",win:"Victory",loss:"Defeat",gone:"The fight is over",skip:"Skip",lv:"lv."},
+ fr:{miss:"Raté",block:"Bloqué",dodge:"Esquive",aimed:"Précis !",counter:"Riposte !",aim:"Cible verrouillée",trap:"Pris au piège !",win:"Victoire",loss:"Défaite",gone:"Le combat est terminé",skip:"Passer",lv:"niv."}};
 const steel={common:"#e8edf5",uncommon:"#8df0a0",rare:"#7cc0ff",epic:"#c890ff",legendary:"#ffd36a"};
 // The pieces of a figure share one sheet; the cloak moves as a tail does. Joints as
 // shares: the elbow of the sword arm, the paws (x, y, width); tall: drawn height;

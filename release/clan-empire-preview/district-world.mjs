@@ -1,13 +1,13 @@
 // The districts of the world. Each is a whole map of its own with its lairs,
 // places, strongholds, boss and ratings; only the first one is open for now.
-const name=(ru,uk,en)=>Object.freeze({ru,uk,en});
+const name=(ru,uk,en,fr)=>Object.freeze({ru,uk,en,fr});
 export const FIRST=1;
 export const DISTRICTS=Object.freeze([
- {id:1,mark:"🐺",name:name("Земли Первой Стаи","Землі Першої Зграї","Lands of the First Pack"),open:true},
- {id:2,mark:"🌑",name:name("Долина Чёрной Луны","Долина Чорного Місяця","Valley of the Black Moon"),open:false},
- {id:3,mark:"❄️",name:name("Край Ледяного Клыка","Край Крижаного Ікла","Land of the Ice Fang"),open:false},
- {id:4,mark:"🔥",name:name("Земли Огненной Пасти","Землі Вогняної Пащі","Lands of the Fiery Maw"),open:false},
- {id:5,mark:"🌲",name:name("Лес Древних Волков","Ліс Давніх Вовків","Forest of the Ancient Wolves"),open:false},
- {id:6,mark:"🌕",name:name("Владения Кровавой Луны","Володіння Кривавого Місяця","Realm of the Blood Moon"),open:false}
+ {id:1,mark:"🐺",name:name("Земли Первой Стаи","Землі Першої Зграї","Lands of the First Pack","Terres de la première meute"),open:true},
+ {id:2,mark:"🌑",name:name("Долина Чёрной Луны","Долина Чорного Місяця","Valley of the Black Moon","Vallée de la lune noire"),open:false},
+ {id:3,mark:"❄️",name:name("Край Ледяного Клыка","Край Крижаного Ікла","Land of the Ice Fang","Pays du croc de glace"),open:false},
+ {id:4,mark:"🔥",name:name("Земли Огненной Пасти","Землі Вогняної Пащі","Lands of the Fiery Maw","Terres de la gueule de feu"),open:false},
+ {id:5,mark:"🌲",name:name("Лес Древних Волков","Ліс Давніх Вовків","Forest of the Ancient Wolves","Forêt des loups anciens"),open:false},
+ {id:6,mark:"🌕",name:name("Владения Кровавой Луны","Володіння Кривавого Місяця","Realm of the Blood Moon","Domaine de la lune de sang"),open:false}
 ].map(Object.freeze));
 export const districtName=(id,language)=>{const d=DISTRICTS.find(x=>x.id===id)??DISTRICTS[0];return d.name[language]??d.name.ru;};

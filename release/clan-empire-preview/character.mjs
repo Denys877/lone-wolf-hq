@@ -3,7 +3,8 @@ import {renderAppearance} from "./appearance.mjs";
 const translations={
  ru:{gold:"Золото",crystals:"Кристаллы",demo:"ДЕМОНСТРАЦИЯ · тестовые данные",level:"Уровень",health:"Здоровье",energy:"Энергия",xp:"Опыт",strength:"Сила",defense:"Защита",endurance:"Выносливость",id:"Номер волка",max:"Максимум",notice:"Это предварительный интерфейс. Не подключён к игровому серверу."},
  uk:{gold:"Золото",crystals:"Кристали",demo:"ДЕМОНСТРАЦІЯ · тестові дані",level:"Рівень",health:"Здоров’я",energy:"Енергія",xp:"Досвід",strength:"Сила",defense:"Захист",endurance:"Витривалість",id:"Номер волка",max:"Максимум",notice:"Це попередній інтерфейс. Не підключений до ігрового сервера."},
- en:{gold:"Gold",crystals:"Crystals",demo:"DEMO · sample data",level:"Level",health:"Health",energy:"Energy",xp:"Experience",strength:"Strength",defense:"Defense",endurance:"Endurance",id:"Character ID",max:"Maximum",notice:"This is a preview. It is not connected to the game server."}
+ en:{gold:"Gold",crystals:"Crystals",demo:"DEMO · sample data",level:"Level",health:"Health",energy:"Energy",xp:"Experience",strength:"Strength",defense:"Defense",endurance:"Endurance",id:"Character ID",max:"Maximum",notice:"This is a preview. It is not connected to the game server."},
+ fr:{gold:"Or",crystals:"Cristaux",demo:"DÉMO · données d’exemple",level:"Niveau",health:"Santé",energy:"Énergie",xp:"Expérience",strength:"Force",defense:"Défense",endurance:"Endurance",id:"Numéro du personnage",max:"Maximum",notice:"Ceci est un aperçu. Il n’est pas relié au serveur du jeu."}
 };
 export function renderCharacter(doc,p,lang="ru",{demo=true,inventory=null}={}){
  const t=translations[lang]??translations.ru;

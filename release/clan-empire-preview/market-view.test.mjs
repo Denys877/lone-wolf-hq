@@ -31,7 +31,7 @@ test("the market stands beside the other buildings only when the database knows 
 });
 test("every refusal of the market is explained and releases the order",async()=>{
  const controller=await readFile(new URL("./v04-controller.mjs",import.meta.url),"utf8"),api=await readFile(new URL("../../server/clan-empire/character-api.mjs",import.meta.url),"utf8"),known=/lair:\[([^\]]+)\]/.exec(controller)[1];
- for(const why of ["lot_gone","trade_limit","insufficient_gold","insufficient_materials","lair_unavailable"]){assert.ok(known.includes(`"${why}"`)&&api.includes(`"${why}"`),why);for(const l of ["ru","uk","en"])assert.ok(marketError(why,l).length>10);}
- const t={wood:"W"};for(const l of ["ru","uk","en"])for(const r of [{trade:"sell",item:"wood",n:10},{trade:"buy",item:"ore",n:1,arrives:1},{trade:"goods",item:"claw",n:1},{trade:"gold",gold:5}])assert.doesNotMatch(marketMessage(r,l,t),/undefined|^$/);
+ for(const why of ["lot_gone","trade_limit","insufficient_gold","insufficient_materials","lair_unavailable"]){assert.ok(known.includes(`"${why}"`)&&api.includes(`"${why}"`),why);for(const l of ["ru","uk","en","fr"])assert.ok(marketError(why,l).length>10);}
+ const t={wood:"W"};for(const l of ["ru","uk","en","fr"])for(const r of [{trade:"sell",item:"wood",n:10},{trade:"buy",item:"ore",n:1,arrives:1},{trade:"goods",item:"claw",n:1},{trade:"gold",gold:5}])assert.doesNotMatch(marketMessage(r,l,t),/undefined|^$/);
  assert.equal(marketMessage(null,"ru",t),"");
 });

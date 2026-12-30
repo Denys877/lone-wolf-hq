@@ -11,7 +11,9 @@ const words={
  uk:{title:"Що може випасти",note:"Після кожної перемоги на полюванні чи над босом є шанс знайти річ. Коли рюкзак повний, речі не випадають. Знайдене лежить у рюкзаку.",from:"Відкриється з рівня",odds:"приблизно 1 раз за N перемог",found:"Знайдено",
   rarity:["Звичайні","Незвичайні","Рідкісні","Епічні","Легендарні"],slots:["Шолом","Обладунок","Клинок","Рукавиці","Щит","Чоботи","Амулет","Каблучка","Артефакт"]},
  en:{title:"What you may find",note:"Every victory on a hunt or over a boss has a chance to bring an item. Nothing drops while the backpack is full. Finds go to your backpack.",from:"Opens at level",odds:"about once in N victories",found:"Found",
-  rarity:["Common","Uncommon","Rare","Epic","Legendary"],slots:["Helmet","Armor","Blade","Gloves","Shield","Boots","Amulet","Ring","Artifact"]}
+  rarity:["Common","Uncommon","Rare","Epic","Legendary"],slots:["Helmet","Armor","Blade","Gloves","Shield","Boots","Amulet","Ring","Artifact"]},
+ fr:{title:"Ce que tu peux trouver",note:"Chaque victoire à la chasse ou sur un boss a une chance de rapporter un objet. Rien ne tombe si le sac à dos est plein. Les trouvailles vont dans le sac.",from:"S’ouvre au niveau",odds:"environ une fois en N victoires",found:"Trouvés",
+  rarity:["Commun","Peu commun","Rare","Épique","Légendaire"],slots:["Casque","Armure","Lame","Gants","Bouclier","Bottes","Amulette","Anneau","Artefact"]}
 };
 export const lootWords=language=>words[language]??words.ru;
 // Chance of each rarity after one victory; 0 = this level cannot find it yet.

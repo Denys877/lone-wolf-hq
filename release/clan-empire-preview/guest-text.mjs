@@ -207,5 +207,74 @@ const en={
   ["Leave the stone by the fire","The stone opens like a small box. Sturdy fangs lie inside. The fog clears, and the forest falls quiet again."],
   ["Reveal the stone's secret","The stone shows the forgotten trails of the night forest. You remember them as the silver light slowly fades."]]}
 ]};
-const texts={ru,uk,en};
+const fr={
+ ui:{tracks:"Traces du visiteur de la nuit",close:"Fermer",gift:"Récompense",got:"Reçu",gold:"Or",xp:"Exp.",tomorrow:"Les traces ont disparu. Un nouveau visiteur viendra demain.",end:"Les traces ont disparu. Toutes les histoires sont racontées.",reconnect:"Connexion perdue. On la rétablit, tu n’as rien à toucher…"},
+ stories:[
+ {title:"Le voyageur sans route",start:"D’étranges traces apparaissent près du feu. Un voyageur au manteau déchiré sort du noir. Il demande le chemin du vieux col, mais nomme un sentier disparu depuis longtemps.",picks:[
+  ["Montrer le nouveau sentier","Le voyageur te remercie de ton aide et laisse quelques pièces près du feu."],
+  ["Poser des questions sur le col","Le voyageur parle de routes oubliées. Tu connais mieux maintenant la forêt de nuit."],
+  ["Offrir un endroit pour dormir","Au matin, le voyageur est parti. Un solide croc de bête est posé là où il dormait."]]},
+ {title:"Le petit pisteur",start:"Quelque chose froisse les feuilles derrière la tente. Un louveteau perdu regarde depuis les buissons. Il veut avoir l’air féroce, mais sa queue trahit sa peur.",picks:[
+  ["Lui apprendre à lire les traces","Le louveteau apprend vite à distinguer les traces. En chemin, tu remarques quelques signes utiles."],
+  ["Le ramener à sa famille","La meute accueille le louveteau près du ruisseau. Les anciens te remercient et partagent leurs réserves."],
+  ["Partager un repas près du feu","La mère du louveteau arrive bientôt. Elle laisse un peu d’or en remerciement."]]},
+ {title:"L’ombre du vieux pin",start:"Une grande ombre bouge entre les arbres. Elle répète chacun de tes pas mais ne s’approche jamais. Près du pin, une pierre porte trois entailles profondes.",picks:[
+  ["Toucher la pierre","L’ombre disparaît. Une réserve de minerai de fer s’ouvre sous la pierre."],
+  ["En faire trois fois le tour","La pierre tourne sans bruit. Une vieille bourse d’or est cachée dessous."],
+  ["Imiter l’ombre","L’ombre montre un geste de chasse oublié. Tu en retiens chaque pas."]]},
+ {title:"Le retour du voyageur",start:{
+  a:"Le voyageur au manteau déchiré est revenu près du feu. Le nouveau sentier l’a mené droit au col. Il a maintenant une carte avec une marque près du vieux chêne.",
+  b:"Un voyageur familier sort de la forêt. Il se souvient de tes questions sur le col. Aujourd’hui il a une réponse : un sentier oublié est caché derrière le vieux chêne.",
+  c:"Un voyageur familier apparaît près du feu. Il se souvient de l’abri bien chaud. En remerciement, il propose de révéler le secret du vieux chêne."},picks:[
+  ["L’aider à faire son sac","Le voyageur serre le dernier nœud de son sac, te remercie et laisse un peu d’or."],
+  ["Demander un récit de voyage","Le voyageur explique comment trouver sa route même dans un épais brouillard. Cela servira en forêt."],
+  ["Aller au vieux chêne","Il y a une cachette sous les racines du chêne. Dedans, du minerai de fer laissé par des voyageurs d’autrefois."]]},
+ {title:"Le marchand de silence",start:"Un marchand au sac énorme arrive près du feu. Il jure qu’il vend du vrai silence de forêt. Mais le sac ronfle très fort et saute de temps en temps.",picks:[
+  ["Regarder dans le sac","Un petit sanglier dort à l’intérieur. Le marchand rougit et te donne de bonnes peaux pour garder son secret."],
+  ["Réveiller le silence","Le sanglier se réveille et s’enfuit. Le marchand éclate de rire et t’offre de la viande séchée de ses réserves."],
+  ["Demander une leçon de commerce","Le marchand explique comment vendre un sac vide au prix fort. Tu connais la ruse, même si rien n’oblige à s’en servir."]]},
+ {title:"Le vieux loup près du feu",start:"Un loup gris au bâton de bois vient près du feu. Il regarde longtemps les flammes, puis dit : « Le feu se souvient de plus de choses que nous. » Un croissant est sculpté sur le bâton.",picks:[
+  ["Écouter le vieux loup","Le vieux loup parle de sentiers de chasse oubliés. Tu apprends à trouver ta route même sans lune."],
+  ["Poser une question sur le bâton","Le vieux loup montre une marque de chasseurs. Elle mène à un ancien abri avec une réserve d’os solides."],
+  ["Offrir une place près du feu","Le vieux loup remercie pour la chaleur et partage la viande séchée de son sac. Il promet de revenir un jour."]]},
+ {title:"Un corbeau très important",start:"Un énorme corbeau se pose sur le tableau des quêtes. Un mot est attaché à sa patte : « Urgent ! On cherche le loup le plus sage ! » Le corbeau croasse avec solennité et attend une réponse.",picks:[
+  ["Lire le message","Le mot contient une énigme sur les bêtes de la forêt. La réponse révèle une vieille ruse de pisteur. Le corbeau croasse, satisfait."],
+  ["Demander une récompense","Le corbeau hoche la tête et laisse tomber un croc de bête à tes pattes. Il semble se trouver très généreux."],
+  ["Croasser en réponse","Le corbeau se tait, surpris, puis te mène à un panier de viande laissé par des chasseurs. La réponse a dû lui plaire."]]},
+ {title:"Le cerf dans les épines",start:"Un souffle lourd vient de tout près du camp. Un jeune cerf est pris dans des branches épineuses. Il veut se dégager, mais les branches tiennent bon.",picks:[
+  ["Libérer le cerf","Le cerf sort du fourré et s’enfuit. Parmi les branches, il y a de vieilles peaux laissées par des chasseurs."],
+  ["Trouver une issue sûre","Tu trouves un passage étroit entre les buissons. Le cerf sort tout seul, et tu découvres un nouveau sentier dans la forêt épaisse."],
+  ["Appeler le garde de la forêt","Le garde libère le cerf et te remercie de ton aide. En échange, il donne de solides griffes de sa collection."]]},
+ {title:"L’inconnue du brouillard",start:"Une louve au manteau gris sort du brouillard de la nuit. Ses yeux reflètent la lune. Elle pose une pierre noire près du feu et te demande de la garder jusqu’à votre prochaine rencontre.",picks:[
+  ["Cacher la pierre près du feu","L’inconnue te remercie de ta prudence et laisse un croc de bête. La pierre noire attend son retour."],
+  ["Poser une question sur la pierre","La louve parle de signes anciens et de sentiers oubliés. Tu apprends à lire les marques des vieux arbres."],
+  ["Offrir un abri","L’inconnue accepte de se reposer près du feu. Avant de partir, elle donne des peaux douces pour ton hospitalité."]]},
+ {title:"Le forgeron sans marteau",start:"Un forgeron fatigué arrive près du feu. Une boucle vide pend à sa ceinture. « J’ai perdu mon marteau, mais trouvé trois fers à cheval », grommelle-t-il. Du fer tinte dans son sac.",picks:[
+  ["Aider à trouver le marteau","Le marteau est près du ruisseau. Ravi, le forgeron donne une partie de son minerai de fer."],
+  ["Proposer une autre méthode","Le forgeron essaie avec une lourde pierre. Le résultat est tordu mais amusant. Tu retiens quelques astuces de forge."],
+  ["Poser une question sur les fers","Le forgeron avoue avoir trouvé les fers sur le vieux sentier. Il rit et t’offre de la viande de son sac."]]},
+ {title:"La dernière leçon",start:{
+  a:"Le loup gris revient près du feu. Il se souvient de ton attention pour les histoires. Aujourd’hui, il propose de mettre à l’épreuve un vieux secret de chasse.",
+  b:"Le loup gris apparaît de nouveau près du feu. Il se souvient de ton intérêt pour le signe de son bâton. Aujourd’hui, le vieux visiteur propose de révéler le secret du croissant.",
+  c:"Un loup gris familier apparaît près du feu. Il se souvient de la place au chaud près des flammes. Aujourd’hui, il veut partager une dernière leçon."},picks:[
+  ["Trouver l’ancienne marque","Un camp de chasse abandonné se cache près d’un arbre très vieux. Il y a des os solides à l’intérieur."],
+  ["Demander un souvenir","Le vieux loup sort des griffes de bête de son sac. « Qu’elles te le rappellent : sans sagesse, la force vaut peu », dit-il."],
+  ["Passer l’épreuve","Le vieux loup t’apprend à sentir le mouvement même dans le noir complet. Ce savoir servira à la chasse."]]},
+ {title:"La voix sous la terre",start:"Près du feu, le sol se met à vibrer. Une voix monte de sous les racines : « Qui a troublé mon sommeil ? » Une faible lumière bleue tremble entre les pierres.",picks:[
+  ["Raconter une histoire drôle","Un grand rire résonne sous la terre. La voix remercie pour ce bon moment et indique des peaux laissées par des chasseurs."],
+  ["Répondre à la voix","La voix pose trois énigmes sur les bêtes de la forêt. Après les réponses, tu apprends un vieux secret de ce lieu."],
+  ["Suivre la vibration","La vibration mène à une vieille mine abandonnée. Du minerai de fer laissé par les mineurs d’autrefois est posé à l’entrée."]]},
+ {title:"Le fantôme du vieux sentier",start:"La silhouette transparente d’un loup apparaît au bord du camp. Ses pattes ne laissent aucune trace. Le fantôme regarde la forêt et dit tout bas : « J’ai oublié le chemin de la maison. »",picks:[
+  ["Montrer la route par les étoiles","Le fantôme se souvient de la vieille route et se dissout dans la lune. Son récit t’aide à comprendre le ciel de la nuit."],
+  ["Trouver le signe oublié","Il y a une marque de chasseurs sur un vieil arbre. À côté pend un sac oublié avec un solide croc de bête."],
+  ["L’accompagner au ruisseau","Le fantôme disparaît près du ruisseau en laissant une faible lueur. Des os solides, portés par le courant, sont sur la rive."]]},
+ {title:"Quand le brouillard se lève",start:{
+  a:"La louve au manteau gris revient avant l’aube. Pendant tout ce temps, la pierre noire est restée en lieu sûr. Elle brille maintenant d’une douce lumière d’argent.",
+  b:"Une louve familière sort du brouillard. Elle se souvient de tes questions sur la pierre noire. Aujourd’hui, l’inconnue est prête à en dire le dernier secret.",
+  c:"La louve au manteau gris apparaît près du feu. Elle se souvient de ton hospitalité. En remerciement, l’inconnue veut montrer ce que cache la pierre noire."},picks:[
+  ["Rendre la pierre","La louve te remercie d’avoir gardé le secret. Elle laisse de solides griffes et se fond dans le brouillard du matin."],
+  ["Laisser la pierre près du feu","La pierre s’ouvre comme une petite boîte. De solides crocs sont dedans. Le brouillard se lève, et la forêt redevient calme."],
+  ["Révéler le secret de la pierre","La pierre montre les sentiers oubliés de la forêt de nuit. Tu les retiens pendant que la lumière d’argent s’éteint doucement."]]}
+]};
+const texts={ru,uk,en,fr};
 export const guestText=language=>texts[language]??ru;

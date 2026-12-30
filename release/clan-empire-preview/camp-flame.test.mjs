@@ -5,10 +5,10 @@ import {flameText} from "./flame-text.mjs";
 import {guestText} from "./guest-text.mjs";
 import {flameLeft,flameGiftLine,mountFlame} from "./camp-flame.mjs";
 const DAY=86400000;
-test("fourteen tales, whole in three languages, short and for any wolf",()=>{
+test("fourteen tales, whole in four languages, short and for any wolf",()=>{
  assert.equal(TALES.length,14);
  const ui=Object.keys(flameText("ru").ui);
- for(const lang of ["ru","uk","en"]){
+ for(const lang of ["ru","uk","en","fr"]){
   const t=flameText(lang);assert.equal(t.stories.length,14);assert.deepEqual(Object.keys(t.ui),ui);
   assert.equal(new Set([...t.stories,...guestText(lang).stories].map(s=>s.title)).size,14+guestText(lang).stories.length,"no title of the night guest again");
   for(const [i,s] of t.stories.entries()){
@@ -71,7 +71,7 @@ test("the answer is shown even though the page forgets the last one while it wai
 });
 test("the kitchen: three dishes a day, a full shelf waits, the card shows prices and the pot",()=>{
  assert.deepEqual(Object.values(DISHES).map(d=>d.energy),[10,20,30]);
- for(const l of ["ru","uk","en"])assert.deepEqual(Object.keys(flameText(l).ui.dishes),Object.keys(DISHES));
+ for(const l of ["ru","uk","en","fr"])assert.deepEqual(Object.keys(flameText(l).ui.dishes),Object.keys(DISHES));
  assert.equal(flameChoice({food:{roast:KITCHEN.shelf}},"croast",DAY),null);
  const made=flameChoice(undefined,"cbaked",DAY-1);assert.equal(flameView(made.saved,DAY).food.left,3);assert.equal(flameChoice(made.saved,"croast",DAY),null,"one pot, also over midnight");
  let log=[];const sent=[],node=(tag,text)=>{const n={tag,text,setAttribute(){}};log.push(n);return n;};

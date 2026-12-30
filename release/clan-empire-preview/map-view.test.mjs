@@ -20,7 +20,7 @@ test("every place has its picture, and a page without the map markup keeps worki
  assert.equal(mountMap({doc:{getElementById:()=>null},read(){},act(){},open(){}}),null);
 });
 test("a warning names the raider in every language, and the camp marks it",()=>{
- for(const l of ["ru","uk","en"])assert.match(threatText({name:"Клык",there:720000},0,l),/Клык.*12/);
+ for(const l of ["ru","uk","en","fr"])assert.match(threatText({name:"Клык",there:720000},0,l),/Клык.*12/);
  const badge=x=>homeBadges({snapshot:{lair:{founded:true,army:{strike:{end:50}}}},steps:[],...x}).map;
  assert.deepEqual([badge({now:10}),badge({now:60}),badge({now:10,raided:true})],["","!","!"]);
 });
@@ -30,7 +30,7 @@ test("a scouting report is checked before it is shown",()=>{
 });
 test("the lines about the palace exist in every language and follow the squad",()=>{
  const t={d:"d",h:"h",m:"m"},own={f:1,start:0,there:600000},list=[1].map(id=>({id,owner:id===1?{name:"Pack",crest:1,mine:true}:null,truce:0,guards:0,squads:[],coming:id===1?[{name:"Z",there:900000,clan:{name:"Reds",crest:2}},{name:"Q",there:1000,clan:{name:"Pack",crest:1,mine:true}}]:[],log:[]}));
- for(const l of ["ru","uk","en"]){
+ for(const l of ["ru","uk","en","fr"]){
   assert.deepEqual(Object.keys(fortWords(l)).sort(),Object.keys(fortWords("ru")).sort());assert.deepEqual(Object.keys(fortWords(l).why).sort(),[...FORT_WHY].sort());assert.equal(fortWords(l).names.length,1);
   assert.match(fortAlarm({list},0,l,t),/Reds.*15/);assert.equal(fortAlarm({list},900000,l,t),"");assert.equal(fortAlarm(undefined,0,l,t),"");assert.match(fortReport({why:"driven",wounded:3},l),/3/);
   assert.match(fortTrip(own,null,0,l,t).text,/10/);assert.equal(fortTrip(own,{f:1,phase:"in",at:5},10,l,t).done,false);assert.equal(fortTrip(own,{f:1,phase:"back",at:5,why:"lost"},10,l,t).done,true);

@@ -25,12 +25,14 @@ const dailyGold=[10,15,20,25,30,40,60];
 const dailyText={
  ru:["Ежедневный вход","День","Сегодня получено","Награда за сегодня","Новый день в {t}. Пропустишь день, и серия начнётся сначала.","день","Забрать","Сначала закончи бой."],
  uk:["Щоденний вхід","День","Сьогодні отримано","Нагорода за сьогодні","Новий день о {t}. Пропустиш день, і серія почнеться спочатку.","день","Забрати","Спершу закінчи бій."],
- en:["Daily check-in","Day","Claimed today","Today's reward","New day at {t}. Miss a day and the streak starts over.","day","Claim","Finish the fight first."]
+ en:["Daily check-in","Day","Claimed today","Today's reward","New day at {t}. Miss a day and the streak starts over.","day","Claim","Finish the fight first."],
+ fr:["Présence du jour","Jour","Déjà reçu aujourd’hui","Cadeau d’aujourd’hui","Nouveau jour à {t}. Si tu manques un jour, la série recommence.","jour","Prendre","Termine d’abord le combat."]
 };
 const giftWords={
  ru:{chest:"Сундук стаи",open:"Открыть",next:"Следующий сундук",best:"Четвёртый сундук за день самый богатый",got:"Получено",lair:"Сундук и подарки ждут в логове: сначала построй его.",take:"Забрать подарок дня"},
  uk:{chest:"Скриня зграї",open:"Відкрити",next:"Наступна скриня",best:"Четверта скриня за день найбагатша",got:"Отримано",lair:"Скриня й подарунки чекають у лігві: спершу збудуй його.",take:"Забрати подарунок дня"},
- en:{chest:"Pack chest",open:"Open",next:"Next chest",best:"The fourth chest of a day is the richest",got:"Received",lair:"The chest and the gifts wait in the lair: build it first.",take:"Take the gift of the day"}
+ en:{chest:"Pack chest",open:"Open",next:"Next chest",best:"The fourth chest of a day is the richest",got:"Received",lair:"The chest and the gifts wait in the lair: build it first.",take:"Take the gift of the day"},
+ fr:{chest:"Coffre de la meute",open:"Ouvrir",next:"Prochain coffre",best:"Le quatrième coffre du jour est le plus riche",got:"Reçu",lair:"Le coffre et les cadeaux attendent au repaire : bâtis-le d’abord.",take:"Prendre le cadeau du jour"}
 };
 export const giftText=(gifts,language)=>gifts.flatMap(g=>[lootText({gold:g.gold??0,wood:g.wood??0,materials:g.materials??{}},language,true),dustText(g.dust,lairWords[language]??lairWords.ru),g.haste?HASTE_SIGN[g.haste]+" ×1":""]).filter(Boolean).join(" · ");
 const weekSign=g=>g.materials?.essence?"💎":g.dust?"🌙":g.haste?HASTE_SIGN[g.haste]:g.materials.ore?"⛏️":"🦴";
@@ -200,7 +202,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   });
   if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onHero:home?heroOrder:undefined,onMove:()=>map?.choose(),onBuy:home?order:undefined,now:clock(),onError:report});
   drawLair(display);
-  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...bossActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed&&!home)]:[]});
+  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...bossActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy",fr:"Entraînement · 5 d’énergie"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed&&!home)]:[]});
   const raids=map?.news(snapshot?.lair,clock(),language);
   home?.render({snapshot,state:display,...raids,language,claimed:!snapshot?.daily||dailyProgress(snapshot.daily).claimed,steps:snapshot?guideSteps(snapshot):[],now:snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0,
    message:actionRoot.querySelector('[role="status"]')?.textContent??"",onRetry:()=>session.retry().catch(report),onRefresh:()=>manualRefresh().catch(report)});
@@ -264,7 +266,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(closed||snapshot!==updated||state.busy||state.error||state.pending||remaining()>0)return;
   const message=doc.createElement("p");
   message.setAttribute("role","status");
-  message.textContent=({ru:"Игра обновлена",uk:"Гру оновлено",en:"Game refreshed"})[language]+" · "+new Date().toLocaleTimeString(language);
+  message.textContent=({ru:"Игра обновлена",uk:"Гру оновлено",en:"Game refreshed",fr:"Jeu actualisé"})[language]+" · "+new Date().toLocaleTimeString(language);
   actionRoot.append(message);
  }
  async function refresh(){
@@ -278,7 +280,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   refresh,
   loaded:()=>!!snapshot,
   setOnline:count=>home?.setOnline(count),
-  setLanguage(value){if(!["ru","uk","en"].includes(value))throw Error("invalid_language");language=value;draw();},
+  setLanguage(value){if(!["ru","uk","en","fr"].includes(value))throw Error("invalid_language");language=value;draw();},
   close(){if(closed)return;closed=true;clearInterval(energyTimer);clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }

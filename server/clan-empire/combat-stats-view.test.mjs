@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {combatStatsRows} from "../../release/clan-empire-preview/combat-stats-view.mjs";
 const snapshot={stats:{health:100,strength:19,defense:14,endurance:25,mitigationPercent:3}};
 test("all three languages preserve authoritative values",()=>{
- for(const lang of ["ru","uk","en"])assert.deepEqual(combatStatsRows(snapshot,lang).map(r=>r.value),["100","19","14","25","3%"]);
+ for(const lang of ["ru","uk","en","fr"])assert.deepEqual(combatStatsRows(snapshot,lang).map(r=>r.value),["100","19","14","25","3%"]);
  assert.equal(combatStatsRows(snapshot,"uk")[3].label,"Витривалість");
  assert.equal(combatStatsRows(snapshot,"en")[1].label,"Strength");
 });

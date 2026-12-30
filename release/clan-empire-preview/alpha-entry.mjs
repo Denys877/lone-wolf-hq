@@ -21,7 +21,7 @@ async function startConfiguredAlpha({doc,lifecycle,enableTraining=false,enableDa
  const entry=createGameEntry({apiOrigin,getTelegramProof,fetchImpl,enableV04:true,enableTraining,enableAtomicSnapshot,enableAtomicSnapshotV2,onState:s=>{
   if(closed)return;
   status.textContent=["ready","new","idle"].includes(s.phase)?"":
-   (({ru:{loading:"Загрузка…",error:"Не удалось войти"},uk:{loading:"Завантаження…",error:"Не вдалося увійти"}})[lang?.value]??{loading:"Loading…",error:"Could not sign in"})[s.phase]??"";
+   (({ru:{loading:"Загрузка…",error:"Не удалось войти"},uk:{loading:"Завантаження…",error:"Не вдалося увійти"},fr:{loading:"Chargement…",error:"Connexion impossible"}})[lang?.value]??{loading:"Loading…",error:"Could not sign in"})[s.phase]??"";
   if(s.phase!=="ready"&&view){view.close();view=null;presence?.close();presence=null;}
  }});
  const registrationRoot=doc.getElementById("registration-panel");
@@ -31,7 +31,7 @@ async function startConfiguredAlpha({doc,lifecycle,enableTraining=false,enableDa
  lang.addEventListener("change",onLanguage);
  async function mountReady(){
   if(!closed&&!view&&entry.getState().phase==="ready"){
-   view=mountServerGame({doc,entry,storage,inventoryRoot:doc.getElementById("inventory-panel"),actionRoot:doc.getElementById("action-panel"),language:lang.value,getActions:(snapshot,language)=>[...alphaActions(snapshot,language,{enableDaily,enableBosses}),...getActions(snapshot,language)],onError:()=>{status.textContent=({ru:"Не получилось. Попробуй ещё раз",uk:"Не вийшло. Спробуй ще раз",en:"Action failed"})[lang.value]??"Action failed";}});
+   view=mountServerGame({doc,entry,storage,inventoryRoot:doc.getElementById("inventory-panel"),actionRoot:doc.getElementById("action-panel"),language:lang.value,getActions:(snapshot,language)=>[...alphaActions(snapshot,language,{enableDaily,enableBosses}),...getActions(snapshot,language)],onError:()=>{status.textContent=({ru:"Не получилось. Попробуй ещё раз",uk:"Не вийшло. Спробуй ще раз",en:"Action failed",fr:"L’action a échoué"})[lang.value]??"Action failed";}});
    if(enablePresence)presence=mountPresence({doc,root:doc.getElementById("online"),language:lang.value,ping:entry.v04?.online,onInvite:code=>{const b=doc.getElementById("invite");if(b)b.dataset.code=code??"";},onCount:n=>view?.setOnline?.(n),ready:()=>!entry.retryAfterSeconds()});
    await view.refresh();
   }
