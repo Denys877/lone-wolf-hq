@@ -37,13 +37,31 @@ function cloth(c,x,y,width,height,color,time,crest){
  c.strokeStyle="#ffd682a0";c.lineWidth=1.5;c.beginPath();c.moveTo(-63,4);c.lineTo(dx-61,hem-52);c.lineTo(dx,hem-13);c.lineTo(dx+61,hem-52);c.lineTo(63,4);c.stroke();
  c.restore();
 }
-export function createPalace({load}){
- let sheet;
+// The painted banners are dyed for the clan that holds the palace. The cloth is a sheet of the same
+// size with nothing but the banners in plain shades; nobody's palace keeps the painter's dark red.
+const LINEN="#6b171c",SHEET=[945,700],VISTA=[1536,1024];
+function dye(make,o,art,cloth,color){
+ const [w,h]=[o.width,o.height],g=o.getContext("2d");g.clearRect(0,0,w,h);g.drawImage(art,0,0,w,h);
+ if(!color)return o;
+ const q=make(w,h),k=q.getContext("2d");k.fillStyle=color;k.fillRect(0,0,w,h);
+ k.globalCompositeOperation="multiply";k.drawImage(cloth,0,0,w,h);k.globalCompositeOperation="destination-in";k.drawImage(cloth,0,0,w,h);
+ g.drawImage(q,0,0);q.width=q.height=0;return o;
+}
+const maker=doc=>(w,h)=>{const o=doc.createElement("canvas");o.width=w;o.height=h;return o;};
+// Loaded once, the first time the middle of the map comes near the screen. Small copies are kept
+// for far zooms, so the spires do not flicker under a moving finger.
+export function createPalace({doc,load}){
+ let sheet=null,linen=null,dyed,copies=[];const make=maker(doc);
+ function dress(color){
+  copies=[dye(make,copies[0]??make(...SHEET),sheet,linen,color)];dyed=color;
+  for(let i=1;i<3;i++){const p=copies[i-1],n=make(Math.ceil(p.width/2),Math.ceil(p.height/2)),c=n.getContext("2d");c.imageSmoothingQuality="high";c.drawImage(p,0,0,n.width,n.height);copies.push(n);}
+ }
  return {
+  // px: screen pixels for one unit of the map; color: of the clan inside, null for nobody.
   draw(c,px,color){
-   sheet??=load("palace-keep");if(!sheet.naturalWidth)return false;
-   c.drawImage(sheet,X,Y,W,H);
-   return true;
+   sheet??=load("palace-keep");linen??=load("palace-cloth");if(!sheet.naturalWidth)return false;
+   const worn=linen.naturalWidth?color??null:null;if(!copies.length||dyed!==worn)dress(worn);
+   c.drawImage(copies[px*2<picture.px?px*4<picture.px?2:1:0],X,Y,W,H);return true;
   },
   flag(c,color,crest,stamp){
    if(crest)cloth(c,X+W*.502,Y+H*.426,W*.09,H*.25,color,stamp/1000,crest);
@@ -78,8 +96,8 @@ export function paintVista(c,img,f,now,t){
  const dusk=c.createLinearGradient(0,0,0,1024);
  dusk.addColorStop(0,"#031239ee");dusk.addColorStop(.55,"#11245577");dusk.addColorStop(1,"#091838be");
  c.fillStyle=dusk;c.globalAlpha=night;c.fillRect(0,0,1536,1024);c.globalAlpha=1;
- const crest=f.owner?.crest??1;
- cloth(c,768,359,138,268,crestColor(crest),t,(x,y,w)=>paintCrest(c,crest,x,y,w));
+ const crest=f.owner?.crest;
+ cloth(c,768,359,138,268,crest?crestColor(crest):LINEN,t,crest?(x,y,w)=>paintCrest(c,crest,x,y,w):null);
  // Water accelerates away from the lip of the falls.
  for(let i=0;i<64;i++){
   const u=(t*(.53+i%5*.03)+i*.618)%1;
@@ -119,18 +137,25 @@ export function paintVista(c,img,f,now,t){
 
 // One canvas moves between the card and the expanded view. No new game commands.
 export function palaceVista(doc,clock,fort,calm){
- const win=doc.defaultView,img=doc.createElement("img"),canvas=doc.createElement("canvas");
+ const win=doc.defaultView,make=maker(doc),img=doc.createElement("img"),linen=doc.createElement("img"),canvas=doc.createElement("canvas");
  const button=doc.createElement("button"),dialog=doc.createElement("dialog"),close=doc.createElement("button");
  button.type=close.type="button";button.className="palace-view";dialog.className="palace-wide";
  close.textContent="✕";dialog.append(close);button.hidden=true;button.append(canvas);
- const c=canvas.getContext("2d");let timer=0,large=false;
+ const c=canvas.getContext("2d");let timer=0,large=false,base=null,dyed=null;
+ // The art with the banners of the owner, made anew only when the palace changes hands.
+ function dressed(){
+  const color=linen.naturalWidth&&fort().owner?crestColor(fort().owner.crest):null;
+  if(!color)return img;
+  if(dyed!==color){base=dye(make,base??make(...VISTA),img,linen,color);dyed=color;}
+  return base;
+ }
  function paint(){
   win.clearTimeout(timer);
   if(!c||!img.naturalWidth||!fort()||!canvas.isConnected||doc.hidden)return;
   const w=large?1536:Math.min(960,Math.ceil(button.clientWidth*2/3)*3);
   if(w&&canvas.width!==w){canvas.width=w;canvas.height=w*2/3;}
   c.imageSmoothingQuality="high";
-  paintVista(c,img,fort(),clock(),calm?0:win.performance.now()/1000);
+  paintVista(c,dressed(),fort(),clock(),calm?0:win.performance.now()/1000);
   timer=win.setTimeout(paint,calm?30000:large?50:80);
  }
  function collapse(){
@@ -139,10 +164,12 @@ export function palaceVista(doc,clock,fort,calm){
  }
  close.onclick=()=>dialog.close();dialog.onclose=collapse;
  button.onclick=()=>{
-  if(large)return;
+  // Old phones have no window over the page: the picture stays in the card there.
+  if(large||typeof dialog.showModal!=="function")return;
   large=true;doc.body.append(dialog);dialog.append(canvas);dialog.showModal();paint();
  };
- img.onload=()=>{button.hidden=false;paint();};
+ img.onload=()=>{button.hidden=false;paint();};linen.onload=paint;
+ linen.src=new URL("./assets/map/palace-cloth-vista.webp",import.meta.url).href;
  img.src=new URL("./assets/map/palace-vista.webp",import.meta.url).href;
  doc.addEventListener("visibilitychange",paint);
  return {
@@ -152,9 +179,9 @@ export function palaceVista(doc,clock,fort,calm){
    card.querySelector("h2").after(button);paint();
   },
   stop(){
-   doc.removeEventListener("visibilitychange",paint);img.onload=null;
+   doc.removeEventListener("visibilitychange",paint);img.onload=linen.onload=null;
    if(large){dialog.close();collapse();}
-   win.clearTimeout(timer);button.remove();canvas.width=canvas.height=0;
+   win.clearTimeout(timer);button.remove();canvas.width=canvas.height=0;if(base)base.width=base.height=0;
   }
  };
 }

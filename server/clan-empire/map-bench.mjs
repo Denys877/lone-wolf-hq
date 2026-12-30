@@ -10,7 +10,7 @@ const need=createRequire(import.meta.url),playwright=(()=>{try{return need("play
 const arg=(k,d)=>{const i=process.argv.indexOf("--"+k);return i<0?d:process.argv[i+1];};
 const root=resolve(arg("root",new URL("../../",import.meta.url).pathname)),mode=arg("mode","canvas"),scene=arg("scene","mine"),job=arg("job","frames"),runs=Number(arg("runs",3)),seconds=Number(arg("seconds",60)),dpr=Number(arg("dpr",2)),cpu=Number(arg("cpu",1)),[width,height]=arg("size","390x844").split("x").map(Number),lang=arg("lang","ru"),shots=arg("shots",".");
 const load=f=>import(pathToFileURL(root+"/"+f).href),srv="server/clan-empire/",app="release/clan-empire-preview/";
-const [{createRenderAlphaServer},{createMapService,newHome},{newLair,lairView,cleanLair},{emptyArmy},{memoryOf,NO_FORTS},{createLairService},{SHOP_CATALOG},{DEFAULT_RULES,progression,energyClock,energyRules},{hunterView},MW,G]=await Promise.all(["render-alpha.mjs","lair/map.mjs","lair/rules.mjs","lair/army.mjs","district-fixture.mjs","lair/service.mjs","shop-catalog.mjs","rules.mjs","wilds/view.mjs"].map(f=>load(srv+f)).concat(load(app+"map-world.mjs"),load(app+"map-ground.mjs")));
+const [{createRenderAlphaServer},{createMapService,newHome},{newLair,lairView,cleanLair},{emptyArmy},{memoryOf},{createLairService},{SHOP_CATALOG},{DEFAULT_RULES,progression,energyClock,energyRules},{hunterView},MW,G]=await Promise.all(["render-alpha.mjs","lair/map.mjs","lair/rules.mjs","lair/army.mjs","district-fixture.mjs","lair/service.mjs","shop-catalog.mjs","rules.mjs","wilds/view.mjs"].map(f=>load(srv+f)).concat(load(app+"map-world.mjs"),load(app+"map-ground.mjs")));
 const O="https://bench.invalid",MIN=60000,origin=Date.now();
 // The world: one lair and, in the crowd, neighbours whose squads all cross the first screen.
 const home=MW.pickHome([],()=>.37),near=(a,b)=>{const p=MW.at(a),q=MW.at(b);return Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));};
@@ -32,10 +32,18 @@ export function phase(name,share=.5){
  const now=Date.now(),road=10*MIN,work=20*MIN,start={out:now-road*share,work:now-road-work*share,back:now-road-work-road*share,done:now-2*road-work-1000}[name];
  lair.army.march=name==="none"?null:{p:mine.id,units:{scout:6,guard:4,fang:2},chance:100,loot:{gold:40,wood:0,materials:{ore:1}},start:Math.round(start),there:Math.round(start+road),leave:Math.round(start+road+work),end:Math.round(start+2*road+work)};
 }
+// The palace: nobody's, or held by a clan with a crest. --palace 0..12, --battle 1 for a fresh fight.
+const crest={n:Number(arg("palace",0)),battle:!!Number(arg("battle",0))};
+function forts(){
+ const now=Date.now(),army=(k,c,h,start,there)=>({k,c,n:k,h,u:{scout:3,guard:4,fang:3},a:60,d:80,start,there,r:7,f:0});
+ return {me:"me",clan:"ours",forts:[1,2,3,4].map(id=>({id,state:id>1?{}:{palace:true,clan:crest.n?"held":null,since:now-5*36e5,paid:now,truce:0,tired:0,squads:crest.n?[army("k0","held",others[0]?.home??home,now-9e6,now-8e6)]:[],
+  coming:scene==="crowd"?others.slice(1,5).map((o,i)=>army(o.key,i%2?"held":"ours",o.home,now-(4+i)*MIN,now+(1+i)*MIN)):[],gone:[],log:crest.battle?[{at:now-30000,name:"Wolf1",clan:"Red Fang",won:true}]:[]}})),
+  clans:[{id:"held",name:"Red Fang",crest:crest.n||1},{id:"ours",name:"Grey Moon",crest:2}],members:[...others.slice(0,5).map((o,i)=>({k:o.key,c:i%2?"ours":"held",n:o.name})),{k:"me",c:"ours",n:"Wolf"}]};
+}
 const requests={},refused=[];let acts=[];
 const tx={lockCharacter:async()=>({rules:DEFAULT_RULES,state:{energy,energyAt:Date.now(),health:240,healthAt:Date.now(),totalXp:10500}}),serverTime:()=>Date.now(),readReceipt:()=>null,insertReceipt:()=>{},saveState:()=>{},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),readLair:async()=>structuredClone(lair),saveLair:async v=>{lair=structuredClone(v);},readStrikes:async()=>[],readStock:async()=>({}),creditGold:async()=>{},gainMaterial:async()=>{},debitGold:async()=>{},debitCrystals:async()=>{},takePlace:async()=>true,lockWorld:async()=>[],lockHomes:async()=>others.map(o=>o.home),countHomes:async()=>({here:1,all:1})};
 const act=createLairService({random:()=>.42,verifySession:async()=>({provider:"telegram",subject:"1"}),store:{transaction:(_,f)=>f(tx)}});
-const world=createMapService({verifySession:async()=>({provider:"telegram",subject:"1"}),memory:memoryOf(()=>({now:Date.now(),players:[...others.map(o=>({...o,subject:o.key,build:null,struck:null,squad:null,boss:null,clan:null,role:null,march:o.march??null,strike:o.strike??null,shield:o.shield??null,fire:o.fire??0})),{key:"me",subject:"1",name:"Wolf",den:3,build:null,home,shield:null,struck:null,fire:0,march:lair.army.march,strike:null,squad:null,boss:null,clan:null,role:null}],clans:{},taken:[],forts:NO_FORTS}))});
+const world=createMapService({verifySession:async()=>({provider:"telegram",subject:"1"}),memory:memoryOf(()=>({now:Date.now(),players:[...others.map(o=>({...o,subject:o.key,build:null,struck:null,squad:null,boss:null,clan:null,role:null,march:o.march??null,strike:o.strike??null,shield:o.shield??null,fire:o.fire??0})),{key:"me",subject:"1",name:"Wolf",den:3,build:null,home,shield:null,struck:null,fire:0,march:lair.army.march,strike:null,squad:null,boss:null,clan:null,role:null}],clans:{},taken:[],forts:forts()}))});
 function snapshot(){
  const now=Date.now(),D=864e5,day=Math.floor(now/D),week=day-((day+3)%7),p=progression(10500);
  const character={gameId:"11111111-1111-4111-8111-111111111111",form:"black",nickname:"Wolf",appearanceStage:[1,11,21,31,41,51,61,71,81,91,100].filter(x=>x<=p.level).length,level:p.level,energy,maxEnergy:100,health:Math.min(200,p.stats.health),maxHealth:p.stats.health,totalXp:10500,xpIntoLevel:p.xpIntoLevel,xpToNext:p.xpToNext,strength:p.stats.strength,defense:p.stats.defense,endurance:p.stats.endurance,serverTime:now,...(({nextEnergyInMs,fullEnergyInMs})=>({nextEnergyInMs,fullEnergyInMs}))(energyClock({energy,energyAt:now-60000},now,energyRules(DEFAULT_RULES,{levels:{den:3}})))};
@@ -87,7 +95,7 @@ export async function visit({calm=false,size={width,height},webgl=true,use=mode,
 }
 export const openMap=async page=>{const a=Date.now();await page.evaluate(()=>{window.__paints.length=0;document.querySelector("#home-dock button").click();});await page.waitForFunction(()=>window.__paints.length>0,null,{timeout:60000,polling:16});const first=Date.now()-a;return first;};
 export const settled=async page=>{await page.waitForTimeout(1200);await page.waitForFunction(()=>{const n=window.__land.slice(-6);return n.length>5&&Math.max(...n)<4;},null,{timeout:20000,polling:200}).catch(()=>{});};
-export const world0={home,mine,others,acts,requests,refused,G,MW,setOffline:v=>{offline=v;},lair:()=>lair,origin:O};
+export const world0={crest,home,mine,others,acts,requests,refused,G,MW,setOffline:v=>{offline=v;},lair:()=>lair,origin:O};
 const pick=(l,p)=>l.length?[...l].sort((a,b)=>a-b)[Math.min(l.length-1,Math.floor(l.length*p))]:0,r1=n=>Math.round(n*10)/10;
 // The same road for the camera every time: circles under a finger, and the zoom goes in and out.
 export const drive=(page,ms)=>page.evaluate(ms=>new Promise(done=>{

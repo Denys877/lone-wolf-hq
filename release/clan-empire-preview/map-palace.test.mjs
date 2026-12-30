@@ -50,15 +50,37 @@ test("woods come up to the palace, but no tree stands in it or before its gate",
  assert.equal(wallAt(castle.x0-1),null);assert.equal(wallAt(WORLD/2),castle.y1);
 });
 
-import {createPalace,siege} from "./map-palace.mjs";
-test("the map loads only the keep once and draws it at the gate",()=>{
- const files=[],calls=[],keep=createPalace({load:name=>{files.push(name);return {naturalWidth:945};}});
+import {createPalace,paintVista,palaceVista,siege} from "./map-palace.mjs";
+import {crestColor} from "./clan-view.mjs";
+// A canvas that writes down what is done with it.
+const canvasOn=(log,node={})=>Object.assign(node,{width:0,height:0,getContext:()=>new Proxy({canvas:node},{get:(o,k)=>k in o?o[k]:(...a)=>{log.push([k,...a]);return {addColorStop(){},data:[]};},set:(o,k,v)=>{log.push(["="+k,v]);return true;}})});
+test("the map loads the keep and its cloth once, and draws them at the gate",()=>{
+ const files=[],calls=[],keep=createPalace({doc:{createElement:()=>canvasOn([])},load:name=>{files.push(name);return {naturalWidth:945};}});
  const ctx={drawImage:(...args)=>calls.push(args)};
  assert.deepEqual(files,[]);
  for(const z of [.16,1.6])assert.equal(keep.draw(ctx,z,null),true);
- assert.deepEqual(files,["palace-keep"]);
+ assert.deepEqual(files,["palace-keep","palace-cloth"]);
  const [,x,y,w,h]=calls[0];
- assert.equal(x+w/2,palace.x);assert.equal(y+h*.99,castle.y1);
+ assert.equal(x+w/2,palace.x);assert.equal(y+h*.99,castle.y1);assert.ok(calls[0][0].width<calls[1][0].width,"a small copy from afar");
+});
+test("every banner takes the colour of the clan, once for each owner, and nobody's palace has none",()=>{
+ const log=[],keep=createPalace({doc:{createElement:()=>canvasOn(log)},load:()=>({naturalWidth:945})}),ctx={drawImage(){}},dyes=()=>log.filter(([k,v])=>k==="=fillStyle").map(([,v])=>v);
+ keep.draw(ctx,1,null);assert.deepEqual(dyes(),[]);
+ for(let i=0;i<3;i++)keep.draw(ctx,1,crestColor(2));keep.draw(ctx,1,crestColor(3));keep.draw(ctx,1,null);
+ assert.deepEqual(dyes(),[crestColor(2),crestColor(3)]);
+ const free=[],held=[];const doc={createElement:()=>canvasOn([])};
+ for(const [l,owner] of [[free,null],[held,{crest:4}]]){const node=canvasOn(l,{ownerDocument:doc});paintVista(node.getContext(),{},{owner,log:[]},0,0);}
+ const colours=l=>l.filter(([k])=>k==="=fillStyle").map(([,v])=>v);
+ for(let crest=1;crest<=4;crest++)assert.equal(colours(free).includes(crestColor(crest)),false,"nobody's palace wears crest "+crest);
+ assert.ok(colours(held).includes(crestColor(4)));
+});
+test("a phone without a window over the page keeps the panorama in the card, and closing leaves nothing",()=>{
+ const on={},timers=new Set();let n=0;
+ const doc={hidden:false,body:{append(){throw Error("no window here");}},addEventListener:(k,f)=>{on[k]=f;},removeEventListener:k=>{delete on[k];},createElement:()=>Object.assign(canvasOn([]),{append(){},remove(){},setAttribute(){},isConnected:true,naturalWidth:9,clientWidth:300}),
+  defaultView:{setTimeout:()=>{timers.add(++n);return n;},clearTimeout:t=>timers.delete(t),performance:{now:()=>0}}};
+ let button;const card={querySelector:s=>s==="h2"?{after:b=>{button=b;}}:{getAttribute:()=>"x"}},v=palaceVista(doc,()=>0,()=>({owner:null,log:[]}),false);
+ v.attach(card,"Palace");button.onclick();v.attach(card,"Palace");assert.equal(timers.size,1,"one clock whatever is redrawn");
+ v.stop();assert.equal(timers.size,0);assert.deepEqual(Object.keys(on),[]);
 });
 test("scorch marks follow a recorded battle only and fade away",()=>{
  const battle={log:[{at:10000}]};
