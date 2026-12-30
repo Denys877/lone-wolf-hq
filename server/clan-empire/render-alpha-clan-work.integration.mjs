@@ -22,7 +22,7 @@ const origin="https://fixture.onrender.com",hash=s=>createHash("sha256").update(
 const owner=connect("empire_alpha_owner","local-owner-only"),password=randomBytes(32).toString("hex");let runtime,server;
 try{
  await provisionRenderAlpha({sql:owner,runtimePassword:password,confirmed:true});
- for(const m of MIGRATIONS.slice(0,-4))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
+ for(const m of MIGRATIONS.slice(0,-5))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
  runtime=connect("render_alpha_login",password);
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"}),p=n=>probes["create"+n+"Probe"](runtime),known=s=>Number(s)>=80000&&Number(s)<80000+N;
  const handle=createClosedAlpha({enabled:true,botToken:"fixture",origin,...driver,rateSecret:"x".repeat(64),rateLimit:async()=>true,extended:true,random:()=>0,allowSubject:known,salesAvailable:async()=>true,battlesAvailable:p("Battle"),bossesAvailable:p("Boss"),wildsAvailable:p("Wild"),lairsAvailable:p("Lair"),mapAvailable:p("Map"),strikesAvailable:p("Strike"),worldBossAvailable:p("WorldBoss"),clansAvailable:p("Clan"),clanWorkAvailable:p("ClanWork"),clanPerksAvailable:p("ClanPerk"),guardsAvailable:p("Guard"),fortsAvailable:p("Fort"),questsAvailable:p("Quest")});
@@ -45,7 +45,7 @@ try{
  // The new server before the migration: clans work as they did, the new orders are refused.
  const perks=async i=>(await call(i,"snapshot/read-v2")).lair.perks;assert.equal(await perks(1),undefined);assert.equal((await act(1,"clan-give:200.0")).dust,undefined);assert.equal((await lair(1)).gave,undefined);await owner.unsafe("update clan_empire.wallets set gold=1000 where account_id=$1",[ids[1]]);
  assert.equal((await page(1)).mine.team,undefined);assert.equal((await act(1,"clan-help")).error,"lair_unavailable");
- assert.deepEqual(await applyAlphaUpgrade(owner),["clan-work","guards","burning","clan-hosts"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
+ assert.deepEqual(await applyAlphaUpgrade(owner),["clan-work","guards","burning","clan-hosts","market"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
  assert.equal(await probes.auditRenderRuntime(runtime,{requireTls:false}),true);
  const before=await lair(0),first=await page(1);
  assert.deepEqual(first.mine.team.works.map(w=>[w.id,w.n,w.done]),[["wall",0,false],["den",0,false]]);assert.equal(first.mine.team.weeks[0].wolves,13);assert.equal((await page(14)).mine.team.weeks[0].wolves,3);

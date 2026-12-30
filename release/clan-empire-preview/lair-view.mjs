@@ -8,7 +8,7 @@ import {WALL_PRIZE,trapCost} from "./wall-world.mjs";
 import {isPaths} from "./path-world.mjs";
 // Shows the lair the server reported. Prices, times and effects come with the
 // snapshot; only the countdown and freshly sawn wood are advanced for display.
-export const all=["den","sawmill","store","barracks","wall"];
+export const all=["den","sawmill","store","barracks","wall","market"];
 const ids=all.slice(0,3),units=["scout","guard","fang"],raids=["grove","pass","ruins"],leaders=["wind","granite","snarl","sage"],blocks=["max","busy","hero","den"],stock=["hide","bone","fang","ore","essence"];
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const int=n=>Number.isSafeInteger(n)&&n>=0;
@@ -55,6 +55,7 @@ export function validateLair(l){
  if(l.gifts!==undefined)need(isGifts(l.gifts));
  l.buildings.forEach((b,i)=>building(b,ids[i],1));
  if(l.wall!==undefined){building(l.wall,"wall",0);need(int(l.wall.traps)&&int(l.wall.room)&&(l.wall.next===null||int(l.wall.next.den)));}
+ if(l.market!==undefined){building(l.market,"market",0);need(int(l.market.due)&&(l.market.next===null||int(l.market.next.den)));}
  if(l.army!==undefined)army(l.army);
  if(l.map!==undefined)need(plain(l.map)&&(l.map.home===null||isCell(l.map.home)&&typeof l.map.moved==="boolean"&&[l.map.left?.gold,l.map.left?.wood,l.map.left?.items].every(int)));
  if(l.paths!==undefined)need(isPaths(l.paths));
@@ -66,7 +67,7 @@ export function validateLair(l){
 }
 export const words={
  ru:{title:"Логово",intro:"Здесь волк отдыхает и копит силы. Построй своё логово: с него начнётся твоя крепость.",found:"Основать логово · бесплатно",close:"Закрыть",tap:"Нажми на здание, чтобы улучшить его.",squad:"Отряд",home:"Отряд вернулся!",away:"Отряд в пути",training:"Обучение",plot:"Построить",
-  names:["Логово","Лесопилка","Склад","Казармы","Частокол"],hints:["Отдых лечит","Дерево в час","Вмещает дерева","Мест для воинов","Оборона логова крепче на"],
+  names:["Логово","Лесопилка","Склад","Казармы","Частокол","Внешний рынок"],hints:["Отдых лечит","Дерево в час","Вмещает дерева","Мест для воинов","Оборона логова крепче на","Лотов на прилавке"],
   wallPrize:`🎁 Построй частокол и получи ${WALL_PRIZE} 💎 автоматически. Награда выдаётся один раз.`,traps:"Капканы",set:"Поставить",trapHint:"Капкан ранит одного нападающего ещё до боя, но вместе они ловят не больше трети отряда. Сработавший капкан надо ставить заново.",trapFull:"Все капканы стоят",trapSet:"Капканы стоят. Незваных гостей ждёт сюрприз.",wallHint:"Построй частокол: он укрепит оборону от набегов, и за ним можно ставить капканы.",
   level:"Ур.",wood:"Дерево",perHour:"в час",full:"склад полон",gold:"Золото",upgrade:"Улучшить до ур.",raise:"Построить",denLevel:"Нужно логово ур.",time:"Время",need:"Не хватает",
   hero:"Нужен герой ур.",den:"Сначала улучши логово",busy:"Сначала закончи стройку",max:"Максимальный уровень",building:"Идёт стройка",left:"осталось",ready:"Готово! Обнови игру",speed:"Закончить сразу",poor:"Мало кристаллов",hurried:"Стройка закончена сразу. Потрачено 💎",
@@ -76,7 +77,7 @@ export const words={
   d:"д",h:"ч",m:"мин",
   errors:{lair_unavailable:"Сейчас это недоступно. Обнови игру.",insufficient_crystals:"Не хватает кристаллов.",insufficient_gold:"Не хватает золота.",insufficient_materials:"Не хватает материалов.",already_full:"Здоровье уже полное."}},
  uk:{title:"Лігво",intro:"Тут вовк відпочиває і набирається сил. Збудуй своє лігво: з нього почнеться твоя фортеця.",found:"Заснувати лігво · безкоштовно",close:"Закрити",tap:"Натисни на будівлю, щоб покращити її.",squad:"Загін",home:"Загін повернувся!",away:"Загін у дорозі",training:"Навчання",plot:"Збудувати",
-  names:["Лігво","Лісопилка","Склад","Казарми","Частокіл"],hints:["Відпочинок лікує","Деревини на годину","Вміщує деревини","Місць для воїнів","Оборона лігва міцніша на"],
+  names:["Лігво","Лісопилка","Склад","Казарми","Частокіл","Зовнішній ринок"],hints:["Відпочинок лікує","Деревини на годину","Вміщує деревини","Місць для воїнів","Оборона лігва міцніша на","Лотів на прилавку"],
   wallPrize:`🎁 Збудуй частокіл і автоматично отримай ${WALL_PRIZE} 💎. Нагорода одноразова.`,traps:"Капкани",set:"Поставити",trapHint:"Капкан ранить одного нападника ще до бою, але разом вони ловлять не більше третини загону. Капкан, що спрацював, треба ставити знову.",trapFull:"Усі капкани стоять",trapSet:"Капкани стоять. На непроханих гостей чекає сюрприз.",wallHint:"Збудуй частокіл: він зміцнить оборону від набігів, і за ним можна ставити капкани.",
   level:"Рів.",wood:"Деревина",perHour:"на годину",full:"склад повний",gold:"Золото",upgrade:"Покращити до рів.",raise:"Збудувати",denLevel:"Потрібне лігво рів.",time:"Час",need:"Бракує",
   hero:"Потрібен герой рів.",den:"Спершу покращ лігво",busy:"Спершу заверши будівництво",max:"Максимальний рівень",building:"Триває будівництво",left:"залишилось",ready:"Готово! Онови гру",speed:"Завершити одразу",poor:"Мало кристалів",hurried:"Будівництво завершено одразу. Витрачено 💎",
@@ -86,7 +87,7 @@ export const words={
   d:"д",h:"год",m:"хв",
   errors:{lair_unavailable:"Зараз це недоступно. Онови гру.",insufficient_crystals:"Бракує кристалів.",insufficient_gold:"Бракує золота.",insufficient_materials:"Бракує матеріалів.",already_full:"Здоров’я вже повне."}},
  en:{title:"Lair",intro:"A place where the wolf rests and grows strong. Build your own lair: your fortress starts here.",found:"Found the lair · free",close:"Close",tap:"Tap a building to upgrade it.",squad:"Squad",home:"The squad is back!",away:"Squad away",training:"Training",plot:"Build",
-  names:["Den","Sawmill","Storehouse","Barracks","Palisade"],hints:["Rest heals","Wood per hour","Holds wood","Room for warriors","Lair defense stronger by"],
+  names:["Den","Sawmill","Storehouse","Barracks","Palisade","Outer market"],hints:["Rest heals","Wood per hour","Holds wood","Room for warriors","Lair defense stronger by","Lots on the counter"],
   wallPrize:`🎁 Building the palisade automatically grants ${WALL_PRIZE} 💎 once.`,traps:"Traps",set:"Set",trapHint:"A trap wounds one raider before the battle, but together they catch no more than a third of the squad. A sprung trap has to be set again.",trapFull:"All traps are set",trapSet:"The traps are set. Uninvited guests are in for a surprise.",wallHint:"Build the palisade: it strengthens the defense against raids and has room for traps.",
   level:"Lv.",wood:"Wood",perHour:"per hour",full:"storehouse is full",gold:"Gold",upgrade:"Upgrade to Lv.",raise:"Build",denLevel:"Requires den Lv.",time:"Time",need:"Missing",
   hero:"Requires hero Lv.",den:"Upgrade the den first",busy:"Finish the current building first",max:"Maximum level",building:"Under construction",left:"left",ready:"Done! Refresh the game",speed:"Finish now",poor:"Not enough crystals",hurried:"Finished at once. Spent 💎",
@@ -96,7 +97,7 @@ export const words={
   d:"d",h:"h",m:"min",
   errors:{lair_unavailable:"Not available right now. Refresh the game.",insufficient_crystals:"Not enough crystals.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough materials.",already_full:"Health is already full."}}
 };
-export const icons=["🐺","🪵","📦","⚔️","🛡"];
+export const icons=["🐺","🪵","📦","⚔️","🛡","⚖️"];
 export function duration(ms,t){
  const minutes=Math.max(1,Math.ceil(ms/60000)),d=Math.floor(minutes/1440),h=Math.floor(minutes%1440/60),m=minutes%60;
  return [[d,t.d],[h,t.h],[d?0:m,t.m]].filter(([n])=>n).map(([n,u])=>n+" "+u).join(" ");

@@ -8,10 +8,10 @@ import {renderArmy,armyMessage} from "./army-view.mjs";
 test("every building stands on its place with a served picture, whatever the levels",async()=>{
  const {image}=await import("../../server/clan-empire/render-alpha.mjs"),used=new Set();
  for(let den=0;den<=10;den++)for(let other=0;other<=5;other++){
-  const levels={den,sawmill:other,store:other,barracks:other,wall:other},s=sceneMarkup(levels,other,Object.keys(LEADERS),true);
+  const levels={den,sawmill:other,store:other,barracks:other,wall:other,market:other},s=sceneMarkup(levels,other,Object.keys(LEADERS),true);
   assert.equal(s,sceneMarkup(levels,other,Object.keys(LEADERS),true));assert.doesNotMatch(s,/NaN|undefined|null|style=|<script|on\w+=/);
   for(const [,href,x,y,w,h] of s.matchAll(/href="\.\/([^"]+)" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)){
-   used.add(href);assert.ok(+x>=(/wall/.test(href)?-SIDE:0)&&+y>=0&&+x+ +w<=SCENE.width+(/wall/.test(href)?SIDE:0)&&+y+ +h<=SCENE.height,href);
+   used.add(href);assert.ok(+x>=(/wall|market/.test(href)?-SIDE:0)&&+y>=0&&+x+ +w<=SCENE.width+(/wall|market/.test(href)?SIDE:0)&&+y+ +h<=SCENE.height,href);
   }
  }
  assert.equal(used.size,Object.keys(ART).length);
@@ -39,7 +39,7 @@ test("a redraw reuses the parsed picture until a level changes",()=>{
 });
 test("every module the lair needs is served and the old section is gone",()=>{
  const gateway=readFileSync(new URL("../../server/clan-empire/render-alpha.mjs",import.meta.url),"utf8");
- for(const f of ["lair-view","lair-screen","lair-scene","army-view","ward-view","paths-view","path-world"])assert.ok(gateway.includes(f+".mjs"),f);
+ for(const f of ["lair-view","lair-screen","lair-scene","market-world","market-view","army-view","ward-view","paths-view","path-world"])assert.ok(gateway.includes(f+".mjs"),f);
  assert.doesNotMatch(readFileSync(new URL("./closed-alpha.html",import.meta.url),"utf8"),/army-panel/);
 });
 test("barracks results are described in every language",()=>{

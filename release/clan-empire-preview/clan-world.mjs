@@ -34,7 +34,7 @@ export const isKey=v=>typeof v==="string"&&uuid.test(v);
 const isCrest=n=>Number.isInteger(n)&&n>=1&&n<=CLAN.crests;
 export const isBanner=b=>plain(b)&&typeof b.name==="string"&&isCrest(b.crest)&&(b.mine===undefined||b.mine===true);
 const isWolf=w=>plain(w)&&isKey(w.key)&&typeof w.name==="string"&&Number.isInteger(w.level)&&w.level>=1&&w.level<=10;
-const isWork=w=>plain(w)&&isKey(w.key)&&/^(den|sawmill|store|barracks|wall)$/.test(w.id)&&Number.isInteger(w.to)&&count(w.start)&&count(w.end)&&w.end>=w.start&&count(w.n)&&typeof w.done==="boolean";
+const isWork=w=>plain(w)&&isKey(w.key)&&/^(den|sawmill|store|barracks|wall|market)$/.test(w.id)&&Number.isInteger(w.to)&&count(w.start)&&count(w.end)&&w.end>=w.start&&count(w.n)&&typeof w.done==="boolean";
 const isWeek=w=>plain(w)&&count(w.week)&&count(w.wolves)&&w.wolves>=3&&[w.all,w.own].every(o=>plain(o)&&TASK_IDS.every(id=>count(o[id])))&&Array.isArray(w.paid)&&w.paid.every(id=>TASK_IDS.includes(id));
 const isTeam=t=>plain(t)&&count(t.now)&&Array.isArray(t.works)&&t.works.every(isWork)&&Array.isArray(t.weeks)&&t.weeks.length===2&&t.weeks.every(isWeek);
 const isSign=c=>plain(c)&&isKey(c.id)&&typeof c.name==="string"&&isCrest(c.crest)&&count(c.size)&&isLevel(c.level)&&(c.leader===undefined||typeof c.leader==="string")&&

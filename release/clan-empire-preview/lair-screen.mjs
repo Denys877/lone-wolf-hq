@@ -2,6 +2,7 @@ import {all,words,icons,lairKit,duration,woodRate} from "./lair-view.mjs";
 import {renderArmy,armyMessage} from "./army-view.mjs";
 import {renderWard,wardWords} from "./ward-view.mjs";
 import {boughtText,rainOffer,restoreOffers,serviceWords} from "./services.mjs";
+import {marketMessage,renderMarket} from "./market-view.mjs";
 import {sceneNode} from "./lair-scene.mjs";
 // The lair screen: a drawn scene with one button per building, and the card
 // of the chosen building below it. Rules and prices come from the server.
@@ -46,9 +47,9 @@ export function renderLair(root,options){
  const kit=lairKit(root,options),{t,c,wood,add,button,status,bar}=kit,a=l.army,r=state.result;
  const scrolled=root.querySelector?.(".lair-detail"),at=scrolled?.dataset.of===chosen.get(root)?scrolled?.scrollTop:0;
  let pan,arrows;const done=()=>{kit.finish();slide(root,pan,arrows);const sheet=root.querySelector?.(".lair-detail");if(sheet&&at)sheet.scrollTop=at;if(focused)[...root.querySelectorAll("[data-key]")].find(n=>n.dataset.key===focused)?.focus({preventScroll:true});};
- const text=boughtText(r,language)||(r?.command==="found"?t.founded+(r.welcome?" 🎁 +"+r.welcome+" 💰":""):r?.command==="rest"?t.healed+(r.healed?" ❤️ +"+r.healed:"")+(r.energy?" ⚡ +"+r.energy:""):r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(r?.command==="dust-day"?t.got:r?.command?.startsWith?.("dust:")?t.sped:r?.command?.startsWith?.("traps:")?t.trapSet:r?.command?.startsWith?.("build:")?t.started:""));
+ const text=boughtText(r,language)||marketMessage(r,language,t)||(r?.command==="found"?t.founded+(r.welcome?" 🎁 +"+r.welcome+" 💰":""):r?.command==="rest"?t.healed+(r.healed?" ❤️ +"+r.healed:"")+(r.energy?" ⚡ +"+r.energy:""):r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(r?.command==="dust-day"?t.got:r?.command?.startsWith?.("dust:")?t.sped:r?.command?.startsWith?.("traps:")?t.trapSet:r?.command?.startsWith?.("build:")?t.started:""));
  if(kit.error||text)status(kit.error||text);
- const levels=l.founded?{...Object.fromEntries(l.buildings.map(b=>[b.id,b.level])),barracks:a?.barracks.level??0,...(l.wall?{wall:l.wall.level}:{})}:{den:0,sawmill:0,store:0,barracks:0};
+ const levels=l.founded?{...Object.fromEntries(l.buildings.map(b=>[b.id,b.level])),barracks:a?.barracks.level??0,...(l.wall?{wall:l.wall.level}:{}),...(l.market?{market:l.market.level}:{})}:{den:0,sawmill:0,store:0,barracks:0};
  const ready=a?a.units.reduce((n,u)=>n+u.ready,0):0;
  if(l.founded){
   const top=add("p",undefined,"lair-stock");
@@ -68,7 +69,7 @@ export function renderLair(root,options){
  land.prepend(sceneNode(root,levels,ready,(a?.leaders??[]).filter(x=>x.hired&&a.raid?.lead!==x.id).map(x=>x.id),ward));
  add("span",undefined,"lair-fire",scene).setAttribute("aria-hidden","true");
  if(!l.founded){add("p",t.intro);button(t.found,"found",false);done();return;}
- const buildings=[...l.buildings,...(a?[a.barracks]:[]),...(l.wall?[l.wall]:[])];
+ const buildings=[...l.buildings,...(a?[a.barracks]:[]),...(l.wall?[l.wall]:[]),...(l.market?[l.market]:[])];
  let open=buildings.some(b=>b.id===chosen.get(root))||ward&&chosen.get(root)==="ward"?chosen.get(root):null;
  const press=id=>{
   chosen.set(root,open===id?null:id);renderLair(root,options);
@@ -85,6 +86,7 @@ export function renderLair(root,options){
   const work=[l.build,l.second].find(x=>x?.id===b.id);
   if(work)timer("🔨",work.start,work.end);
   else if(b.id==="wall"&&b.traps)add("span","🪤 "+b.traps+" / "+b.room,"lair-timer",spot);
+  else if(b.id==="market"&&b.due)add("span","📦 "+b.due,"lair-timer lair-home",spot);
   else if(b.id==="barracks"&&a.raid&&a.raid.end<=now)add("span","🐾 "+t.home,"lair-timer lair-home",spot);
   else if(b.id==="barracks"&&a.raid)timer("🐾 "+t.away,a.raid.start,a.raid.end);
   else if(b.id==="barracks"&&a.train)timer("⚔️ "+t.training,a.train.start,a.train.end);
@@ -114,6 +116,7 @@ export function renderLair(root,options){
   if(l.build)inner.construction();
   const card=inner.building(b);
   if(open==="wall")inner.traps();
+  if(open==="market")renderMarket(inner,root,options,()=>renderLair(root,options));
   if(open==="den"){
    const hunting=!!(r?.ongoing||snapshot.wilds?.run),wait=l.rest.readyAt-now;
    const why=hunting?t.hunting:wait>0?t.restIn+" "+duration(wait,t):c.health>=c.maxHealth&&(!l.rest.energy||c.energy>=c.maxEnergy)?t.healthy:"";

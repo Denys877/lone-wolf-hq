@@ -22,7 +22,7 @@ const origin="https://fixture.onrender.com",hash=s=>createHash("sha256").update(
 const owner=connect("empire_alpha_owner","local-owner-only"),password=randomBytes(32).toString("hex");let runtime,server;
 try{
  await provisionRenderAlpha({sql:owner,runtimePassword:password,confirmed:true});
- for(const m of MIGRATIONS.slice(0,-3))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
+ for(const m of MIGRATIONS.slice(0,-4))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
  runtime=connect("render_alpha_login",password);
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"}),p=n=>probes["create"+n+"Probe"](runtime),known=s=>Number(s)>=81000&&Number(s)<81000+N;
  const handle=createClosedAlpha({enabled:true,botToken:"fixture",origin,...driver,rateSecret:"x".repeat(64),rateLimit:async()=>true,extended:true,random:()=>.9,allowSubject:known,salesAvailable:async()=>true,battlesAvailable:p("Battle"),bossesAvailable:p("Boss"),wildsAvailable:p("Wild"),lairsAvailable:p("Lair"),mapAvailable:p("Map"),strikesAvailable:p("Strike"),worldBossAvailable:p("WorldBoss"),clansAvailable:p("Clan"),clanWorkAvailable:p("ClanWork"),clanPerksAvailable:p("ClanPerk"),guardsAvailable:p("Guard"),fortsAvailable:p("Fort"),questsAvailable:p("Quest")});
@@ -45,7 +45,7 @@ try{
  const sum=async i=>{const {army:a}=await lair(i);return total(a.units)+a.hurt.reduce((n,h)=>n+total(h.units),0)+(a.guard?total(a.guard.units):0)+(a.strike?total(a.strike.units):0);};
  // Before the migration: raids work as they did, the new order is refused.
  assert.equal((await guard(2)).error,"lair_unavailable");assert.equal((await view(1)).map.guards,undefined);
- assert.deepEqual(await applyAlphaUpgrade(owner),["guards","burning","clan-hosts"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
+ assert.deepEqual(await applyAlphaUpgrade(owner),["guards","burning","clan-hosts","market"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
  assert.equal(await probes.auditRenderRuntime(runtime,{requireTls:false}),true);assert.deepEqual((await view(1)).map.guards,[]);
  // Two devices, one order; five clanmates at once, three places.
  const id=randomUUID(),both=await Promise.all([guard(2,"0.40.0",id),guard(2,"0.40.0",id)]);assert.deepEqual(both[0],both[1]);assert.ok(both[0].end>now);

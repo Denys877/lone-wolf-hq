@@ -20,6 +20,7 @@ import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./ma
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
 import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM,GOODS,SPEED,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
+import {MARKET,cartOf,netOf,parseMarket,roadMs} from "../../../release/clan-empire-preview/market-world.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
 import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,buildMs,canTakeMove,giveAway,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -34,6 +35,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
 // "traps:FROM:TO" (traps of the palisade) |
 // "dust-day" | "dust:BUILDING.LEVEL|train|heal:SIZE" (moon dust) |
+// "market-..." (see market-world.mjs) |
 // "path:SKILL:LEVEL" | "path-reset" (the trails of the wolf) |
 // "chest:LAST" | "week:DAY" (gifts for coming often) |
 // "haste:horn|feather|rain:START" (an expedition or a raid on its way home) |
@@ -47,8 +49,9 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const clan=typeof command==="string"&&command.startsWith("clan-")?parseClan(command):null;
   const pack=parsePack(String(command));
   const buy=parseBuy(String(command));
+  const trade=parseMarket(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isHasteOrder(String(command))||isGiftOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
+  const known=!!clan||!!trade||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isHasteOrder(String(command))||isGiftOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
@@ -103,6 +106,31 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     for(const [k,n] of Object.entries(materials))await tx.spendMaterial(k,n);
     return s.wood-wood;
    };
+   if(trade){
+    // The goods leave the backpack with the lot, the gold leaves the purse with the purchase.
+    if(typeof tx.actMarket!=="function"||!s.levels.market||!s.map)unavailable();
+    const ask=async(name,data)=>{const answer=await tx.actMarket(name,data);if(answer?.error)throw Error(["lot_gone","trade_limit"].includes(answer.error)?answer.error:"lair_unavailable");return answer;};
+    if(trade.action==="sell"){
+     const {item,n,price}=trade;
+     if(n>cartOf(s.levels.market,item)||item==="wood"&&n%10)unavailable();
+     if(item==="wood"?s.wood<n:((await tx.readStock())[item]??0)<n)throw Error("insufficient_materials");
+     await ask("sell",{item,n,price,net:netOf(price),home:s.map.home,lots:MARKET.lots[s.levels.market-1],posts:MARKET.posts,keep:MARKET.keep});
+     if(item!=="wood")await tx.spendMaterial(item,n);
+     return finish(item==="wood"?{...s,wood:s.wood-n}:s,{trade:"sell",item,n});
+    }
+    if(trade.action==="buy"){
+     const lot=await ask("peek",{lot:trade.lot,buys:MARKET.buys});
+     // The page showed this price; a lot never changes it.
+     if(lot.price!==trade.price)throw Error("lot_gone");
+     await tx.debitGold("lair:"+requestId,lot.price);
+     const {arrives}=await ask("buy",{lot:trade.lot,road:roadMs(lot.home,s.map.home)});
+     return finish(s,{trade:"buy",item:lot.item,n:lot.n,arrives});
+    }
+    const got=await ask("take",{lot:trade.lot});
+    if(got.gold!==undefined){if(got.gold)await tx.creditGold("lair:"+requestId,got.gold);return finish(s,{trade:"gold",gold:got.gold});}
+    if(got.item!=="wood")await tx.gainMaterial(got.item,got.n);
+    return finish(got.item==="wood"?{...s,wood:s.wood+got.n}:s,{trade:"goods",item:got.item,n:got.n});
+   }
    if(clan){
     if(typeof tx.changeClan!=="function"||clan.action==="found"&&(s.levels.den<CLAN.den||clan.price!==PRICES.clan))unavailable();
     if(clan.action==="move"){
@@ -440,7 +468,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    if(build){
     // The level in the request makes a stale or doubled press harmless.
     const to=Number(level),cost=nextCost(s,id);
-    if(to!==s.levels[id]+1||buildBlock(s,id,hero.level))unavailable();
+    if(id==="market"&&typeof tx.actMarket!=="function"||to!==s.levels[id]+1||buildBlock(s,id,hero.level))unavailable();
     const wood=await pay(cost);
     const end=now+buildMs(s,cost.ms);
     return finish(startBuild({...s,wood},{id,to,start:now,end}),{end});

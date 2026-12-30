@@ -7,7 +7,7 @@ export const DUST_DAY=2,DUST_MAP=6,SECOND_DEN=4;
 export const mapDust=level=>level>=4?2:level>=3?1:0;
 // The better the pack did against the world boss, the more there is.
 export const bossDust=stage=>stage>=5?{h:3,e:1}:stage>=3?{h:2}:stage>=1?{h:1}:{q:1};
-export const isDustOrder=c=>/^dust:((den|sawmill|store|barracks|wall)\.([1-9]|10)|train|heal):[qhe]$/.test(c);
+export const isDustOrder=c=>/^dust:((den|sawmill|store|barracks|wall|market)\.([1-9]|10)|train|heal):[qhe]$/.test(c);
 // Gifts for coming often: a chest every few hours, the last one of a day is the best,
 // and a thing for each day of the check-in week on top of its gold.
 export const CHEST=Object.freeze({ms:4*60*minute,day:4});

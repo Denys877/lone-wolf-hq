@@ -18,16 +18,16 @@ const owner=connect("empire_alpha_owner","local-owner-only"),password=randomByte
 let runtime;
 const everything=async(skip=[])=>{
  const tables=await owner.unsafe("select tablename as t from pg_catalog.pg_tables where schemaname='clan_empire' order by 1"),all={};
- for(const {t} of tables)if(!["districts","map_taken","map_before","clan_helps","clan_weeks","clan_prizes"].includes(t))all[t]=(await owner.unsafe(`select md5(coalesce(string_agg(r,'|' order by r),'')) as h from (select (to_jsonb(x)-'district'-'level'${t==="characters"&&skip.length?"-'lair_state'":""}${t==="forts"&&skip.length?"-'state'":""})::text as r from clan_empire.${t} x) y`))[0].h;
+ for(const {t} of tables)if(!["districts","map_taken","map_before","clan_helps","clan_weeks","clan_prizes","market_lots"].includes(t))all[t]=(await owner.unsafe(`select md5(coalesce(string_agg(r,'|' order by r),'')) as h from (select (to_jsonb(x)-'district'-'level'${t==="characters"&&skip.length?"-'lair_state'":""}${t==="forts"&&skip.length?"-'state'":""})::text as r from clan_empire.${t} x) y`))[0].h;
  return all;
 };
 const lairs=async()=>new Map((await owner.unsafe("select account_id::text as id,lair_state as s from clan_empire.characters where lair_state is not null")).map(r=>[r.id,r.s]));
 const forts=async()=>(await owner.unsafe("select id,state from clan_empire.forts order by id")).map(r=>r.state);
-const names=["district","clan-levels","clan-work","guards","burning","clan-hosts"];
+const names=["district","clan-levels","clan-work","guards","burning","clan-hosts","market"];
 try{
  await provisionRenderAlpha({sql:owner,runtimePassword:password,confirmed:true});
  runtime=connect("render_alpha_login",password);
- for(const m of MIGRATIONS.slice(0,-6))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(tx=>tx.unsafe(text).simple());}
+ for(const m of MIGRATIONS.slice(0,-7))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(tx=>tx.unsafe(text).simple());}
  // Every cell of the small quiet edge, one lair on each fourth: far more crowded than the alpha.
  const now=Date.now(),cells=[];for(let y=1;y<29;y+=2)for(let x=1;x<29;x+=2)if(Math.min(x,y,29-x,29-y)<8)cells.push(y*30+x);
  const ids=[];

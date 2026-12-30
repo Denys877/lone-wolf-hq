@@ -4,6 +4,7 @@ import {cleanDust,cleanHaste,dustView,hasteView} from "./dust.mjs";
 import {cleanGifts,giftsView} from "./gifts.mjs";
 import {SECOND_DEN} from "../../../release/clan-empire-preview/dust-world.mjs";
 import {TRAPS_PER,WALL_GUARD} from "../../../release/clan-empire-preview/wall-world.mjs";
+import {MARKET} from "../../../release/clan-empire-preview/market-world.mjs";
 import {GIVE,clanPerks} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {cleanPaths,leading,pathsView,quicker} from "./paths.mjs";
 import {leftToday,BOSS,bossRound} from "../../../release/clan-empire-preview/map-world.mjs";
@@ -12,9 +13,9 @@ import {cleanArmy,settleArmy,armyView,CAPACITY} from "./army.mjs";
 // here runs in the background: wood and buildings catch up when they are read.
 export const BUILDINGS=Object.freeze(["den","sawmill","store"]);
 // Barracks start unbuilt, so lairs saved before them simply read as level zero.
-export const ALL_BUILDINGS=Object.freeze([...BUILDINGS,"barracks","wall"]);
+export const ALL_BUILDINGS=Object.freeze([...BUILDINGS,"barracks","wall","market"]);
 // Buildings that start from nothing: index 0 of their price is the first level.
-export const LATER=Object.freeze(["barracks","wall"]);
+export const LATER=Object.freeze(["barracks","wall","market"]);
 // The den is the long road to the fortress; everything else stops at five.
 export const MAX_LEVEL=5,DEN_LEVEL=10,HOUR=3600000,REST_COOLDOWN=6*HOUR,START_WOOD=50,DAY=24*HOUR;
 // One crystal finishes this much of a construction; a started part costs a whole one.
@@ -62,7 +63,14 @@ export const COSTS=Object.freeze({
   {gold:900,wood:350,materials:{hide:20},ms:3*HOUR,den:3},
   {gold:2200,wood:800,materials:{ore:20},ms:12*HOUR,den:4},
   {gold:5000,wood:1300,materials:{fang:35},ms:2*DAY,den:5},
-  {gold:10000,wood:2000,materials:{ore:70},ms:4*DAY,den:6}]
+  {gold:10000,wood:2000,materials:{ore:70},ms:4*DAY,den:6}],
+ // The outer market: trade between players.
+ market:[
+  {gold:300,wood:120,materials:{hide:10},ms:30*minute,den:3},
+  {gold:900,wood:350,materials:{bone:20},ms:3*HOUR,den:3},
+  {gold:2200,wood:800,materials:{fang:15},ms:12*HOUR,den:4},
+  {gold:5000,wood:1300,materials:{ore:35},ms:2*DAY,den:5},
+  {gold:10000,wood:2000,materials:{fang:60},ms:4*DAY,den:6}]
 });
 const whole=n=>Number.isSafeInteger(n)&&n>=0;
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
@@ -72,15 +80,15 @@ export function newLair(now){
 // null means "not founded yet". Damaged state is refused, never replaced.
 export function cleanLair(raw){
  if(raw===null||raw===undefined||plain(raw)&&!Object.keys(raw).length)return null;
- const barracks=raw.levels?.barracks??0,wall=raw.levels?.wall??0,level=(n,id)=>Number.isInteger(n)&&n>=1&&n<=(id==="den"?DEN_LEVEL:MAX_LEVEL);
- if(!plain(raw)||raw.v!==1||!plain(raw.levels)||!BUILDINGS.every(id=>level(raw.levels[id],id))||![barracks,wall].every(n=>n===0||level(n))||!whole(raw.traps??0)||(raw.traps??0)>TRAPS_PER*MAX_LEVEL||![raw.wood,raw.at,raw.restAt].every(whole)||
+ const barracks=raw.levels?.barracks??0,wall=raw.levels?.wall??0,market=raw.levels?.market??0,level=(n,id)=>Number.isInteger(n)&&n>=1&&n<=(id==="den"?DEN_LEVEL:MAX_LEVEL);
+ if(!plain(raw)||raw.v!==1||!plain(raw.levels)||!BUILDINGS.every(id=>level(raw.levels[id],id))||![barracks,wall,market].every(n=>n===0||level(n))||!whole(raw.traps??0)||(raw.traps??0)>TRAPS_PER*MAX_LEVEL||![raw.wood,raw.at,raw.restAt].every(whole)||
     [raw.build,raw.second??null].some(b=>b!==null&&(!plain(b)||!ALL_BUILDINGS.includes(b.id)||b.to!==(raw.levels[b.id]??0)+1||!level(b.to,b.id)||!whole(b.start)||!whole(b.end)||b.end<b.start))||
     raw.second&&(!raw.build||raw.build.id===raw.second.id))throw Error("invalid_lair_state");
  // How many times energy was bought, and on which day.
  if(raw.vigor!==undefined&&(!plain(raw.vigor)||![raw.vigor.d,raw.vigor.n].every(whole)))throw Error("invalid_lair_state");
- if(raw.clanLevel!==undefined&&!whole(raw.clanLevel)||raw.gave!==undefined&&(!plain(raw.gave)||![raw.gave.d,raw.gave.n].every(whole))||raw.clanMove!==undefined&&raw.clanMove!==true)throw Error("invalid_lair_state");
+ if(raw.clanLevel!==undefined&&!whole(raw.clanLevel)||raw.gave!==undefined&&(!plain(raw.gave)||![raw.gave.d,raw.gave.n].every(whole))||raw.clanMove!==undefined&&raw.clanMove!==true||raw.marketDue!==undefined&&!whole(raw.marketDue))throw Error("invalid_lair_state");
  cleanPaths(raw.paths);cleanDust(raw.dust);cleanHaste(raw.haste);cleanGifts(raw.gifts);
- return {...raw,levels:{...raw.levels,barracks,wall},army:cleanArmy(raw.army),map:cleanMap(raw.map)};
+ return {...raw,levels:{...raw.levels,barracks,wall,market},army:cleanArmy(raw.army),map:cleanMap(raw.map)};
 }
 // The level of the clan is read from the database with the lair; without a clan it is zero.
 export const buildMs=(s,ms)=>Math.round(quicker(s,"builder",ms)*(100-clanPerks(s.clanLevel).build)/100);
@@ -130,7 +138,7 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,guards,
  const s=settleLair(saved,now);
  const building=id=>{
   const c=nextCost(s,id);
-  const effect=l=>id==="den"?REST_PERCENT[l-1]:id==="sawmill"?WOOD_RATE[l-1]:id==="store"?WOOD_CAP[l-1]:id==="wall"?WALL_GUARD*l:CAPACITY[l];
+  const effect=l=>id==="den"?REST_PERCENT[l-1]:id==="sawmill"?WOOD_RATE[l-1]:id==="store"?WOOD_CAP[l-1]:id==="wall"?WALL_GUARD*l:id==="market"?MARKET.lots[l-1]??0:CAPACITY[l];
   return {id,level:s.levels[id],effect:effect(s.levels[id]),block:buildBlock(s,id,heroLevel),
    next:c?{to:s.levels[id]+1,gold:c.gold,wood:c.wood,materials:{...c.materials},ms:buildMs(s,c.ms),hero:c.hero??0,effect:effect(s.levels[id]+1),...(c.den?{den:c.den}:{})}:null};
  };
@@ -146,5 +154,7 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,guards,
     reward:[s.map.boss,s.map.boss.prev].some(r=>r&&!r.paid&&r.n>=bossRound(now).n-1&&now>=BOSS.epoch+r.n*BOSS.period+BOSS.awake)}:{n:0,tries:0,reward:false}}:{}),
    ...(threats?{strikes:true,threats,shield:s.map.shield??0,...(s.map.fire>now?{fire:s.map.fire}:{}),log:(s.map.log??[]).slice(0,5),spy:s.map.spy??null,...(guards?{guards:guards(s)}:{})}:{})}:{home:null}}:{}),
   // Kept apart from "buildings": pages opened before the barracks expect three.
-  buildings:BUILDINGS.map(building),wall:{...building("wall"),traps:s.traps??0,room:TRAPS_PER*s.levels.wall},army:{barracks:building("barracks"),...armyView(s.army,s.levels.barracks,b=>leading(s,b),ms=>quicker(s,"teacher",ms),stats,wins)},paths:pathsView(s,heroLevel)};
+  buildings:BUILDINGS.map(building),wall:{...building("wall"),traps:s.traps??0,room:TRAPS_PER*s.levels.wall},
+  // Counted by the database together with the lair, so an older one shows no market.
+  ...(s.marketDue!==undefined?{market:{...building("market"),due:s.marketDue}}:{}),army:{barracks:building("barracks"),...armyView(s.army,s.levels.barracks,b=>leading(s,b),ms=>quicker(s,"teacher",ms),stats,wins)},paths:pathsView(s,heroLevel)};
 }

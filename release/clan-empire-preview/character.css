@@ -255,6 +255,18 @@ body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
 .lair-spot-barracks .lair-label{margin-top:0}
 .lair-panel .lair-spot-ward{right:8px;top:24.5%;width:30%;height:22.5%;align-items:flex-end}
 .lair-panel .lair-spot-wall{left:20%;top:80%;width:65%;height:19%}
+.lair-panel .lair-spot-market{left:99%;top:57%;width:42%;height:20%}
+.market{display:grid;gap:8px}
+/* The cross of the sheet stays above the tabs while scrolling. */
+.lair-panel .market .army-tabs{margin-right:48px}
+.market-row{display:grid;grid-template-columns:44px 1fr minmax(96px,auto);align-items:center;gap:4px 8px;padding:8px 0;border-bottom:1px solid #5d5472}
+.market-row svg{width:44px;height:44px}
+.market-row div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.market-row span{font-size:14px;color:#cdbfa0}
+.market-row progress{width:96px}
+.lair-panel .market-row button{min-height:44px;margin:0;padding:4px 8px}
+.market-kinds{display:flex;flex-wrap:wrap;gap:4px}
+.lair-panel .market-kinds button{width:auto;min-height:44px;margin:0;padding:4px 12px}
 .lair-dust{display:grid;gap:8px;margin:0 0 8px;font-size:14px;color:#d9cdb6}
 .lair-note{color:#b9b09b;font-size:14px}
 .lair-panel .ward-row{display:grid;gap:4px;padding:8px 0;border-top:1px solid #5d5472}

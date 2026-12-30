@@ -1,5 +1,6 @@
 import {isGift} from "./dust-world.mjs";
 import {apiBase} from "./api-base.mjs";
+import {isMarketPage,parseMarket} from "./market-world.mjs";
 import {isBanner,isClanPage,ROLES} from "./clan-world.mjs";
 import {isCirclePay,GIFTS,isInvitePage,parsePack,samePay} from "./invite-world.mjs";
 import {isFirePage} from "./fire-world.mjs";
@@ -21,7 +22,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  if(!response.ok){
   if(response.status===409&&conflicts.has(data?.error)){
    // A refused clan command or move was rolled back as a whole: the shown data still holds.
-   throw Object.assign(Error(data.error),/^(clan-|pack-|move:|buy:|haste:|chest:|week:)/.test(args.command)?{refused:true}:{});
+   throw Object.assign(Error(data.error),/^(clan-|market-|pack-|move:|buy:|haste:|chest:|week:)/.test(args.command)?{refused:true}:{});
   }
   throw Error("service_unavailable");
  }
@@ -37,6 +38,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  quest:(questId,requestId)=>call("quests/claim","claim",{questId}),
  map:area=>call("map/read","map",{area}),
  clan:()=>call("clan/read","clan"),
+ market:()=>call("market/read","market"),
  fire:()=>call("fire/read","fire"),
  players:()=>call("players/read","players"),
  yard:key=>call("players/yard","yard",{key}),
@@ -53,7 +55,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
 // arbitrary response strings as local controller signals.
 const conflicts=new Set(["request_conflict","upgrade_unavailable","potion_limit","potion_unavailable","potion_in_battle",
  "already_full","craft_unavailable","bag_full","insufficient_gold","boss_unavailable",
- "character_recovering","insufficient_energy","insufficient_materials","insufficient_crystals","lair_unavailable","clan_name_taken","clan_name_rude","clan_full","players_unavailable","player_unavailable","friends_full","invites_unavailable","reward_limit","answer_unavailable","quest_incomplete","quests_unavailable","cell_taken","place_taken","district_full","clan_treasury_low"]);
+ "character_recovering","insufficient_energy","insufficient_materials","insufficient_crystals","lair_unavailable","clan_name_taken","clan_name_rude","clan_full","players_unavailable","player_unavailable","friends_full","invites_unavailable","reward_limit","answer_unavailable","quest_incomplete","quests_unavailable","cell_taken","place_taken","district_full","clan_treasury_low","lot_gone","trade_limit"]);
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 function validBattle(r){
@@ -68,6 +70,7 @@ function validDay(day){
  const date=new Date(day+"T00:00:00Z");
  return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===day;
 }
+const isTrade=(r,o)=>r.trade==="gold"?o.action==="take"&&count(r.gold):r.trade===(o.action==="take"?"goods":o.action)&&typeof r.item==="string"&&count(r.n)&&r.n>0&&(o.action!=="buy"||count(r.arrives));
 function validReceipt(key,r,args){
  if(!record(r))return false;
  switch(key){
@@ -79,9 +82,10 @@ function validReceipt(key,r,args){
    &&count(r.goldPaid)&&r.goldPaid>0&&count(r.goldAfter);
   case "craft":return r.templateId===args.templateId&&r.item?.templateId===args.templateId
    &&typeof r.item.id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.item.id)&&record(r.materials)&&Object.values(r.materials).every(count);
-  case "lair":return r.command===args.command&&(/^(chest|week):/.test(r.command)?Array.isArray(r.gifts)&&r.gifts.length>0&&r.gifts.every(isGift):r.command.startsWith("haste:")?r.haste===r.command.split(":")[1]&&count(r.end):r.command.startsWith("buy:")?r.bought===r.command.slice(4).split(".")[0]&&count(r.amount)&&r.amount>0&&count(r.crystals)&&r.crystals>0:r.command==="found"?r.founded===true&&(r.welcome===undefined||r.welcome===GIFTS[1].gold):r.command.startsWith("recall:")?r.recalled===true:r.command==="clan-help"?r.clan===true&&count(r.helped)&&r.helped>0:r.command.startsWith("clan-")?r.clan===true:r.command==="pack-circles"?isCirclePay(r.loot):parsePack(r.command)?samePay(r.loot,parsePack(r.command).loot):r.command==="rest"?count(r.healed)&&(r.energy===undefined||count(r.energy))&&r.healed+(r.energy??0)>0:r.command.startsWith("recruit:")?r.hired===true:r.command.startsWith("disband:")?count(r.disbanded)&&r.disbanded>0:r.command.startsWith("traps:")?count(r.traps)&&r.traps>0:r.command.startsWith("speed:")?count(r.end)&&count(r.crystals)&&r.crystals>0:r.command==="settle"||r.command.startsWith("move:")?isCell(r.home):r.command==="rally"?count(r.dmg)&&count(r.wounded):r.command.startsWith("trophy:")?count(r.stage)&&r.stage<=5&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):r.command.startsWith("path")?r.path===true:r.command.startsWith("dust")?r.dust===true:r.command==="guard-home"?count(r.wounded)&&typeof r.name==="string":r.command==="fort-prize"?r.prize===true:r.command==="fort-home"?FORT_WHY.includes(r.why)&&count(r.wounded):r.command.startsWith("spy:")?isSpy(r.spy)&&r.spy.home===Number(r.command.slice(4)):["return","collect","regroup"].includes(r.command)?typeof r.won==="boolean"&&count(r.wounded)&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):count(r.end));
+  case "lair":return r.command===args.command&&(/^(chest|week):/.test(r.command)?Array.isArray(r.gifts)&&r.gifts.length>0&&r.gifts.every(isGift):r.command.startsWith("haste:")?r.haste===r.command.split(":")[1]&&count(r.end):r.command.startsWith("buy:")?r.bought===r.command.slice(4).split(".")[0]&&count(r.amount)&&r.amount>0&&count(r.crystals)&&r.crystals>0:r.command==="found"?r.founded===true&&(r.welcome===undefined||r.welcome===GIFTS[1].gold):r.command.startsWith("recall:")?r.recalled===true:r.command.startsWith("market-")?isTrade(r,parseMarket(r.command)):r.command==="clan-help"?r.clan===true&&count(r.helped)&&r.helped>0:r.command.startsWith("clan-")?r.clan===true:r.command==="pack-circles"?isCirclePay(r.loot):parsePack(r.command)?samePay(r.loot,parsePack(r.command).loot):r.command==="rest"?count(r.healed)&&(r.energy===undefined||count(r.energy))&&r.healed+(r.energy??0)>0:r.command.startsWith("recruit:")?r.hired===true:r.command.startsWith("disband:")?count(r.disbanded)&&r.disbanded>0:r.command.startsWith("traps:")?count(r.traps)&&r.traps>0:r.command.startsWith("speed:")?count(r.end)&&count(r.crystals)&&r.crystals>0:r.command==="settle"||r.command.startsWith("move:")?isCell(r.home):r.command==="rally"?count(r.dmg)&&count(r.wounded):r.command.startsWith("trophy:")?count(r.stage)&&r.stage<=5&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):r.command.startsWith("path")?r.path===true:r.command.startsWith("dust")?r.dust===true:r.command==="guard-home"?count(r.wounded)&&typeof r.name==="string":r.command==="fort-prize"?r.prize===true:r.command==="fort-home"?FORT_WHY.includes(r.why)&&count(r.wounded):r.command.startsWith("spy:")?isSpy(r.spy)&&r.spy.home===Number(r.command.slice(4)):["return","collect","regroup"].includes(r.command)?typeof r.won==="boolean"&&count(r.wounded)&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):count(r.end));
   case "claim":return r.questId===args.questId&&typeof r.alreadyClaimed==="boolean"&&count(r.reward?.gold)&&r.reward.crystals===0&&count(r.reward.xp);
   case "clan":return isClanPage(r);
+  case "market":return isMarketPage(r);
   case "fire":return isFirePage(r);
   case "players":return isPlayerPage(r);
   case "invites":return isInvitePage(r);

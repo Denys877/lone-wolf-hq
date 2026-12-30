@@ -108,6 +108,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(command.startsWith("path")&&why==="lair_unavailable"&&!closed&&!state.pending){await session.refresh();return why;}
   if(/^(settle|march:)/.test(command)&&["place_taken","district_full"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(/^(buy|haste|chest|week):/.test(command)&&["lair_unavailable","already_full","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
+  if(command.startsWith("market-")&&["lot_gone","trade_limit","lair_unavailable","insufficient_gold","insufficient_materials"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("move:")&&["lair_unavailable","cell_taken","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("fort-")&&["lair_unavailable","insufficient_energy"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("guard")&&["lair_unavailable","clan_full"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
@@ -227,7 +228,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  // finished asks for fresh data once; everything else waits for the player.
  function drawLair(view=state){
   const now=snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0;
-  renderLair(lairRoot,{onBuy:home?order:undefined,snapshot,session,state:view,now,language,onError:report});
+  renderLair(lairRoot,{onBuy:home?order:undefined,onMarket:home?entry.v04?.market:undefined,snapshot,session,state:view,now,language,onError:report});
   const live=!closed&&!!lairRoot&&snapshot?.lair?.founded===true;
   if(live&&!lairTimer)lairTimer=setInterval(()=>{if(!state.busy)tickLair();},15000);
   if(!live){clearInterval(lairTimer);lairTimer=null;}
