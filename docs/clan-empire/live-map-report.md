@@ -24,7 +24,7 @@
 | `map-weather.mjs` | туман и искры |
 | `map-gl.mjs` | опыт с WebGL 2 |
 | `assets/map/pack.webp` | волки, 88 КБ; вырезаны из своих `down0.webp` и `up0.webp` сценарием `docs/clan-empire/pack.py` |
-| `live-map.test.mjs` | 12 проверок |
+| `live-map.test.mjs` | 11 проверок |
 | `server/clan-empire/map-bench.mjs` | сравнение и замеры на своём компьютере |
 | изменены | `map-view.mjs`, `map-guide.mjs`, `server-game-view.mjs`, `splash.mjs`, `weight.test.mjs`, `map-view.test.mjs`, `render-alpha.mjs` (только список файлов) |
 
