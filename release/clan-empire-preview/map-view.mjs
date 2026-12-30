@@ -21,42 +21,42 @@ import {armyMessage,lootText,unitNames} from "./army-view.mjs";
 // mountains and the steps of a squad are only drawn here.
 const RELOAD=20000,EVERYBODY=120000,LEAST=.16;
 const words={
- ru:{home:"К логову",land:"Карта мира",heart:"в центр",fades:"Точка исчезнет через",level:"ур.",units:"Воины",
+ ru:{confirm:"Подтвердить поход",home:"К логову",land:"Карта мира",heart:"в центр",fades:"Точка исчезнет через",level:"ур.",units:"Воины",
   kinds:{mine:["Железный рудник","Отряд добывает золото и руду. Здесь безопасно."],wood:["Лесная делянка","Отряд заготовит дерево для построек. Здесь безопасно."],beast:["Логово зверей","Стаю придётся победить. Можно добыть мясо, шкуры и когти."],ruins:["Забытый храм","Внутри золото и материалы. Бывают засады."],vault:["Рунное хранилище","Самая ценная добыча под охраной."]},
   boss:["Логово мирового босса","Он проснётся позже: охотиться на него будут все вместе."],mine:["Твоё логово","Отсюда отряды уходят на карту."],free:"Свободное место",
   moveOnce:"Один раз логово можно перенести бесплатно: нажми на свободное место в зелёных землях.",move:"Перенести логово сюда · бесплатно, один раз",enter:"В лагерь",
   neighbour:"Сосед. Нападать друг на друга пока нельзя.",closed:"Сюда уже идёт отряд. Потом точка исчезнет, а новая появится в другом месте.",away:"Твой отряд уже в пути. Одновременно по карте ходит один.",few:"Нужно свободных воинов",hire:"Нанять воинов",
   path:"В одну сторону",work:"на месте",back:"вернётся через",chance:"Шанс успеха",safe:"без риска",loot:"Добыча",head:"Золота за каждого воина",today:"осталось на сегодня",none:"на сегодня карта отдала всё",energy:"Энергия",send:"Отправить отряд",tired:"Не хватает энергии",
   going:"дойдёт через",there:"на месте ещё",coming:"дома через",collect:"Отряд вернулся! Забрать добычу",offline:"Карта не загрузилась. Повторяю…",settling:"Выбираем место для логова…",close:"Закрыть",d:"д",h:"ч",m:"мин"},
- uk:{home:"До лігва",land:"Мапа світу",heart:"до центру",fades:"Точка зникне через",level:"рів.",units:"Воїни",
+ uk:{confirm:"Підтвердити похід",home:"До лігва",land:"Мапа світу",heart:"до центру",fades:"Точка зникне через",level:"рів.",units:"Воїни",
   kinds:{mine:["Залізна копальня","Загін видобуває золото й руду. Тут безпечно."],wood:["Лісова ділянка","Загін заготує деревину для будівель. Тут безпечно."],beast:["Лігво звірів","Зграю доведеться перемогти. Можна здобути м’ясо, шкури та кігті."],ruins:["Забутий храм","Усередині золото й матеріали. Бувають засідки."],vault:["Рунне сховище","Найцінніша здобич під охороною."]},
   boss:["Лігво світового боса","Він прокинеться пізніше: полюватимуть на нього всі разом."],mine:["Твоє лігво","Звідси загони вирушають на мапу."],free:"Вільне місце",
   moveOnce:"Один раз лігво можна перенести безкоштовно: натисни на вільне місце в зелених землях.",move:"Перенести лігво сюди · безкоштовно, один раз",enter:"До табору",
   neighbour:"Сусід. Нападати одне на одного поки не можна.",closed:"Сюди вже йде загін. Потім точка зникне, а нова з’явиться в іншому місці.",away:"Твій загін уже в дорозі. Мапою одночасно ходить один.",few:"Потрібно вільних воїнів",hire:"Найняти воїнів",
   path:"В один бік",work:"на місці",back:"повернеться через",chance:"Шанс успіху",safe:"без ризику",loot:"Здобич",head:"Золота за кожного воїна",today:"залишилося на сьогодні",none:"на сьогодні мапа віддала все",energy:"Енергія",send:"Відправити загін",tired:"Бракує енергії",
   going:"дійде через",there:"на місці ще",coming:"вдома через",collect:"Загін повернувся! Забрати здобич",offline:"Мапа не завантажилася. Повторюю…",settling:"Обираємо місце для лігва…",close:"Закрити",d:"д",h:"год",m:"хв"},
- en:{home:"To my lair",land:"World map",heart:"to the centre",fades:"This place vanishes in",level:"lv.",units:"Warriors",
+ en:{confirm:"Confirm march",home:"To my lair",land:"World map",heart:"to the centre",fades:"This place vanishes in",level:"lv.",units:"Warriors",
   kinds:{mine:["Iron mine","The squad digs gold and ore. It is safe here."],wood:["Timber plot","The squad gathers wood for buildings. It is safe here."],beast:["Beast den","The pack must be beaten. It yields meat, hides and claws."],ruins:["Forgotten temple","Gold and materials inside. Beware of ambushes."],vault:["Rune vault","The best loot, and it is guarded."]},
   boss:["Den of the world boss","It wakes later: everybody will hunt it together."],mine:["Your lair","Squads leave for the map from here."],free:"Open ground",
   moveOnce:"You may move your lair once for free: tap open ground in the green lands.",move:"Move my lair here · free, once",enter:"To the camp",
   neighbour:"A neighbour. Attacks are not possible yet.",closed:"A squad is already on its way here. Then this place vanishes and a new one appears elsewhere.",away:"Your squad is already on the road. Only one walks the map at a time.",few:"Free warriors needed",hire:"Hire warriors",
   path:"One way",work:"on site",back:"returns in",chance:"Chance of success",safe:"no risk",loot:"Loot",head:"Gold for every warrior",today:"left for today",none:"the map has nothing more for today",energy:"Energy",send:"Send the squad",tired:"Not enough energy",
   going:"arrives in",there:"on site for",coming:"home in",collect:"The squad is back! Collect the loot",offline:"The map did not load. Trying again…",settling:"Choosing a place for your lair…",close:"Close",d:"d",h:"h",m:"min"},
- ar:{home:"إلى عريني",land:"خريطة العالم",heart:"إلى الوسط",fades:"يختفي هذا المكان بعد",level:"المستوى",units:"المحاربون",
+ ar:{confirm:"تأكيد المسير",home:"إلى عريني",land:"خريطة العالم",heart:"إلى الوسط",fades:"يختفي هذا المكان بعد",level:"المستوى",units:"المحاربون",
   kinds:{mine:["منجم حديد","تستخرج الفرقة هنا الذهب والخام. المكان آمن."],wood:["موقع الحطابين","تجمع الفرقة هنا الخشب للبناء. المكان آمن."],beast:["وكر وحوش","يجب هزيمة القطيع. لحم وجلود ومخالب."],ruins:["معبد منسي","ذهب ومواد في الداخل. احذر الكمين."],vault:["مخبأ الرموز","أفضل الغنائم، وعليها حراس."]},
   boss:["عرين زعيم العالم","يستيقظ لاحقًا، وعندها يطارده الجميع معًا."],mine:["عرينك","من هنا تخرج فرقتك إلى الخريطة."],free:"مكان خالٍ",
   moveOnce:"يمكنك نقل عرينك مرة واحدة مجانًا: المس مكانًا خاليًا في الأرض الخضراء.",move:"انقل العرين إلى هنا · مرة مجانًا",enter:"إلى المخيم",
   neighbour:"جار. لا يمكن مهاجمته بعد.",closed:"فرقة في طريقها إلى هنا. بعدها يختفي المكان ويظهر آخر في موضع مختلف.",away:"فرقتك في الطريق. فرقة واحدة فقط تسير على الخريطة في وقت واحد.",few:"المحاربون المتفرغون المطلوبون",hire:"تجنيد المحاربين",
   path:"طريق الذهاب",work:"مدة البقاء",back:"العودة بعد",chance:"فرصة النجاح",safe:"لا خطر",loot:"الغنائم",head:"ذهب لكل محارب",today:"باقٍ لليوم",none:"أعطت الخريطة كل ما لديها اليوم",energy:"الطاقة",send:"إرسال الفرقة",tired:"الطاقة لا تكفي",
   going:"الوصول بعد",there:"باقٍ في المكان",coming:"العودة بعد",collect:"عادت الفرقة! خذ الغنائم",offline:"لم تُحمّل الخريطة. أحاول مجددًا...",settling:"أبحث عن مكان لعرينك...",close:"إغلاق",d:"ي",h:"س",m:"د"},
- zh:{home:"回我的巢穴",land:"世界地图",heart:"去中央",fades:"这个地点消失还需",level:"等级",units:"战士",
+ zh:{confirm:"确认出征",home:"回我的巢穴",land:"世界地图",heart:"去中央",fades:"这个地点消失还需",level:"等级",units:"战士",
   kinds:{mine:["铁矿","小队在这里采金币和矿石，很安全。"],wood:["林场","小队在这里收集建筑用的木材，很安全。"],beast:["兽穴","必须打败兽群。可得肉、兽皮和爪子。"],ruins:["被遗忘的神庙","里面有金币和材料。当心埋伏。"],vault:["符文宝窟","最好的战利品，有守卫把守。"]},
   boss:["世界首领的巢穴","它晚些时候醒来，到时大家一起追猎。"],mine:["你的巢穴","小队从这里走上地图。"],free:"空地",
   moveOnce:"你可以免费搬迁一次巢穴：点绿色土地上的空地。",move:"把巢穴搬到这里 · 免费一次",enter:"回营地",
   neighbour:"一位邻居。现在还不能进攻。",closed:"已有小队前往这里。之后这个地点会消失，别处会出现新的。",away:"你的小队已经在路上。地图上同时只能走一支。",few:"需要空闲战士",hire:"招募战士",
   path:"单程",work:"停留",back:"返回还需",chance:"成功率",safe:"没有危险",loot:"战利品",head:"每名战士的金币",today:"今天还剩",none:"今天地图已经没有更多了",energy:"体力",send:"派出小队",tired:"体力不足",
   going:"到达还需",there:"停留还剩",coming:"到家还需",collect:"小队回来了！领取战利品",offline:"地图加载失败，正在重试……",settling:"正在为你的巢穴选地点……",close:"关闭",d:"天",h:"小时",m:"分钟"},
- fr:{home:"Vers mon repaire",land:"Carte",heart:"vers le centre",fades:"Ce lieu disparaît dans",level:"niv.",units:"Guerriers",
+ fr:{confirm:"Confirmer la marche",home:"Vers mon repaire",land:"Carte",heart:"vers le centre",fades:"Ce lieu disparaît dans",level:"niv.",units:"Guerriers",
   kinds:{mine:["Mine de fer","La troupe extrait de l’or et du minerai. Ici, pas de danger."],wood:["Coupe de bois","La troupe ramasse du bois pour les bâtiments. Ici, pas de danger."],beast:["Repaire de bêtes","Il faut vaincre la meute. On y gagne viande, peaux et griffes."],ruins:["Temple oublié","Or et matériaux à l’intérieur. Attention aux embuscades."],vault:["Caveau des runes","Le meilleur butin, et il est gardé."]},
   boss:["Antre du boss mondial","Il se réveillera plus tard : tout le monde le chassera ensemble."],mine:["Ton repaire","D’ici, les troupes partent sur la carte."],free:"Terrain libre",
   moveOnce:"Tu peux déplacer ton repaire une fois gratuitement : touche un terrain libre dans les terres vertes.",move:"Déplacer mon repaire ici · gratuit, une fois",enter:"Au camp",
@@ -454,7 +454,19 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
     const facts=add("p","","world-facts"),loot=add("p","","world-facts"),fades=add("p","","world-facts");
     update=now=>{fades.textContent=t.fades+" "+left(goneAt(point.id),now);};
     const team=sliders(add,units,()=>count());
-    const send=button("",()=>{const sent=team.order();pick(null);void order("march:"+point.id+":"+sent).then(why=>{if(why){refusal=why;tick();void load();}});},false,"world-send");
+    const send=button("",()=>{
+     count();
+     if(send.disabled||!shown()||picked?.id!==point.id)return;
+     const sent=team.order(),names=unitNames(language);
+     const roster=sent.split(".").flatMap((n,i)=>Number(n)?[names[units[i].id]+" ×"+n]:[]).join(" · ");
+     confirmPay(doc,{title:name+" · "+t.level+" "+point.level+" 📍 "+spell(point.cell),
+      lines:[roster,facts.textContent,send.textContent],price:0,crystals:0,language,labels:{no:mv.no},freeAction:t.confirm,
+      run:()=>{
+       if(!shown()||!send.isConnected||picked?.id!==point.id||team.order()!==sent||march()||until(point.id))return;
+       pick(null);
+       void order("march:"+point.id+":"+sent).then(why=>{if(why){refusal=why;tick();void load();}});
+      }});
+    },false,"world-send");
     const land=landOf(point.cell),bonus=land&&holds()?.[land-1].owner?.mine?FORT.bonus:0;
     const gift=Math.min(mapDust(point.level),snapshot.lair.dust?.left??0);
     const count=()=>{
