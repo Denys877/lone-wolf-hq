@@ -49,3 +49,19 @@ test("woods come up to the palace, but no tree stands in it or before its gate",
  assert.ok(around>12,"trees "+around);
  assert.equal(wallAt(castle.x0-1),null);assert.equal(wallAt(WORLD/2),castle.y1);
 });
+
+import {createPalace,siege} from "./map-palace.mjs";
+test("the map loads only the keep once and draws it at the gate",()=>{
+ const files=[],calls=[],keep=createPalace({load:name=>{files.push(name);return {naturalWidth:945};}});
+ const ctx={drawImage:(...args)=>calls.push(args)};
+ assert.deepEqual(files,[]);
+ for(const z of [.16,1.6])assert.equal(keep.draw(ctx,z,null),true);
+ assert.deepEqual(files,["palace-keep"]);
+ const [,x,y,w,h]=calls[0];
+ assert.equal(x+w/2,palace.x);assert.equal(y+h*.99,castle.y1);
+});
+test("scorch marks follow a recorded battle only and fade away",()=>{
+ const battle={log:[{at:10000}]};
+ assert.equal(siege({log:[]},10000),0);
+ assert.deepEqual([9000,10000,160000,310000,500000].map(t=>siege(battle,t)),[0,1,.5,0,0]);
+});
