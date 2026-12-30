@@ -33,7 +33,8 @@ const isWolf=w=>plain(w)&&isKey(w.key)&&typeof w.name==="string"&&Number.isInteg
 const isWork=w=>plain(w)&&isKey(w.key)&&/^(den|sawmill|store|barracks|wall)$/.test(w.id)&&Number.isInteger(w.to)&&count(w.start)&&count(w.end)&&w.end>=w.start&&count(w.n)&&typeof w.done==="boolean";
 const isWeek=w=>plain(w)&&count(w.week)&&count(w.wolves)&&w.wolves>=3&&[w.all,w.own].every(o=>plain(o)&&TASK_IDS.every(id=>count(o[id])))&&Array.isArray(w.paid)&&w.paid.every(id=>TASK_IDS.includes(id));
 const isTeam=t=>plain(t)&&count(t.now)&&Array.isArray(t.works)&&t.works.every(isWork)&&Array.isArray(t.weeks)&&t.weeks.length===2&&t.weeks.every(isWeek);
-const isSign=c=>plain(c)&&isKey(c.id)&&typeof c.name==="string"&&isCrest(c.crest)&&count(c.size)&&isLevel(c.level);
+const isSign=c=>plain(c)&&isKey(c.id)&&typeof c.name==="string"&&isCrest(c.crest)&&count(c.size)&&isLevel(c.level)&&(c.leader===undefined||typeof c.leader==="string")&&
+ (c.by===undefined||plain(c.by)&&typeof c.by.name==="string"&&ROLES.includes(c.by.role));
 // What /v1/clan/read may answer; anything else is refused before it is drawn.
 export function isClanPage(p){
  const m=p?.mine;

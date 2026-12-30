@@ -42,7 +42,7 @@ const words={
   create:"Создать клан",name:"Название клана",crest:"Герб",found:"Создать",need:"Нужно логово ур.",have:"у тебя",badName:"Название: от 3 до 24 букв и цифр, первой идёт буква.",gold:"Не хватает золота",
   size:"Волков",role:{leader:"Лидер",officer:"Офицер",member:"Участник"},treasury:"Казна клана",use:"За казну растёт уровень клана. Дворец в центре карты тоже пополняет её. Забрать взнос обратно нельзя.",forts:"Дворец клана",hour:"в час",give:"Внести",giveGold:"Золото",giveWood:"Дерево",mine:"есть",
   asks:"Заявки",take:"Принять",refuse:"Отклонить",invited:"Приглашены",cancel:"Отменить",how:"Чтобы пригласить волка, открой карту мира (верх доски в лагере) и нажми на его логово.",wolves:"Состав",you:"ты",paid:"вклад",level:"ур.",
-  raise:"Сделать офицером",lower:"Снять офицера",lead:"Передать лидерство",kick:"Исключить",sure:"Точно? Нажми ещё раз",leave:"Выйти из клана",close:"Распустить клан",stay:"Лидер может выйти, только если передаст клан другому.",
+  raise:"Сделать офицером",lower:"Снять офицера",lead:"Передать лидерство",kick:"Исключить",sure:"Точно? Нажми ещё раз",leave:"Выйти из клана",close:"Распустить клан",stay:"Лидер может выйти, только если передаст клан другому.",calls:"Приглашает",hand:"Передать клан",heir:"Кому передать",handAsk:n=>"Лидером станет "+n+". Ты останешься в клане офицером.",handBack:"Вернуть лидерство сможет только новый лидер.",
   chat:"Чат клана в Telegram",link:"Ссылка на чат",save:"Сохранить",drop:"Убрать ссылку",badLink:"Нужна ссылка вида t.me/название или t.me/+приглашение.",
   rank:"Уровень клана",next:"Следующий уровень",seats:"мест для волков",grow:"Поднять уровень клана",most:"Это высший уровень.",chief:"Уровень поднимает лидер.",growAsk:"Золото и дерево уйдут из казны клана. Вернуть их нельзя.",
   errors:{clan_treasury_low:"В казне клана не хватает золота или дерева.",clan_name_taken:"Такое или очень похожее название уже занято.",clan_name_rude:"Это название не подходит. Выбери другое.",clan_full:"В клане уже нет мест.",insufficient_gold:"Не хватает золота.",insufficient_materials:"Не хватает дерева.",lair_unavailable:"Уже недоступно: что-то изменилось. Обнови игру."}},
@@ -51,7 +51,7 @@ const words={
   create:"Створити клан",name:"Назва клану",crest:"Герб",found:"Створити",need:"Потрібне лігво рів.",have:"у тебе",badName:"Назва: від 3 до 24 літер і цифр, першою йде літера.",gold:"Бракує золота",
   size:"Вовків",role:{leader:"Лідер",officer:"Офіцер",member:"Учасник"},treasury:"Скарбниця клану",use:"За скарбницю росте рівень клану. Палац у центрі мапи теж поповнює її. Забрати внесок назад не можна.",forts:"Палац клану",hour:"на годину",give:"Внести",giveGold:"Золото",giveWood:"Деревина",mine:"є",
   asks:"Заявки",take:"Прийняти",refuse:"Відхилити",invited:"Запрошені",cancel:"Скасувати",how:"Щоб запросити вовка, відкрий мапу світу (верх дошки в таборі) й натисни на його лігво.",wolves:"Склад",you:"ти",paid:"внесок",level:"рів.",
-  raise:"Зробити офіцером",lower:"Зняти офіцера",lead:"Передати лідерство",kick:"Виключити",sure:"Точно? Натисни ще раз",leave:"Вийти з клану",close:"Розпустити клан",stay:"Лідер може вийти, лише якщо передасть клан іншому.",
+  raise:"Зробити офіцером",lower:"Зняти офіцера",lead:"Передати лідерство",kick:"Виключити",sure:"Точно? Натисни ще раз",leave:"Вийти з клану",close:"Розпустити клан",stay:"Лідер може вийти, лише якщо передасть клан іншому.",calls:"Запрошує",hand:"Передати клан",heir:"Кому передати",handAsk:n=>"Лідером стане "+n+". Ти залишишся в клані офіцером.",handBack:"Повернути лідерство зможе лише новий лідер.",
   chat:"Чат клану в Telegram",link:"Посилання на чат",save:"Зберегти",drop:"Прибрати посилання",badLink:"Потрібне посилання виду t.me/назва або t.me/+запрошення.",
   rank:"Рівень клану",next:"Наступний рівень",seats:"місць для вовків",grow:"Підняти рівень клану",most:"Це найвищий рівень.",chief:"Рівень піднімає лідер.",growAsk:"Золото й деревина підуть зі скарбниці клану. Повернути їх не можна.",
   errors:{clan_treasury_low:"У скарбниці клану бракує золота чи деревини.",clan_name_taken:"Така або дуже схожа назва вже зайнята.",clan_name_rude:"Ця назва не підходить. Обери іншу.",clan_full:"У клані вже немає місць.",insufficient_gold:"Бракує золота.",insufficient_materials:"Бракує деревини.",lair_unavailable:"Уже недоступно: щось змінилося. Онови гру."}},
@@ -60,7 +60,7 @@ const words={
   create:"Found a clan",name:"Clan name",crest:"Crest",found:"Found",need:"Needs a lair of lv.",have:"yours is",badName:"Name: 3 to 24 letters and digits, starting with a letter.",gold:"Not enough gold",
   size:"Wolves",role:{leader:"Leader",officer:"Officer",member:"Member"},treasury:"Clan treasury",use:"The treasury pays for the level of the clan. The palace in the middle of the map fills it too. Gifts cannot be taken back.",forts:"The palace of the clan",hour:"an hour",give:"Give",giveGold:"Gold",giveWood:"Wood",mine:"have",
   asks:"Requests",take:"Accept",refuse:"Decline",invited:"Invited",cancel:"Cancel",how:"To invite a wolf, open the world map (the top of the camp board) and tap its lair.",wolves:"Wolves",you:"you",paid:"gave",level:"lv.",
-  raise:"Make officer",lower:"Remove officer",lead:"Hand over leadership",kick:"Remove from clan",sure:"Sure? Tap again",leave:"Leave the clan",close:"Disband the clan",stay:"A leader can leave only after handing the clan over.",
+  raise:"Make officer",lower:"Remove officer",lead:"Hand over leadership",kick:"Remove from clan",sure:"Sure? Tap again",leave:"Leave the clan",close:"Disband the clan",stay:"A leader can leave only after handing the clan over.",calls:"Invited by",hand:"Hand the clan over",heir:"New leader",handAsk:n=>n+" will become the leader. You stay in the clan as an officer.",handBack:"Only the new leader can return the leadership.",
   chat:"Clan chat in Telegram",link:"Link to the chat",save:"Save",drop:"Remove the link",badLink:"Use a link like t.me/name or t.me/+invite.",
   rank:"Clan level",next:"Next level",seats:"places for wolves",grow:"Raise the clan level",most:"This is the highest level.",chief:"The leader raises the level.",growAsk:"The gold and wood leave the clan treasury and cannot be returned.",
   errors:{clan_treasury_low:"The clan treasury lacks gold or wood.",clan_name_taken:"This name or a very similar one is taken.",clan_name_rude:"This name does not fit. Choose another.",clan_full:"The clan has no room left.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough wood.",lair_unavailable:"No longer possible: something has changed. Refresh the game."}}
@@ -70,7 +70,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
  const root=doc.getElementById("clan-panel");
  if(!root||typeof read!=="function")return null;
  let snapshot=null,state={},language="ru",t=words.ru,page=null,failed=false,loading=false,again=false,asked=0,closed=false,drawn="",answered=null,sure="",picked="",timer=0,why="",said="";
- const form={name:"",crest:1,gold:"",wood:"",link:null};
+ const form={name:"",crest:1,gold:"",wood:"",link:null,heir:""};
  const on=()=>!closed&&!!snapshot?.lair?.clans,shown=()=>on()&&doc.body?.dataset?.view==="clan";
  const blocked=()=>!!(state.busy||state.pending||state.refreshRequired);
  async function load(){
@@ -88,14 +88,14 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   const key=JSON.stringify([page,failed,language,off,why,said,wood,gold,crystals,level,sure,picked]);
   if(!force&&key===drawn)return;
   // Typing is never interrupted by a list that has just been refreshed.
-  if(!force&&root.contains(doc.activeElement)&&doc.activeElement.tagName==="INPUT"&&!state.busy)return;
+  if(!force&&root.contains(doc.activeElement)&&["INPUT","SELECT"].includes(doc.activeElement.tagName)&&!state.busy)return;
   drawn=key;root.replaceChildren();
   const add=(tag,text,cls,to=root)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;to.append(n);return n;};
   const button=(text,go,to,{disabled=off,cls=""}={})=>{const b=add("button",text,cls,to);b.type="button";b.disabled=disabled;b.onclick=()=>{if(!b.disabled){b.disabled=true;go();}};return b;};
   // Steps that cannot be undone ask twice.
   const twice=(id,text,go,to)=>{const b=add("button",sure===id?t.sure:text,"clan-danger",to);b.type="button";b.disabled=off;b.onclick=()=>{if(sure===id){b.disabled=true;go();}else{sure=id;draw(true);}};return b;};
   const card=(title,cls="",key="")=>{const n=add("section",undefined,"clan-card "+cls);if(title)foldCard(n,add("h3",title,"",n),"clan-"+key);return n;};
-  const sign=(to,c,more)=>{const row=add("div",undefined,"clan-sign",to);row.append(crestNode(doc,c.crest));const text=add("p",undefined,"",row);add("b",c.name,"",text);add("span",more,"",text);return row;};
+  const sign=(to,c,more)=>{const row=add("div",undefined,"clan-sign",to);row.append(crestNode(doc,c.crest));const text=add("p",undefined,"",row);add("b",c.name,"",text);add("span",more,"",text);if(c.leader)add("span","👑 "+t.role.leader+": "+c.leader,"",text);if(c.by)add("span","✉️ "+t.calls+": "+c.by.name+" · "+t.role[c.by.role],"",text);return row;};
   const field=(label,to,props)=>{const box=add("label",label,"clan-field",to),input=add("input",undefined,"",box);Object.assign(input,props);return input;};
   const trouble=clanError(why,language),told=trouble?"":teamText(said,language);
   if(told){const p=add("p",told,"clan-note");p.setAttribute("role","status");}
@@ -142,6 +142,8 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   const m=page.mine,boss=mayManage(m.role,"take"),top=card("","clan-top");
   top.append(crestNode(doc,m.crest));const title=add("div",undefined,"",top);
   add("h3",m.name,"",title);add("p",t.level+" "+m.level+" · "+t.size+": "+m.members.length+" / "+clanSize(m.level)+" · ","",title).append(add("span",t.role[m.role],"title-face",title));
+  const chief=m.members.find(w=>w.role==="leader");if(chief&&!chief.me)add("p","👑 "+t.role.leader+": "+chief.name,"clan-label",title);
+  const hand=w=>confirmPay(doc,{title:t.hand,lines:[t.handAsk(w.name),t.handBack],price:0,crystals:0,language,freeAction:t.hand,run:()=>{if(!blocked())void run("clan-lead:"+w.key);}});
   if(m.link)button(t.chat,()=>{draw(true);openLink("https://t.me/"+m.link);},root,{disabled:false});
   if(m.asks.length){
    const box=card(t.asks+": "+m.asks.length,"clan-hot","asks");
@@ -174,7 +176,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
    line.type="button";line.setAttribute("aria-expanded",String(picked===w.key));line.onclick=()=>{picked=picked===w.key?"":w.key;sure="";draw(true);};
    if(picked!==w.key)continue;
    const row=add("div",undefined,"clan-acts",pack);
-   for(const a of acts)a==="lead"||a==="kick"?twice(a+w.key,t[a],()=>void run("clan-"+a+":"+w.key),row):button(t[a],()=>void run("clan-"+a+":"+w.key),row);
+   for(const a of acts)if(a==="lead"){const b=button(t.lead,()=>{b.disabled=false;hand(w);},row);}else a==="kick"?twice(a+w.key,t[a],()=>void run("clan-"+a+":"+w.key),row):button(t[a],()=>void run("clan-"+a+":"+w.key),row);
   }
   if(boss){
    if(m.invited.length)add("p",t.invited,"clan-label",pack);
@@ -188,7 +190,14 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
    const test=()=>{const path=chatPath(input.value);hint.hidden=!input.value||!!path;save.disabled=off||!path||path===m.link;};
    input.oninput=()=>{form.link=input.value;test();};test();
   }
-  if(m.role==="leader"&&m.members.length>1)add("p",t.stay,"clan-label");
+  if(m.role==="leader"&&m.members.length>1){
+   const box=card(t.hand,"","hand"),list=add("select",undefined,"",add("label",t.heir,"clan-field",box)),rest=m.members.filter(w=>!w.me);
+   for(const w of rest){const o=add("option",w.name+" · "+t.role[w.role]+" · "+t.level+" "+w.level,"",list);o.value=w.key;}
+   if(rest.some(w=>w.key===form.heir))list.value=form.heir;
+   list.disabled=off;list.onchange=()=>{form.heir=list.value;};
+   const go=button(t.hand,()=>{go.disabled=false;const w=rest.find(w=>w.key===list.value);if(w)hand(w);},box);
+   add("p",t.stay,"clan-label",box);
+  }
   else twice("leave",m.role==="leader"?t.close:t.leave,()=>void run("clan-leave"),root);
  }
  function enter(){

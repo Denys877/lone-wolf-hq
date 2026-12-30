@@ -173,7 +173,7 @@ try{
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
  if(combined){
   // The exact one-command upgrade used on Render, from the deployed schema.
-  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","welcome","raid-loot","circles","hero","memories","looks","quests","yard","prices","marked","forts","district","clan-levels","clan-work","guards","burning"],before=await fingerprint(owner);
+  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","welcome","raid-loot","circles","hero","memories","looks","quests","yard","prices","marked","forts","district","clan-levels","clan-work","guards","burning","clan-hosts"],before=await fingerprint(owner);
   await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async(tx,applied)=>{assert.deepEqual(applied,names);throw Error("stop_before_commit");}}),/stop_before_commit/);
   assert.deepEqual(await fingerprint(owner),before);
   assert.equal(await previousRuntime.auditRenderRuntime(runtime,{requireTls:false}),true);
@@ -741,7 +741,7 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  assert.equal((await page(third)).mine,null);await unthrottle();
  // A wolf asked for by two clans at the same moment ends up in exactly one.
  await clan(third,"ask:"+ours);const h3=(await third.readSnapshot()).lair.map.home;await clan(other,"invite:"+h3);
- const ask=(await page(a)).mine.asks;assert.equal(ask.length,1);assert.deepEqual((await page(third)).invites.map(c=>c.id),[theirs]);
+ const ask=(await page(a)).mine.asks;assert.equal(ask.length,1);assert.deepEqual((await page(third)).invites.map(c=>c.id),[theirs]);{const [{leader,by}]=(await page(third)).invites;assert.ok(leader&&by.name===leader&&by.role==="leader");assert.ok((await page(third)).clans.every(c=>c.leader));}
  const race=await Promise.allSettled([clan(a,"take:"+ask[0].key),clan(third,"join:"+theirs)]);assert.deepEqual(race.map(x=>x.status).sort(),["fulfilled","rejected"]);
  assert.equal((await owner.unsafe("select count(*)::int n from clan_empire.clan_members where account_id=$1",[thirdAccount]))[0].n,1);assert.equal((await owner.unsafe("select count(*)::int n from clan_empire.clan_offers"))[0].n,0);
  await clan(third,"leave");await clan(third,"ask:"+ours);await clan(a,"take:"+(await page(a)).mine.asks[0].key);await unthrottle();

@@ -40,5 +40,6 @@ test("the code of the game stays light",async()=>{
  // 411 with the chest, the gifts of the week and the help for all of it.
  // 413 with the siege in the help and dismissing warriors.
  // 414 with the fallen of an attack.
- assert.ok(total<=414,"compressed KB: "+total);
+ // 415 with the leader, the inviter and the handing over of a clan.
+ assert.ok(total<=415,"compressed KB: "+total);
 });

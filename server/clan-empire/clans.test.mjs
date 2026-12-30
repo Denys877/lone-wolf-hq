@@ -42,6 +42,11 @@ test("the page shows the leader first and only valid data",async()=>{
  const p=clanPage(raw());assert.ok(isClanPage(p));assert.deepEqual(p.mine.members.map(w=>[w.name,w.level,!!w.me]),[["A",5,true],["B",4,false]]);
  assert.deepEqual([p.mine.asks.length,p.mine.invited.length,p.invites.length],[1,1,1]);assert.ok(isClanPage(clanPage({...raw(),mine:null})));
  assert.ok(!isClanPage({...p,clans:[{...p.clans[0],crest:9}]}));assert.ok(!isClanPage({...p,mine:{...p.mine,link:"evil.com"}}));
+  // An older database names neither the leader nor the wolf who invites.
+ assert.ok(!("leader" in p.clans[0])&&!("by" in p.invites[0]));
+ const named=clanPage({...raw(),clans:[{...raw().clans[0],leader:"A"}],hosts:{[id]:{name:"O",role:"officer"}}});assert.ok(isClanPage(named));
+ assert.deepEqual([named.clans[0].leader,named.invites[0].by,named.clans[0].by],["A",{name:"O",role:"officer"},undefined]);
+ assert.ok(!isClanPage({...named,invites:[{...named.invites[0],by:{name:"O",role:"king"}}]}));
  const verifySession=async()=>({provider:"telegram",subject:"7"}),seen=[];
  await createClanService({verifySession,query:async(q,a)=>{seen.push([q,a[1]]);return {rows:[{clan:raw()}]};}})({proof:"p"});assert.deepEqual(seen,[[CLAN_SQL,"7"]]);
  await assert.rejects(createClanService({verifySession,query:async()=>({rows:[{clan:null}]})})({proof:"p"}),/invalid_credentials/);

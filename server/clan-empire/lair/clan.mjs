@@ -42,11 +42,11 @@ const list=v=>{if(!Array.isArray(v))throw Error("invalid_database_response");ret
 // earned: what the strongholds have brought since the treasury was last written.
 export function clanPage(raw,earned=null){
  const wolf=r=>({key:r.key,name:String(r.name),level:levelOf(r,raw.now)});
- const clans=list(raw.clans).map(({id,name,crest,size,level})=>({id,name,crest,size,level:level??1})),m=raw.mine;
+ const clans=list(raw.clans).map(({id,name,crest,size,level,leader})=>({id,name,crest,size,level:level??1,...(leader?{leader:String(leader)}:{})})),m=raw.mine;
  return {mine:m?{name:m.name,crest:m.crest,level:m.level??1,link:m.link??null,gold:m.gold+(earned?.gold??0),wood:m.wood+(earned?.wood??0),...(earned?{forts:earned.held}:{}),role:m.role,
    members:list(m.members).map(r=>({...wolf(r),role:r.role,gold:r.gold,wood:r.wood,...(r.me===true?{me:true}:{})})).sort((a,b)=>ROLES.indexOf(a.role)-ROLES.indexOf(b.role)),
    asks:list(m.offers).filter(o=>o.kind==="ask").map(wolf),invited:list(m.offers).filter(o=>o.kind==="invite").map(wolf)}:null,
-  asked:raw.asked??null,invites:list(raw.invites).map(id=>clans.find(c=>c.id===id)).filter(Boolean),clans:clans.slice(0,50)};
+  asked:raw.asked??null,invites:list(raw.invites).map(id=>clans.find(c=>c.id===id)).filter(Boolean).map(c=>{const by=raw.hosts?.[c.id];return by?{...c,by:{name:String(by.name),role:by.role}}:c;}),clans:clans.slice(0,50)};
 }
 async function read(query,sql,proof,subject){
  const result=await query(sql,[createHash("sha256").update(proof).digest("hex"),subject]);

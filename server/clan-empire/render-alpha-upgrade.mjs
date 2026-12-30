@@ -46,7 +46,8 @@ export const MIGRATIONS=[
  {name:"clan-levels",file:"render-alpha-clan-levels.sql",digest:"df0d3e928d29b96acc528ee9e305ad5f0d113d96c9141a0be231974985e49662",installed:fn("clan_size_v1(integer)")},
  {name:"clan-work",file:"render-alpha-clan-work.sql",digest:"9e9977442c71c8024120958936ef056481ebce8e35bddec60a0b938315891a25",installed:fn("read_clan_work_v1(text,text)")},
  {name:"guards",file:"render-alpha-guards.sql",digest:"a6f3667cdb39308316f6624cedc2ab0a96a5cef9ef2610ff608374a2da25a1da",installed:fn("save_guarded_v1(uuid,uuid,jsonb)")},
- {name:"burning",file:"render-alpha-burning.sql",digest:"e2bf8fdc6fcf824f740bb2f99d5678f7a403240b63891a692000a337bf1724e7",installed:"(select prosrc like '%{map,fire}%' from pg_catalog.pg_proc where oid=to_regprocedure('clan_empire.read_district_v1(text,text,integer)'))"}
+ {name:"burning",file:"render-alpha-burning.sql",digest:"e2bf8fdc6fcf824f740bb2f99d5678f7a403240b63891a692000a337bf1724e7",installed:"(select prosrc like '%{map,fire}%' from pg_catalog.pg_proc where oid=to_regprocedure('clan_empire.read_district_v1(text,text,integer)'))"},
+ {name:"clan-hosts",file:"render-alpha-clan-hosts.sql",digest:"f46752f98aefd9ab1a19d997ce206355f5dc383b5e03af48dff3865209b31b1a",installed:"exists(select 1 from pg_catalog.pg_attribute where attrelid='clan_empire.clan_offers'::regclass and attname='inviter' and not attisdropped)"}
 ];
 // The move writes new cells into these two columns and proves by itself that
 // nothing else in them has changed.
