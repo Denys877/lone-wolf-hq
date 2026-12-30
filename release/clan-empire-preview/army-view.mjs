@@ -125,13 +125,17 @@ function openDisband(doc,units,{language,run}){
  const el=(tag,text,to=dialog)=>{const n=doc.createElement(tag);if(text)n.textContent=text;to.append(n);return n;};
  let ready=false;el("h3",w.disband);
  const rows=home.map(u=>{
-  const row=el("label"),text=el("span","",row),slider=el("input","",row);row.className="world-unit";
-  slider.type="range";slider.min=0;slider.max=u.ready;slider.step=1;slider.value=0;slider.oninput=()=>show();return {u,text,slider};
+  const row=el("div"),text=el("span","",row),less=el("button","−",row),slider=el("input","",row),more=el("button","+",row);row.className="unit-steps";
+  // The skin paints the last button of a row as the answer.
+  el("i","",row).hidden=true;
+  slider.type="range";slider.min=0;slider.max=u.ready;slider.step=1;slider.value=0;slider.oninput=()=>show();slider.setAttribute("aria-label",w.units[u.id][1]);
+  for(const [b,d] of [[less,-1],[more,1]]){b.type="button";b.setAttribute("aria-label",w.units[u.id][1]+" "+(d<0?"−1":"+1"));b.onclick=()=>{slider.value=Number(slider.value)+d;show();};}
+  return {u,text,slider,less,more};
  }),count=id=>Number(rows.find(r=>r.u.id===id)?.slider.value??0);
  const sum=el("p");sum.className="pay-sum";el("p",w.forever);
  const no=el("button",t.no),yes=el("button");no.type=yes.type="button";no.autofocus=true;
  const show=()=>{
-  let n=0;for(const r of rows){n+=count(r.u.id);r.text.textContent=w.units[r.u.id].join(" ")+": "+count(r.u.id)+" / "+r.u.ready;}
+  let n=0;for(const r of rows){n+=count(r.u.id);r.text.textContent=w.units[r.u.id].join(" ")+": "+count(r.u.id)+" / "+r.u.ready;r.less.disabled=!count(r.u.id);r.more.disabled=count(r.u.id)>=r.u.ready;}
   sum.textContent=w.disband+": "+n+" / "+all;yes.textContent=t.pay+" · "+n+" / "+all;yes.disabled=!n||!ready;
  };
  no.onclick=()=>dialog.close();
