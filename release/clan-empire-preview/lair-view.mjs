@@ -1,5 +1,6 @@
 import {sectionDisclosure} from "./inventory-view.mjs";
 import {materialName} from "./materials.mjs";
+import {confirmPay} from "./services.mjs";
 import {isCell,isSpy,pointOf} from "./map-world.mjs";
 import {fortOf} from "./fort-world.mjs";
 import {isGifts,isHaste,DUST_IDS,SECOND_DEN,isDust} from "./dust-world.mjs";
@@ -108,9 +109,10 @@ export function lairKit(root,{snapshot,session,state,now,language="ru",onError=(
  const waiting=!!(state.busy||state.pending||state.refreshRequired);
  const fragment=doc.createDocumentFragment();let body=sectionDisclosure(root,"lair",t.title,fragment,true);
  const add=(tag,text,cls,to=body)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;to.append(n);return n;};
+ const order=async command=>{try{await session.execute("lair",command);}catch(e){onError(e);}};
  function button(label,command,off,to=body){
   const b=add("button",label,"",to);b.type="button";b.dataset.key=command;b.disabled=waiting||off;
-  b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await session.execute("lair",command);}catch(e){onError(e);}};
+  b.onclick=()=>{if(b.disabled)return;b.disabled=true;void order(command);};
   return b;
  }
  const status=text=>add("p",text,"trail-event").setAttribute("role","status");
@@ -160,7 +162,9 @@ export function lairKit(root,{snapshot,session,state,now,language="ru",onError=(
   if(left>0&&b.crystalMs){
    // The server counts again at the press; waiting only makes it cheaper.
    const cost=Math.max(1,Math.ceil(left/b.crystalMs)),own=snapshot.wallet.crystals,poor=own<cost;
-   button("⚡ "+(poor?t.poor+" · 💎 "+own+" / "+cost:t.speed+" · 💎 "+cost),"speed:"+b.id+":"+b.to,poor);
+   const command="speed:"+b.id+":"+b.to,go=button("⚡ "+(poor?t.poor+" · 💎 "+own+" / "+cost:t.speed+" · 💎 "+cost),command,poor);
+   // Crystals never leave on one tap.
+   go.onclick=()=>{if(!go.disabled)confirmPay(doc,{title:"⚡ "+t.speed,lines:[what+" · "+t.level+" "+b.to,t.left+" "+duration(left,t)],price:cost,crystals:own,language,run:()=>void order(command)});};
   }
   }
   if(l.build&&l.dust&&l.buildings[0].level<SECOND_DEN)add("p",t.second+" "+SECOND_DEN+".","lair-note");
