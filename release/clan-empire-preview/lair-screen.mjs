@@ -5,16 +5,39 @@ import {boughtText,rainOffer,restoreOffers,serviceWords} from "./services.mjs";
 import {sceneNode} from "./lair-scene.mjs";
 // The lair screen: a drawn scene with one button per building, and the card
 // of the chosen building below it. Rules and prices come from the server.
-const chosen=new WeakMap();
+const chosen=new WeakMap(),places=new WeakMap(),holds=new WeakMap();
+const turns={ru:["Двор левее","Двор правее"],uk:["Двір лівіше","Двір правіше"],en:["Yard to the left","Yard to the right"]};
+// The yard is wider than the screen and slides under the finger. A redraw would tear the
+// picture out of a moving hand, so it waits until the yard stands still.
+function slide(root,pan,arrows){
+ const hold={pan,down:false,busy:false,next:null,timer:0};holds.set(root,hold);
+ let set=-1;
+ const room=()=>pan.scrollWidth-pan.clientWidth;
+ const mark=()=>arrows.forEach((b,i)=>{b.disabled=i?pan.scrollLeft>=room()-2:pan.scrollLeft<=2;});
+ const put=()=>{if(room()>0){pan.scrollLeft=room()*(places.get(root)??.5);set=pan.scrollLeft;mark();}};
+ const settle=()=>{clearTimeout(hold.timer);hold.timer=setTimeout(()=>{if(hold.down)return;hold.busy=false;const next=hold.next;hold.next=null;if(next&&holds.get(root)===hold)renderLair(root,next);},200);};
+ pan.addEventListener("touchstart",()=>{hold.down=hold.busy=true;},{passive:true});
+ for(const end of ["touchend","touchcancel"])pan.addEventListener(end,e=>{hold.down=e.touches.length>0;settle();},{passive:true});
+ pan.addEventListener("scroll",()=>{
+  if(Math.abs(pan.scrollLeft-set)<1||room()<=0)return;
+  set=-1;places.set(root,pan.scrollLeft/room());mark();hold.busy=true;settle();
+ },{passive:true});
+ arrows.forEach((b,i)=>{b.onclick=()=>pan.scrollBy({left:(i?1:-1)*pan.clientWidth*.67,behavior:"smooth"});});
+ put();
+ // A window opened later, or a turned phone, gets its width only then.
+ const Watch=root.ownerDocument.defaultView?.ResizeObserver;if(Watch)new Watch(put).observe(pan);
+}
 export function renderLair(root,options){
  if(!root)return;
  const {snapshot,state,now,language}=options,l=snapshot?.lair;
  root.hidden=!l;
  if(!l){root.replaceChildren();return;}
+ const hold=holds.get(root);
+ if(hold?.busy&&hold.pan.isConnected){hold.next=options;return;}
  const doc=root.ownerDocument,focused=root.contains(doc.activeElement)?doc.activeElement.dataset?.key:undefined;
  const kit=lairKit(root,options),{t,c,wood,add,button,status,bar}=kit,a=l.army,r=state.result;
  const scrolled=root.querySelector?.(".lair-detail"),at=scrolled?.dataset.of===chosen.get(root)?scrolled?.scrollTop:0;
- const done=()=>{kit.finish();const sheet=root.querySelector?.(".lair-detail");if(sheet&&at)sheet.scrollTop=at;if(focused)[...root.querySelectorAll("[data-key]")].find(n=>n.dataset.key===focused)?.focus({preventScroll:true});};
+ let pan,arrows;const done=()=>{kit.finish();slide(root,pan,arrows);const sheet=root.querySelector?.(".lair-detail");if(sheet&&at)sheet.scrollTop=at;if(focused)[...root.querySelectorAll("[data-key]")].find(n=>n.dataset.key===focused)?.focus({preventScroll:true});};
  const text=boughtText(r,language)||(r?.command==="found"?t.founded+(r.welcome?" 🎁 +"+r.welcome+" 💰":""):r?.command==="rest"?t.healed+(r.healed?" ❤️ +"+r.healed:"")+(r.energy?" ⚡ +"+r.energy:""):r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(r?.command==="dust-day"?t.got:r?.command?.startsWith?.("dust:")?t.sped:r?.command?.startsWith?.("traps:")?t.trapSet:r?.command?.startsWith?.("build:")?t.started:""));
  if(kit.error||text)status(kit.error||text);
  const levels=l.founded?{...Object.fromEntries(l.buildings.map(b=>[b.id,b.level])),barracks:a?.barracks.level??0,...(l.wall?{wall:l.wall.level}:{})}:{den:0,sawmill:0,store:0,barracks:0};
@@ -30,8 +53,11 @@ export function renderLair(root,options){
   const row=add("div",undefined,"lair-dust");add("span","🌙 "+t.dust+": "+[["q","15 "+t.m],["h","1 "+t.h],["e","8 "+t.h]].map(([id,name])=>name+"\u00a0×"+l.dust[id]).join(" · "),"",row);
   if(l.dust.day)button(t.take+" · +2","dust-day",false,row);
  }
- const scene=add("div",undefined,"lair-scene");
- scene.append(sceneNode(root,levels,ready,(a?.leaders??[]).filter(x=>x.hired&&a.raid?.lead!==x.id).map(x=>x.id),ward));
+ const frame=add("div",undefined,"lair-scene");pan=add("div",undefined,"lair-pan",frame);
+ arrows=(turns[language]??turns.ru).map((name,i)=>{const b=add("button",undefined,"pl-arrow lair-turn"+(i?" pl-next":""),frame);b.type="button";b.dataset.key="turn:"+i;b.setAttribute("aria-label",name);return b;});
+ // Buttons keep their places in the middle, whatever lies beside it.
+ const land=add("div",undefined,"lair-land",pan),scene=add("div",undefined,"lair-heart",land);
+ land.prepend(sceneNode(root,levels,ready,(a?.leaders??[]).filter(x=>x.hired&&a.raid?.lead!==x.id).map(x=>x.id),ward));
  add("span",undefined,"lair-fire",scene).setAttribute("aria-hidden","true");
  if(!l.founded){add("p",t.intro);button(t.found,"found",false);done();return;}
  const buildings=[...l.buildings,...(a?[a.barracks]:[]),...(l.wall?[l.wall]:[])];

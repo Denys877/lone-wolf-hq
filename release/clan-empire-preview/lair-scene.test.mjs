@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {access} from "node:fs/promises";
 import {stageOf} from "./map-view.mjs";
-import {sceneMarkup,sceneNode,artOf,ART,SCENE,LEADERS} from "./lair-scene.mjs";
+import {sceneMarkup,sceneNode,artOf,ART,SCENE,SIDE,LEADERS} from "./lair-scene.mjs";
 import {renderArmy,armyMessage} from "./army-view.mjs";
 test("every building stands on its place with a served picture, whatever the levels",async()=>{
  const {image}=await import("../../server/clan-empire/render-alpha.mjs"),used=new Set();
@@ -11,7 +11,7 @@ test("every building stands on its place with a served picture, whatever the lev
   const levels={den,sawmill:other,store:other,barracks:other,wall:other},s=sceneMarkup(levels,other,Object.keys(LEADERS),true);
   assert.equal(s,sceneMarkup(levels,other,Object.keys(LEADERS),true));assert.doesNotMatch(s,/NaN|undefined|null|style=|<script|on\w+=/);
   for(const [,href,x,y,w,h] of s.matchAll(/href="\.\/([^"]+)" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)){
-   used.add(href);assert.ok(+x>=0&&+y>=0&&+x+ +w<=SCENE.width&&+y+ +h<=SCENE.height,href);
+   used.add(href);assert.ok(+x>=(/wall/.test(href)?-SIDE:0)&&+y>=0&&+x+ +w<=SCENE.width+(/wall/.test(href)?SIDE:0)&&+y+ +h<=SCENE.height,href);
   }
  }
  assert.equal(used.size,Object.keys(ART).length);
