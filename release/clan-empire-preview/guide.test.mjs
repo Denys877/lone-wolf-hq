@@ -8,7 +8,7 @@ test("the rules stand in every language and carry no numbers of their own",async
  const text=await readFile(new URL("./guide-view.mjs",import.meta.url),"utf8"),laws=[...text.matchAll(/laws:\[([\s\S]*?)\]\],/g)].map(m=>m[1]);
  assert.equal(laws.length,3);assert.equal((text.match(/ aim:\[/g)??[]).length,3);
  const used=laws.map(l=>[...l.matchAll(/\$\{([^}]+)\}/g)].map(m=>m[1]));assert.ok(used[0].length>12);
- for(const l of laws){assert.equal((l.match(/^ {3}\[/gm)??[]).length,24);assert.ok(!/\d/.test(l.replace(/\$\{[^}]+\}/g,"")));}
+ for(const l of laws){assert.equal((l.match(/^ {3}\[/gm)??[]).length,25);assert.ok(!/\d/.test(l.replace(/\$\{[^}]+\}/g,"")));}
  assert.equal(CALM_HOURS*3600000,MOVE_CALM);
  assert.deepEqual(used[1],used[0]);assert.deepEqual(used[2],used[0]);
 });
@@ -71,4 +71,11 @@ test("the help tells the chance of a siege the server really gives",()=>{
   }
   assert.ok(Math.abs(100*won/N-siege(100,n))<2.5,n+": "+100*won/N+" / "+siege(100,n));
  }
+});
+
+import {RANK} from "./guide-view.mjs";
+import {MAX_RANK,rankXp} from "../../server/clan-empire/wilds/engine.mjs";
+import {TIERS} from "../../server/clan-empire/wilds/animals.mjs";
+test("the help tells the real ranks of a hunter",()=>{
+ assert.deepEqual(RANK,{first:rankXp(1),second:rankXp(2),most:MAX_RANK,open:TIERS.filter(t=>t.rank).map(t=>[t.level,t.rank])});
 });

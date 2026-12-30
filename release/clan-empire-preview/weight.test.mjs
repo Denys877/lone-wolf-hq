@@ -43,5 +43,6 @@ test("the code of the game stays light",async()=>{
  // 415 with the leader, the inviter and the handing over of a clan.
  // 416 with the use of the clan treasury and its page in the help.
  // 417 with the free move from the clan.
- assert.ok(total<=417,"compressed KB: "+total);
+ // 418 with the two kinds of experience in the help.
+ assert.ok(total<=418,"compressed KB: "+total);
 });
