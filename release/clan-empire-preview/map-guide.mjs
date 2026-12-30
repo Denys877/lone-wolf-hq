@@ -24,7 +24,7 @@ export function createMarks(win){
  const set=(name,value)=>{try{win.localStorage.setItem(key+name,JSON.stringify(value));}catch{}};
  const list=()=>{const l=get("marks",[]);return Array.isArray(l)?l.filter(c=>Number.isInteger(c)&&c>=0&&c<SIZE*SIZE).slice(0,MOST):[];};
  return {list,add(cell){const l=list();if(l.includes(cell))return true;if(l.length>=MOST)return false;set("marks",[...l,cell]);return true;},drop:cell=>set("marks",list().filter(c=>c!==cell)),
-  zoom:()=>{const z=Number(get("zoom",0));return z>0?z:null;},keepZoom:z=>set("zoom",Math.round(z*100)/100),folded:()=>get("folded",false)===true,fold:on=>set("folded",on),quiet:()=>get("quiet",false)===true,hush:on=>set("quiet",on)};
+  zoom:()=>{const z=Number(get("zoom",0));return z>0?z:null;},keepZoom:z=>set("zoom",Math.round(z*100)/100),folded:()=>get("folded",false)===true,fold:on=>set("folded",on),render:()=>get("render",""),quiet:()=>get("quiet",false)===true,hush:on=>set("quiet",on)};
 }
 // The card with the jump, the buttons and the remembered places.
 export function guideCard({add,button,language,cell,marks,go,home,heart,share,redraw}){

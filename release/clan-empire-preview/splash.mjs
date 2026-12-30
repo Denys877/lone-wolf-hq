@@ -1,7 +1,7 @@
 // The loading screen: only what has really happened moves the golden bar. It
 // needs no other file, so it works before the game itself has arrived.
 // The game files the start needs; splash.test.mjs keeps the number true.
-export const FILES=115;
+export const FILES=107;
 // Shares of the bar. After the files come the answers of the server, then the
 // pictures of the camp. The whole bar means that the camp can be played.
 export const STEPS=Object.freeze({files:.3,telegram:.34,config:.4,login:.52,character:.62,snapshot:.76,pictures:.97,ready:1});

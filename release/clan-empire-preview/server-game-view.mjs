@@ -9,7 +9,7 @@ import {renderQuestBoard} from "./quest-view.mjs";
 import {clanError,mountClan} from "./clan-view.mjs";
 import {mountInvites} from "./invite-panel.mjs";
 import {mountPlayers} from "./players-panel.mjs";
-import {mountMap} from "./map-view.mjs";
+import {mountWorld} from "./map-door.mjs";
 import {mountHome,showView} from "./home-scene.mjs";
 import {renderLair} from "./lair-screen.mjs";
 import {bossActions} from "./boss-actions.mjs";
@@ -135,7 +135,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(typeof app?.openTelegramLink==="function")try{app.openTelegramLink(url);return;}catch{/* fall through to the browser */}
   doc.defaultView?.open?.(url,"_blank","noopener");
  }
- const map=home?mountMap({doc,read:entry.v04?.map,act:order,onError:report,share:text=>openLink("https://t.me/share/url?url="+encodeURIComponent("https://t.me/LoneWolfClanEmpireTestBot?startapp")+"&text="+encodeURIComponent(text)),open:id=>{
+ const map=home?mountWorld({doc,read:entry.v04?.map,act:order,onError:report,share:text=>openLink("https://t.me/share/url?url="+encodeURIComponent("https://t.me/LoneWolfClanEmpireTestBot?startapp")+"&text="+encodeURIComponent(text)),open:id=>{
   showView(doc,id==="barracks"?"lair":id);
   if(id==="barracks")doc.querySelector('.lair-spot-barracks[aria-expanded="false"]')?.click();
  }}):null;

@@ -1,5 +1,7 @@
 import {fallen,strikeHurt,BOSS_SPOTS,bossCell,SECTORS,SIZE,GREEN,RED,HALF,fitHome,blockOf,placesIn,openIn,tooClose,isLive,sectorOf,near,goneAt,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeLoad,strikeWalk} from "./map-world.mjs";
 import {underAttack,shieldOf,hides,castSoot,drawBlaze,drawRain,drawClash,drawRing,drawDome} from "./map-battle.mjs";
+import {drawMark,drawWolf,packOf,veils} from "./map-squads.mjs";
+import {drawMist,drawSparks,mistIn} from "./map-weather.mjs";
 import {castShadow,createLand} from "./map-land.mjs";
 import {createPalace} from "./map-palace.mjs";
 import {CELL,WORLD,along,bossAt,castle as keep,gateway,heart,palace,through,wallAt,wallsOf,middle,natureOf,placeOf,route,sectorsIn,size} from "./map-ground.mjs";
@@ -14,6 +16,7 @@ import {FORT,FORTS,fortOf,landOf} from "./fort-world.mjs";
 import {prizeText,fortAlarm,fortCard,fortReport,fortTrip,fortWords} from "./fort-view.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {duration} from "./lair-view.mjs";
+import {createReports,threatText} from "./map-door.mjs";
 import {confirmPay,rainOffer,serviceWords} from "./services.mjs";
 import {armyMessage,lootText,unitNames} from "./army-view.mjs";
 // The world map: a drawn night land that can be dragged and zoomed. Who lives
@@ -78,27 +81,27 @@ const war={
  ru:{own:"Набеги откроются, когда твоё логово дорастёт до ур. 3.",young:"Это логово ещё маленькое. До ур. 3 на него нападать нельзя.",weak:"Этот волк слишком слаб для тебя. Нападать можно, если его логово ниже твоего не больше чем на 2 ур.",shield:"Логово под щитом ещё",busy:"К этому логову уже идёт чей-то отряд.",
   open:"Можно совершить набег: забрать часть дерева и получить золото за победу.",spy:"Разведать",again:"Разведать ещё раз",poor:"Не хватает золота",seen:"Разведка",ago:"назад",now:"только что",units:"Воины дома",power:"Оборона",wood:"Можно унести дерева до",blind:"сначала разведай",
   path:"Дойдёт через",attack:"Начать набег",away:"Твой отряд уже в набеге.",lose:"Твой щит исчезнет.",going:"Набег",
-  coming:"К твоему логову идёт отряд",at:"будет через",home:"Держи воинов дома: они защищают логово.",mine:"Твой щит действует ещё",logs:"Последние набеги",hitWon:"твоё логово разграблено",hitLost:"нападение отбито",weWon:"победа",weLost:"набег не удался",taken:"дерево",dead:"погибло",risk:"Погибнет воинов: при поражении",ifWon:"при победе",traps:"капканы",hurt:"ранено",limit:"Общий груз до",safe:"Воины дома защищают логово. Склад защищает по четверти своей вместимости в золоте и дереве. Враг унесёт до 30% остатка."},
+  home:"Держи воинов дома: они защищают логово.",mine:"Твой щит действует ещё",logs:"Последние набеги",hitWon:"твоё логово разграблено",hitLost:"нападение отбито",weWon:"победа",weLost:"набег не удался",taken:"дерево",dead:"погибло",risk:"Погибнет воинов: при поражении",ifWon:"при победе",traps:"капканы",hurt:"ранено",limit:"Общий груз до",safe:"Воины дома защищают логово. Склад защищает по четверти своей вместимости в золоте и дереве. Враг унесёт до 30% остатка."},
  uk:{own:"Набіги відкриються, коли твоє лігво доросте до рів. 3.",young:"Це лігво ще маленьке. До рів. 3 на нього нападати не можна.",weak:"Цей вовк заслабкий для тебе. Нападати можна, якщо його лігво нижче твого не більше ніж на 2 рів.",shield:"Лігво під щитом ще",busy:"До цього лігва вже йде чийсь загін.",
   open:"Можна здійснити набіг: забрати частину деревини й отримати золото за перемогу.",spy:"Розвідати",again:"Розвідати ще раз",poor:"Бракує золота",seen:"Розвідка",ago:"тому",now:"щойно",units:"Воїни вдома",power:"Оборона",wood:"Можна забрати деревини до",blind:"спершу розвідай",
   path:"Дійде через",attack:"Почати набіг",away:"Твій загін уже в набігу.",lose:"Твій щит зникне.",going:"Набіг",
-  coming:"До твого лігва йде загін",at:"буде через",home:"Тримай воїнів удома: вони захищають лігво.",mine:"Твій щит діє ще",logs:"Останні набіги",hitWon:"твоє лігво пограбовано",hitLost:"напад відбито",weWon:"перемога",weLost:"набіг не вдався",taken:"деревина",dead:"загинуло",risk:"Загине воїнів: за поразки",ifWon:"за перемоги",traps:"капкани",hurt:"поранено",limit:"Загальний вантаж до",safe:"Воїни вдома захищають лігво. Склад захищає по чверті своєї місткості в золоті та деревині. Ворог забере до 30% решти."},
+  home:"Тримай воїнів удома: вони захищають лігво.",mine:"Твій щит діє ще",logs:"Останні набіги",hitWon:"твоє лігво пограбовано",hitLost:"напад відбито",weWon:"перемога",weLost:"набіг не вдався",taken:"деревина",dead:"загинуло",risk:"Загине воїнів: за поразки",ifWon:"за перемоги",traps:"капкани",hurt:"поранено",limit:"Загальний вантаж до",safe:"Воїни вдома захищають лігво. Склад захищає по чверті своєї місткості в золоті та деревині. Ворог забере до 30% решти."},
  en:{own:"Raids open when your lair reaches lv. 3.",young:"This lair is still small. It cannot be attacked before lv. 3.",weak:"This wolf is too weak for you. A target may be at most 2 levels below your lair.",shield:"The lair is shielded for",busy:"Somebody's squad is already on the way here.",
   open:"You can raid it: take some of the wood and earn gold for a victory.",spy:"Scout",again:"Scout again",poor:"Not enough gold",seen:"Scouted",ago:"ago",now:"just now",units:"Warriors at home",power:"Defense",wood:"Wood to carry off, up to",blind:"scout first",
   path:"Arrives in",attack:"Start the raid",away:"Your squad is already raiding.",lose:"Your shield will be gone.",going:"Raid",
-  coming:"A squad is marching on your lair",at:"arrives in",home:"Keep warriors at home: they defend the lair.",mine:"Your shield lasts another",logs:"Recent raids",hitWon:"your lair was plundered",hitLost:"attack beaten off",weWon:"victory",weLost:"the raid failed",taken:"wood",dead:"dead",risk:"Warriors who will die: after a defeat",ifWon:"after a win",traps:"traps",hurt:"wounded",limit:"Max total load",safe:"Warriors at home defend the lair. Your storehouse protects a quarter of its capacity in each resource. Raiders can take up to 30% of the rest."},
+  home:"Keep warriors at home: they defend the lair.",mine:"Your shield lasts another",logs:"Recent raids",hitWon:"your lair was plundered",hitLost:"attack beaten off",weWon:"victory",weLost:"the raid failed",taken:"wood",dead:"dead",risk:"Warriors who will die: after a defeat",ifWon:"after a win",traps:"traps",hurt:"wounded",limit:"Max total load",safe:"Warriors at home defend the lair. Your storehouse protects a quarter of its capacity in each resource. Raiders can take up to 30% of the rest."},
  ar:{own:"تُتاح الغارات عند مستوى العرين 3.",young:"هذا العرين ما زال صغيرًا. لا يمكن مهاجمته قبل المستوى 3.",weak:"هذا الذئب أضعف منك كثيرًا. الهدف أدنى من عرينك بمستويين كحد أعلى.",shield:"العرين تحت الدرع لمدة",busy:"فرقة أخرى في طريقها إلى هنا.",
   open:"يمكنك الإغارة عليه: خذ بعض الخشب، ومع النصر ذهب أيضًا.",spy:"استطلاع",again:"استطلاع مجددًا",poor:"الذهب لا يكفي",seen:"تم الاستطلاع",ago:"مضت",now:"الآن",units:"المحاربون في البيت",power:"الدفاع",wood:"أقصى خشب يمكن أخذه",blind:"استطلع أولًا",
   path:"الوصول بعد",attack:"هجوم",away:"فرقتك في غارة الآن.",lose:"سيزول درعك.",going:"غارة",
-  coming:"فرقة تزحف إلى عرينك",at:"الوصول بعد",home:"أبقِ المحاربين في البيت: يدافعون عن العرين.",mine:"درعك باقٍ لمدة",logs:"آخر الغارات",hitWon:"نُهب عرينك",hitLost:"صُدّ الهجوم",weWon:"نصر",weLost:"فشلت الغارة",taken:"خشب",dead:"القتلى",risk:"المحاربون الذين يموتون: عند الهزيمة",ifWon:"عند النصر",traps:"الفخاخ",hurt:"جرحى",limit:"أعلى حمولة كلية",safe:"يدافع المحاربون في البيت عن العرين. يحمي المستودع ربع سعته من كل مورد. لا يأخذ المهاجمون أكثر من 30% من الباقي."},
+  home:"أبقِ المحاربين في البيت: يدافعون عن العرين.",mine:"درعك باقٍ لمدة",logs:"آخر الغارات",hitWon:"نُهب عرينك",hitLost:"صُدّ الهجوم",weWon:"نصر",weLost:"فشلت الغارة",taken:"خشب",dead:"القتلى",risk:"المحاربون الذين يموتون: عند الهزيمة",ifWon:"عند النصر",traps:"الفخاخ",hurt:"جرحى",limit:"أعلى حمولة كلية",safe:"يدافع المحاربون في البيت عن العرين. يحمي المستودع ربع سعته من كل مورد. لا يأخذ المهاجمون أكثر من 30% من الباقي."},
  zh:{own:"巢穴到3级时开放突袭。",young:"这座巢穴还小，到3级之前不能进攻。",weak:"这只狼对你来说太弱了。目标最多比你的巢穴低2级。",shield:"巢穴护盾还剩",busy:"已有一支小队前往这里。",
   open:"你可以突袭它：拿走一部分木材，获胜还得金币。",spy:"侦察",again:"再次侦察",poor:"金币不足",seen:"已侦察",ago:"前",now:"刚刚",units:"在家的战士",power:"防御",wood:"可带走的木材，最多",blind:"请先侦察",
   path:"到达还需",attack:"进攻",away:"你的小队已经在突袭。",lose:"你的护盾会消失。",going:"突袭",
-  coming:"有小队正向你的巢穴进军",at:"到达还需",home:"把战士留在家：他们会防守巢穴。",mine:"你的护盾还剩",logs:"最近的突袭",hitWon:"你的巢穴被洗劫",hitLost:"进攻被击退",weWon:"胜利",weLost:"突袭失败",taken:"木材",dead:"阵亡",risk:"会死亡的战士：战败后",ifWon:"获胜后",traps:"陷阱",hurt:"受伤",limit:"最大总负重",safe:"在家的战士防守巢穴。仓库保护每种资源容量的四分之一。来犯者最多拿走剩余的30%。"},
+  home:"把战士留在家：他们会防守巢穴。",mine:"你的护盾还剩",logs:"最近的突袭",hitWon:"你的巢穴被洗劫",hitLost:"进攻被击退",weWon:"胜利",weLost:"突袭失败",taken:"木材",dead:"阵亡",risk:"会死亡的战士：战败后",ifWon:"获胜后",traps:"陷阱",hurt:"受伤",limit:"最大总负重",safe:"在家的战士防守巢穴。仓库保护每种资源容量的四分之一。来犯者最多拿走剩余的30%。"},
  fr:{own:"Les raids s’ouvrent quand ton repaire atteint le niv. 3.",young:"Ce repaire est encore petit. On ne peut pas l’attaquer avant le niv. 3.",weak:"Ce loup est trop faible pour toi. Une cible peut être au plus 2 niveaux en dessous de ton repaire.",shield:"Le repaire est sous bouclier encore",busy:"Une troupe est déjà en route vers ici.",
   open:"Tu peux l’attaquer : prends une partie du bois et gagne de l’or en cas de victoire.",spy:"Espionner",again:"Espionner encore",poor:"Pas assez d’or",seen:"Espionné",ago:"plus tôt",now:"à l’instant",units:"Guerriers au repaire",power:"Défense",wood:"Bois à emporter, jusqu’à",blind:"espionne d’abord",
   path:"Arrivée dans",attack:"Attaquer",away:"Ta troupe est déjà en raid.",lose:"Ton bouclier disparaîtra.",going:"Expédition",
-  coming:"Une troupe marche sur ton repaire",at:"arrive dans",home:"Garde des guerriers chez toi : ils défendent le repaire.",mine:"Ton bouclier tient encore",logs:"Derniers raids",hitWon:"ton repaire a été pillé",hitLost:"attaque repoussée",weWon:"victoire",weLost:"le raid a échoué",taken:"bois",dead:"morts",risk:"Guerriers qui mourront : après une défaite",ifWon:"après une victoire",traps:"pièges",hurt:"blessés",limit:"Charge totale maximale",safe:"Les guerriers présents défendent le repaire. Ton entrepôt protège un quart de sa capacité pour chaque ressource. Les pillards peuvent prendre jusqu’à 30% du reste."}
+  home:"Garde des guerriers chez toi : ils défendent le repaire.",mine:"Ton bouclier tient encore",logs:"Derniers raids",hitWon:"ton repaire a été pillé",hitLost:"attaque repoussée",weWon:"victoire",weLost:"le raid a échoué",taken:"bois",dead:"morts",risk:"Guerriers qui mourront : après une défaite",ifWon:"après une victoire",traps:"pièges",hurt:"blessés",limit:"Charge totale maximale",safe:"Les guerriers présents défendent le repaire. Ton entrepôt protège un quart de sa capacité pour chaque ressource. Les pillards peuvent prendre jusqu’à 30% du reste."}
 };
 // Clans on the map.
 const banner={
@@ -124,7 +127,6 @@ const hunt={
  fr:{about:"Tout le monde le combat ensemble. La santé est commune, et tous ceux qui ont frappé reçoivent une récompense.",left:"Il part dans",wakes:"Il se réveille dans",fallen:"Le boss est tombé !",gone:"Le boss est parti se reposer.",health:"Santé",stage:"Phase",hunters:"Chasseurs",mine:"Tes dégâts",tries:"Marches",used:"Toutes tes marches de ce tour sont utilisées.",late:"Une troupe arriverait trop tard.",away:"Ta troupe est déjà chez le boss.",
   hit:"Dégâts",hurt:"blessés",attack:"Attaquer",going:"Boss",claim:"Prendre la récompense",reward:"Récompense du boss",done:"La troupe est revenue du boss ! L’accueillir",back:"La troupe est de retour. Dégâts au boss",wounded:"blessés",top:"Meilleurs chasseurs",you:"toi"}
 };
-export const threatText=(threat,now,language)=>{const v=war[language]??war.ru;return "⚔️ "+v.coming+": "+threat.name+", "+v.at+" "+duration(Math.max(1000,threat.there-now),words[language]??words.ru)+".";};
 export const stageOf=level=>level<2?"den0":level<4?"den1":level<10?"den2":"den3";
 const strongholds=[palace];
 // How far a squad is along its road, 0 at home and 1 on the spot.
@@ -141,7 +143,7 @@ export function progress(m,now){
  if(now<m.leave)return {k:1,back:false,busy:true};
  return {k:Math.max(0,1-(now-m.leave)/Math.max(1,m.end-m.leave)),back:true};
 }
-export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
+export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=createReports(doc.defaultView)}){
  const root=doc.getElementById("world");
  if(!root||typeof read!=="function")return null;
  const win=doc.defaultView,make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
@@ -165,11 +167,8 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  const calm=win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
  const alarm=make("p","world-news world-alarm",log),raid=make("button","world-march",log),pack=make("button","world-march",log);pack.type="button";pack.hidden=true;const guard=make("button","world-march",log),aid=make("button","world-march",log);const gift=make("button","world-march world-done",log);guard.type=aid.type=gift.type="button";guard.hidden=aid.hidden=gift.hidden=true;
  head.after(alarm);alarm.setAttribute("role","status");raid.type="button";alarm.hidden=raid.hidden=true;
- let mv=moving.ru,sv=serviceWords("ru"),v=war.ru,b=hunt.ru,f=banner.ru,refusal="",readAt=0;
- const READ="clan-empire:raids-read";
- // Which report was read is only a convenience of this device.
- const readUntil=()=>{try{return Math.max(readAt,Number(win.localStorage.getItem(READ))||0);}catch{return readAt;}};
- const markRead=at=>{if(at<=readUntil())return;readAt=at;try{win.localStorage.setItem(READ,String(at));}catch{}};
+ let mv=moving.ru,sv=serviceWords("ru"),v=war.ru,b=hunt.ru,f=banner.ru,refusal="";
+ const readUntil=reports.until,markRead=reports.mark;
  let snapshot=null,state={},language="ru",t=words.ru,clock=()=>0,world=null,failed=false,loading=false,asked=0,tried=false,closed=false,seen=null;
  let sharp=2,slow=0,everybody=0,homes=[],loaded=null,glide=null,wish=0,view=null,w=0,h=0,dpr=1,frame=0,last=0,dirty=true,picked=null,chosen={},drawn="",update=()=>{},timer=0,land=null,castle=null;
  const img={},shade={},soot={},routes=new Map(),halo={};
@@ -209,7 +208,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(land)return;
   const load=(name,done)=>{const i=doc.createElement("img");i.onload=()=>{done?.(i);wake();};i.src=new URL("./assets/map/"+name+".webp",import.meta.url).href;return i;};
   for(const name of Object.keys(size))img[name]=load(name,i=>{shade[name]=castShadow(doc,i,size[name]);if(name.startsWith("den"))soot[name]=castSoot(doc,i);});
-  for(const name of ["clash","dome","blaze"])img[name]=load(name);
+  for(const name of ["pack","clash","dome","blaze"])img[name]=load(name);
   land=createLand({doc,load,wake});castle=createPalace({doc,load});
   for(const [name,color] of [["fire","#ffa64a55"],["cold","#4aa0c855"],["boss","#ff3a2060"]]){
    const o=halo[name]=doc.createElement("canvas");o.width=o.height=160;const g=o.getContext("2d"),r=g.createRadialGradient(80,80,6,80,80,80);
@@ -242,7 +241,12 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   if(crest)paintCrest(c,crest,x,y+20*f,24*f);
  }
  // At most one new road in a frame: the others wait for the next one.
- let roads=0,pace=32;
+ let roads=0,pace=32,drift=0,plain=0,floor=null,asking=false;
+ // An experiment for the comparison of two ways to draw the land; it is fetched only when asked for.
+ function ground(){
+  if(asking||marks.render()!=="webgl")return;
+  asking=true;import("./map-gl.mjs").then(m=>{if(!closed)floor=m.createFloor({doc,under:canvas,lost:()=>{floor=null;wake();}});wake();}).catch(()=>{});
+ }
  // Squads leave and arrive in front of the walls, never inside them.
  const gate=home=>{const p=heart(home);return {x:p.x,y:p.y+80};};
  const goalOf=(cell,den)=>cell===palace.cell?gateway:BOSS_SPOTS.includes(cell)?{x:middle(cell).x,y:middle(cell).y+175}:den?gate(cell):middle(cell);
@@ -257,18 +261,21 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  const health=l=>Math.max(l.dead?0:1,Math.ceil(100*(BOSS_HEALTH-l.damage)/BOSS_HEALTH));
  const bossTag=now=>{const l=lord();return !l?t.boss[0]:awake(now)?"❤ "+health(l)+"%":"⏳ "+duration(Math.max(1000,bossRound(now).next-now),t);};
  function paint(stamp){
-  frame=0;if(!shown()||!view||!w)return;
+  frame=0;if(!shown()||doc.hidden||!view||!w)return;
   if(glide){const k=Math.min(3,(stamp-glide.at)/16);if(k>0){view.x-=glide.x*k;view.y-=glide.y*k;glide.x*=.93**k;glide.y*=.93**k;glide.at=stamp;clamp();dirty=true;}if(Math.hypot(glide.x,glide.y)*view.z<.4)glide=null;}
   roads=0;
   // Squads walk slowly: thirty pictures a second are plenty, a finger gets all.
   const list=players(),sieges=(world?.forts?.moving??[]).filter(m=>m.end>clock());let moving=false,glow=false;
   if(!dirty&&stamp-last<(calm?1000:pace)){frame=win.requestAnimationFrame(paint);return;}
   // A phone that cannot keep up while the land is moving gets fewer pixels, not fewer trees.
-  if(dirty&&(fingers.size||glide)&&stamp-last<250){slow=Math.max(0,slow+(stamp-last>40?1:-1));if(slow>15&&sharp>1){sharp-=.5;slow=0;fit();}}
-  last=stamp;dirty=false;const now=clock();
+  // The mist and the sparks go first, then the steps of the squads.
+  if(dirty&&(fingers.size||glide)&&stamp-last<250){slow=Math.max(0,slow+(stamp-last>40?1:-1));if(slow>5&&plain<2){plain++;slow=0;}else if(slow>15&&sharp>1){sharp-=.5;slow=0;fit();}}
+  drift+=Math.min(66,stamp-last);last=stamp;dirty=false;const now=clock();
+  const under=floor?.begin(w,h,dpr);if(under){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);}
   c.setTransform(dpr*view.z,0,0,dpr*view.z,dpr*(w/2-view.x*view.z),dpr*(h/2-view.y*view.z));
-  c.fillStyle="#2b3a26";c.fillRect(0,0,WORLD,WORLD);
-  if(land.draw(c,{...view,w,h,dpr}))dirty=true;
+  if(!under){c.fillStyle="#2b3a26";c.fillRect(0,0,WORLD,WORLD);}
+  if(land.draw(under??c,{...view,w,h,dpr}))dirty=true;
+  if(under)floor?.end();
   // The land of a stronghold wears the colour of its clan.
   const belt=(edge,color)=>{c.fillStyle=color;c.fillRect(edge*CELL,edge*CELL,(SIZE-2*edge)*CELL,(SIZE-2*edge)*CELL);};
   belt(GREEN,"#c9a23a17");belt(RED,"#b8322a22");
@@ -282,8 +289,8 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   // Nobody settles on the land of the clan war or next to another lair.
   if(choosing){c.fillStyle="#5a14147a";c.fillRect(GREEN*CELL,GREEN*CELL,(SIZE-2*GREEN)*CELL,(SIZE-2*GREEN)*CELL);c.fillStyle="#5a14144d";for(const p of list)if(!p.me){const m=heart(p.home);c.fillRect(m.x-CELL,m.y-40-CELL,2*CELL,2*CELL);}}
   const x0=view.x-w/2/view.z-250,x1=view.x+w/2/view.z+250,y0=view.y-h/2/view.z-120,y1=view.y+h/2/view.z+320,on=o=>o.x>x0&&o.x<x1&&o.y>y0&&o.y<y1;
-  const dens=list.map(p=>({...p,...heart(p.home),...(q=>({fight:underAttack(p,list,now),shield:q.until,since:q.since}))(shieldOf(p,list,now))})),places=[...spots(),...(holds()?strongholds:[]),bossNow()],items=[],crowd=[...dens,...places.filter(p=>p.id)].filter(on);
-  for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&(view.z>.24||n.r>40)&&!crowd.some(p=>p.home===undefined?Math.abs(p.x-n.x)<100&&n.y>p.y-70&&n.y<p.y+110:Math.abs(p.x-n.x)<(n.k==="mount"||n.k==="lake"?128:size[stageOf(p.level)]*.5+34)&&n.y>p.y-130&&n.y<p.y+130)){if(view.z>.24)shadow(n.k,n.x,n.y);const thin=dens.some(p=>hides(n,p));items.push({y:n.y>keep.y0&&n.y>(wallAt(n.x)??WORLD)?Math.max(n.y,keep.y1-109):n.y,f:()=>{c.globalAlpha=thin?.3:1;sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
+  const dens=list.map(p=>({...p,...heart(p.home),...(q=>({fight:underAttack(p,list,now),shield:q.until,since:q.since}))(shieldOf(p,list,now))})),places=[...spots(),...(holds()?strongholds:[]),bossNow()],items=[],wolves=[],crowd=[...dens,...places.filter(p=>p.id)].filter(on);
+  for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&(view.z>.24||n.r>40)&&!crowd.some(p=>p.home===undefined?Math.abs(p.x-n.x)<100&&n.y>p.y-70&&n.y<p.y+110:Math.abs(p.x-n.x)<(n.k==="mount"||n.k==="lake"?128:size[stageOf(p.level)]*.5+34)&&n.y>p.y-130&&n.y<p.y+130)){if(view.z>.24)shadow(n.k,n.x,n.y);const thin=dens.some(p=>hides(n,p));items.push({y:n.y>keep.y0&&n.y>(wallAt(n.x)??WORLD)?Math.max(n.y,keep.y1-109):n.y,f:()=>{c.globalAlpha=thin?.3:wolves.some(q=>veils(n,size[n.k],q))?.4:1;sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
   for(const p of crowd)if(p.home===undefined)land.patch(c,p.x,p.y+2,96);else land.patch(c,p.x,p.y-40,170,true);
   // The land of a lair is a square of two by two cells, so neighbours stand wall to wall.
   const plot=p=>{const mine=!p.me&&p.clan?.mine,on=p.home===picked?.cell;c.strokeStyle=on?"#ffe29a":mine?"#ffd36b":p.me?"#d6b66e":"#d8c7a066";c.lineWidth=on||mine?5:p.me?4:2;c.strokeRect(p.x-CELL+6,p.y-34-CELL,2*CELL-12,2*CELL-12);};
@@ -303,28 +310,39 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
    items.push({y:p.y+32,f:()=>{sprite(s,p.x,p.y+40);if(hot&&soot[s]){const sw=size[s],sh=sw*soot[s].height/soot[s].width;c.globalAlpha=hot;c.drawImage(soot[s],p.x-sw/2,p.y+40-sh,sw,sh);c.globalAlpha=1;drawBlaze(c,img.blaze,p,s,stamp,calm,hot);}if(wet<1&&!calm)drawRain(c,p,s,stamp,wet);if(dome)drawDome(c,img.dome,p,s,p.since,now,stamp,!calm&&view.z>.4);}});
    if(p.fight){moving=true;items.push({y:p.y+231,f:()=>drawClash(c,img.clash,p,stamp,calm)});}else if(dome&&view.z>.4)glow=true;}
   if(picked?.free){const p=heart(picked.cell);c.strokeStyle="#ffe29a";c.lineWidth=4;c.setLineDash([12,10]);c.strokeRect(p.x-122,p.y-162,244,244);c.setLineDash([]);}
-  const squads=[];
+  const squads=[],far=view.z<.45,work=new Map();
   for(const p of dens)for(const m of [p.march,p.strike,p.hunt,sieges.find(x=>x.home===p.home),...(p.me?walkers():[])])if(m&&now<m.end){
    const goal=m.p?pointOf(m.p).cell:m===p.hunt?huntCell(m):m.f?fortOf(m.f).cell:m.home,den=m===p.strike,end=goalOf(goal,den),war=!m.p;
    // The squad stops before the walls, the line turns to the middle of the lair and goes under it.
    // A road that never crosses the screen costs nothing.
    if(Math.max(p.x,end.x)<x0-500||Math.min(p.x,end.x)>x1+500||Math.max(p.y,end.y)<y0-500||Math.min(p.y,end.y)>y1+500)continue;
-   moving=true;const r=way(p.home,goal,p.me,den);if(!r)continue;
-   const {k,back,busy}=progress(m,now),q=along(r,k),dx=back?-q.dx:q.dx,dy=back?-q.dy:q.dy;
+   const {k,back,busy}=progress(m,now),trip=m===p.march,spark=trip&&busy&&!plain&&!calm&&!far&&pointOf(m.p).kind==="mine";
+   if(!trip||!busy||spark)moving=true;const r=way(p.home,goal,p.me,den);if(!r)continue;
+   const q=along(r,k),dx=back?-q.dx:q.dx,dy=back?-q.dy:q.dy;
    c.strokeStyle=war?"#e0705acc":p.me?"#ffe29acc":"#d8c7a066";c.lineWidth=4;c.lineCap="round";c.setLineDash([4,12]);c.beginPath();c.moveTo(p.x,p.y);for(const v of r.p)if(Math.hypot(v[0]-p.x,v[1]-p.y-80)>170&&(!den||Math.hypot(v[0]-end.x,v[1]-end.y)>170))c.lineTo(v[0],v[1]);c.lineTo(end.x,den?end.y-80:end.y);c.stroke();c.setLineDash([]);
-   const walking=calm||busy?0:Math.floor(stamp/280)%2;squads.push({p,q,war});
+   const walking=calm||busy?0:Math.floor(stamp/280)%2;squads.push({p,q,war,...(trip&&p.me&&march()?{n:march().n,wait:busy?m.leave:0}:{})});
+   if(trip){
+    // A trip to a place: the wolves follow the road one by one, from afar a mark shows their way.
+    if(busy)work.set(m.p,!!(p.me&&march()?.n)||!!work.get(m.p));
+    if(far){const [q]=packOf(r,k,back,1);items.push({y:WORLD,f:()=>drawMark(c,q,view.z,p.me?"#ffe29a":"#e6dcc0",busy)});continue;}
+    for(const q of packOf(r,k,back,plain>1?1:p.me?march()?.n??3:3)){wolves.push(q);squads.at(-1).low=Math.max(squads.at(-1).low??q.y,q.y);items.push({y:q.y,f:()=>drawWolf(c,img.pack,q,stamp,calm||plain>1)});}
+    if(spark){const o=middle(goal);items.push({y:o.y+34,f:()=>drawSparks(c,o,stamp)});}
+    continue;
+   }
    // On the spot of a raid the clash is drawn instead.
    if(busy&&m===p.strike)continue;
    items.push({y:q.y+(busy?40:0),f:()=>{const y=q.y+(busy?16:0);c.fillStyle="#0006";c.beginPath();c.ellipse(q.x,y-4,30,10,0,0,7);c.fill();sprite((dy<-3?"up":"down")+walking,q.x,y-2*walking,dx<0);}});
   }
+  if(!plain&&!calm&&!far)for(const q of mistIn({x0,x1,y0,y1},drift))if(![...crowd,...squads.map(s=>s.q)].some(o=>Math.abs(o.x-q.x)<q.r+110&&Math.abs(o.y-q.y)<210))items.push({y:q.y+40,f:()=>drawMist(c,doc,q)});
   items.sort((a,b)=>a.y-b.y);for(const i of items)i.f();
   for(const p of places)if(p.fort&&on({x:p.x,y:keep.y1})){
    const f=holds()[p.fort-1],foe=f.coming.some(s=>s.there>now&&(f.owner?.mine?!s.clan?.mine:s.clan?.name!==f.owner?.name));
    tag((foe?"⚔️ ":"")+(f.owner?.name??fortWords(language).names[p.fort-1]),p.x,keep.y1+30,f.owner?.mine?"#ffe29a":f.owner?"#ffb3a1":"#e0d3b4",f.owner?.crest);
   }
-  for(const p of places)if(on(p)&&!p.fort&&(p.kind==="boss"||view.z>.55)){const shut=p.id&&until(p.id);tag(p.kind==="boss"?bossTag(now):shut?"⏳ "+duration(shut-now,t):t.level+" "+p.level,p.x,p.y+44,shut?"#b9b09b":p.kind==="boss"?"#ffb3a1":"#e0d3b4");}
+  for(const p of places)if(on(p)&&!p.fort&&!work.get(p.id)&&(p.kind==="boss"||view.z>.55)){const shut=p.id&&until(p.id);tag(p.kind==="boss"?bossTag(now):shut?"⏳ "+duration(shut-now,t):t.level+" "+p.level,p.x,p.y+(work.has(p.id)&&!far?76:44),shut?"#b9b09b":p.kind==="boss"?"#ffb3a1":"#e0d3b4");}
   for(const p of dens)if(on(p)&&(p.me||p.clan?.mine||p.cell===picked?.cell||view.z>.3))tag((p.fight?"⚔️ ":(p.shield>now?"🛡 ":"")+(p.fire>now?"🔥 ":""))+p.name+" · "+p.level,p.x,p.y+(p.fight?108:44),p.me||p.clan?.mine?"#ffe29a":"#cfe3ee",p.clan?.crest);
   for(const {p,q,war} of squads)if(!p.me&&view.z>.55&&!dens.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<150))tag((war?"⚔️ ":"")+p.name,q.x,q.y+20,war?"#ffb3a1":"#cfe3ee");
+  for(const {q,n,wait,low} of squads)if(n)tag("🐺 "+n+(wait?" · "+left(wait,now):""),q.x,far?q.y+20/view.z:low+10,"#ffe29a");
   pointer();
   const a=area0();small.draw(a.x0,a.y0,a.x1+1,a.y1+1);place.textContent=spell(placeOf(view.x,view.y));
   if(world&&!covered()&&!wish)wish=win.setTimeout(()=>{wish=0;void load();},250);
@@ -592,8 +610,8 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  }
  function enter(){
   root.hidden=doc.body?.dataset?.view!=="map"||!own();
-  if(!shown()){picked=glide=null;choosing=false;clearInterval(timer);timer=0;return;}
-  pictures();fit();settle();
+  if(!shown()){picked=glide=null;choosing=false;clearInterval(timer);timer=0;floor?.rest();return;}
+  pictures();ground();fit();settle();
   if(!timer){timer=setInterval(()=>{if(Date.now()-asked>=RELOAD)void load();tick();},1000);void load();}
   draw();wake();seek();
  }
@@ -676,11 +694,6 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   },
   choose,
   look(p){wanted=p;open("map");seek();},
-  // For the camp: an attack on its way and a report nobody has opened yet.
-  news(lair,now,language){
-   const m=lair?.map,threat=m?.threats?.filter(x=>x.there>now).sort((a,b)=>a.there-b.there)[0];
-   return {threat:threat?threatText(threat,now,language):null,raided:!!threat||(m?.log??[]).some(e=>e.in&&e.at>readUntil())};
-  },
-  close(){closed=true;clearInterval(timer);win.clearTimeout(wish);win.cancelAnimationFrame(frame);watch?.disconnect();doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wakeUp);root.hidden=true;root.replaceChildren();}
+  close(){closed=true;floor?.close();clearInterval(timer);win.clearTimeout(wish);win.cancelAnimationFrame(frame);watch?.disconnect();doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wakeUp);root.hidden=true;root.replaceChildren();}
  });
 }
