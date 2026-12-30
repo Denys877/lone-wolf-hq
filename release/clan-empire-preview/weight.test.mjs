@@ -35,5 +35,6 @@ test("the code of the game stays light",async()=>{
  // 399 with the guard against a press nobody made.
  // 400 with the rules of the rewards for friends.
  // 402 with the resources for crystals: cards, the size of an order, three languages.
- assert.ok(total<=402,"compressed KB: "+total);
+ // 403 with the whereabouts of every squad in the barracks.
+ assert.ok(total<=403,"compressed KB: "+total);
 });
