@@ -47,7 +47,7 @@ export function mealOptions(snapshot){
 export function renderMealView(root,{snapshot,language="ru",busy=false,result=null,onEat,onError=()=>{}}){
  const list=mealOptions(snapshot);if(!list)return;
  const t=flameText(language).ui,[have,none]=meals[language]??meals.ru,d=root.ownerDocument,el=(tag,cls,text,to)=>{const n=d.createElement(tag);n.className=cls;if(text)n.textContent=text;to?.append(n);return n;};
- const section=usesSectionDisclosures(root)?sectionDisclosure(root,"meals",t.foodStock,root,list.length>0):el("section","",undefined,root);
+ const section=usesSectionDisclosures(root)?sectionDisclosure(root,"meals",t.foodStock):el("section","",undefined,root);
  if(!usesSectionDisclosures(root))el("h2","",t.foodStock,section);
  if(result?.flame==="eat")el("p","shop-owned","✓ "+t.dishes[result.dish]+" · +"+result.energy+" "+t.energy,section).setAttribute("role","status");
  if(!list.length){el("p","",none,section);return;}

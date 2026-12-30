@@ -13,8 +13,8 @@ const views=["home","map","lair","bag","hero","hunt","craft","shop","daily","gui
 // in the camp itself its place is taken by the players (players-panel.mjs). Until
 // those can be shown, the same button leads out to the world map.
 const dock=["home"],rail=["daily","pack","settings"];
-// A window with one main section shows it unfolded right away.
-const unfold={hero:"backpack",bag:"backpack",craft:"craft",shop:"shop",guide:"guide"};
+// Two windows have no arrow of their own: their only section is always unfolded.
+const unfold={craft:"craft",guide:"guide"};
 export function showView(doc,view){
  if(!doc.body?.dataset?.view||!views.includes(view))return;
  const changed=doc.body.dataset.view!==view;

@@ -284,7 +284,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  if(usesSectionDisclosures(root)){
   for(const [kind,titles] of Object.entries(sections)){
    if(kind==="wild"?snapshot?.wilds:actions.some(action=>(action.group??action.kind)===kind)){
-    groups.set(kind,sectionDisclosure(root,kind,titles[language]??titles.ru,fragment,kind==="wild"));
+    groups.set(kind,sectionDisclosure(root,kind,titles[language]??titles.ru,fragment));
    }
   }
  }

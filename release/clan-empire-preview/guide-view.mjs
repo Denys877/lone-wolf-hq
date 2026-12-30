@@ -74,8 +74,8 @@ const texts={
    ["🧪 Зелья",`Купи зелье в магазине и нажми на волка вне боя. Зелье возвращает половину максимального здоровья или энергии. Излишек сгорает. Зелий энергии можно выпить не больше ${SIPS} в день.`],
    ["🩹 Раненые воины",`Воины лечатся сами, обычно за 3 часа. В Ратуше открой «Лазарет», чтобы узнать, кто и когда вернётся в строй. Седая ускоряет лечение раненых с вылазки, которую возглавляет.`]],
   tips:[
-   `🎁 Сундук стаи открывается каждые ${hours(CHEST.ms)} ч, до ${CHEST.day} раз в день. Четвёртый самый богатый. Сундуки не копятся: пока не откроешь один, следующий не начнёт отсчёт. Нажми в лагере на бревно с зарубками.`,
-   "📅 Там же ждёт награда за вход: золото, а с логовом ещё и подарок дня. До 7 дня она растёт, на 7 день дают кристаллы, эссенцию и пыль на 8 часов. Пропустишь день, и серия начнётся сначала."]},
+   ["🎁 Сундук стаи",`Открывается каждые ${hours(CHEST.ms)} ч, до ${CHEST.day} раз в день. Четвёртый самый богатый. Сундуки не копятся: пока не откроешь один, следующий не начнёт отсчёт. Нажми в лагере на бревно с зарубками.`],
+   ["📅 Награда за вход","Ждёт там же, где сундук: золото, а с логовом ещё и подарок дня. До 7 дня она растёт, на 7 день дают кристаллы, эссенцию и пыль на 8 часов. Пропустишь день, и серия начнётся сначала."]]},
  uk:{title:"Як грати",next:"Далі",done:"Перші кроки пройдено!",
   aim:["Мета гри","Ти починаєш самотнім вовком. Прокачай героя, підніми лігво, збери воїнів і вступи до клану. Головна мета: разом із кланом узяти палац у центрі мапи й утримати його."],
   law:"Правила гри",laws:[
@@ -123,8 +123,8 @@ const texts={
    ["🧪 Зілля",`Купи зілля в магазині й натисни на вовка поза боєм. Зілля відновлює половину максимального здоров’я або енергії. Надлишок втрачається. Зілля енергії можна випити не більше ${SIPS} на день.`],
    ["🩹 Поранені воїни",`Воїни одужують самі, зазвичай за 3 години. У Ратуші відкрий «Лазарет», щоб дізнатися, хто й коли повернеться до строю. Сива прискорює лікування поранених із вилазки, яку очолює.`]],
   tips:[
-   `🎁 Скриня зграї відкривається кожні ${hours(CHEST.ms)} год, до ${CHEST.day} разів на день. Четверта найбагатша. Скрині не накопичуються: поки не відкриєш одну, наступна не почне відлік. Натисни в таборі на колоду із зарубками.`,
-   "📅 Там само чекає нагорода за вхід: золото, а з лігвом ще й подарунок дня. До 7 дня вона зростає, на 7 день дають кристали, есенцію та пил на 8 годин. Пропустиш день, і серія почнеться спочатку."]},
+   ["🎁 Скриня зграї",`Відкривається кожні ${hours(CHEST.ms)} год, до ${CHEST.day} разів на день. Четверта найбагатша. Скрині не накопичуються: поки не відкриєш одну, наступна не почне відлік. Натисни в таборі на колоду із зарубками.`],
+   ["📅 Нагорода за вхід","Чекає там само, де скриня: золото, а з лігвом ще й подарунок дня. До 7 дня вона зростає, на 7 день дають кристали, есенцію та пил на 8 годин. Пропустиш день, і серія почнеться спочатку."]]},
  en:{title:"How to play",next:"Next",done:"First steps complete!",
   aim:["Aim of the game","You start as a lone wolf. Train your hero, raise your lair, gather warriors and join a clan. The main aim: take the palace in the middle of the map with your clan and hold it."],
   law:"Rules of the game",laws:[
@@ -172,8 +172,8 @@ const texts={
    ["🧪 Potions",`Buy potions at the shop and tap your wolf outside battle. A potion restores half your maximum health or energy. Any excess is lost. No more than ${SIPS} energy potions work in a day.`],
    ["🩹 Wounded warriors",`Warriors heal automatically, usually in 3 hours. Open the Infirmary in the Hall to see when each group returns. Grey speeds up healing for warriors wounded on barracks raids she leads.`]],
   tips:[
-   `🎁 The Pack chest opens every ${hours(CHEST.ms)} h, up to ${CHEST.day} times a day. The fourth is the richest. Chests do not pile up: the next one starts counting only after you open the last. Tap the notched log in the camp.`,
-   "📅 The check-in reward waits there too: gold, and with a lair also the gift of the day. It grows until day 7, which brings crystals, essence and 8 hours of dust. Miss a day and the streak starts over."]}
+   ["🎁 The Pack chest",`It opens every ${hours(CHEST.ms)} h, up to ${CHEST.day} times a day. The fourth is the richest. Chests do not pile up: the next one starts counting only after you open the last. Tap the notched log in the camp.`],
+   ["📅 Check-in reward","It waits where the chest is: gold, and with a lair also the gift of the day. It grows until day 7, which brings crystals, essence and 8 hours of dust. Miss a day and the streak starts over."]]}
 };
 export function guideSteps(snapshot){
  const lair=snapshot.lair,army=lair?.army;
@@ -186,8 +186,8 @@ export function renderGuide(root,snapshot,language="ru"){
  if(root.hidden)return;
  const t=texts[language]??texts.ru,done=guideSteps(snapshot),current=done.indexOf(false),doc=root.ownerDocument;
  const add=(to,tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;to.append(n);return n;};
- // Opened for newcomers; afterwards it is one quiet line.
- const body=sectionDisclosure(root,"guide","❓ "+t.title+(current<0?"":" · "+done.filter(Boolean).length+"/"+done.length),root,current>=0&&done.filter(Boolean).length<3);
+ // The window has no arrow of its own, so its one section is always open.
+ const body=sectionDisclosure(root,"guide","❓ "+t.title+(current<0?"":" · "+done.filter(Boolean).length+"/"+done.length),root,true);
  add(body,"h3",t.aim[0],"guide-head");add(body,"p",t.aim[1],"guide-tip");
  if(current<0)add(body,"p","✅ "+t.done);
  else{
@@ -198,12 +198,9 @@ export function renderGuide(root,snapshot,language="ru"){
    if(i===current){li.setAttribute("aria-current","step");add(li,"p",t.steps[i][1]);}
   });
  }
- add(body,"h3",t.recoveryTitle,"guide-head");
- for(const [name,rule] of t.recovery)add(add(body,"p","","guide-tip"),"b",name).after(" "+rule);
- for(const tip of t.tips)add(body,"p",tip,"guide-tip");
- add(body,"h3",t.law,"guide-head");
- for(const [name,rule] of t.laws)add(add(body,"p","","guide-tip"),"b",name).after(" "+rule);
- // Everything a clan needs stands together, at the very end of the page.
- add(body,"h3",t.pack,"guide-head");
- for(const [name,rule] of t.packs)add(add(body,"p","","guide-tip"),"b",name).after(" "+rule);
+ // Long texts wait behind an arrow: first the groups, then every topic of its own.
+ for(const [key,title,topics] of [["recovery",t.recoveryTitle,t.recovery],["laws",t.law,[...t.laws,...t.tips]],["clan",t.pack,t.packs]]){
+  const group=sectionDisclosure(root,"guide-"+key,title,body);
+  for(const [name,rule] of topics)add(sectionDisclosure(root,"guide-topic "+name,name,group),"p",rule,"guide-tip");
+ }
 }

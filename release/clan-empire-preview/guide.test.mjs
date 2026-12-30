@@ -4,6 +4,7 @@ import {readFile} from "node:fs/promises";
 import {CALM_HOURS,renderGuide} from "./guide-view.mjs";
 import {MOVE_CALM} from "../../server/clan-empire/prices.mjs";
 // The rules quote the numbers of the game itself, so they cannot grow old.
+const folds=root=>root.children[0].children[1].children.filter(n=>n.tag==="details"),group=(root,key)=>folds(root).find(n=>n.dataset.section==="guide-"+key).children[1].children;
 test("the rules stand in every language and carry no numbers of their own",async()=>{
  const text=await readFile(new URL("./guide-view.mjs",import.meta.url),"utf8"),laws=[...text.matchAll(/laws:\[([\s\S]*?)\]\],\n  pack:"[^"]+",packs:\[([\s\S]*?)\]\],/g)].map(m=>m[1]+"\n"+m[2]);
  assert.equal(laws.length,3);assert.equal((text.match(/ aim:\[/g)??[]).length,3);
@@ -35,7 +36,7 @@ import {DEFAULT_RULES} from "../../server/clan-empire/rules.mjs";
 test("recovery help matches the timers before and after onboarding in every language",()=>{
  const doc={createElement(tag){return {ownerDocument:doc,tag,dataset:{},children:[],
   append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},
-  after(s){this.rule=s},setAttribute(){}}}};
+  setAttribute(){}}}};
  const hour=3600000;
  assert.equal(60*HEALTH_REGEN_MS,hour);
  assert.equal(STRIKE.energy*DEFAULT_RULES.regenMs,hour);
@@ -43,10 +44,7 @@ test("recovery help matches the timers before and after onboarding in every lang
   const root=doc.createElement("section");
   renderGuide(root,{character:{totalXp:+done},inventory:{items:[{equipped:done}]},
    lair:{founded:done,army:{barracks:{level:1},used:3}}},language);
-  const body=root.children[0].children[1].children;
-  const start=body.findIndex(p=>p.children[0]?.textContent?.startsWith("❤️"));
-  assert.ok(start>=0);
-  const topics=body.slice(start,start+7).map(p=>p.children[0].rule);
+  const topics=group(root,"recovery").map(p=>p.children[1].children[0].textContent);assert.equal(topics.length,7);
   for(const rule of topics)assert.ok(rule&&!/undefined|NaN/.test(rule));
   const numbers=i=>topics[i].match(/\d+/g).map(Number);
   assert.deepEqual(numbers(0),[1,40,100]);
@@ -82,12 +80,15 @@ test("the help tells the real ranks of a hunter",()=>{
 
 import {mayManage} from "./clan-world.mjs";
 test("everything about clans stands together, and the roles are the real ones",()=>{
- const doc={createElement(tag){return {ownerDocument:doc,tag,dataset:{},children:[],append(...i){this.children.push(...i)},replaceChildren(){this.children=[]},after(s){this.rule=s},setAttribute(){}}}};
+ const doc={createElement(tag){return {ownerDocument:doc,tag,dataset:{},children:[],append(...i){this.children.push(...i)},replaceChildren(){this.children=[]},setAttribute(){}}}};
  for(const [language,title] of [["ru","👥 Всё про клан"],["uk","👥 Усе про клан"],["en","👥 All about clans"]]){
   const root=doc.createElement("section");renderGuide(root,{character:{totalXp:1},inventory:{items:[]}},language);
-  const body=root.children[0].children[1].children,at=body.findIndex(p=>p.tag==="h3"&&p.textContent===title),group=body.slice(at+1);
-  assert.ok(at>0);assert.equal(group.length,9);for(const p of group)assert.ok(p.children[0].rule&&!/undefined|NaN/.test(p.children[0].rule));
-  assert.match(group[1].children[0].textContent,/^👑/);assert.match(group[6].children[0].textContent,/^🏰/);
+  const clan=group(root,"clan");
+  assert.equal(folds(root).at(-1).children[0].textContent,title);assert.equal(clan.length,9);
+  assert.match(clan[1].children[0].textContent,/^👑/);assert.match(clan[6].children[0].textContent,/^🏰/);
+  // Every long text waits behind its own arrow, closed at first.
+  const all=folds(root).flatMap(f=>f.children[1].children);assert.equal(folds(root).length,3);assert.equal(all.length,7+20+2+9);
+  assert.ok([...folds(root),...all].every(f=>f.tag==="details"&&f.open===false));for(const f of all)assert.ok(f.children[1].children[0].textContent.length>20&&!/undefined|NaN/.test(f.children[1].children[0].textContent));
  }
  const acts=["raise","lower","lead","grow","kick"],can=(role,target)=>acts.filter(a=>mayManage(role,a,target));
  assert.deepEqual([can("officer","member"),can("officer","officer"),can("member","member")],[["kick"],[],[]]);

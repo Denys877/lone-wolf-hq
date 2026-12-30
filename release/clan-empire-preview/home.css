@@ -24,7 +24,7 @@ body:is([data-view=home],[data-view=map]) #view-bar,
 body[data-view=hunt] #home-alert,body[data-view=craft] #home-alert{display:none}
 body[data-view] .game-layout{display:block}
 body[data-view] #character-panel{position:static;max-height:none}
-body[data-view] .guide-panel .section-disclosure-heading,body[data-view=craft] #action-panel>[data-section=craft]>.section-disclosure-heading{display:none}
+body[data-view] .guide-panel [data-section=guide]>.section-disclosure-heading,body[data-view=craft] #action-panel>[data-section=craft]>.section-disclosure-heading{display:none}
 body[data-view] :is(#alpha-status,#demo,#notice):empty{display:none}
 
 /* Drawn frames live in assets/ui: corners are slices, the wolf and the gem lie on top,

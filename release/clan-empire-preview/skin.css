@@ -8,7 +8,7 @@
 :is(#skin#skin,.title-face,.brand,.closed-alpha h1,.closed-alpha h2,.section-disclosure-heading,.fold-key,.clan-card h3,.sale-confirm h3,.quest-panel h3,.quest-panel li>div>span,.quest-name,.shop-title,.resource-title,.pl-title,.hunt-story strong:first-child,.battle-banner,.rpg-personal-title,.appearance-title,:where(#daily-calendar)>div>strong,[data-section=boss] .hunt-target b){font-family:var(--title);font-weight:700;font-variant-numeric:lining-nums;letter-spacing:.02em}
 :is(#skin#skin,.title-face,.closed-alpha h1,.closed-alpha h2,.section-disclosure-heading,.clan-card h3,.sale-confirm h3,.quest-panel h3,.quest-panel li>div>span,.quest-name,.shop-title,.resource-title,.pl-title,.rpg-personal-title,.appearance-title,:where(#daily-calendar)>div>strong,[data-section=boss] .hunt-target:not(:disabled) b){color:#e5c582}
 /* Places, buildings, wolves and things keep the text face on their cards. */
-:is(#skin#skin,.world-card:not(.camp-card) h2:not(.title-face),.pl-card h2,.pl-visit h2,.lair-card h3,.lair-card .fold-key,.shop-name,.craft-card h3){font-family:var(--text);font-weight:400;letter-spacing:0}
+:is(#skin#skin,.world-card:not(.camp-card) h2:not(.title-face),.pl-card h2,.pl-visit h2,.lair-card h3,.lair-card .fold-key,[data-section^="guide-topic"]>summary,.shop-name,.craft-card h3){font-family:var(--text);font-weight:400;letter-spacing:0}
 /* Numbers, characteristics and messages are cream, too. */
 :is(#skin#skin,.inventory-bonuses,.inventory-effective-value,.closed-alpha .inventory-cell,.closed-alpha :where(#action-panel) [role=status],.lair-panel .lair-stock,.shop-balance,.shop-item,.quest-reward){color:#f3e6c8}
 .lair-panel .lair-stock{color:#f3e6c8!important}

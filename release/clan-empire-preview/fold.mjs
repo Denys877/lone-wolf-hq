@@ -1,5 +1,6 @@
-// Cards that close to their heading. What is closed is remembered on this phone.
-const KEY="clan-empire-folds";
+// Cards that close to their heading. They start closed; what the player opens is remembered
+// on this phone. The second key forgets the notes from when cards started open.
+const KEY="clan-empire-folds-2";
 let saved=null;
 const store=doc=>{try{return doc?.defaultView?.localStorage??null;}catch{return null;}};
 function all(doc){
@@ -10,7 +11,7 @@ function all(doc){
  }
  return saved;
 }
-export const isOpen=(doc,key,open=true)=>all(doc).get(key)??open;
+export const isOpen=(doc,key,open=false)=>all(doc).get(key)??open;
 export function remember(doc,key,open){
  all(doc).set(key,open);
  try{store(doc)?.setItem(KEY,JSON.stringify(Object.fromEntries(saved)));}catch{/* It still holds until the game is closed. */}
