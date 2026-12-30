@@ -103,6 +103,11 @@ test("the approach is loaded once and kept clear of trees",()=>{
  const c=canvasOn([]).getContext("2d");
  keep.ground(c,0);keep.ground(c,100);
  assert.deepEqual(files,["palace-court"]);
+ // The shadows are painted once, not in every frame.
+ const made=[],full=createPalace({doc:{createElement:()=>{made.push(1);return canvasOn([]);}},load:()=>({naturalWidth:1050,naturalHeight:700})}),seen=[];
+ full.draw({drawImage(){}},1,null);const before=made.length;
+ for(let i=0;i<3;i++)full.ground(new Proxy({},{get:(o,k)=>(...q)=>{if(k==="drawImage")seen.push(q);return {addColorStop(){}};},set:()=>true}),i);
+ assert.equal(made.length-before,2);assert.equal(seen.filter(q=>q[3]===1480).length,3);
  assert.ok(onCourt(gateway.x,gateway.y+250));
  assert.ok(!onCourt(gateway.x+500,gateway.y+250));
 });
