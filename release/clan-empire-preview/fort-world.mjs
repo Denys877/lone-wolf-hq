@@ -5,7 +5,7 @@ import {isBanner} from "./clan-world.mjs";
 // A clan holds it as long as a squad of its wolves stands inside. Squads fight
 // one after another, so a siege is the work of a whole pack.
 const HOUR=3600000;
-export const FORT=Object.freeze({den:3,energy:20,guards:150,truce:6*HOUR,gold:80,wood:120,bonus:25,
+export const FORT=Object.freeze({den:3,energy:20,guards:150,truce:24*HOUR,gold:80,wood:120,bonus:25,
  // A squad that has won is tired: what is left of its strength after a fight.
  tired:{attack:.75,defense:.9},least:.4,hurt:{lost:35,fight:5,most:60}});
 // For every wolf of a clan that has taken the palace, once in a lifetime; it waits a week.
