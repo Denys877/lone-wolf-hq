@@ -38,13 +38,14 @@ test("warriors are paid once, train offline and never exceed the room",async()=>
  const paid=await w.act("train:scout:10",id);assert.deepEqual(await w.act("train:scout:10",id),paid);
  assert.deepEqual([w.gold,w.stock.meat,w.lair.wood],[before-300,89,450]);
  await assert.rejects(w.act("train:guard:1"),/lair_unavailable/);
- w.now=paid.end;const room=20+heroBonus({endurance:10+44-1}).places;
+ w.now=paid.end;const room=CAPACITY[2]+heroBonus({endurance:10+44-1}).places;
  await assert.rejects(w.act("train:guard:"+(room-9)),/lair_unavailable/);
  await w.act("train:guard:"+(room-10));assert.equal(w.lair.army.units.scout,10);assert.equal(headcount(cleanLair(w.lair).army),room);
  await assert.rejects(world({barracks:1}).act("train:fang:1"),/lair_unavailable/);
  for(const [o,e] of [[{gold:29},"insufficient_gold"],[{wood:4},"insufficient_materials"]]){const p=world(o),s=JSON.stringify([p.lair,p.stock]);await assert.rejects(p.act("train:scout:1"),new RegExp(e));assert.equal(JSON.stringify([p.lair,p.stock]),s);}
  for(const c of ["train:scout:0","train:scout:201","train:scout:01","train:wolf:1","raid:moon","raid:grove:1","return:1","build:barracks:0","build:barracks:6"])await assert.rejects(w.act(c),/invalid_request/,c);
 });
+test("every barracks has four more places than before",()=>assert.deepEqual([...CAPACITY],[0,14,24,39,64,104]));
 test("a raid settles once, pays what was promised and nobody dies",async()=>{
  for(const roll of [0,.999]){
   const w=world({army:squad(10,5,5),roll});await w.act("raid:grove");

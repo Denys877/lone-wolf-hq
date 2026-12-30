@@ -60,10 +60,15 @@ test("a pack takes a stronghold, reinforces it, earns for the treasury and comes
  // The last squad leaves, the stronghold is free again and its guards return.
  await b.act("fort-back");assert.deepEqual([a.view().list[0].owner,a.view().list[0].guards],[null,FORT.guards]);
 });
-test("a lost attack still wears the guards down, and the squad only has wounds",async()=>{
+test("a lost attack still wears the guards down, and half of the wounded never come back",async()=>{
  const w=world([A]),[a]=w.players;w.roll=losing;await a.act("fort-send:1:"+all);a.arrive();
  const v=a.view();assert.equal(v.list[0].owner,null);assert.ok(v.list[0].guards<FORT.guards);assert.deepEqual([v.me.phase,v.me.why,v.list[0].log[0].won],["back","lost",false]);
- w.now=v.me.at;const home=await a.act("fort-home");assert.equal(home.wounded,Math.floor(40*.35));assert.equal(headcount(a.lair.army),40);
+ w.now=v.me.at;const home=await a.act("fort-home");assert.deepEqual([home.wounded,home.dead],[7,7]);assert.equal(headcount(a.lair.army),33);
+});
+test("a squad on its way before the change, or sent to defend, loses nobody",async()=>{
+ const w=world([A]),[a]=w.players;w.roll=losing;await a.act("fort-send:1:"+all);assert.equal(a.lair.army.fort.mortal,true);delete a.lair.army.fort.mortal;a.arrive();
+ w.now=a.view().me.at;const home=await a.act("fort-home");assert.deepEqual([home.wounded,home.dead],[14,undefined]);assert.equal(headcount(a.lair.army),40);
+ const x=world([A,A]),[p,q]=x.players;x.roll=winning(5);await p.act("fort-send:1:"+all);p.arrive();await q.act("fort-send:1:0.3.0");assert.equal(q.lair.army.fort.mortal,undefined);
 });
 test("another clan waits for the truce, then beats the squads one after another",async()=>{
  const w=world([A,A,B,B]),[a,b,c]=w.players;w.roll=winning(5);await a.act("fort-send:1:"+all);a.arrive();const truce=w.now+FORT.truce;
@@ -72,7 +77,7 @@ test("another clan waits for the truce, then beats the squads one after another"
  await c.act("fort-send:1:"+all);c.arrive();const v=c.view();
  assert.deepEqual([v.list[0].owner.name,v.list[0].owner.mine,v.list[0].squads.length,v.list[0].log[0].won],["Reds",true,1,true]);
  for(const p of [a,b]){assert.equal(p.view().me.why,"driven");w.now=Math.max(w.now,p.view().me.at);}
- assert.equal((await a.act("fort-home")).wounded,Math.floor(40*.4));await b.act("fort-home");assert.equal(headcount(b.lair.army),40);
+ assert.equal((await a.act("fort-home")).wounded,Math.floor(40*.4));assert.equal(headcount(a.lair.army),40,"a defender loses nobody");await b.act("fort-home");assert.equal(headcount(b.lair.army),40);
 });
 test("the four strongholds of old are closed: paid until now, everybody home unhurt, the palace is free",async()=>{
  const w=world([A,A,B,B]),[a,b,c,d]=w.players,u={scout:0,guard:20,fang:20},squad=(p,start,there,f=0)=>({k:p.key,c:p.clan,n:p.name,h:p.lair.map.home,u,a:100,d:100,start,there,r:5,f});

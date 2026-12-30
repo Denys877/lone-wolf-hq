@@ -51,7 +51,7 @@ test("a squad goes, protects, comes home, whoever counts the raid first",async()
   const [r,h]=first==="helper"?[await home(),await raid()].reverse():[await raid(),await home()];
   const log=b.view().map.log[0];assert.equal(log.help,40);assert.equal(b.lair.map.log.length,1);
   assert.equal(h.wounded,Math.floor(40*(log.won?.3:.1)));assert.equal(r.won,log.won);assert.deepEqual(b.lair.map.helped,{});assert.equal(c.lair.army.guard,null);
-  assert.deepEqual([a,b,c].map(p=>p.sum()),[40,20,40],"nobody appears or disappears");assert.deepEqual(b.view().map.guards,[]);
+  assert.deepEqual([a,b,c].map(p=>p.sum()),[40-(r.dead??0),20,40],"nobody appears or disappears");assert.deepEqual(b.view().map.guards,[]);
   await assert.rejects(c.act("guard-home"),lose);
  }
 });

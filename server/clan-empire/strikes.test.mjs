@@ -13,7 +13,7 @@ import {TRAPS_PER,WALL_GUARD,caught,isTrapOrder,raidChance,trapCost} from "../..
 import {COSTS,settleLair} from "./lair/rules.mjs";
 import {isDustOrder} from "../../release/clan-empire-preview/dust-world.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {DAILY,STRIKE,strikeWalk,strikeBlock,strikeChance,homeDefense,exposedWood} from "../../release/clan-empire-preview/map-world.mjs";
+import {fallen,strikeHurt,DAILY,STRIKE,strikeWalk,strikeBlock,strikeChance,homeDefense,exposedWood} from "../../release/clan-empire-preview/map-world.mjs";
 const T=1800000000000,HOUR=3600000,cells=freeCells();
 const warriors=u=>({...emptyArmy(),units:{scout:0,guard:0,fang:0,...u}});
 // Players on one shared map; every row is read exactly as the SQL does.
@@ -61,7 +61,7 @@ test("a raid is counted once, whoever looks first, and both sides get the same r
   await assert.rejects(a.act("regroup"),/lair_unavailable/);
   const log=b.view().map.log;assert.equal(log.length,1);assert.deepEqual([log[0].wood,log[0].in,log[0].hurt],[back.loot.wood,true,3]);
   assert.equal(total(b.lair.army.units)+b.lair.army.hurt.reduce((n,h)=>n+total(h.units),0),10);
-  assert.equal(total(a.lair.army.units)+back.wounded,40);assert.equal(b.lair.map.struck,k.there);
+  assert.deepEqual([back.wounded,back.dead],[5,1]);assert.equal(total(a.lair.army.units)+back.wounded+back.dead,40);assert.equal(a.view().map.log[0].dead,1);assert.equal(b.view().map.log[0].dead,undefined);assert.equal(b.lair.map.struck,k.there);
   assert.deepEqual([a.lair.map.log[0].in,a.lair.map.log[0].wood],[false,back.loot.wood]);
  }
 });
@@ -74,7 +74,7 @@ test("wood neither appears nor disappears between two lairs",async()=>{
 test("warriors who stayed home beat off a weak raid and nothing is taken",async()=>{
  const w=world({units:{scout:5}},{wood:2500,units:{guard:60}}),[a,b]=w.players;
  await a.act(hit(b,"5.0.0"));w.now=a.lair.army.strike.end;
- const back=await a.act("regroup");assert.deepEqual([back.won,back.loot.gold,back.loot.wood,back.wounded],[false,0,0,2]);
+ const back=await a.act("regroup");assert.deepEqual([back.won,back.loot.gold,back.loot.wood,back.wounded,back.dead],[false,0,0,1,1]);
  assert.deepEqual([b.lair.map.log[0].won,b.lair.map.log[0].wood],[false,0]);assert.ok(b.view().map.shield>w.now);
 });
 test("newcomers, weak, shielded and already threatened lairs are left alone",async()=>{
@@ -174,6 +174,14 @@ test("traps are paid once, never more than there is room for",async()=>{
  for(const c of ["traps:3:3","traps:4:3","traps:3:11","traps:3","traps:3:4:5","traps:03:4"]){assert.equal(isTrapOrder(c),false);await assert.rejects(a.act(c),/invalid_request/,c);}
  a.stock.ore=0;await assert.rejects(a.act("traps:3:4"),/insufficient_materials/);assert.equal(a.lair.traps,3);
 });
+test("a raid that set out before the change brings everybody home",async()=>{
+ const w=world({units:{scout:5}},{wood:2500,units:{guard:60}}),[a,b]=w.players;await a.act(hit(b,"5.0.0"));assert.equal(a.lair.army.strike.mortal,true);delete a.lair.army.strike.mortal;
+ w.now=a.lair.army.strike.end;const back=await a.act("regroup");assert.deepEqual([back.wounded,back.dead],[2,undefined]);
+});
+test("the promised losses: a defeat and a victory of thirty and of a hundred",()=>{
+ const lose=n=>fallen(strikeHurt(n,false),false),win=n=>fallen(strikeHurt(n,true),true);
+ assert.deepEqual([10,30,60,100].map(lose),[2,6,12,20]);assert.deepEqual([10,30,60,100].map(win),[0,1,2,3]);
+});
 test("traps catch raiders before the battle, are spent, and both reports tell",async()=>{
  for(const first of ["victim","raider"]){
   const w=world({units:{fang:12}},{wood:2500,units:{guard:9}}),[a,b]=w.players;b.lair.levels.wall=5;b.lair.traps=10;
@@ -181,10 +189,10 @@ test("traps catch raiders before the battle, are spent, and both reports tell",a
   await a.act(hit(b,"0.0.12"));const k=a.lair.army.strike,p=raidChance(k.attack,12,spy);assert.ok(p<raidChance(k.attack,12,{...spy,traps:0}));
   // The chance the page shows is the chance the server counts with.
   k.roll=100*p;w.now=k.end;if(first==="victim")await b.act("traps:6:7").catch(()=>{});
-  const back=await a.act("regroup");assert.deepEqual([back.won,back.traps,back.wounded],[false,4,4+3]);
+  const back=await a.act("regroup");assert.deepEqual([back.won,back.traps,back.wounded,back.dead],[false,4,4,3]);
   assert.deepEqual([b.lair.traps,b.view().map.log[0].traps,a.view().map.log[0].traps],[6,4,4]);assert.equal(a.lair.army.units.fang,5);
   const x=world({units:{fang:12}},{wood:2500,units:{guard:9}});Object.assign(x.players[1].lair,{traps:10,levels:{...x.players[1].lair.levels,wall:5}});await x.players[0].act(hit(x.players[1],"0.0.12"));
-  const y=x.players[0].lair.army.strike;y.roll=100*p-1;x.now=y.end;const won=await x.players[0].act("regroup");assert.deepEqual([won.won,won.wounded,won.loot.wood<=8*8],[true,4+1,true]);
+  const y=x.players[0].lair.army.strike;y.roll=100*p-1;x.now=y.end;const won=await x.players[0].act("regroup");assert.deepEqual([won.won,won.wounded,won.dead,won.loot.wood<=8*8],[true,4,1,true]);
  }
  assert.deepEqual([caught(2,9),caught(3,9),caught(99,4),caught(99,0)],[0,1,4,0]);
 });

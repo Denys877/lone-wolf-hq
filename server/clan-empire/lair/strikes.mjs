@@ -1,9 +1,9 @@
-import {UNITS,addHurt,isGuard,isStrike,joinUnits,squadPower,total,wound} from "./army.mjs";
+import {UNITS,addHurt,bury,isGuard,isStrike,joinUnits,squadPower,total,wound} from "./army.mjs";
 import {leadership} from "./leaders.mjs";
 import {quicker,talent} from "./paths.mjs";
 import {WOOD_CAP,cleanLair,settleLair} from "./rules.mjs";
 import {WALL_GUARD,caught,uncaught} from "../../../release/clan-empire-preview/wall-world.mjs";
-import {STRIKE,helpedDefense,homeDefense,strikeChance,exposedWood,strikeLoad} from "../../../release/clan-empire-preview/map-world.mjs";
+import {fallen,strikeHurt,STRIKE,helpedDefense,homeDefense,strikeChance,exposedWood,strikeLoad} from "../../../release/clan-empire-preview/map-world.mjs";
 // A raid belongs to the row of the attacker until somebody counts it. The
 // neighbour counts it with their next action, or the attacker when the squad
 // is home. Everything that decides it is fixed at departure or read from the
@@ -83,12 +83,12 @@ export async function settleStrikes(tx,saved,rows,now){
 export function strikeOutcome(k,rival){
  const entry=k.plunder?rival?.map?.pendingRaids?.[k.there]:rival?.map?.log?.find(e=>e.in&&e.at===k.there);
  if(!entry)return {won:false,loot:{gold:0,wood:0,materials:{}},...wound(k.units,0)};
- const traps=entry.traps??0,n=traps+Math.max(entry.won?0:1,Math.floor((total(k.units)-traps)*(entry.won?.15:.4)));
- return {won:entry.won,loot:{gold:entry.won?(k.plunder?entry.gold:k.gold):0,wood:entry.wood,materials:{}},...(traps?{traps}:{}),...wound(k.units,n)};
+ const traps=entry.traps??0,n=strikeHurt(total(k.units),entry.won,traps);
+ return {won:entry.won,loot:{gold:entry.won?(k.plunder?entry.gold:k.gold):0,wood:entry.wood,materials:{}},...(traps?{traps}:{}),...bury(wound(k.units,n),k.mortal?fallen(n,entry.won):0)};
 }
 export function returnStrike(s,k,out,now){
  const hurt=total(out.wounded);
- return {...s,wood:s.wood+out.loot.wood,map:{...s.map,log:remember(s.map.log,{at:k.there,name:k.name,in:false,won:out.won,gold:out.loot.gold,wood:out.loot.wood,hurt,...(out.traps?{traps:out.traps}:{})})},
+ return {...s,wood:s.wood+out.loot.wood,map:{...s.map,log:remember(s.map.log,{at:k.there,name:k.name,in:false,won:out.won,gold:out.loot.gold,wood:out.loot.wood,hurt,...(out.dead?{dead:out.dead}:{}),...(out.traps?{traps:out.traps}:{})})},
   army:{...s.army,strike:null,units:joinUnits(s.army.units,out.healthy),hurt:hurt?addHurt(s.army.hurt,{units:out.wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):s.army.hurt}};
 }
 // The squad is home again: the host forgets it and its owner heals the wounded.

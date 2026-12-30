@@ -10,7 +10,7 @@ export const UNIT=Object.freeze({
  fang:{attack:10,defense:4,carry:1,gold:60,wood:10,materials:{fang:1},ms:5*minute,opens:2}
 });
 // Index 0 is an unbuilt barracks.
-export const CAPACITY=Object.freeze([0,10,20,35,60,100]);
+export const CAPACITY=Object.freeze([0,14,24,39,64,104]);
 export const MIN_SQUAD=3,MAX_ORDER=200;
 // A fixed find keeps small squads worthwhile; then gold and wood per carried load; materials: one piece for that many loads.
 export const RAIDS=Object.freeze({
@@ -82,6 +82,8 @@ export function wound(units,n){
  for(const id of UNITS){const k=Math.min(left,units[id]-wounded[id]);wounded[id]+=k;left-=k;}
  return {wounded,healthy:each(id=>units[id]-wounded[id])};
 }
+// Some of the wounded of an attack never get up again.
+export function bury(out,n){const {wounded,healthy}=wound(out.wounded,n);return {...out,wounded:healthy,...(total(wounded)?{dead:total(wounded)}:{})};}
 export const joinUnits=join;
 // Nobody dies: a defeat wounds two in five and leaves a quarter of the loot.
 export function finishRaid(raid,roll,fewerHurt=0){

@@ -39,5 +39,6 @@ test("the code of the game stays light",async()=>{
  // 409 with horns, feathers, rain and the fire over a robbed lair.
  // 411 with the chest, the gifts of the week and the help for all of it.
  // 413 with the siege in the help and dismissing warriors.
- assert.ok(total<=413,"compressed KB: "+total);
+ // 414 with the fallen of an attack.
+ assert.ok(total<=414,"compressed KB: "+total);
 });

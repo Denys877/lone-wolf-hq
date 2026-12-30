@@ -174,6 +174,11 @@ export const homeDefense=(level,sum)=>Math.floor(sum*(100+10*level)/100)+15*leve
 export const GUARD=Object.freeze({most:3});
 export const helpedDefense=(own,help)=>own+Math.min(own,help);
 export const strikeChance=(attack,defense)=>Math.max(5,Math.min(95,Math.round(100*attack*attack/(attack*attack+defense*defense))));
+// Share of an attacking squad that is wounded, and share of those wounded that die.
+// Only an attack the player has started kills: never a defence, a hunt or a raid in the woods.
+export const HURT=Object.freeze({won:.15,lost:.4}),DEATH=Object.freeze({won:.25,lost:.5});
+export const strikeHurt=(n,won,traps=0)=>traps+Math.max(won?0:1,Math.floor((n-traps)*(won?HURT.won:HURT.lost)));
+export const fallen=(hurt,won)=>Math.floor(hurt*(won?DEATH.won:DEATH.lost));
 export const strikeGold=(level,left)=>Math.min(left,15*level);
 // A quarter of the storehouse is always safe, and a raid takes three tenths of the rest.
 export const exposedWood=(wood,cap)=>Math.floor(Math.max(0,wood-Math.floor(cap/4))*.3);

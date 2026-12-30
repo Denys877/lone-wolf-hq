@@ -41,7 +41,7 @@ function army(a){
 }
 function strikes(m){
  need(m.strikes===true&&int(m.shield)&&int(m.fire??0)&&(m.spy===null||isSpy(m.spy))&&Array.isArray(m.threats)&&m.threats.every(t=>plain(t)&&typeof t.name==="string"&&int(t.there))&&
-  Array.isArray(m.log)&&m.log.every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&typeof e.in==="boolean"&&[e.at,e.wood,e.hurt,e.traps??0,e.help??0].every(int))&&
+  Array.isArray(m.log)&&m.log.every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&typeof e.in==="boolean"&&[e.at,e.wood,e.hurt,e.dead??0,e.traps??0,e.help??0].every(int))&&
   (m.guards===undefined||Array.isArray(m.guards)&&m.guards.every(g=>plain(g)&&typeof g.name==="string"&&int(g.n)&&int(g.there))));
 }
 export function validateLair(l){

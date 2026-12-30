@@ -64,8 +64,8 @@ try{
  const all=await Promise.all([act(0,"regroup"),act(1,"dust-day"),...helpers.map(i=>act(i,"guard-home"))]);
  assert.ok(all.every(r=>!r.error),JSON.stringify(all));assert.equal(all[0].won,false,"help has saved the lair");assert.deepEqual(all.slice(2).map(r=>r.wounded),[4,1,1]);
  const host=await lair(1);assert.equal(host.map.log.length,1);assert.equal(host.map.log[0].help,60);assert.deepEqual(host.map.helped,{});
- assert.deepEqual(await Promise.all([0,1,...helpers].map(sum)),[80,20,40,40,40]);for(const i of helpers)assert.equal((await act(i,"guard-home")).error,"lair_unavailable");
- console.log("PASS a raid counted once by five players at the same moment, everybody's wounded come home, no wolf lost or gained.");
+ assert.deepEqual([all[0].wounded,all[0].dead],[8,8]);assert.deepEqual(await Promise.all([0,1,...helpers].map(sum)),[72,20,40,40,40]);for(const i of helpers)assert.equal((await act(i,"guard-home")).error,"lair_unavailable");
+ console.log("PASS a raid counted once by five players at the same moment, half of the raider's wounded are dead, no other wolf lost or gained.");
  // Whoever leaves the clan stops protecting at once and still gets the squad back.
  const w=helpers[1];assert.ok((await guard(w,"0.10.0")).end);assert.equal((await view(1)).map.guards.length,1);
  await owner.unsafe("delete from clan_empire.clan_members where account_id=$1",[ids[w]]);assert.deepEqual((await view(1)).map.guards,[]);

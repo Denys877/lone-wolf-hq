@@ -1,7 +1,7 @@
 import {WALL_PRIZE} from "./wall-world.mjs";
 import {BLESS,DISHES,KITCHEN,SIPS} from "./flame.mjs";
 import {sectionDisclosure} from "./inventory-view.mjs";
-import {BOSS,DAILY,GAP,MIN_MARCH,STRIKE,strikeChance} from "./map-world.mjs";
+import {BOSS,DAILY,GAP,MIN_MARCH,STRIKE,strikeChance,DEATH,fallen,strikeHurt} from "./map-world.mjs";
 import {CHEST,HORN,HORN_DAY} from "./dust-world.mjs";
 import {FORT,FORT_PRIZE} from "./fort-world.mjs";
 import {CLAN} from "./clan-world.mjs";
@@ -19,6 +19,7 @@ export const raidExample={gold,wood,capacity,load,safe,maxGold:available(gold),m
 const ex=raidExample,least=strikeChance(0,1),most=strikeChance(1,0);
 // The chance of a clan to take the empty palace with n squads of one attack, one after another.
 export const siege=(attack,n)=>{let miss=1;for(let i=0;i<n;i++)miss*=1-strikeChance(attack,Math.floor(FORT.guards*Math.max(FORT.least,FORT.tired.defense**i)))/100;return Math.round(100-100*miss);};
+const troop=30,toll=fallen(strikeHurt(troop,false),false),killed=won=>Math.round(100*(won?DEATH.won:DEATH.lost));
 const might=100,few=3,many=5,worn=Math.round(100-100*FORT.tired.defense),spent=Math.round(100-100*FORT.tired.attack);
 const texts={
  ru:{title:"Как играть",next:"Дальше",done:"Первые шаги пройдены!",
@@ -26,7 +27,7 @@ const texts={
   law:"Правила игры",laws:[
    ["🐺 Герой","Опыт за победы поднимает уровень, а с ним здоровье, силу, защиту и выносливость. Проиграл бой: теряешь здоровье, но не вещи и не уровень."],
    ["🏠 Логово",`Уровень логова открывает остальные постройки. Золото, дерево и материалы добывай на охоте, вылазках и карте. Когда частокол достроен, ты автоматически получаешь ${WALL_PRIZE} кристалла. Если он уже стоит, награда придёт при входе. За улучшения кристаллы не дают.`],
-   ["⚔️ Воины",`В поход идут минимум ${MIN_MARCH} воина. Воины не гибнут: раненые лечатся и возвращаются в строй. Лишних можно расформировать: «Казармы», вкладка «Воины». Они уйдут навсегда, плата за них не вернётся.`],
+   ["⚔️ Воины",`В поход идут минимум ${MIN_MARCH} воина. Раненые лечатся и возвращаются в строй. Лишних можно расформировать: «Казармы», вкладка «Воины». Они уйдут навсегда, плата за них не вернётся.`],
    ["🐾 Отряды","Воинов можно разделить: ползунками на карте выбери, сколько пойдёт, остальные останутся дома. Одновременно могут идти отряды за добычей, в набег, к боссу, во дворец, на подмогу соклановцу и на вылазку, по одному каждого вида. Вылазка из казарм забирает всех, кто дома, поэтому отправляй её последней. До конца таймера её можно отменить в казармах. Отряд вернётся сразу, без добычи и опыта. Из твоих воинов логово защищают только те, кто остался дома."],
    ["🗺 Карта",`Жить можно только в зелёной зоне. Чем ближе к центру, тем богаче места и тем сильнее нужен отряд. За день с карты можно принести до ${DAILY.gold} золота, ${DAILY.wood} дерева и ${DAILY.items} материалов.`],
    ["🔥 Набеги",`На карте выбери чужое логово без щита. Оба логова должны быть не ниже ур. ${STRIKE.den}. Нельзя нападать на соклановцев и на тех, кто отстаёт больше чем на ${STRIKE.gap} ур. За ${STRIKE.spy} золота можно разведать цель. Выбери минимум ${MIN_MARCH} воинов и начни набег за ${STRIKE.energy} энергии. Твой щит исчезнет.`],
@@ -35,6 +36,7 @@ const texts={
    ["🛡 Щит героя","Выбери щит в рюкзаке и нажми «Надеть». Его бонусы действуют на героя. Логово от набегов он не защищает."],
    ["🛡 Щит логова",`Когда вражеский отряд достигает логова, на ${hours(STRIKE.shield)} ч включается защита от новых набегов. После боя над логовом виден купол. Оставшееся время смотри на карте. Если сам начнёшь набег, щит сразу исчезнет.`],
    ["🎯 Шанс набега",`Шанс зависит от атаки отряда и защиты цели: от ${least}% до ${most}%, дальше решает удача. Защиту дают воины дома, уровень логова, частокол и отряды соклановцев. Посылай Клыков, у них самая сильная атака. Стражей оставляй дома, они защищают лучше всех. Атаку отряда повышают сила героя и «Ярость стаи». Командиры в набегах не участвуют.`],
+   ["☠️ Гибель воинов",`Воины гибнут только в атаке, которую ты начинаешь сам: в набеге на чужое логово или на дворец. После поражения погибает ${killed(false)}% раненых, после победы в набеге ${killed(true)}%. Отряд из ${troop} воинов в проигранном набеге потеряет ${toll}. При защите своего логова, помощи соклановцам, на вылазках, на карте и у мирового босса никто не гибнет.`],
    ["🔥 Пожар",`Если враг победил, логово горит на карте ${hours(STRIKE.fire)} ч. Это только вид: ресурсы и здания от огня не страдают. 🌧️ Лунный дождь тушит пожар сразу. Нажми на своё логово на карте.`],
    ["⏩ Ускорения",`🌙 Лунная пыль сокращает стройку, обучение и лечение. 📯 Волчий рог делает вылазку короче на ${hours(HORN)} ч, до ${HORN_DAY} раз в день. 🪶 Перо ворона сразу возвращает отряд, который уже идёт домой из набега. Рог дают задания клана, перо даёт мировой босс, а ещё они бывают в сундуке и в магазине.`],
    ["📍 Перемещение логова",`Открой «Услуги» → «Перемещение логова» → «Выбрать место». Предмет из рюкзака не нужен. Выбери свободное место в зелёной зоне не ближе ${GAP} клеток от чужого логова. Проверь координаты и подтверди перенос.`],
@@ -66,7 +68,7 @@ const texts={
   law:"Правила гри",laws:[
    ["🐺 Герой","Досвід за перемоги піднімає рівень, а з ним здоров’я, силу, захист і витривалість. Програв бій: втрачаєш здоров’я, але не речі й не рівень."],
    ["🏠 Лігво",`Рівень лігва відкриває інші споруди. Золото, дерево й матеріали добувай на полюванні, вилазках і мапі. Коли частокіл добудовано, ти автоматично отримуєш ${WALL_PRIZE} кристали. Якщо він уже стоїть, нагорода надійде під час входу. За поліпшення кристалів не дають.`],
-   ["⚔️ Воїни",`У похід ідуть щонайменше ${MIN_MARCH} воїни. Воїни не гинуть: поранені лікуються й повертаються до строю. Зайвих можна розформувати: «Казарми», вкладка «Воїни». Вони підуть назавжди, плата за них не повернеться.`],
+   ["⚔️ Воїни",`У похід ідуть щонайменше ${MIN_MARCH} воїни. Поранені лікуються й повертаються до строю. Зайвих можна розформувати: «Казарми», вкладка «Воїни». Вони підуть назавжди, плата за них не повернеться.`],
    ["🐾 Загони","Воїнів можна розділити: повзунками на мапі обери, скільки піде, решта залишиться вдома. Одночасно можуть іти загони по здобич, у набіг, до боса, до палацу, на підмогу соклановцю й на вилазку, по одному кожного виду. Вилазка з казарм забирає всіх, хто вдома, тож відправляй її останньою. До кінця відліку її можна скасувати в казармах. Загін повернеться одразу, без здобичі й досвіду. Із твоїх воїнів лігво захищають лише ті, хто залишився вдома."],
    ["🗺 Мапа",`Жити можна лише в зеленій зоні. Що ближче до центру, то багатші місця й то сильніший потрібен загін. За день із мапи можна принести до ${DAILY.gold} золота, ${DAILY.wood} дерева й ${DAILY.items} матеріалів.`],
    ["🔥 Набіги",`На мапі вибери чуже лігво без щита. Обидва лігва мають бути не нижче рів. ${STRIKE.den}. Не можна нападати на соклановців і тих, хто відстає більш ніж на ${STRIKE.gap} рівні. За ${STRIKE.spy} золота можна розвідати ціль. Вибери щонайменше ${MIN_MARCH} воїнів і почни набіг за ${STRIKE.energy} енергії. Твій щит зникне.`],
@@ -75,6 +77,7 @@ const texts={
    ["🛡 Щит героя","Вибери щит у рюкзаку й натисни «Одягнути». Його бонуси діють на героя. Лігво від набігів він не захищає."],
    ["🛡 Щит лігва",`Коли ворожий загін дістається лігва, на ${hours(STRIKE.shield)} год вмикається захист від нових набігів. Після бою над лігвом видно купол. На мапі можна перевірити, скільки часу лишилося. Якщо сам почнеш набіг, щит одразу зникне.`],
    ["🎯 Шанс набігу",`Шанс залежить від атаки загону й захисту цілі: від ${least}% до ${most}%, далі вирішує вдача. Захист дають воїни вдома, рівень лігва, частокіл і загони соклановців. Посилай Ікла, у них найсильніша атака. Вартових лишай удома, вони захищають найкраще. Атаку загону підвищують сила героя та «Лють зграї». Командири в набігах участі не беруть.`],
+   ["☠️ Загибель воїнів",`Воїни гинуть лише в атаці, яку ти починаєш сам: у набігу на чуже лігво або на палац. Після поразки гине ${killed(false)}% поранених, після перемоги в набігу ${killed(true)}%. Загін із ${troop} воїнів у програному набігу втратить ${toll}. Під час захисту свого лігва, допомоги соклановцям, на вилазках, на мапі та біля світового боса ніхто не гине.`],
    ["🔥 Пожежа",`Якщо ворог переміг, лігво горить на мапі ${hours(STRIKE.fire)} год. Це лише вигляд: ресурси й споруди від вогню не страждають. 🌧️ Місячний дощ гасить пожежу одразу. Натисни на своє лігво на мапі.`],
    ["⏩ Прискорення",`🌙 Місячний пил скорочує будівництво, навчання й лікування. 📯 Вовчий ріг робить вилазку коротшою на ${hours(HORN)} год, до ${HORN_DAY} разів на день. 🪶 Перо ворона одразу повертає загін, який уже йде додому з набігу. Ріг дають завдання клану, перо дає світовий бос, а ще вони бувають у скрині та в магазині.`],
    ["📍 Переміщення лігва",`Відкрий «Послуги» → «Переміщення лігва» → «Вибрати місце». Предмет із рюкзака не потрібен. Вибери вільне місце в зеленій зоні не ближче ніж за ${GAP} клітинки від чужого лігва. Перевір координати й підтвердь перенесення.`],
@@ -106,7 +109,7 @@ const texts={
   law:"Rules of the game",laws:[
    ["🐺 Hero","Victories give experience and levels, and with them health, strength, defense and endurance. A lost battle costs health, never items or levels."],
    ["🏠 Lair",`The level of the lair opens the other buildings. Find gold, wood and materials on hunts, raids and the map. Finishing the palisade automatically earns ${WALL_PRIZE} crystals. If yours is already built, you get them at login. Upgrades give no extra crystals.`],
-   ["⚔️ Warriors",`At least ${MIN_MARCH} warriors go on a march. Warriors never die: the wounded heal and return. Spare ones can be dismissed: Barracks, the Warriors tab. They leave for good and nothing is paid back.`],
+   ["⚔️ Warriors",`At least ${MIN_MARCH} warriors go on a march. The wounded heal and return. Spare ones can be dismissed: Barracks, the Warriors tab. They leave for good and nothing is paid back.`],
    ["🐾 Squads","Warriors can be divided: the sliders on the map choose how many go, the others stay at home. Squads for loot, a raid on a neighbour, the boss, the palace, help for a clanmate and a raid from the barracks can be out at once, one of each kind. The raid from the barracks takes everybody at home, so send it last. Cancel it in the barracks before the timer ends to bring everyone home immediately without loot or XP. Of your warriors only those at home defend the lair."],
    ["🗺 Map",`You can live only in the green zone. The closer to the middle, the richer the places and the stronger the squad they need. One day on the map brings up to ${DAILY.gold} gold, ${DAILY.wood} wood and ${DAILY.items} materials.`],
    ["🔥 Raids",`Choose an unshielded enemy lair on the map. Both lairs must be at least level ${STRIKE.den}. You cannot raid clanmates or lairs more than ${STRIKE.gap} levels below yours. Optional scouting costs ${STRIKE.spy} gold. Select at least ${MIN_MARCH} warriors and spend ${STRIKE.energy} energy to raid. Your shield drops.`],
@@ -115,6 +118,7 @@ const texts={
    ["🛡 Hero shield","Select a shield in your backpack and tap Equip. Its bonuses apply to your hero. It does not protect your lair from raids."],
    ["🛡 Lair shield",`When an enemy squad reaches your lair, your lair gains ${hours(STRIKE.shield)} hours of protection from new raids. A dome appears over the lair after the battle. Check the map for time remaining. Starting your own raid removes the shield immediately.`],
    ["🎯 Raid chance",`The chance depends on the attack of the squad and the defense of the target: from ${least}% to ${most}%, then luck decides. Warriors at home, the level of the lair, the palisade and squads of clanmates give defense. Send Fangs, they attack hardest. Leave Guards at home, they defend best. The strength of the hero and Fury of the pack raise the attack. Commanders take no part in raids on neighbours.`],
+   ["☠️ Death of warriors",`Warriors die only in an attack you start yourself: a raid on another lair or on the palace. After a defeat ${killed(false)}% of the wounded die, after a won raid ${killed(true)}%. A squad of ${troop} loses ${toll} in a lost raid. Nobody dies defending your lair, helping clanmates, on barracks raids, on the map or at the world boss.`],
    ["🔥 Fire",`If the enemy wins, the lair burns on the map for ${hours(STRIKE.fire)} h. It only looks bad: the fire takes no resources and harms no buildings. 🌧️ Moon rain puts it out at once. Tap your lair on the map.`],
    ["⏩ Speed-ups",`🌙 Moon dust shortens building, training and healing. 📯 The Wolf horn makes a barracks raid ${hours(HORN)} h shorter, up to ${HORN_DAY} times a day. 🪶 The Raven feather brings back at once a squad already on its way home from a neighbour. Clan tasks give horns, the world boss gives feathers, and both can be found in the chest and the shop.`],
    ["📍 Move the lair",`Open Services → Move the lair → Choose a place. No backpack item is needed. Pick an open spot in the green zone at least ${GAP} cells from any other lair. Check the coordinates and confirm the move.`],

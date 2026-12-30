@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
-import {UNITS,total,wound} from "./army.mjs";
+import {UNITS,bury,total,wound} from "./army.mjs";
 import {FORT,FORTS,FORT_PRIZE,FORT_WHY} from "../../../release/clan-empire-preview/fort-world.mjs";
-import {isCell,strikeChance} from "../../../release/clan-empire-preview/map-world.mjs";
+import {fallen,isCell,strikeChance} from "../../../release/clan-empire-preview/map-world.mjs";
 // The palace is shared by everybody and saved in the first of four rows; the other
 // three held strongholds before it and stay empty. Nothing runs
 // on a timer: whoever acts next first counts, in the order of arrival, all the
@@ -125,7 +125,8 @@ export function comeHome(world,army,now){
  const place=whereIs(world,world.me);
  if(place?.phase==="in"||place?.phase==="going"||place&&place.at>now||!place&&army.there>now)return null;
  const n=Math.floor(total(army.units)*(place?.hurt??0)/100);
- return {...wound(army.units,n),why:place?.why??"left",world:{...world,forts:world.forts.map(f=>({...f,gone:f.gone.filter(g=>g.k!==world.me)}))}};
+ // Beaten in an attack of its own; a squad that defended loses nobody.
+ return {...bury(wound(army.units,n),army.mortal&&place?.why==="lost"?fallen(n,false):0),why:place?.why??"left",world:{...world,forts:world.forts.map(f=>({...f,gone:f.gone.filter(g=>g.k!==world.me)}))}};
 }
 export const saved=world=>[...world.forts.map(({id,...state})=>({id,state})),...[2,3,4].map(id=>({id,state:{}}))];
 export const payments=income=>[...income].map(([c,sum])=>({c,...sum}));

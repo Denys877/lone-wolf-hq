@@ -234,7 +234,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
       await tx.saveRival(k.v,{...theirs,map:{...theirs.map,pendingRaids}});
      }else if(k.plunder&&rival?.state)unavailable();
      if(out.loot.gold)await tx.creditGold(k.plunder?"raid:win:"+k.v+":"+k.there:"lair:"+requestId,out.loot.gold);
-     return finish(returnStrike(s,k,out,now),{won:out.won,wounded:total(out.wounded),loot:out.loot,name:k.name,...(out.traps?{traps:out.traps}:{})});
+     return finish(returnStrike(s,k,out,now),{won:out.won,wounded:total(out.wounded),...(out.dead?{dead:out.dead}:{}),loot:out.loot,name:k.name,...(out.traps?{traps:out.traps}:{})});
     }
     const cell=Number(id),found=await tx.lockTarget(districtOf(map),cell),target=found&&worldRow(found.row);
     if(!target||typeof tx.readMates==="function"&&(await tx.readMates()).includes(target.key))unavailable();
@@ -256,7 +256,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     // Whoever goes to war gives up their own shield.
     return finish({...s,map:{...map,shield:0},
      army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),
-      strike:{v:target.key,home:cell,name:String(target.name),level:theirLevel,units,start:now,there,leave,end,attack,carry,roll:Math.min(9999,Math.floor(random()*10000)),gold:0,plunder:true}}},{end});
+      strike:{v:target.key,home:cell,name:String(target.name),level:theirLevel,units,start:now,there,leave,end,attack,carry,roll:Math.min(9999,Math.floor(random()*10000)),gold:0,plunder:true,mortal:true}}},{end});
    }
    if(["guard","guard-back","guard-home"].includes(action)){
     if(!s.map||typeof tx.saveGuarded!=="function"||typeof tx.readMates!=="function")unavailable();
@@ -311,7 +311,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(!out)unavailable();
      const hurt=total(out.wounded);
      await keep(out.world);
-     return finish({...s,army:{...army,fort:null,units:joinUnits(army.units,out.healthy),hurt:hurt?addHurt(army.hurt,{units:out.wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):army.hurt}},{f:mine.f,why:out.why,wounded:hurt});
+     return finish({...s,army:{...army,fort:null,units:joinUnits(army.units,out.healthy),hurt:hurt?addHurt(army.hurt,{units:out.wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):army.hurt}},{f:mine.f,why:out.why,wounded:hurt,...(out.dead?{dead:out.dead}:{})});
     }
     const f=Number(id),units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)]));
     if(s.levels.den<FORT.den||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u]))unavailable();
@@ -321,7 +321,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(have.energy<FORT.energy)throw Error("insufficient_energy");
     await tx.saveState({...character.state,...have,energy:have.energy-FORT.energy});
     await keep(next);
-    return finish({...s,army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),fort:{f,units,start:now,there}}},{end:there});
+    return finish({...s,army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),fort:{f,units,start:now,there,...(world.forts.find(x=>x.id===f).clan===world.clan?{}:{mortal:true})}}},{end:there});
    }
    if(["settle","move","march","collect"].includes(action)){
     if(typeof tx.lockHomes!=="function")unavailable();

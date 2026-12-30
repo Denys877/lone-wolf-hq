@@ -1,5 +1,5 @@
 import {FORT,FORT_PRIZE,fortOf,fortWalk} from "./fort-world.mjs";
-import {MIN_MARCH,strikeChance} from "./map-world.mjs";
+import {MIN_MARCH,fallen,strikeChance} from "./map-world.mjs";
 import {crestNode} from "./clan-view.mjs";
 import {duration} from "./lair-view.mjs";
 // The words and the card of the palace; the map draws it itself.
@@ -10,9 +10,9 @@ const words={
   enemy:"Идёт враг",ours:"Идёт подмога",at:"будет через",alarm:"Дворец в опасности",
   land:"Земля войны кланов",noHome:"Логово здесь ставить нельзя, только за линией центра. Это место для добычи.",more:`Клан, который его держит, берёт здесь на ${FORT.bonus}% больше добычи.`,nobody:"ничей",
   noClan:"Дворец берут кланом. Вступи в клан или создай свой.",openClan:"К кланам",den:`Нужно логово ур. ${FORT.den}.`,elsewhere:"Твой отряд уже занят",few:"Нужно свободных воинов",hire:"Нанять воинов",
-  join:"Встать на защиту",attack:"Напасть",way:"Дойдёт через",chance:"Шанс победить стражу",first:"Шанс победить первый отряд",beats:"Отряды бьются по очереди. Проигравший отряд уходит домой с ранеными, никто не гибнет.",stay:"Отряд останется внутри, пока ты его не позовёшь.",energy:"Энергия",tired:"Не хватает энергии",
+  join:"Встать на защиту",attack:"Напасть",way:"Дойдёт через",chance:"Шанс победить стражу",first:"Шанс победить первый отряд",beats:"Отряды бьются по очереди. Проигравший отряд уходит домой с ранеными, и половина раненых погибает.",stay:"Отряд останется внутри, пока ты его не позовёшь.",energy:"Энергия",tired:"Не хватает энергии",
   going:"дойдёт через",stands:"отряд внутри",back:"дома через",home:"Отряд у ворот! Впустить домой",call:"Позвать отряд домой",last:"Последние бои",took:"взял дворец",failed:"отбит",ago:"назад",now:"только что",
-  why:{recall:"Отряд вернулся из дворца.",lost:"Нападение на дворец отбито. Отряд дома.",driven:"Дворец потерян. Отряд отступил домой.",truce:"Во дворце перемирие. Отряд вернулся без боя.",left:"Отряд вернулся домой."},hurt:"Ранено",
+  why:{recall:"Отряд вернулся из дворца.",lost:"Нападение на дворец отбито. Отряд дома.",driven:"Дворец потерян. Отряд отступил домой.",truce:"Во дворце перемирие. Отряд вернулся без боя.",left:"Отряд вернулся домой."},hurt:"Ранено",dead:"Погибло",risk:"При поражении погибнет воинов",
   refused:"Сейчас нельзя: во дворце что-то изменилось. Посмотри ещё раз.",tiredNow:"Не хватает энергии."},
  uk:{prize:"Нагорода за взяття палацу",once:"один раз кожному вовку клану",names:["Палац"],clan:"клан",
   about:`Палац тримає клан, доки всередині стоїть хоча б один його загін. До скарбниці йде 💰 ${FORT.gold} і 🪵 ${FORT.wood} щогодини, а вовки клану беруть на цій землі на ${FORT.bonus}% більше здобичі.`,
@@ -20,9 +20,9 @@ const words={
   enemy:"Іде ворог",ours:"Іде підмога",at:"буде через",alarm:"Палац у небезпеці",
   land:"Земля війни кланів",noHome:"Лігво тут ставити не можна, лише за лінією центру. Це місце для здобичі.",more:`Клан, що його тримає, бере тут на ${FORT.bonus}% більше здобичі.`,nobody:"нічий",
   noClan:"Палац беруть кланом. Вступи до клану або створи свій.",openClan:"До кланів",den:`Потрібне лігво рів. ${FORT.den}.`,elsewhere:"Твій загін уже зайнятий",few:"Потрібно вільних воїнів",hire:"Найняти воїнів",
-  join:"Стати на захист",attack:"Напасти",way:"Дійде через",chance:"Шанс перемогти варту",first:"Шанс перемогти перший загін",beats:"Загони б’ються по черзі. Загін, що програв, іде додому з пораненими, ніхто не гине.",stay:"Загін залишиться всередині, доки ти його не покличеш.",energy:"Енергія",tired:"Бракує енергії",
+  join:"Стати на захист",attack:"Напасти",way:"Дійде через",chance:"Шанс перемогти варту",first:"Шанс перемогти перший загін",beats:"Загони б’ються по черзі. Загін, що програв, іде додому з пораненими, і половина поранених гине.",stay:"Загін залишиться всередині, доки ти його не покличеш.",energy:"Енергія",tired:"Бракує енергії",
   going:"дійде через",stands:"загін усередині",back:"вдома через",home:"Загін біля воріт! Впустити додому",call:"Покликати загін додому",last:"Останні бої",took:"узяв палац",failed:"відбито",ago:"тому",now:"щойно",
-  why:{recall:"Загін повернувся з палацу.",lost:"Напад на палац відбито. Загін удома.",driven:"Палац втрачено. Загін відступив додому.",truce:"У палаці перемир’я. Загін повернувся без бою.",left:"Загін повернувся додому."},hurt:"Поранено",
+  why:{recall:"Загін повернувся з палацу.",lost:"Напад на палац відбито. Загін удома.",driven:"Палац втрачено. Загін відступив додому.",truce:"У палаці перемир’я. Загін повернувся без бою.",left:"Загін повернувся додому."},hurt:"Поранено",dead:"Загинуло",risk:"За поразки загине воїнів",
   refused:"Зараз не можна: у палаці щось змінилося. Поглянь ще раз.",tiredNow:"Бракує енергії."},
  en:{prize:"Prize for taking the palace",once:"once for every wolf of the clan",names:["Palace"],clan:"clan",
   about:`A clan holds the palace while at least one of its squads stands inside. The treasury gets 💰 ${FORT.gold} and 🪵 ${FORT.wood} every hour, and wolves of the clan bring ${FORT.bonus}% more loot from this land.`,
@@ -30,15 +30,15 @@ const words={
   enemy:"Enemy coming",ours:"Help coming",at:"arrives in",alarm:"The palace is in danger",
   land:"Land of the clan war",noHome:"No lairs here, only beyond the line of the centre. This is a place to gather loot.",more:`The clan that holds it brings ${FORT.bonus}% more loot from here.`,nobody:"nobody",
   noClan:"The palace is taken by a clan. Join a clan or found your own.",openClan:"To the clans",den:`Needs a lair of lv. ${FORT.den}.`,elsewhere:"Your squad is already busy with",few:"Free warriors needed",hire:"Hire warriors",
-  join:"Defend it",attack:"Attack",way:"Arrives in",chance:"Chance against the guards",first:"Chance against the first squad",beats:"Squads fight one after another. The beaten squad goes home with wounds, nobody dies.",stay:"The squad stays inside until you call it.",energy:"Energy",tired:"Not enough energy",
+  join:"Defend it",attack:"Attack",way:"Arrives in",chance:"Chance against the guards",first:"Chance against the first squad",beats:"Squads fight one after another. The beaten squad goes home with wounds, and half of the wounded die.",stay:"The squad stays inside until you call it.",energy:"Energy",tired:"Not enough energy",
   going:"arrives in",stands:"squad inside",back:"home in",home:"The squad is at the gate! Let it in",call:"Call the squad home",last:"Recent battles",took:"took the palace",failed:"beaten off",ago:"ago",now:"just now",
-  why:{recall:"The squad is back from the palace.",lost:"The attack on the palace was beaten off. The squad is home.",driven:"The palace is lost. The squad fell back home.",truce:"There was a truce. The squad came back without a fight.",left:"The squad is home."},hurt:"Wounded",
+  why:{recall:"The squad is back from the palace.",lost:"The attack on the palace was beaten off. The squad is home.",driven:"The palace is lost. The squad fell back home.",truce:"There was a truce. The squad came back without a fight.",left:"The squad is home."},hurt:"Wounded",dead:"Dead",risk:"Warriors who will die after a defeat",
   refused:"Not possible now: something changed at the palace. Look again.",tiredNow:"Not enough energy."}
 };
 export const fortWords=language=>words[language]??words.ru;
 export const fortName=(id,language)=>fortWords(language).names[id-1];
 export const prizeText=language=>fortWords(language).prize+": 💎\u00a0"+FORT_PRIZE.crystals+" · 💰\u00a0"+FORT_PRIZE.gold+" · 🪵\u00a0"+FORT_PRIZE.wood;
-export const fortReport=(r,language)=>{const w=fortWords(language);return w.why[r.why]+(r.wounded?" "+w.hurt+": "+r.wounded+".":"");};
+export const fortReport=(r,language)=>{const w=fortWords(language);return w.why[r.why]+(r.wounded?" "+w.hurt+": "+r.wounded+".":"")+(r.dead?" ☠️ "+w.dead+": "+r.dead+".":"");};
 // The first enemy on the way to a stronghold of the own clan.
 export function fortAlarm(forts,now,language,t){
  const w=fortWords(language),foe=(forts?.list??[]).filter(f=>f.owner?.mine).flatMap(f=>f.coming.filter(s=>!s.clan?.mine&&s.there>now).map(s=>({f,s}))).sort((a,b)=>a.s.there-b.s.there)[0];
@@ -77,10 +77,12 @@ export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,fort
  else if(ready<MIN_MARCH){add("p",w.few+": "+ready+" / "+MIN_MARCH);button(w.hire,()=>open("barracks"));}
  else{
   const road=fortWalk(home,fortOf(f.id).cell),facts=add("p","","world-facts"),team=sliders(add,army.units,()=>count());
+  const risk=mine?null:add("p","","world-facts");
   add("p",mine?w.stay:w.beats,"world-facts");
   const send=button("",()=>run(`fort-send:${f.id}:${team.order()}`),false,"world-send");
   const count=()=>{
    const n=team.show(),power=team.power(army.bonus),tired=energy<FORT.energy,shut=!mine&&f.truce>now+road,foe=f.squads[0]?.defense??f.guards;
+   if(risk)risk.textContent="☠️ "+w.risk+": "+(f.owner?"≥\u00a0":"")+fallen(Math.floor(n*FORT.hurt.lost/100),false)+".";
    facts.textContent=w.way+" "+duration(road,t)+(mine?" · "+w.power+" "+power.defense:" · "+(f.owner?w.first:w.chance)+": "+strikeChance(Math.max(1,power.attack),Math.max(1,foe))+"%")+" · "+w.energy+" −"+FORT.energy;
    send.disabled=busy||n<MIN_MARCH||tired||shut;send.textContent=tired?w.tired:n<MIN_MARCH?w.few+": "+n+" / "+MIN_MARCH:mine?w.join:w.attack;
   };
