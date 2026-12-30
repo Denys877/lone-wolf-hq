@@ -71,7 +71,7 @@ crop=lambda im:im.crop(im.getbbox())
 def round_off(im):
     # A piece cut out of a group keeps no straight side.
     w,h=im.size;q=np.mgrid[0:h,0:w].astype('f4');d=(np.abs(q[1]/w*2-1)**3+np.abs(q[0]/h*2-1)**3);v=np.asarray(im).astype('f4').copy();v[...,3]*=smooth(1,.72,d);return crop(Image.fromarray(v.clip(0,255).astype('u1'),'RGBA'))
-bush=Image.open(A+'/bush.webp').convert('RGBA');w,h=bush.size
+bush=Image.open('docs/clan-empire/old-woods/bush.webp').convert('RGBA');w,h=bush.size
 bushes=[round_off(bush.crop((0,round(h*.28),round(w*.44),h))),round_off(bush.crop((round(w*.37),0,w,round(h*.88))))]
 st=Image.open(A+'/stones.webp').convert('RGBA');w,h=st.size
 stones=[round_off(st.crop((round(w*a),round(h*b),round(w*c),round(h*d)))) for a,b,c,d in ((.56,.52,.86,.93),(.33,.42,.56,.72),(.65,.18,.88,.44))]

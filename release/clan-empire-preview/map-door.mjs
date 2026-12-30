@@ -17,7 +17,7 @@ export function createReports(win){
  const until=()=>{try{return Math.max(at,Number(win.localStorage.getItem(key))||0);}catch{return at;}};
  return {until,mark(time){if(time<=until())return;at=time;try{win.localStorage.setItem(key,String(time));}catch{/* This visit still remembers. */}}};
 }
-export const parts="squads weather battle land palace ground guide".split(" ").map(n=>"./map-"+n+".mjs").concat("./fort-view.mjs","./guard-view.mjs","./district-world.mjs");
+export const parts="squads weather forest battle land palace ground guide".split(" ").map(n=>"./map-"+n+".mjs").concat("./fort-view.mjs","./guard-view.mjs","./district-world.mjs");
 // Asked for together: a file that waits until another one names it costs one more trip to the server.
 const bring=()=>{for(const f of parts)import(f).catch(()=>{});return import("./map-view.mjs");};
 export function mountWorld({doc,fetch=bring,early=300,again=5000,...options}){

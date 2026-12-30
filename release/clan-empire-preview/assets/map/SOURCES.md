@@ -4,7 +4,7 @@
 
 | Файл | Исходник |
 |---|---|
-| `land-grass.webp` | текстура `forrest_ground_01` |
+| `land-grass.webp` | текстуры `leafy_grass` и `forrest_ground_01` |
 | `land-moss.webp` | текстура `rocky_terrain_02` |
 | `land-soil.webp` | текстура `forest_ground_04` |
 | `land-litter.webp` | текстура `forest_leaves_03` |
@@ -24,5 +24,8 @@
 
 - `docs/clan-empire/palace-court.webp` (source of `palace-yard.webp`) — original stone forecourt and approach generated with OpenAI ImageGen for Clan Empire, resized and encoded as transparent WebP.
 - `palace-guard.webp`, `palace-lamp.webp`, `palace-plate.webp` — собраны сценарием `docs/clan-empire/court.py`. Стражники вырезаны из своих `down0.webp` и `up0.webp`, рамка плашки и кольцо — из своих `ui/dock.webp` и `ui/crest.webp`; клеть фонаря — «Street Lamp 01» (Poly Haven, CC0), столб свой (`docs/clan-empire/lamp.html`).
-- `palace-yard.webp` — сценарий `docs/clan-empire/yard.py`: площадь из `docs/clan-empire/palace-court.webp`, кусты и камни из своих `bush.webp` и `stones.webp`; «Grey Stone Path», «Stony Dirt Path», «Fern 02», «Grass Medium 01» (Poly Haven, CC0).
+- `palace-yard.webp` — сценарий `docs/clan-empire/yard.py`: площадь из `docs/clan-empire/palace-court.webp`, кусты и камни из своих `docs/clan-empire/old-woods/bush.webp` и `stones.webp`; «Grey Stone Path», «Stony Dirt Path», «Fern 02», «Grass Medium 01» (Poly Haven, CC0).
 - `palace-statue.webp` — сценарий `docs/clan-empire/statue.py`: каменный волк собран из своих `wolf_level_51.webp` и `wolf_level_01.webp`, постамент свой (`docs/clan-empire/pedestal.html`).
+
+- `forest.webp` — двенадцать деревьев и кустов. Все модели [Poly Haven](https://polyhaven.com), лицензия CC0: `fir_sapling_medium` (три ели), `fir_tree_01` (две сосны), `pine_tree_01` (сосна), `island_tree_01`, `island_tree_02`, `tree_small_02` (дубы и сухое дерево), `searsia_lucida`, `searsia_burchellii` (кусты). Сняты под углом карты (`docs/clan-empire/forest.html`, `forest-shots.cjs`, `forest-trees.json`), собраны сценарием `docs/clan-empire/forest.py`. Прежние рисованные деревья лежат в `docs/clan-empire/old-woods`.
+- `land-*.webp` — тон и ровность задаёт сценарий `docs/clan-empire/land.py`, камни, озеро и бревно — `docs/clan-empire/stones.py`; прежние картинки в `docs/clan-empire/old-land`.

@@ -4,7 +4,7 @@ import {GREEN,RED,SIZE} from "./map-world.mjs";
 // other. It is painted in square pieces, each one once, and a phone keeps only the
 // pieces it needs. Nothing here decides anything in the game.
 export const PIECE=576,TILE=384,LEVELS=Object.freeze([3,1.5,.75,.375,.1875]),SPARE=8,BUDGET=4,STRIP=PIECE/4;
-const GRID=128,LAYERS=["land-grass","land-moss","land-soil","land-litter"],ATLAS=96;
+const GRID=128,LAYERS=["land-grass","land-moss","land-soil","land-litter"],ATLAS=96,BUSH=[[825,376,115,108],[942,390,128,94]];
 // The coarsest level that still looks sharp when one unit of land takes s pixels.
 export function levelFor(s){let k=0;while(k<LEVELS.length-1&&LEVELS[k+1]>=s*.72)k++;return k;}
 export const spanOf=k=>PIECE/LEVELS[k];
@@ -30,15 +30,23 @@ export function feel(x0,y0,d,n=GRID+2,least=0){
  }
  return {wood,stone};
 }
+// The same waves as the woods of map-ground.mjs: above zero trees grow, below it lies open land.
+const grove=(x,y)=>Math.sin(x/210)+Math.cos(y/250+x/480);
+// Old paths wind along the edge of the woods, come and go: 1 in the middle of a path, 0 beside it.
+export function trail(x,y){
+ const here=step(.4,.5,noise(x/900+200,y/900+30));if(!here)return 0;
+ const v=grove(x,y)+.5+(noise(x/130+8,y/130+77)-.5)*.5,s=Math.sin(y/250+x/480),steep=Math.hypot(Math.cos(x/210)/210-s/480,s/250);
+ return here*(1-step(5,17,Math.abs(v)/(steep+.0004)+(noise(x/13,y/13)-.5)*11));
+}
 // What covers one point: shares of moss, soil and litter over the grass. The height of
 // each picture (0..1) lets leaves and pebbles stick out at the border.
 export function cover(x,y,wood,stone,h){
- const edge=Math.min(x,y,SIZE*CELL-x,SIZE*CELL-y)/CELL,dry=step(GREEN-3,GREEN+4,edge)*.09+step(RED-3,RED+4,edge)*.1;
+ const edge=Math.min(x,y,SIZE*CELL-x,SIZE*CELL-y)/CELL,dry=step(GREEN-3,GREEN+4,edge)*.04+step(RED-3,RED+4,edge)*.04,path=trail(x,y)*(1-wood*.75);
  const wide=soft(x/430,y/430),patch=soft(x/210+90,y/210+40),fine=noise(x/17,y/17)-.5;
- return {
-  moss:step(.5,.64,patch+wood*.2+stone*.24-dry+(h.moss-.5)*.4+fine*.24+(noise(x/6,y/6)-.5)*.14),
-  soil:step(.6,.72,1.04-wide-wood*.1+stone*.3+dry+(h.soil-.5)*.3+fine*.2),
-  litter:step(.42,.62,wood*.9+(patch-.5)*.3+(h.litter-.5)*.42+fine*.16)
+ return {path,
+  moss:step(.5,.64,patch+wood*.2+stone*.24-dry+(h.moss-.5)*.4+fine*.24+(noise(x/6,y/6)-.5)*.14)*(1-path),
+  soil:Math.max(path*(.72+.28*h.soil),step(.62,.76,1.04-wide-wood*.1+stone*.3+dry+(h.soil-.5)*.34+fine*.24)),
+  litter:step(.42,.62,wood*.9+(patch-.5)*.3+(h.litter-.5)*.42+fine*.16)*(1-path*.7)
  };
 }
 // Tufts and pebbles: the same ones on every phone, drawn into the land itself. They
@@ -56,8 +64,8 @@ export function growth(x0,y0,x1,y1,few=1){
 }
 export function createLand({doc,load,wake}){
  const make=(a,b=a)=>{const o=doc.createElement("canvas");o.width=a;o.height=b;return o;},pic={},high={},sheets=new Map(),kept=new Map();
- let left=LAYERS.length+1,turn=0,job=null,work=null,mask=null;
- for(const name of [...LAYERS,"growth"])pic[name]=load(name,()=>{left--;if(!left)wake();});
+ let left=LAYERS.length+2,turn=0,job=null,work=null,mask=null;
+ for(const name of [...LAYERS,"growth","forest"])pic[name]=load(name,()=>{left--;if(!left)wake();});
  // Each picture is made smaller step by step, so far land does not sparkle.
  function sheet(name,k){
   const key=name+k;if(sheets.has(key))return sheets.get(key);
@@ -93,8 +101,10 @@ export function createLand({doc,load,wake}){
    shares.moss[q]=c.moss*235;shares.soil[q]=c.soil*245;shares.litter[q]=c.litter*250;
    shares.turned[q]=255*step(.42,.58,noise(x/150+60,y/150+20)+(H["land-grass"][u]-.5)*.2);
    // Wide, quiet light and shade hide what is left of the repeating.
-   const m=soft(x/640+17,y/640+71)-.5,s=noise(x/95+5,y/95+9)-.5,v=m*1.5+s*.5,p=q*4;
-   if(v>0){tone.data[p]=126;tone.data[p+1]=140;tone.data[p+2]=74;tone.data[p+3]=v*110;}else{tone.data[p]=6;tone.data[p+1]=20;tone.data[p+2]=30;tone.data[p+3]=-v*210;}
+   const m=soft(x/640+17,y/640+71)-.5,s=noise(x/95+5,y/95+9)-.5,light=m*1.5+s*.6,p=q*4;
+   // Under the trees it is dark, the open land has spots of dry grass.
+   const v=light-wood[q]*.42*(light>0?1:.8),way=c.path,dry=Math.max(way,step(.5,.72,noise(x/260+44,y/260+3)*.7+noise(x/48,y/48+9)*.3)*(1-wood[q]));
+   if(v>0||way>.2){tone.data[p]=134+34*dry;tone.data[p+1]=140-4*dry;tone.data[p+2]=74+20*way;tone.data[p+3]=Math.max(0,v)*110+34*dry+18*way;}else{tone.data[p]=6;tone.data[p+1]=17;tone.data[p+2]=20;tone.data[p+3]=-v*220;}
   }}
   // One pixel of the mask more on every side keeps the borders of the pieces unseen.
   const rim=PIECE/GRID,spread=(to,from)=>{to.imageSmoothingEnabled=true;to.drawImage(from,-rim,-rim,PIECE+2*rim,PIECE+2*rim);};
@@ -109,6 +119,9 @@ export function createLand({doc,load,wake}){
   if(k<4){
    const M=40;g.setTransform(D,0,0,D,-x0*D,-y0*D);g.imageSmoothingQuality="high";
    for(const t of growth(x0-M,y0-M,x0+W+M,y0+W+M,k===3?.5:1)){
+    const way=trail(t.x,t.y);if(way>.35&&!t.stone)continue;
+    // Low bushes on the edge of the woods lead from the trees to the open land.
+    const v=grove(t.x,t.y);if(!t.stone&&t.n<4&&t.s>18&&v>-.4&&v<.4&&noise(t.x/60+70,t.y/60)>.52){const [a,b,p,q]=BUSH[t.n&1],e=t.s*1.15;g.globalAlpha=.3;g.fillStyle="#050a08";g.beginPath();g.ellipse(t.x+e*.22,t.y-e*.1,e*.62,e*.2,0,0,7);g.fill();g.globalAlpha=1;g.drawImage(pic.forest,a,b,p,q,t.x-e*p/q/2,t.y-e*.94,e*p/q,e);continue;}
     g.save();g.translate(t.x,t.y);if(t.flip)g.scale(-1,1);g.drawImage(pic.growth,t.n*ATLAS,t.stone?ATLAS:0,ATLAS,ATLAS,-t.s/2,-t.s*.86,t.s,t.s);g.restore();
    }
    g.setTransform(1,0,0,1,0,0);
@@ -164,7 +177,7 @@ export function createLand({doc,load,wake}){
   yard??=make1(160,Math.hypot);
   c.drawImage(yard,x-r,y-r*.625,2*r,r*1.25);
  }
- return {draw,patch,ready:()=>!left,kept:()=>kept.size};
+ return {draw,patch,forest:pic.forest,ready:()=>!left,kept:()=>kept.size};
 }
 // The shadow of a picture: its own outline, laid on the ground away from the moon.
 export function castShadow(doc,i,width){

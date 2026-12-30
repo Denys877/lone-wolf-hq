@@ -3,6 +3,7 @@ import {underAttack,shieldOf,hides,castSoot,drawBlaze,drawRain,drawClash,drawRin
 import {drawMark,drawWolf,packOf,veils} from "./map-squads.mjs";
 import {drawMist,drawSparks,mistIn} from "./map-weather.mjs";
 import {castShadow,createLand} from "./map-land.mjs";
+import {birdsAt,createForest,drawBirds,isWood} from "./map-forest.mjs";
 import {createPalace,palaceVista,onCourt} from "./map-palace.mjs";
 import {CELL,WORLD,along,bossAt,castle as keep,gateway,heart,palace,through,wallAt,wallsOf,middle,natureOf,placeOf,route,sectorsIn,size} from "./map-ground.mjs";
 import {guardCard,guardList,guardRefusal,guardReport,guardTrip,helpNote} from "./guard-view.mjs";
@@ -22,7 +23,7 @@ import {armyMessage,lootText,unitNames} from "./army-view.mjs";
 // The world map: a drawn night land that can be dragged and zoomed. Who lives
 // where, what is taken and every march come from the server; paths around the
 // mountains and the steps of a squad are only drawn here.
-const RELOAD=20000,EVERYBODY=120000,LEAST=.16;
+const RELOAD=20000,REST=45000,EVERYBODY=120000,LEAST=.16;
 const words={
  ru:{home:"К логову",land:"Карта мира",heart:"в центр",fades:"Точка исчезнет через",level:"ур.",units:"Воины",
   kinds:{mine:["Железный рудник","Отряд добывает золото и руду. Здесь безопасно."],wood:["Лесная делянка","Отряд заготовит дерево для построек. Здесь безопасно."],beast:["Логово зверей","Стаю придётся победить. Можно добыть мясо, шкуры и когти."],ruins:["Забытый храм","Внутри золото и материалы. Бывают засады."],vault:["Рунное хранилище","Самая ценная добыча под охраной."]},
@@ -172,7 +173,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
  let mv=moving.ru,sv=serviceWords("ru"),v=war.ru,b=hunt.ru,f=banner.ru,refusal="";
  const readUntil=reports.until,markRead=reports.mark;
  let snapshot=null,state={},language="ru",t=words.ru,clock=()=>0,world=null,failed=false,loading=false,asked=0,tried=false,closed=false,seen=null;
- let sharp=2,slow=0,everybody=0,homes=[],loaded=null,glide=null,wish=0,view=null,w=0,h=0,dpr=1,frame=0,last=0,dirty=true,picked=null,chosen={},drawn="",update=()=>{},timer=0,land=null,castle=null;
+ let sharp=2,slow=0,everybody=0,homes=[],loaded=null,glide=null,wish=0,view=null,w=0,h=0,dpr=1,frame=0,last=0,dirty=true,picked=null,chosen={},drawn="",update=()=>{},timer=0,land=null,forest=null,castle=null;
  const img={},shade={},soot={},routes=new Map(),halo={};
  const shown=()=>!closed&&!root.hidden&&doc.body?.dataset?.view==="map";
  const own=()=>snapshot?.lair?.map??null,march=()=>snapshot?.lair?.army?.march??null,strike=()=>snapshot?.lair?.army?.strike??null,squad=()=>snapshot?.lair?.army?.boss??null,post=()=>snapshot?.lair?.army?.guard??null;
@@ -209,9 +210,9 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
  function pictures(){
   if(land)return;
   const load=(name,done)=>{const i=doc.createElement("img");i.onload=()=>{done?.(i);wake();};i.src=new URL("./assets/map/"+name+".webp",import.meta.url).href;return i;};
-  for(const name of Object.keys(size))img[name]=load(name,i=>{shade[name]=castShadow(doc,i,size[name]);if(name.startsWith("den"))soot[name]=castSoot(doc,i);});
+  for(const name of Object.keys(size))if(!isWood(name))img[name]=load(name,i=>{shade[name]=castShadow(doc,i,size[name]);if(name.startsWith("den"))soot[name]=castSoot(doc,i);});
   for(const name of ["pack","clash","dome","blaze"])img[name]=load(name);
-  land=createLand({doc,load,wake});castle=createPalace({doc,load});
+  land=createLand({doc,load,wake});forest=createForest({doc,pic:land.forest});castle=createPalace({doc,load});
   for(const [name,color] of [["fire","#ffa64a55"],["cold","#4aa0c855"],["boss","#ff3a2060"]]){
    const o=halo[name]=doc.createElement("canvas");o.width=o.height=160;const g=o.getContext("2d"),r=g.createRadialGradient(80,80,6,80,80,80);
    r.addColorStop(0,color);r.addColorStop(1,color.slice(0,7)+"00");g.fillStyle=r;g.fillRect(0,0,160,160);
@@ -245,7 +246,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   if(crest)paintCrest(c,crest,x,y+20*f,24*f);
  }
  // At most one new road in a frame: the others wait for the next one.
- let roads=0,pace=32,drift=0,plain=0,floor=null,asking=false;
+ let roads=0,pace=32,drift=0,lively=0,plain=0,floor=null,asking=false;
  // An experiment for the comparison of two ways to draw the land; it is fetched only when asked for.
  function ground(){
   if(asking||marks.render()!=="webgl")return;
@@ -282,10 +283,10 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   if(under)floor?.end();
   // The land of a stronghold wears the colour of its clan.
   const belt=(edge,color)=>{c.fillStyle=color;c.fillRect(edge*CELL,edge*CELL,(SIZE-2*edge)*CELL,(SIZE-2*edge)*CELL);};
-  belt(GREEN,"#c9a23a17");belt(RED,"#b8322a22");
+  belt(GREEN,"#c9a23a0c");belt(RED,"#b8322a0e");
   for(const f of holds()??[]){
    const x=GREEN*CELL,y=x,s=(SIZE-2*GREEN)*CELL;
-   if(f.owner){c.globalAlpha=.16;c.fillStyle=crestColor(f.owner.crest);c.fillRect(x,y,s,s);c.globalAlpha=1;}
+   if(f.owner){c.globalAlpha=.07;c.fillStyle=crestColor(f.owner.crest);c.fillRect(x,y,s,s);c.globalAlpha=1;}
    c.strokeStyle=f.owner?crestColor(f.owner.crest):"#d8c7a055";c.lineWidth=4;c.setLineDash([24,16]);c.strokeRect(x+6,y+6,s-12,s-12);c.setLineDash([]);
   }
   // The edge of every belt, wide enough to be seen from far away.
@@ -294,8 +295,11 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   if(choosing){c.fillStyle="#5a14147a";c.fillRect(GREEN*CELL,GREEN*CELL,(SIZE-2*GREEN)*CELL,(SIZE-2*GREEN)*CELL);c.fillStyle="#5a14144d";for(const p of list)if(!p.me){const m=heart(p.home);c.fillRect(m.x-CELL,m.y-40-CELL,2*CELL,2*CELL);}}
   const x0=view.x-w/2/view.z-250,x1=view.x+w/2/view.z+250,y0=view.y-h/2/view.z-120,y1=view.y+h/2/view.z+320,on=o=>o.x>x0&&o.x<x1&&o.y>y0&&o.y<y1;
   const dens=list.map(p=>({...p,...heart(p.home),...(q=>({fight:underAttack(p,list,now),shield:q.until,since:q.since}))(shieldOf(p,list,now))})),places=[...spots(),...(holds()?strongholds:[]),bossNow()],items=[],wolves=[],crowd=[...dens,...places.filter(p=>p.id)].filter(on);
+  // Wind and birds: for a phone that keeps up, near enough to be seen, and only while somebody looks at the map.
+  if(fingers.size||glide||!lively)lively=stamp;
+  const air=!calm&&!plain&&view.z>.3&&stamp-lively<REST,wind=air?Math.min(1,(stamp-lively)/900):0;if(air)glow=true;
   const court=holds()&&Math.abs(palace.x-view.x)<=w/2/view.z+665&&Math.abs(palace.y-view.y)<=h/2/view.z+1060;
-  for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&!(court&&onCourt(n.x,n.y,n.r))&&(view.z>.24||n.r>40)&&!crowd.some(p=>p.home===undefined?Math.abs(p.x-n.x)<100&&n.y>p.y-70&&n.y<p.y+110:Math.abs(p.x-n.x)<(n.k==="mount"||n.k==="lake"?128:size[stageOf(p.level)]*.5+34)&&n.y>p.y-130&&n.y<p.y+130)){if(view.z>.24)shadow(n.k,n.x,n.y);const thin=dens.some(p=>hides(n,p));items.push({y:n.y>keep.y0&&n.y>(wallAt(n.x)??WORLD)?Math.max(n.y,keep.y1-109):n.y,f:()=>{c.globalAlpha=thin?.3:wolves.some(q=>veils(n,size[n.k],q))?.4:1;sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
+  for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&!(court&&onCourt(n.x,n.y,n.r+(isWood(n.k)?12:0)))&&(view.z>.24||n.r>40)&&!crowd.some(p=>p.home===undefined?Math.abs(p.x-n.x)<(isWood(n.k)?128:100)&&n.y>p.y-70&&n.y<p.y+(isWood(n.k)?168:110):Math.abs(p.x-n.x)<(n.k==="mount"||n.k==="lake"?128:size[stageOf(p.level)]*.5+(isWood(n.k)?56:34))&&n.y>p.y-130&&n.y<p.y+(isWood(n.k)?178:130))){const tree=isWood(n.k);if(view.z>.24)tree?forest.shadow(c,n):shadow(n.k,n.x,n.y);const thin=dens.some(p=>hides(n,p));items.push({y:n.y>keep.y0&&n.y>(wallAt(n.x)??WORLD)?Math.max(n.y,keep.y1-109):n.y,f:()=>{c.globalAlpha=thin?.3:wolves.some(q=>veils(n,size[n.k]*(tree?1.3:1),q))?.4:1;if(tree)forest.draw(c,n,view.z*dpr,stamp,wind);else sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
   for(const p of crowd)if(p.home===undefined)land.patch(c,p.x,p.y+2,96);else land.patch(c,p.x,p.y-40,170,true);
   // The land of a lair is a square of two by two cells, so neighbours stand wall to wall.
   const plot=p=>{const mine=!p.me&&p.clan?.mine,on=p.home===picked?.cell;c.strokeStyle=on?"#ffe29a":mine?"#ffd36b":p.me?"#d6b66e":"#d8c7a066";c.lineWidth=on||mine?5:p.me?4:2;c.strokeRect(p.x-CELL+6,p.y-34-CELL,2*CELL-12,2*CELL-12);};
@@ -350,6 +354,9 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   }
   if(!plain&&!calm&&!far)for(const q of mistIn({x0,x1,y0,y1},drift))if(![...crowd,...squads.map(s=>s.q)].some(o=>Math.abs(o.x-q.x)<q.r+110&&Math.abs(o.y-q.y)<210))items.push({y:q.y+40,f:()=>drawMist(c,doc,q)});
   items.sort((a,b)=>a.y-b.y);for(const i of items)i.f();
+  if(air){
+   const birds=birdsAt(stamp);if(birds.length){moving=true;c.save();c.setTransform(dpr,0,0,dpr,0,0);drawBirds(c,birds,w,h);c.restore();}
+  }
   for(const p of places)if(p.fort&&court){
    const f=holds()[p.fort-1],foe=f.coming.some(s=>s.there>now&&(f.owner?.mine?!s.clan?.mine:s.clan?.name!==f.owner?.name));
    castle.plate(c,(foe?"⚔️ ":"")+(f.owner?.name??fortWords(language).names[p.fort-1]),f.owner?.crest,f.owner?.mine?"#ffe29a":f.owner?"#ffb3a1":"#e0d3b4",view.z);

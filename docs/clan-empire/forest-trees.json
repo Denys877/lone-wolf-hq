@@ -1,0 +1,168 @@
+{
+ "a1": {
+  "m": "fir_sapling_medium",
+  "o": "fir_sapling_medium_a",
+  "turns": [
+   0,
+   1.3,
+   2.6,
+   3.9,
+   5.2
+  ],
+  "sy": 1.3,
+  "cone": 1,
+  "round": 0.42,
+  "tint": "#b4dcc8",
+  "bright": 2.7
+ },
+ "a2": {
+  "m": "fir_sapling_medium",
+  "o": "fir_sapling_medium_b",
+  "turns": [
+   0.6,
+   1.9,
+   3.1,
+   4.4,
+   5.6
+  ],
+  "sy": 1.5,
+  "cone": 1,
+  "round": 0.42,
+  "tint": "#a2d2cc",
+  "bright": 2.5
+ },
+ "a3": {
+  "m": "fir_sapling_medium",
+  "o": "fir_sapling_medium_c",
+  "turns": [
+   0,
+   1.2,
+   2.5,
+   3.7,
+   5
+  ],
+  "sy": 1.35,
+  "cone": 1,
+  "round": 0.42,
+  "tint": "#c0dcb0",
+  "bright": 2.6
+ },
+ "b1": {
+  "m": "fir_tree_01",
+  "o": "fir_tree_01_b",
+  "turns": [
+   0,
+   1.6,
+   3.3,
+   4.6
+  ],
+  "sy": 0.8,
+  "cut": 2.6,
+  "round": 0.45,
+  "tint": "#bcd8b8",
+  "bright": 1.35
+ },
+ "b2": {
+  "m": "fir_tree_01",
+  "o": "fir_tree_01_a",
+  "turns": [
+   0,
+   1.6,
+   3.3
+  ],
+  "sy": 0.8,
+  "cut": 3.6,
+  "round": 0.45,
+  "tint": "#a8d0b8",
+  "bright": 1.35
+ },
+ "b3": {
+  "m": "pine_tree_01",
+  "o": "pine_tree_01",
+  "turns": [
+   0,
+   2
+  ],
+  "sy": 0.8,
+  "cut": 3,
+  "round": 0.45,
+  "tint": "#c4dcb0",
+  "bright": 5.5
+ },
+ "c1": {
+  "m": "island_tree_01",
+  "o": "island_tree_01",
+  "turns": [
+   0,
+   2.1,
+   4.2
+  ],
+  "cut": 0.3,
+  "round": 0.5,
+  "tint": "#c0dc98",
+  "bright": 2.6
+ },
+ "c2": {
+  "m": "island_tree_02",
+  "o": "island_tree_02",
+  "turns": [
+   0,
+   1.6,
+   3.2,
+   4.7
+  ],
+  "sy": 1.25,
+  "cut": 0.35,
+  "round": 0.5,
+  "tint": "#c2cc8c",
+  "bright": 2.7
+ },
+ "c3": {
+  "m": "tree_small_02",
+  "o": "tree_small_02",
+  "turns": [
+   0,
+   1.6,
+   3.1,
+   4.7
+  ],
+  "cut": 0.9,
+  "round": 0.45,
+  "tint": "#cce4ac",
+  "bright": 1.7
+ },
+ "d1": {
+  "m": "searsia_lucida",
+  "o": "searsia_lucida_a",
+  "turns": [
+   0,
+   2,
+   4
+  ],
+  "sy": 0.8,
+  "round": 0.4,
+  "tint": "#b0cc98",
+  "bright": 1.2
+ },
+ "d2": {
+  "m": "searsia_burchellii",
+  "o": "searsia_burchellii_large",
+  "turns": [
+   0,
+   2,
+   4
+  ],
+  "round": 0.4,
+  "tint": "#c8e0a0",
+  "bright": 4
+ },
+ "e1": {
+  "m": "tree_small_02",
+  "o": "tree_small_02",
+  "turns": [
+   0
+  ],
+  "cut": 0.5,
+  "bare": 1
+ }
+}
