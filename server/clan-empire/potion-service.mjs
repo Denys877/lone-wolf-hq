@@ -1,3 +1,4 @@
+import {SIPS} from "../../release/clan-empire-preview/flame.mjs";
 import {buyPotion,usePotion} from "./potions.mjs";
 // Private service; transaction adapter must lock character, wallet and stock,
 // persist state and receipt atomically, and resolve verified identity.
@@ -14,6 +15,8 @@ export function createPotionService({verifySession,store,hasActiveHunt=async()=>
  if(prior){if(prior.id!==id||prior.action!==action)throw Error("request_conflict");return prior;}
  const now=action==="use"?await tx.serverTime():null;
  if(action==="use"&&(await hasActiveHunt(identity.subject,now,id=>tx.readHuntReceipt(id),tx.readBattle)||(await tx.readWild?.())?.run))throw Error("potion_in_battle");
+ // The bag may be full of them, but only two energy potions a day still work.
+ if(action==="use"&&id==="energy"&&await tx.readSips(now)>=SIPS)throw Error("potion_unavailable");
  const next=action==="buy"?buyPotion(locked.state,id):usePotion(locked.state,id,now,locked.rules);
  await tx.saveState(next,requestId);
  const result={id,action,stock:next.potions[id],wallet:next.wallet,health:next.health,energy:next.energy};

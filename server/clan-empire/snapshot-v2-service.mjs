@@ -7,6 +7,7 @@ import {hunterView} from "./wilds/view.mjs";
 import {cleanLair,lairView} from "./lair/rules.mjs";
 import {LAIR_STRIKES_SQL,applyStrikes,guardRows,guardsView,strikeRows,threatsOf} from "./lair/strikes.mjs";
 import {PRICES} from "./prices.mjs";
+import {SIPS} from "../../release/clan-empire-preview/flame.mjs";
 import {QUESTS,questStatus} from "./quests.mjs";
 import {ACHIEVEMENT_IDS} from "./achievements.mjs";
 export const SNAPSHOT_V2_SQL="select clan_empire.read_atomic_snapshot_v2($1::text,$2::text) as snapshot";
@@ -67,7 +68,7 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({reconcileLair,verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
+export function createSnapshotV2Service({readSips,reconcileLair,verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async function read(proof,reconciled=false){
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -92,6 +93,11 @@ export function createSnapshotV2Service({reconcileLair,verifySession,query,bosse
     ...(await fireAvailable()?{fire:true}:{}),
     // The camp board pays for its quests only once the database can.
     ...(await questsAvailable()?{quests:true}:{})}};
+  }
+  // Counted only for those who hold an energy potion. If it fails, the server still refuses the third.
+  if(snapshot.wilds&&readSips&&snapshot.potions.energy>0){
+   try{snapshot.wilds.sips=Math.max(0,SIPS-await readSips(proof,snapshot.character.serverTime));}
+   catch{console.error("SIPS_UNREAD");}
   }
   // Victories come first: they also decide which commanders may join.
   if(await bossesAvailable()){

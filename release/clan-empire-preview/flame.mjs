@@ -31,6 +31,8 @@ export const DISHES=Object.freeze({
  stew:Object.freeze({meat:4,gold:25,ms:1800000,energy:20}),
  baked:Object.freeze({meat:8,gold:0,ms:7200000,energy:30})
 });
+// How many energy potions a wolf may drink in one day (UTC).
+export const SIPS=2;
 export const KITCHEN=Object.freeze({day:3,shelf:6});
 const today=now=>Math.floor(now/DAY),fresh=(part,now)=>!part||today(now)>part.day;
 export function wishes(now){const id=COMMON[today(now)%COMMON.length];return {gold:{gold:WISH.gold},xp:{xp:WISH.xp},[id]:{[id]:WISH.material}};}

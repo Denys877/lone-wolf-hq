@@ -1,5 +1,5 @@
 import {WALL_PRIZE} from "./wall-world.mjs";
-import {BLESS,DISHES,KITCHEN} from "./flame.mjs";
+import {BLESS,DISHES,KITCHEN,SIPS} from "./flame.mjs";
 import {sectionDisclosure} from "./inventory-view.mjs";
 import {BOSS,DAILY,GAP,MIN_MARCH,STRIKE} from "./map-world.mjs";
 import {FORT,FORT_PRIZE} from "./fort-world.mjs";
@@ -48,7 +48,7 @@ const texts={
    ["⚡ Энергия",`Даже вне игры ты получаешь 1 ед. за 3 минуты. Без бонусов ${STRIKE.energy} ед. для набега восстановятся за час, а 100 ед. — за 5 часов. Таймер под шкалой показывает время до полного запаса.`],
    ["🔥 Как ускорить восстановление",`Каждый уровень логова после первого добавляет 2% к скорости восстановления энергии. Выбери «Лунное пламя» у костра, чтобы получить ещё 20% на ${hours(BLESS.ms)} ч. На десятом уровне вместе это +38%.`],
    ["🍲 Еда у костра",`В день можно приготовить ${KITCHEN.day} блюда. Забери готовое блюдо и съешь его у костра. Жаркое охотника даёт ${DISHES.roast.energy} ед. энергии, лесная похлёбка — ${DISHES.stew.energy}, запечённое мясо — ${DISHES.baked.energy}.`],
-   ["🧪 Зелья",`Купи зелье в магазине и нажми на волка вне боя. Зелье возвращает половину максимального здоровья или энергии. Излишек сгорает.`],
+   ["🧪 Зелья",`Купи зелье в магазине и нажми на волка вне боя. Зелье возвращает половину максимального здоровья или энергии. Излишек сгорает. Зелий энергии можно выпить не больше ${SIPS} в день.`],
    ["🩹 Раненые воины",`Воины лечатся сами, обычно за 3 часа. В Ратуше открой «Лазарет», чтобы узнать, кто и когда вернётся в строй. Седая ускоряет лечение раненых с вылазки, которую возглавляет.`]],
   tips:[
    "🎁 Заходи каждый день и забирай подарок у бревна с зарубками: награда растёт до 7 дня, пропуск начинает серию заново."]},
@@ -83,7 +83,7 @@ const texts={
    ["⚡ Енергія",`Навіть поза грою ти отримуєш 1 од. за 3 хвилини. Без бонусів ${STRIKE.energy} од. для набігу відновляться за годину, а 100 од. — за 5 годин. Таймер під шкалою показує час до повного запасу.`],
    ["🔥 Як прискорити відновлення",`Кожен рівень лігва після першого додає 2% до швидкості відновлення енергії. Вибери «Місячне полум’я» біля багаття, щоб отримати ще 20% на ${hours(BLESS.ms)} год. На десятому рівні разом це +38%.`],
    ["🍲 Їжа на багатті",`За день можна приготувати ${KITCHEN.day} страви. Забери готову страву та з’їж її біля багаття. Печеня мисливця дає ${DISHES.roast.energy} од. енергії, лісова юшка — ${DISHES.stew.energy}, запечене м’ясо — ${DISHES.baked.energy}.`],
-   ["🧪 Зілля",`Купи зілля в магазині й натисни на вовка поза боєм. Зілля відновлює половину максимального здоров’я або енергії. Надлишок втрачається.`],
+   ["🧪 Зілля",`Купи зілля в магазині й натисни на вовка поза боєм. Зілля відновлює половину максимального здоров’я або енергії. Надлишок втрачається. Зілля енергії можна випити не більше ${SIPS} на день.`],
    ["🩹 Поранені воїни",`Воїни одужують самі, зазвичай за 3 години. У Ратуші відкрий «Лазарет», щоб дізнатися, хто й коли повернеться до строю. Сива прискорює лікування поранених із вилазки, яку очолює.`]],
   tips:[
    "🎁 Заходь щодня й забирай подарунок біля колоди із зарубками: нагорода росте до 7 дня, пропуск починає серію спочатку."]},
@@ -118,7 +118,7 @@ const texts={
    ["⚡ Energy",`Recover 1 energy every 3 minutes, even offline. Without bonuses, ${STRIKE.energy} energy for a raid takes an hour and 100 takes 5 hours. The timer below the bar shows time until full.`],
    ["🔥 Faster recovery",`Each lair level after the first adds 2% to energy recovery speed. Choose Moon flame at the campfire for another 20% for ${hours(BLESS.ms)} hours. At level 10 the combined bonus is 38%.`],
    ["🍲 Campfire meals",`Cook up to ${KITCHEN.day} dishes a day. Collect the dish and eat it at the fire. Hunter’s roast restores ${DISHES.roast.energy} energy, forest stew ${DISHES.stew.energy} and baked meat ${DISHES.baked.energy}.`],
-   ["🧪 Potions",`Buy potions at the shop and tap your wolf outside battle. A potion restores half your maximum health or energy. Any excess is lost.`],
+   ["🧪 Potions",`Buy potions at the shop and tap your wolf outside battle. A potion restores half your maximum health or energy. Any excess is lost. No more than ${SIPS} energy potions work in a day.`],
    ["🩹 Wounded warriors",`Warriors heal automatically, usually in 3 hours. Open the Infirmary in the Hall to see when each group returns. Grey speeds up healing for warriors wounded on barracks raids she leads.`]],
   tips:[
    "🎁 Come back daily and take the gift at the notched log: the reward grows until day 7, and a missed day restarts the streak."]}

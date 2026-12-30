@@ -85,6 +85,7 @@ test("potion role confines actions to the authenticated account",async()=>{
  await f.driver.transaction("potion",async({lock,query})=>{
   assert.equal(await lock(hash),"123");
   await assert.rejects(query(POTION_SQL.lock,["telegram","456"]),/identity_scope_denied/);
+  await assert.rejects(query(POTION_SQL.sips,["telegram","456",0]),/identity_scope_denied/);
   await assert.rejects(query(POTION_SQL.upsert,[other,"health",1]),/account_scope_denied/);
   await assert.rejects(query(TRAINING_SQL.save,[account,5,95,0]),/unexpected_sql/);
   await query(POTION_SQL.lock,["telegram","123"]);

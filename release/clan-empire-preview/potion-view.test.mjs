@@ -32,3 +32,13 @@ test("black-gold potion cards remain independent across shop/inventory in all su
   assert.deepEqual(calls,[["health","buy"],["energy","buy"],["health","use"],["energy","use"]]);
  }
 });
+
+test("the energy potion rests until tomorrow when the day is used up",()=>{
+ const s={character:{health:10,maxHealth:100,energy:10,maxEnergy:100},wallet:{gold:300},potions:{health:1,energy:3},wilds:{sips:0}};
+ assert.deepEqual(potionOptions(s,"use").map(p=>p.disabled),[false,true]);assert.deepEqual(potionOptions(s,"buy").map(p=>p.disabled),[false,false]);
+ assert.deepEqual(potionOptions({...s,wilds:{sips:1}},"use").map(p=>p.disabled),[false,false]);
+ for(const [wilds,text] of [[{sips:1},/Сегодня можно выпить: 1 \/ 2$/],[{},/Не больше 2 в день$/]]){
+  const root=fixture();renderPotionView(root,{snapshot:{...s,wilds},mode:"use",onAction(){}});
+  const cards=root.children[0].children[1].children[0].children;assert.match(cards[1].children[2].textContent,text);assert.equal(cards[0].children[2].textContent,"Восстановление 50% от максимума");
+ }
+});

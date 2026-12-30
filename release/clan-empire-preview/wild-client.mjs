@@ -55,7 +55,7 @@ export function validateHunter(h){
  need(plain(h)&&[h.xp,h.rank,h.from,h.species,h.speciesTotal].every(int)&&(h.next===null||int(h.next))&&Array.isArray(h.tiers)&&h.tiers.length<=9);
  need(h.tiers.every(t=>plain(t)&&[t.id,t.level,t.rank,t.energy].every(int)));
  if(h.book!==undefined)need(Array.isArray(h.book)&&h.book.length<=99&&h.book.every(b=>plain(b)&&name(b.id)&&int(b.kills)&&b.kills>0));
- need(h.guest===undefined||isGuestView(h.guest));need(h.flame===undefined||isFlameView(h.flame));need(h.pits===undefined||isPitView(h.pits));need(h.fire===undefined||h.fire===true);need(h.quests===undefined||h.quests===true);need(h.hero===undefined||plain(h.hero)&&int(h.hero.name)&&int(h.hero.form));
+ need(h.guest===undefined||isGuestView(h.guest));need(h.flame===undefined||isFlameView(h.flame));need(h.pits===undefined||isPitView(h.pits));need(h.sips===undefined||int(h.sips));need(h.fire===undefined||h.fire===true);need(h.quests===undefined||h.quests===true);need(h.hero===undefined||plain(h.hero)&&int(h.hero.name)&&int(h.hero.form));
  if(h.run!==null)validateWild(h.run);
  return freeze(h);
 }

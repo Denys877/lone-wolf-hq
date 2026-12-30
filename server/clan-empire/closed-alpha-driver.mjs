@@ -42,7 +42,7 @@ const actions=new Map([
 ]);
 const subjectPattern=/^[1-9][0-9]{0,15}$/;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const identitySql=new Set([HUNT_SQL.lock,INVENTORY_SQL.account,CRAFT_SQL.lock,DAILY_SQL.account,POTION_SQL.lock,PURCHASE_SQL]);
+const identitySql=new Set([HUNT_SQL.lock,INVENTORY_SQL.account,CRAFT_SQL.lock,DAILY_SQL.account,POTION_SQL.lock,POTION_SQL.sips,PURCHASE_SQL]);
 const unscopedSql=new Set([HUNT_SQL.time,POTION_SQL.time,INVENTORY_SQL.rules,INVENTORY_SQL.catalog]);
 export const ALPHA_ROLE_SQL="select session_user as login,current_user as role,current_database() as db,rolsuper,rolinherit,rolcreaterole,rolcreatedb,rolreplication,rolbypassrls,rolcanlogin from pg_catalog.pg_roles where rolname=session_user";
 export const ALPHA_ACTIVE_ROLE_SQL="select current_user as role";

@@ -492,6 +492,22 @@ try{
  await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:goods:undo',-1000,-6)",[account.account_id]);
  await owner.unsafe("update clan_empire.material_stock set quantity=quantity-1 where account_id=$1 and material_id='trophy'",[account.account_id]);
  await owner.unsafe("update clan_empire.characters set lair_state=$2::jsonb,energy=$3,energy_at=now() where account_id=$1",[account.account_id,lairBefore,was.character.energy]);
+ {
+ // Two energy potions a day: one was drunk above, the second works, the third waits, and the page knows it.
+ await owner.unsafe("insert into clan_empire.potion_stock(account_id,potion_id,quantity) values($1,'energy',2) on conflict(account_id,potion_id) do update set quantity=2",[account.account_id]);
+ const [{n:drunk}]=await owner.unsafe("select count(*)::int as n from clan_empire.potion_receipts where account_id=$1 and potion_id='energy' and action='use'",[account.account_id]);
+ assert.equal(drunk,1);await unthrottle();
+ const tired=()=>owner.unsafe("update clan_empire.characters set energy=1,energy_at=clock_timestamp() where account_id=$1",[account.account_id]);await tired();
+ if((await a.readSnapshot()).wilds)assert.equal((await a.readSnapshot()).wilds.sips,1);
+ const [sip,late]=await Promise.allSettled([a.v04.potion("energy","use",randomUUID()),b.v04.potion("energy","use",randomUUID())]);
+ assert.equal([sip,late].filter(x=>x.status==="fulfilled").length,1);await tired();await unthrottle();
+ await assert.rejects(a.v04.potion("energy","use",randomUUID()),/potion_unavailable/);
+ const sober=await a.readSnapshot();assert.equal(sober.potions.energy,1);if(sober.wilds)assert.equal(sober.wilds.sips,0);
+ await owner.unsafe("update clan_empire.potion_receipts set created_at=created_at-interval '1 day' where account_id=$1",[account.account_id]);await unthrottle();
+ assert.equal((await b.v04.potion("energy","use",randomUUID())).stock,0);
+ await owner.unsafe("update clan_empire.characters set energy=$2,energy_at=clock_timestamp() where account_id=$1",[account.account_id,was.character.energy]);await unthrottle();
+ console.log("PASS energy potions: two a day, counted from receipts, a new day begins again.");
+ }
  console.log("PASS goods for crystals: one debit for two devices, refusals take nothing, full energy, resources delivered.");
  await unthrottle();
  const done=path=>owner.unsafe(`update clan_empire.characters set lair_state=jsonb_set(jsonb_set(lair_state,'{${path},start}','1'),'{${path},end}','2') where account_id=$1`,[account.account_id]);
