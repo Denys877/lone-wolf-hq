@@ -5,8 +5,10 @@ import {boughtText,rainOffer,restoreOffers,serviceWords} from "./services.mjs";
 import {sceneNode} from "./lair-scene.mjs";
 // The lair screen: a drawn scene with one button per building, and the card
 // of the chosen building below it. Rules and prices come from the server.
-const chosen=new WeakMap(),places=new WeakMap(),holds=new WeakMap();
+const chosen=new WeakMap(),places=new WeakMap(),holds=new WeakMap(),seen=new WeakMap();
 const turns={ru:["Двор левее","Двор правее"],uk:["Двір лівіше","Двір правіше"],en:["Yard to the left","Yard to the right"]};
+// As long as the pulse in character.css: five beats of 1.2 s.
+const GREET=6000;
 // The yard is wider than the screen and slides under the finger. A redraw would tear the
 // picture out of a moving hand, so it waits until the yard stands still.
 function slide(root,pan,arrows){
@@ -23,9 +25,15 @@ function slide(root,pan,arrows){
   set=-1;places.set(root,pan.scrollLeft/room());mark();hold.busy=true;settle();
  },{passive:true});
  arrows.forEach((b,i)=>{b.onclick=()=>pan.scrollBy({left:(i?1:-1)*pan.clientWidth*.67,behavior:"smooth"});});
+ // Entering the hall, the arrows pulse for a moment; a redraw neither repeats nor cuts it.
+ const greet=()=>{
+  if(!pan.isConnected)return;
+  const was=seen.get(root),wide=pan.clientWidth>0,at=wide?was?.wide?was.at:Date.now():0,left=GREET-(Date.now()-at);seen.set(root,{wide,at});
+  if(wide&&left>0)for(const b of arrows){b.style.animationDelay=left-GREET+"ms";b.classList.add("lair-lit");}
+ };
  put();
  // A window opened later, or a turned phone, gets its width only then.
- const Watch=root.ownerDocument.defaultView?.ResizeObserver;if(Watch)new Watch(put).observe(pan);
+ const Watch=root.ownerDocument.defaultView?.ResizeObserver;if(Watch)new Watch(()=>{put();greet();}).observe(pan);
 }
 export function renderLair(root,options){
  if(!root)return;

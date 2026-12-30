@@ -236,7 +236,10 @@ body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
 /* 700 px of the painting on each side of the middle 1045:see SIDE in lair-scene.mjs. */
 .lair-land{position:relative;width:233.971%;height:100%}
 .lair-heart{position:absolute;top:0;bottom:0;left:28.63%;width:42.74%}
-.lair-panel .lair-turn{position:absolute;z-index:2;top:12%;width:44px;min-width:44px;height:64px;margin:0;padding:0;border:0;background:url(./assets/players/arrow.webp) center/24px auto no-repeat;filter:drop-shadow(0 0 4px #000)}
+.lair-panel .lair-turn{position:absolute;z-index:2;top:12%;width:44px;min-width:44px;height:64px;margin:0;padding:0;border:0;background:url(./assets/players/arrow.webp) center/24px auto no-repeat;filter:drop-shadow(0 0 1px #ffd98a) drop-shadow(0 0 3px #e0a83c)}
+.lair-panel .lair-lit{animation:lair-lit 1.2s ease-in-out 5}
+@keyframes lair-lit{50%{filter:drop-shadow(0 0 2px #fff0c0) drop-shadow(0 0 10px #ffc04a)}}
+@media(prefers-reduced-motion:reduce){.lair-panel .lair-lit{animation:none}}
 .lair-turn:first-of-type{left:4px}.lair-turn:last-of-type{right:4px}
 .lair-panel .lair-turn:disabled{visibility:hidden}
 .lair-fire{position:absolute;left:49.8%;top:48.5%;width:28%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#ffb44a55,#e8792b1f 45%,#e8792b00 70%);pointer-events:none;animation:lair-fire 2.6s ease-in-out infinite alternate}
