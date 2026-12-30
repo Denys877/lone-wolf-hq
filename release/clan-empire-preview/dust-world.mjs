@@ -8,6 +8,13 @@ export const mapDust=level=>level>=4?2:level>=3?1:0;
 // The better the pack did against the world boss, the more there is.
 export const bossDust=stage=>stage>=5?{h:3,e:1}:stage>=3?{h:2}:stage>=1?{h:1}:{q:1};
 export const isDustOrder=c=>/^dust:((den|sawmill|store|barracks|wall)\.([1-9]|10)|train|heal):[qhe]$/.test(c);
+// Gifts for coming often: a chest every few hours, the last one of a day is the best,
+// and a thing for each day of the check-in week on top of its gold.
+export const CHEST=Object.freeze({ms:4*60*minute,day:4});
+export const WEEK=Object.freeze([{dust:{q:2}},{materials:{hide:5,bone:5}},{haste:"horn"},{materials:{ore:8}},{dust:{h:2}},{haste:"feather"},{dust:{e:1},materials:{essence:1}}]);
+export const isGiftOrder=c=>/^(chest|week):(0|[1-9]\d{0,15})$/.test(c);
+export const isGifts=g=>g!==null&&typeof g==="object"&&[g.at,g.next,g.n].every(int)&&typeof g.week==="boolean";
+export const isGift=g=>g!==null&&typeof g==="object"&&[g.gold??0,g.wood??0,...Object.values(g.materials??{}),...Object.values(g.dust??{})].every(int)&&(g.haste===undefined||HASTE_IDS.includes(g.haste));
 // The horn calls an expedition home an hour earlier, a few times a day; the feather
 // brings a squad that already walks home from a raid back at once. The road to a
 // neighbour is never shortened: whoever is attacked keeps the time to call for help.

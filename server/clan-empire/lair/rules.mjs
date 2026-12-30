@@ -1,6 +1,7 @@
 import {PRICES,MOVE_CALM,GOODS,SPEED,restorePrices} from "../prices.mjs";
 import {cleanMap} from "./map.mjs";
 import {cleanDust,cleanHaste,dustView,hasteView} from "./dust.mjs";
+import {cleanGifts,giftsView} from "./gifts.mjs";
 import {SECOND_DEN} from "../../../release/clan-empire-preview/dust-world.mjs";
 import {TRAPS_PER,WALL_GUARD} from "../../../release/clan-empire-preview/wall-world.mjs";
 import {cleanPaths,leading,pathsView,quicker} from "./paths.mjs";
@@ -76,7 +77,7 @@ export function cleanLair(raw){
     raw.second&&(!raw.build||raw.build.id===raw.second.id))throw Error("invalid_lair_state");
  // How many times energy was bought, and on which day.
  if(raw.vigor!==undefined&&(!plain(raw.vigor)||![raw.vigor.d,raw.vigor.n].every(whole)))throw Error("invalid_lair_state");
- cleanPaths(raw.paths);cleanDust(raw.dust);cleanHaste(raw.haste);
+ cleanPaths(raw.paths);cleanDust(raw.dust);cleanHaste(raw.haste);cleanGifts(raw.gifts);
  return {...raw,levels:{...raw.levels,barracks,wall},army:cleanArmy(raw.army),map:cleanMap(raw.map)};
 }
 function gather(s,until){
@@ -124,7 +125,7 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,guards,
  return {founded:true,...(clans?{clans:true}:{}),...(s.palace?{palace:true}:{}),prices:{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM,goods:GOODS,speed:SPEED,restore:restorePrices(s.vigor,now)},wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
   rest:{percent:REST_PERCENT[s.levels.den-1],energy:REST_ENERGY,readyAt:s.restAt},
   build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end,crystalMs:CRYSTAL_MS}:null,
-  ...(s.second?{second:{id:s.second.id,to:s.second.to,start:s.second.start,end:s.second.end,crystalMs:CRYSTAL_MS}}:{}),dust:dustView(s,now),haste:hasteView(s,now),
+  ...(s.second?{second:{id:s.second.id,to:s.second.to,start:s.second.start,end:s.second.end,crystalMs:CRYSTAL_MS}}:{}),dust:dustView(s,now),haste:hasteView(s,now),gifts:giftsView(s,now),
   // Absent until the shared map exists in the database.
   ...(map?{map:s.map?{home:s.map.home,moved:s.map.moved,...(s.map.calm>now?{calm:s.map.calm}:{}),left:leftToday(s.map.day,now),
    // Raids stay hidden until the database can count them.

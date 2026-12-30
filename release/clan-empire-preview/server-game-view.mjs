@@ -18,12 +18,22 @@ import {createV04Session} from "./v04-session.mjs";
 import {renderServerCharacter} from "./server-character-view.mjs";
 import {renderServerInventory} from "./server-inventory-view.mjs";
 import {renderV04ActionPanel} from "./v04-action-panel.mjs";
+import {CHEST,HASTE_SIGN,WEEK,dustText} from "./dust-world.mjs";
+import {lootText} from "./army-view.mjs";
+import {words as lairWords} from "./lair-view.mjs";
 const dailyGold=[10,15,20,25,30,40,60];
 const dailyText={
  ru:["Ежедневный вход","День","Сегодня получено","Награда за сегодня","Новый день в {t}. Пропустишь день, и серия начнётся сначала.","день","Забрать","Сначала закончи бой."],
  uk:["Щоденний вхід","День","Сьогодні отримано","Нагорода за сьогодні","Новий день о {t}. Пропустиш день, і серія почнеться спочатку.","день","Забрати","Спершу закінчи бій."],
  en:["Daily check-in","Day","Claimed today","Today's reward","New day at {t}. Miss a day and the streak starts over.","day","Claim","Finish the fight first."]
 };
+const giftWords={
+ ru:{chest:"Сундук стаи",open:"Открыть",next:"Следующий сундук",best:"Четвёртый сундук за день самый богатый",got:"Получено",lair:"Сундук и подарки ждут в логове: сначала построй его.",take:"Забрать подарок дня"},
+ uk:{chest:"Скриня зграї",open:"Відкрити",next:"Наступна скриня",best:"Четверта скриня за день найбагатша",got:"Отримано",lair:"Скриня й подарунки чекають у лігві: спершу збудуй його.",take:"Забрати подарунок дня"},
+ en:{chest:"Pack chest",open:"Open",next:"Next chest",best:"The fourth chest of a day is the richest",got:"Received",lair:"The chest and the gifts wait in the lair: build it first.",take:"Take the gift of the day"}
+};
+export const giftText=(gifts,language)=>gifts.flatMap(g=>[lootText({gold:g.gold??0,wood:g.wood??0,materials:g.materials??{}},language,true),dustText(g.dust,lairWords[language]??lairWords.ru),g.haste?HASTE_SIGN[g.haste]+" ×1":""]).filter(Boolean).join(" · ");
+const weekSign=g=>g.materials?.essence?"💎":g.dust?"🌙":g.haste?HASTE_SIGN[g.haste]:g.materials.ore?"⛏️":"🦴";
 export function dailyProgress({utcDay,lastClaim}){
  const age=lastClaim?(Date.parse(utcDay)-Date.parse(lastClaim.day))/86400000:Infinity;
  const claimed=age===0;
@@ -44,6 +54,16 @@ export function renderDailyCalendar(root,daily,language,claim){
   parent.append(node);
   return node;
  }
+ const g=claim?.lair?.gifts,w=giftWords[language]??giftWords.ru,shut=claim?.disabled||claim?.fighting;
+ const press=(text,run,off)=>{const b=add(root,"button",text);b.type="button";b.className="daily-claim";b.disabled=!!off;b.onclick=()=>{if(b.disabled)return;b.disabled=true;void run();};};
+ if(g){
+  const top=add(root,"div",""),ready=g.next<=claim.now;
+  add(top,"strong","🎁 "+w.chest);add(top,"span",g.n+" / "+CHEST.day);
+  if(claim.got)add(root,"p","✓ "+w.got+": "+giftText(claim.got,language)).setAttribute("role","status");
+  if(ready)press("🎁 "+w.open,()=>claim.act("chest:"+g.at),shut);
+  else add(root,"p","⏳ "+w.next+": "+new Date(g.next).toLocaleTimeString(language,{hour:"2-digit",minute:"2-digit"}));
+  add(root,"small",w.best);
+ }else if(claim?.lair?.founded===false)add(root,"p",w.lair);
  const heading=add(root,"div","");
  add(heading,"strong",t[0]);
  add(heading,"span",t[1]+" "+day+" / 7");
@@ -54,9 +74,12 @@ export function renderDailyCalendar(root,daily,language,claim){
   if(i+1===day)cell.setAttribute("aria-current","date");
   add(cell,"span",i<completed?"✓":String(i+1));
   add(cell,"b",String(amount));
+  if(g)add(cell,"span",weekSign(WEEK[i]));
  });
  const reward=add(root,"p",(claimed?"✓ "+t[2]:t[3])+" · "+dailyGold[day-1]+" 🪙");
  add(reward,"strong",day===7?" + 10 💎":" · "+t[1]+" 7 +10 💎");
+ if(g)add(root,"p",giftText([{...WEEK[day-1],gold:claim.level*day}],language));
+ if(g&&claimed&&!g.week)press("🎁 "+w.take,claim.week,shut);
  if(claim&&!claimed){
   const b=add(root,"button","🎁 "+t[6]+" · "+dailyGold[day-1]+" 🪙"+(day===7?" + 10 💎":""));
   b.type="button";b.className="daily-claim";b.disabled=claim.disabled||claim.fighting;
@@ -84,7 +107,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(command.startsWith("pack-")&&["reward_limit","lair_unavailable"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("path")&&why==="lair_unavailable"&&!closed&&!state.pending){await session.refresh();return why;}
   if(/^(settle|march:)/.test(command)&&["place_taken","district_full"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
-  if(/^(buy|haste):/.test(command)&&["lair_unavailable","already_full","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
+  if(/^(buy|haste|chest|week):/.test(command)&&["lair_unavailable","already_full","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("move:")&&["lair_unavailable","cell_taken","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("fort-")&&["lair_unavailable","insufficient_energy"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("guard")&&["lair_unavailable","clan_full"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
@@ -159,7 +182,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(snapshot?.wilds&&!getText(language))loadText(language).then(draw).catch(()=>{});
   const display=wait>0?{...state,wait,refreshRequired:true}:state;
   // With the home screen the player opens the gift; it is not taken silently.
-  renderDailyCalendar(calendar,snapshot?.daily,language,home?{run:claimDaily,fighting:!!(display.result?.ongoing||display.result?.scouting),
+  renderDailyCalendar(calendar,snapshot?.daily,language,home?{run:claimDaily,week:takeWeek,act:order,lair:snapshot?.lair,level:snapshot?.character?.level,now:clock(),got:/^(chest|week):/.test(display.result?.command??"")?display.result.gifts:null,fighting:!!(display.result?.ongoing||display.result?.scouting),
    disabled:!!(display.busy||display.pending||display.refreshRequired)}:undefined);
   renderGuide(guideRoot,snapshot,language);
   renderQuestBoard(questRoot,snapshot?.quests,language,snapshot?.wilds?.quests===true?{run:claimQuest,dust:!!(snapshot?.lair?.founded&&snapshot.lair.dust),fighting:!!(display.result?.ongoing||display.result?.scouting),
@@ -185,7 +208,12 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   map?.render({snapshot,state:display,language,now:clock});
  }
  const clock=()=>snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0;
- async function claimDaily(){try{await session.execute("daily");}catch(e){report(e);draw();}}
+ // The gold of the day first, then the gift of the lair for the same day; if the second
+ // one does not arrive, its own button stays.
+ async function claimDaily(){
+  try{await session.execute("daily");if(!closed&&!state.error&&!state.pending&&dailyProgress(snapshot.daily).claimed)await takeWeek();}catch(e){report(e);draw();}
+ }
+ async function takeWeek(){if(snapshot?.lair?.gifts?.week===false)await order("week:"+Date.parse(snapshot.daily.utcDay)/864e5);}
  // A day or a week may end between the picture and the tap: nothing is paid
  // then, and the fresh count shows why.
  async function claimQuest(id){
@@ -204,7 +232,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(!live){clearInterval(lairTimer);lairTimer=null;}
  }
  function tickLair(){
-  const l=snapshot?.lair,end=[l?.build?.end,l?.second?.end,l?.army?.train?.end,l?.army?.march?.end,l?.army?.strike?.end,l?.army?.boss?.end,...(l?.map?.threats??[]).map(x=>x.there),l?.army?.healAt].filter(n=>n&&!dueSeen.has(n)).sort((a,b)=>a-b)[0];
+  const l=snapshot?.lair,end=[l?.build?.end,l?.second?.end,l?.army?.train?.end,l?.army?.march?.end,l?.army?.strike?.end,l?.army?.boss?.end,...(l?.map?.threats??[]).map(x=>x.there),l?.army?.healAt,l?.gifts?.next].filter(n=>n&&!dueSeen.has(n)).sort((a,b)=>a-b)[0];
   if(end&&end<=snapshot.character.serverTime+Date.now()-receivedAt&&!state.pending&&!state.refreshRequired&&!remaining()&&!doc.hidden){
    dueSeen.add(end);refresh().catch(report);return;
   }

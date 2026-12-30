@@ -2,7 +2,7 @@ import {sectionDisclosure} from "./inventory-view.mjs";
 import {materialName} from "./materials.mjs";
 import {isCell,isSpy,pointOf} from "./map-world.mjs";
 import {fortOf} from "./fort-world.mjs";
-import {isHaste,DUST_IDS,SECOND_DEN,isDust} from "./dust-world.mjs";
+import {isGifts,isHaste,DUST_IDS,SECOND_DEN,isDust} from "./dust-world.mjs";
 import {WALL_PRIZE,trapCost} from "./wall-world.mjs";
 import {isPaths} from "./path-world.mjs";
 // Shows the lair the server reported. Prices, times and effects come with the
@@ -50,6 +50,7 @@ export function validateLair(l){
  for(const b of [l.build,l.second??null])need(b===null||plain(b)&&all.includes(b.id)&&level(b.to,b.id)&&int(b.start)&&int(b.end)&&b.end>=b.start&&(b.crystalMs===undefined||int(b.crystalMs)&&b.crystalMs>0));
  if(l.dust!==undefined)need(isDust(l.dust)&&typeof l.dust.day==="boolean"&&int(l.dust.left));
  if(l.haste!==undefined)need(isHaste(l.haste));
+ if(l.gifts!==undefined)need(isGifts(l.gifts));
  l.buildings.forEach((b,i)=>building(b,ids[i],1));
  if(l.wall!==undefined){building(l.wall,"wall",0);need(int(l.wall.traps)&&int(l.wall.room)&&(l.wall.next===null||int(l.wall.next.den)));}
  if(l.army!==undefined)army(l.army);

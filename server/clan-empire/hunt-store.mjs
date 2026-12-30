@@ -19,6 +19,8 @@ export const HUNT_SQL=Object.freeze({
  wild:`select wild_state from clan_empire.characters where account_id=$1`,
  saveWild:`update clan_empire.characters set wild_state=$2::jsonb where account_id=$1 returning account_id`,
  lair:`select lair_state from clan_empire.characters where account_id=$1`,
+ // The check-in of a day as the chronicle wrote it down in the same transaction.
+ login:`select (details->>'step')::integer as step from clan_empire.character_chronicle where account_id=$1 and event_key=$2 and event_type='daily_claim'`,
  saveLair:`update clan_empire.characters set lair_state=$2::jsonb where account_id=$1 returning account_id`,
  homes:`select clan_empire.lock_homes_v1($1::uuid,$2::integer) as homes`,
  crowd:`select clan_empire.count_homes_v1($1::uuid,$2::integer,$3::integer) as crowd`,
@@ -77,6 +79,7 @@ export function createHuntStore(driver,{random,enableForge=false,persistBattles=
   const lairs=persistLairs?{
    async readLair(){return (await one(HUNT_SQL.lair,[requireAccount()])).lair_state??null;},
    async saveLair(value){await one(HUNT_SQL.saveLair,[requireAccount(),value]);},
+   async readLogin(day){return (await query(HUNT_SQL.login,[requireAccount(),"daily:"+day]))[0]?.step??0;},
    async hasBeaten(boss){return (await one(HUNT_SQL.beaten,[requireAccount(),boss])).won===true;},
    async creditGold(key,n){await one(HUNT_SQL.reward,[requireAccount(),key,int(n),0]);},
    async creditPrize(key,gold,crystals){await one(HUNT_SQL.reward,[requireAccount(),key,int(gold),int(crystals)]);},

@@ -6,7 +6,8 @@ import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leader
 import {applyStrikes,settleStrikes,dismiss,guardRows,guarded,guardsAt,wounds,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
 import {WALL_PRIZE,TRAPS_PER,isTrapOrder,trapCost} from "../../../release/clan-empire-preview/wall-world.mjs";
 import {addDust,dailyDust,foundDust,hurry,addHaste,hasten,stockSpeed} from "./dust.mjs";
-import {isHasteOrder,bossDust,isDustOrder} from "../../../release/clan-empire-preview/dust-world.mjs";
+import {isGiftOrder,isHasteOrder,bossDust,isDustOrder} from "../../../release/clan-empire-preview/dust-world.mjs";
+import {openChest,stow,today,weekGift} from "./gifts.mjs";
 import {forget,leading,learn,quicker} from "./paths.mjs";
 import {isPathOrder} from "../../../release/clan-empire-preview/path-world.mjs";
 import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from "./world-boss.mjs";
@@ -33,7 +34,8 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "traps:FROM:TO" (traps of the palisade) |
 // "dust-day" | "dust:BUILDING.LEVEL|train|heal:SIZE" (moon dust) |
 // "path:SKILL:LEVEL" | "path-reset" (the trails of the wolf) |
-// "haste:horn|feather:START" (an expedition or a raid on its way home) |
+// "chest:LAST" | "week:DAY" (gifts for coming often) |
+// "haste:horn|feather|rain:START" (an expedition or a raid on its way home) |
 // "buy:WHAT.PACKS:CRYSTALS" (health, energy and resources for crystals) |
 // "settle" | "move:CELL" (the free one) | "move:CELL:CRYSTALS" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
@@ -45,7 +47,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const pack=parsePack(String(command));
   const buy=parseBuy(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isHasteOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
+  const known=!!clan||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isHasteOrder(String(command))||isGiftOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
@@ -161,6 +163,15 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const next=hurry(s,id,level,now);
     if(!next)unavailable();
     return finish(settleLair(next.state,now),{dust:true,end:next.end});
+   }
+   if(action==="chest"||action==="week"){
+    const step=action==="week"&&typeof tx.readLogin==="function"?await tx.readLogin(new Date(today(now)*86400000).toISOString().slice(0,10)):0;
+    const next=action==="chest"?openChest(s,Number(id),now,random):weekGift(s,Number(id),step,hero.level,now);
+    if(!next)unavailable();
+    const gold=next.gifts.reduce((n,g)=>n+(g.gold??0),0);
+    if(gold)await tx.creditGold("lair:"+requestId,gold);
+    for(const g of next.gifts)for(const [k,n] of Object.entries(g.materials??{}))await tx.gainMaterial(k,n);
+    return finish(stow(next.state,next.gifts),{gifts:next.gifts});
    }
    if(action==="haste"){
     const next=hasten(s,id,Number(level),now);

@@ -702,6 +702,16 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  const quest=async(e,id)=>(await e.readSnapshot()).quests.find(q=>q.id===id),who=thirdAccount,mark=[];
  const hunt=async(won,at="clock_timestamp()")=>{const id=randomUUID();mark.push(id);await owner.unsafe("insert into clan_empire.hunt_receipts(account_id,request_id,enemy_id,result,created_at) values($1,$2,'forest_beast',jsonb_build_object('enemyId','forest_beast','victory',$3::boolean),"+at+")",[who,id,won]);};
  const third2=await launch(allowedIds[2]);await unthrottle();
+ {
+  // The gift of the day needs the check-in of the same day, and two devices get one of each.
+  const day=Math.floor(Date.now()/86400000),start=await third.readSnapshot();assert.deepEqual([start.lair.gifts.n,start.lair.gifts.week],[0,false]);
+  if(!start.daily.lastClaim){await assert.rejects(third.v04.lair("week:"+day,randomUUID()),/lair_unavailable/);await third.v04.daily(randomUUID());}
+  const {lastClaim}=(await third.readSnapshot()).daily;await unthrottle();
+  const week=await Promise.allSettled([third.v04.lair("week:"+day,randomUUID()),third2.v04.lair("week:"+day,randomUUID())]);assert.equal(week.filter(r=>r.status==="fulfilled").length,1,JSON.stringify(week.map(r=>r.reason?.message)));
+  const paid=week.find(r=>r.status==="fulfilled").value,had=await third.readSnapshot();assert.equal(paid.gifts[0].gold,start.character.level*lastClaim.step);assert.equal(had.lair.gifts.week,true);
+  const chest=await Promise.allSettled([third.v04.lair("chest:0",randomUUID()),third2.v04.lair("chest:0",randomUUID())]);assert.equal(chest.filter(r=>r.status==="fulfilled").length,1);
+  assert.equal((await third.readSnapshot()).lair.gifts.n,1);await unthrottle();
+ }
  assert.equal((await third.readSnapshot()).wilds.quests,true);assert.equal((await quest(third,"daily_hunts")).progress,0);
  await hunt(true);await hunt(false);await hunt(true,"clock_timestamp()-interval '15 days'");
  await assert.rejects(third.v04.quest("daily_hunts",randomUUID()),/quest_incomplete/);await assert.rejects(third.v04.quest("daily_wins",randomUUID()),/quest_incomplete/);await assert.rejects(third.v04.quest("toString",randomUUID()));
@@ -710,13 +720,13 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  const [saved]=await owner.unsafe("select total_xp::text as xp from clan_empire.characters where account_id=$1",[who]),ten=(await third.readSnapshot()).character;
  let border=0;for(let xp=0;progression(xp,DEFAULT_RULES).level<10;xp+=5)border=xp;
  await owner.unsafe("update clan_empire.characters set total_xp=$2 where account_id=$1",[who,border]);await owner.unsafe("delete from clan_empire.character_achievements where account_id=$1 and achievement_id='level_10'",[who]);
- const old=await third.readSnapshot(),paid=await Promise.all([third.v04.quest("daily_hunts",randomUUID()),third2.v04.quest("daily_hunts",randomUUID())]);
+ const old=await third.readSnapshot(),dusty=old.lair.dust,paid=await Promise.all([third.v04.quest("daily_hunts",randomUUID()),third2.v04.quest("daily_hunts",randomUUID())]);
  assert.deepEqual(paid.map(r=>r.alreadyClaimed).sort(),[false,true]);for(const r of paid)assert.deepEqual(r.reward,{gold:15,crystals:0,xp:30,dust:{q:1}});
  const now=await third.readSnapshot();assert.deepEqual([now.wallet.gold-old.wallet.gold,now.wallet.crystals-old.wallet.crystals,now.character.totalXp-old.character.totalXp],[15,0,30]);assert.equal((await quest(third2,"daily_hunts")).claimed,true);
  assert.deepEqual([old.character.level,now.character.level],[9,10]);assert.ok(now.achievements.includes("level_10"));
  // A week of hunting: its crystals are not paid, wherever the catalog still names them.
  for(let i=0;i<17;i++)await hunt(true);await unthrottle();const week=await third.v04.quest("weekly_hunts",randomUUID());assert.deepEqual(week.reward,{gold:100,crystals:0,xp:150,dust:{h:1}});await third.v04.quest("weekly_wins",randomUUID());
- const [{dust}]=await owner.unsafe("select lair_state->'dust' as dust from clan_empire.characters where account_id=$1",[who]);assert.deepEqual([dust.q,dust.h],[1,2],"moon dust once per claim");
+ const [{dust}]=await owner.unsafe("select lair_state->'dust' as dust from clan_empire.characters where account_id=$1",[who]);assert.deepEqual([dust.q-dusty.q,dust.h-dusty.h],[1,2],"moon dust once per claim");
  const end=await third.readSnapshot();assert.deepEqual([end.wallet.gold-now.wallet.gold,end.wallet.crystals-now.wallet.crystals,end.character.totalXp-now.character.totalXp],[250,0,350]);assert.equal((await quest(other,"daily_hunts")).claimed,false);
  const log=await owner.unsafe("select event_type,count(*)::int as n from clan_empire.character_chronicle where account_id=$1 and event_key like 'quest%' group by 1 order by 1",[who]);assert.equal(log.find(r=>r.event_type==="quest_claim").n,3);
  // Nobody claims for another wolf, and no role pays itself.

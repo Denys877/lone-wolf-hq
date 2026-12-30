@@ -1,7 +1,8 @@
 import {WALL_PRIZE} from "./wall-world.mjs";
 import {BLESS,DISHES,KITCHEN,SIPS} from "./flame.mjs";
 import {sectionDisclosure} from "./inventory-view.mjs";
-import {BOSS,DAILY,GAP,MIN_MARCH,STRIKE} from "./map-world.mjs";
+import {BOSS,DAILY,GAP,MIN_MARCH,STRIKE,strikeChance} from "./map-world.mjs";
+import {CHEST,HORN,HORN_DAY} from "./dust-world.mjs";
 import {FORT,FORT_PRIZE} from "./fort-world.mjs";
 import {CLAN} from "./clan-world.mjs";
 import {CIRCLE,LIMIT,REWARDS} from "./invite-world.mjs";
@@ -15,7 +16,7 @@ export const RAID_PERCENT=30;
 const gold=1000,wood=600,capacity=600,load=80,safe=Math.floor(capacity/4);
 const available=n=>Math.floor((n-safe)*RAID_PERCENT/100);
 export const raidExample={gold,wood,capacity,load,safe,maxGold:available(gold),maxWood:available(wood),take:load/2};
-const ex=raidExample;
+const ex=raidExample,least=strikeChance(0,1),most=strikeChance(1,0);
 const texts={
  ru:{title:"Как играть",next:"Дальше",done:"Первые шаги пройдены!",
   aim:["Цель игры","Ты начинаешь одиноким волком. Прокачай героя, подними логово, собери воинов и вступи в клан. Главная цель: вместе с кланом взять дворец в центре карты и удержать его."],
@@ -30,6 +31,9 @@ const texts={
    ["📦 Пример добычи",`У цели ${ex.gold} золота и ${ex.wood} дерева. Склад на ${ex.capacity} защищает по ${ex.safe}. Доступно до ${ex.maxGold} золота и ${ex.maxWood} дерева. При грузоподъёмности ${ex.load} ты привезёшь ${ex.take} золота и ${ex.take} дерева.`],
    ["🛡 Щит героя","Выбери щит в рюкзаке и нажми «Надеть». Его бонусы действуют на героя. Логово от набегов он не защищает."],
    ["🛡 Щит логова",`Когда вражеский отряд достигает логова, на ${hours(STRIKE.shield)} ч включается защита от новых набегов. После боя над логовом виден купол. Оставшееся время смотри на карте. Если сам начнёшь набег, щит сразу исчезнет.`],
+   ["🎯 Шанс набега",`Шанс зависит от атаки отряда и защиты цели: от ${least}% до ${most}%, дальше решает удача. Защиту дают воины дома, уровень логова, частокол и отряды соклановцев. Посылай Клыков, у них самая сильная атака. Стражей оставляй дома, они защищают лучше всех. Атаку отряда повышают сила героя и «Ярость стаи». Командиры в набегах не участвуют.`],
+   ["🔥 Пожар",`Если враг победил, логово горит на карте ${hours(STRIKE.fire)} ч. Это только вид: ресурсы и здания от огня не страдают. 🌧️ Лунный дождь тушит пожар сразу. Нажми на своё логово на карте.`],
+   ["⏩ Ускорения",`🌙 Лунная пыль сокращает стройку, обучение и лечение. 📯 Волчий рог делает вылазку короче на ${hours(HORN)} ч, до ${HORN_DAY} раз в день. 🪶 Перо ворона сразу возвращает отряд, который уже идёт домой из набега. Рог дают задания клана, перо даёт мировой босс, а ещё они бывают в сундуке и в магазине.`],
    ["📍 Перемещение логова",`Открой «Услуги» → «Перемещение логова» → «Выбрать место». Предмет из рюкзака не нужен. Выбери свободное место в зелёной зоне не ближе ${GAP} клеток от чужого логова. Проверь координаты и подтверди перенос.`],
    ["💎 Условия переноса",`Первый перенос бесплатный, следующие стоят кристаллов. Цена видна до подтверждения. Дождись возвращения отрядов с карты и окончания нападения. Здания, войска и запасы сохранятся. После переезда ${CALM_HOURS} ч нельзя начинать набеги. Сам переезд щита не даёт.`],
    ["👥 Клан",`Вступить можно, когда есть логово. Создать свой: с логова ${CLAN.den} уровня. Соклановцы вместе копят казну и защищают друг друга.`],
@@ -51,7 +55,8 @@ const texts={
    ["🧪 Зелья",`Купи зелье в магазине и нажми на волка вне боя. Зелье возвращает половину максимального здоровья или энергии. Излишек сгорает. Зелий энергии можно выпить не больше ${SIPS} в день.`],
    ["🩹 Раненые воины",`Воины лечатся сами, обычно за 3 часа. В Ратуше открой «Лазарет», чтобы узнать, кто и когда вернётся в строй. Седая ускоряет лечение раненых с вылазки, которую возглавляет.`]],
   tips:[
-   "🎁 Заходи каждый день и забирай подарок у бревна с зарубками: награда растёт до 7 дня, пропуск начинает серию заново."]},
+   `🎁 Сундук стаи открывается каждые ${hours(CHEST.ms)} ч, до ${CHEST.day} раз в день. Четвёртый самый богатый. Сундуки не копятся: пока не откроешь один, следующий не начнёт отсчёт. Нажми в лагере на бревно с зарубками.`,
+   "📅 Там же ждёт награда за вход: золото, а с логовом ещё и подарок дня. До 7 дня она растёт, на 7 день дают кристаллы, эссенцию и пыль на 8 часов. Пропустишь день, и серия начнётся сначала."]},
  uk:{title:"Як грати",next:"Далі",done:"Перші кроки пройдено!",
   aim:["Мета гри","Ти починаєш самотнім вовком. Прокачай героя, підніми лігво, збери воїнів і вступи до клану. Головна мета: разом із кланом узяти палац у центрі мапи й утримати його."],
   law:"Правила гри",laws:[
@@ -65,6 +70,9 @@ const texts={
    ["📦 Приклад здобичі",`У цілі ${ex.gold} золота й ${ex.wood} деревини. Склад місткістю ${ex.capacity} захищає по ${ex.safe}. Доступно до ${ex.maxGold} золота й ${ex.maxWood} деревини. За вантажопідйомності ${ex.load} ти привезеш ${ex.take} золота й ${ex.take} деревини.`],
    ["🛡 Щит героя","Вибери щит у рюкзаку й натисни «Одягнути». Його бонуси діють на героя. Лігво від набігів він не захищає."],
    ["🛡 Щит лігва",`Коли ворожий загін дістається лігва, на ${hours(STRIKE.shield)} год вмикається захист від нових набігів. Після бою над лігвом видно купол. На мапі можна перевірити, скільки часу лишилося. Якщо сам почнеш набіг, щит одразу зникне.`],
+   ["🎯 Шанс набігу",`Шанс залежить від атаки загону й захисту цілі: від ${least}% до ${most}%, далі вирішує вдача. Захист дають воїни вдома, рівень лігва, частокіл і загони соклановців. Посилай Ікла, у них найсильніша атака. Вартових лишай удома, вони захищають найкраще. Атаку загону підвищують сила героя та «Лють зграї». Командири в набігах участі не беруть.`],
+   ["🔥 Пожежа",`Якщо ворог переміг, лігво горить на мапі ${hours(STRIKE.fire)} год. Це лише вигляд: ресурси й споруди від вогню не страждають. 🌧️ Місячний дощ гасить пожежу одразу. Натисни на своє лігво на мапі.`],
+   ["⏩ Прискорення",`🌙 Місячний пил скорочує будівництво, навчання й лікування. 📯 Вовчий ріг робить вилазку коротшою на ${hours(HORN)} год, до ${HORN_DAY} разів на день. 🪶 Перо ворона одразу повертає загін, який уже йде додому з набігу. Ріг дають завдання клану, перо дає світовий бос, а ще вони бувають у скрині та в магазині.`],
    ["📍 Переміщення лігва",`Відкрий «Послуги» → «Переміщення лігва» → «Вибрати місце». Предмет із рюкзака не потрібен. Вибери вільне місце в зеленій зоні не ближче ніж за ${GAP} клітинки від чужого лігва. Перевір координати й підтвердь перенесення.`],
    ["💎 Умови перенесення",`Перше перенесення безкоштовне, наступні коштують кристалів. Ціну видно до підтвердження. Дочекайся повернення загонів із мапи й завершення нападу. Будівлі, військо й запаси збережуться. Після переїзду ${CALM_HOURS} год не можна починати набіги. Сам переїзд щита не дає.`],
    ["👥 Клан",`Вступити можна, коли є лігво. Створити свій: з лігва ${CLAN.den} рівня. Соклановці разом збирають скарбницю й захищають одне одного.`],
@@ -86,7 +94,8 @@ const texts={
    ["🧪 Зілля",`Купи зілля в магазині й натисни на вовка поза боєм. Зілля відновлює половину максимального здоров’я або енергії. Надлишок втрачається. Зілля енергії можна випити не більше ${SIPS} на день.`],
    ["🩹 Поранені воїни",`Воїни одужують самі, зазвичай за 3 години. У Ратуші відкрий «Лазарет», щоб дізнатися, хто й коли повернеться до строю. Сива прискорює лікування поранених із вилазки, яку очолює.`]],
   tips:[
-   "🎁 Заходь щодня й забирай подарунок біля колоди із зарубками: нагорода росте до 7 дня, пропуск починає серію спочатку."]},
+   `🎁 Скриня зграї відкривається кожні ${hours(CHEST.ms)} год, до ${CHEST.day} разів на день. Четверта найбагатша. Скрині не накопичуються: поки не відкриєш одну, наступна не почне відлік. Натисни в таборі на колоду із зарубками.`,
+   "📅 Там само чекає нагорода за вхід: золото, а з лігвом ще й подарунок дня. До 7 дня вона зростає, на 7 день дають кристали, есенцію та пил на 8 годин. Пропустиш день, і серія почнеться спочатку."]},
  en:{title:"How to play",next:"Next",done:"First steps complete!",
   aim:["Aim of the game","You start as a lone wolf. Train your hero, raise your lair, gather warriors and join a clan. The main aim: take the palace in the middle of the map with your clan and hold it."],
   law:"Rules of the game",laws:[
@@ -100,6 +109,9 @@ const texts={
    ["📦 Loot example",`The target has ${ex.gold} gold and ${ex.wood} wood. A storehouse with ${ex.capacity} capacity protects ${ex.safe} of each. Up to ${ex.maxGold} gold and ${ex.maxWood} wood are available. With room for ${ex.load}, your squad brings back ${ex.take} gold and ${ex.take} wood.`],
    ["🛡 Hero shield","Select a shield in your backpack and tap Equip. Its bonuses apply to your hero. It does not protect your lair from raids."],
    ["🛡 Lair shield",`When an enemy squad reaches your lair, your lair gains ${hours(STRIKE.shield)} hours of protection from new raids. A dome appears over the lair after the battle. Check the map for time remaining. Starting your own raid removes the shield immediately.`],
+   ["🎯 Raid chance",`The chance depends on the attack of the squad and the defense of the target: from ${least}% to ${most}%, then luck decides. Warriors at home, the level of the lair, the palisade and squads of clanmates give defense. Send Fangs, they attack hardest. Leave Guards at home, they defend best. The strength of the hero and Fury of the pack raise the attack. Commanders take no part in raids on neighbours.`],
+   ["🔥 Fire",`If the enemy wins, the lair burns on the map for ${hours(STRIKE.fire)} h. It only looks bad: the fire takes no resources and harms no buildings. 🌧️ Moon rain puts it out at once. Tap your lair on the map.`],
+   ["⏩ Speed-ups",`🌙 Moon dust shortens building, training and healing. 📯 The Wolf horn makes a barracks raid ${hours(HORN)} h shorter, up to ${HORN_DAY} times a day. 🪶 The Raven feather brings back at once a squad already on its way home from a neighbour. Clan tasks give horns, the world boss gives feathers, and both can be found in the chest and the shop.`],
    ["📍 Move the lair",`Open Services → Move the lair → Choose a place. No backpack item is needed. Pick an open spot in the green zone at least ${GAP} cells from any other lair. Check the coordinates and confirm the move.`],
    ["💎 Moving costs and limits",`Your first move is free. Later moves cost crystals. You can see the price before confirming. Wait for your squads to return from the map and any attack to end. You keep your buildings, troops and supplies. Moving prevents you from starting raids for ${CALM_HOURS} hours and grants no shield.`],
    ["👥 Clan",`You need a lair to join one, and a lair of level ${CLAN.den} to found your own. Clanmates share a treasury and defend each other.`],
@@ -121,7 +133,8 @@ const texts={
    ["🧪 Potions",`Buy potions at the shop and tap your wolf outside battle. A potion restores half your maximum health or energy. Any excess is lost. No more than ${SIPS} energy potions work in a day.`],
    ["🩹 Wounded warriors",`Warriors heal automatically, usually in 3 hours. Open the Infirmary in the Hall to see when each group returns. Grey speeds up healing for warriors wounded on barracks raids she leads.`]],
   tips:[
-   "🎁 Come back daily and take the gift at the notched log: the reward grows until day 7, and a missed day restarts the streak."]}
+   `🎁 The Pack chest opens every ${hours(CHEST.ms)} h, up to ${CHEST.day} times a day. The fourth is the richest. Chests do not pile up: the next one starts counting only after you open the last. Tap the notched log in the camp.`,
+   "📅 The check-in reward waits there too: gold, and with a lair also the gift of the day. It grows until day 7, which brings crystals, essence and 8 hours of dust. Miss a day and the streak starts over."]}
 };
 export function guideSteps(snapshot){
  const lair=snapshot.lair,army=lair?.army;
