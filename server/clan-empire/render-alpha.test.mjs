@@ -24,7 +24,7 @@ test("injected bridge serves only launch assets and forwards exact allowed API w
   assert.equal((await fetch(base+"/clan-empire-test/assets/scenes/tracks.webp")).status,200);
   for(const [name,status] of [["palace-keep.webp",200],["palace-cloth.webp",200],["palace-crown.webp",404],["fence.webp",404],["land-stone.webp",404],["fort.webp",404],["palace.glb",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/map/"+name)).status,status);
   // Every drawn frame of the interface that the styles ask for is really served.
-  const drawn=new Set((await Promise.all(["home.css","character.css","skin.css"].map(f=>readFile(new URL("../../release/clan-empire-preview/"+f,import.meta.url),"utf8")))).join("").match(/assets\/ui\/[a-z-]+\.webp/g));assert.equal(drawn.size,25);
+  const drawn=new Set((await Promise.all(["home.css","character.css","skin.css"].map(f=>readFile(new URL("../../release/clan-empire-preview/"+f,import.meta.url),"utf8")))).join("").match(/assets\/ui\/[a-z-]+\.webp/g));assert.equal(drawn.size,27);
   for(const href of drawn)assert.equal((await fetch(base+"/clan-empire-test/"+href)).status,200,href);
   assert.equal((await fetch(base+"/clan-empire-test/assets/ui/other.webp")).status,404);
   for(const [name,status] of [["frame",200],["frame-on",200],["arrow",200],["wolves",200],["other",404]])assert.equal((await fetch(base+"/clan-empire-test/assets/players/"+name+".webp")).status,status);

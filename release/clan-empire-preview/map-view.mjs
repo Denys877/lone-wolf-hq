@@ -107,7 +107,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  const log=make("div","world-log",root),news=make("p","world-news",log),mine=make("button","world-march",log),target=make("button","world-home",root),card=make("section","world-card",root);
  const aside=make("div","world-aside",root),place=make("button","world-march world-place",aside),frame2=make("div","world-small",aside),little=make("canvas","",frame2),fold=make("button","world-march world-fold",aside),marks=createMarks(win);
  place.type=fold.type="button";const small=createSmallMap({doc,canvas:little,jump:(x,y)=>{glide=null;center({x:x*CELL,y:y*CELL});}});
- const tidy=()=>{const g=guideWords(language),off=marks.folded();frame2.hidden=off;fold.textContent=off?"🗺":"✕";fold.setAttribute("aria-label",off?g.open:g.fold);fold.setAttribute("aria-expanded",String(!off));little.setAttribute("aria-label",g.small);};
+ const tidy=()=>{const g=guideWords(language),off=marks.folded();frame2.hidden=off;fold.textContent=off?"":"✕";fold.classList.toggle("world-chart",off);fold.setAttribute("aria-label",off?g.open:g.fold);fold.setAttribute("aria-expanded",String(!off));little.setAttribute("aria-label",g.small);};
  fold.onclick=()=>{marks.fold(!marks.folded());tidy();wake();};
  news.setAttribute("role","status");mine.type="button";target.type="button";target.append(iconNode(doc,"home"));
  const area=make("button","world-march world-area",log);area.type="button";area.onclick=()=>{glide=null;center({x:palace.x,y:palace.y-110},Math.min(near1(),w/1240));};log.prepend(area);
@@ -275,7 +275,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   for(const p of dens)if(on(p)&&(p.me||p.clan?.mine||p.cell===picked?.cell||view.z>.3))tag((p.fight?"⚔️ ":(p.shield>now?"🛡 ":"")+(p.fire>now?"🔥 ":""))+p.name+" · "+p.level,p.x,p.y+(p.fight?108:44),p.me||p.clan?.mine?"#ffe29a":"#cfe3ee",p.clan?.crest);
   for(const {p,q,war} of squads)if(!p.me&&view.z>.55&&!dens.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<150))tag((war?"⚔️ ":"")+p.name,q.x,q.y+20,war?"#ffb3a1":"#cfe3ee");
   pointer();
-  const a=area0();small.draw(a.x0,a.y0,a.x1+1,a.y1+1);place.textContent="📍 "+spell(placeOf(view.x,view.y));
+  const a=area0();small.draw(a.x0,a.y0,a.x1+1,a.y1+1);place.textContent=spell(placeOf(view.x,view.y));
   if(world&&!covered()&&!wish)wish=win.setTimeout(()=>{wish=0;void load();},250);
   pace=moving?32:66;if((moving||glow||glide||dirty)&&!frame)frame=win.requestAnimationFrame(paint);
  }
