@@ -1,14 +1,10 @@
-// The palace in the middle of the map and its banners.
 import {castle} from "./map-ground.mjs";
-// palace-keep.webp: the walls reach from WALL[0] to WALL[1], the road ends at the
-// foot of the rock, at ROAD, TIP is the highest spire. palace-cloth.webp is a sheet of the same size with
-// nothing but the banners in plain shades, to be dyed for the clan that holds the palace, dark red for nobody.
-const SHEET=[1261,933],WALL=[60,1210],ROAD=850,TIP=[641,13],LINEN="#6b171c";
-const K=(castle.x1-castle.x0)/(WALL[1]-WALL[0]),at=(x,y)=>({x:castle.x0+(x-WALL[0])*K,y:castle.y1+(y-ROAD)*K});
-// Where the picture lies on the map, and where the flag stands.
-export const picture=Object.freeze({...at(0,0),w:SHEET[0]*K,h:SHEET[1]*K,tip:at(...TIP),px:1/K});
-// The banner on the highest spire: x, y is the foot of the pole, h its height. The
-// cloth takes the colour of the clan that holds the palace, plain linen for nobody.
+import {crestColor,paintCrest} from "./clan-view.mjs";
+import {drawMist} from "./map-weather.mjs";
+
+// Keep the map footprint and gate fixed. Art coordinates are independent of world units.
+const W=castle.x1-castle.x0,H=W*933/1261,X=castle.x0,Y=castle.y1-H*.99;
+export const picture=Object.freeze({x:X,y:Y,w:W,h:H,tip:{x:X+W*.503,y:Y+H*.009},px:945/W});
 export function drawFlag(c,x,y,h,color,crest,stamp){
  const w=h*.98,t=h*.52,top=y-h*.96,wave=u=>Math.sin(u*7.2-stamp/310)*h*.045*Math.min(1,u*2.2)+u*u*h*.05;
  c.save();c.lineCap="round";c.strokeStyle="#1a1210";c.lineWidth=h*.05;c.beginPath();c.moveTo(x,y);c.lineTo(x,top-h*.03);c.stroke();c.strokeStyle="#c9974a";c.lineWidth=h*.022;c.stroke();
@@ -21,24 +17,144 @@ export function drawFlag(c,x,y,h,color,crest,stamp){
  c.restore();c.strokeStyle="#d9b061";c.lineWidth=h*.018;c.stroke();if(crest)crest(x+w*.42,top+t*.14+wave(.42),t*.7);
  c.fillStyle="#e2b04a";c.beginPath();c.arc(x,top-h*.05,h*.04,0,7);c.fill();c.restore();
 }
-// Loaded once, the first time the middle of the map comes near the screen. The banners
-// are dyed when the palace changes hands, and small copies are kept for far zooms.
-export function createPalace({doc,load}){
- let sheet=null,cloth=null,dyed=null,copies=[];
- const make=(w,h)=>{const o=doc.createElement("canvas");o.width=w;o.height=h;return o;};
- function dress(color){
-  const o=copies[0]??make(...SHEET),g=o.getContext("2d");g.clearRect(0,0,...SHEET);g.drawImage(sheet,0,0);
-  if(color){const q=make(...SHEET),k=q.getContext("2d");k.fillStyle=color;k.fillRect(0,0,...SHEET);k.globalCompositeOperation="multiply";k.drawImage(cloth,0,0);k.globalCompositeOperation="destination-in";k.drawImage(cloth,0,0);g.drawImage(q,0,0);q.width=q.height=0;}
-  copies=[o];dyed=color;
-  for(let i=1;i<3;i++){const p=copies[i-1],n=make(Math.ceil(p.width/2),Math.ceil(p.height/2)),c=n.getContext("2d");c.imageSmoothingQuality="high";c.drawImage(p,0,0,n.width,n.height);copies.push(n);}
+
+function cloth(c,x,y,width,height,color,time,crest){
+ c.save();c.translate(x,y);c.scale(width/140,height/260);
+ const dx=Math.sin(time*1.6)*6,hem=251+Math.cos(time*2.7)*5;
+ c.beginPath();c.moveTo(-70,0);c.lineTo(70,0);
+ c.bezierCurveTo(64,85,78+dx,145,70+dx,hem-45);
+ c.lineTo(dx,hem);c.lineTo(dx-70,hem-45);
+ c.bezierCurveTo(dx-61,145,-74,75,-70,0);
+ c.closePath();c.fillStyle=color;c.fill();c.strokeStyle="#dfac5b";c.lineWidth=3;c.stroke();
+ c.clip();
+ if(crest)crest(dx*.5,64,114);
+ const silk=c.createLinearGradient(-80,0,80,0);
+ for(let i=0;i<=24;i++){
+  const u=i/24,k=Math.sin(u*19+Math.sin(time*2+u*5))*.27-.13;
+  silk.addColorStop(u,k>0?`rgba(255,215,146,${k})`:`rgba(14,3,14,${-k})`);
  }
+ c.fillStyle=silk;c.fillRect(-80,0,160,265);
+ c.strokeStyle="#ffd682a0";c.lineWidth=1.5;c.beginPath();c.moveTo(-63,4);c.lineTo(dx-61,hem-52);c.lineTo(dx,hem-13);c.lineTo(dx+61,hem-52);c.lineTo(63,4);c.stroke();
+ c.restore();
+}
+export function createPalace({load}){
+ let sheet;
  return {
-  // px: screen pixels for one unit of the map; color: of the clan inside, null for nobody.
   draw(c,px,color){
-   sheet??=load("palace-keep");cloth??=load("palace-cloth");if(!sheet.naturalWidth)return false;
-   const worn=cloth.naturalWidth?color??LINEN:null;if(!copies.length||dyed!==worn)dress(worn);
-   const k=px*2<picture.px?px*4<picture.px?2:1:0;c.drawImage(copies[k],picture.x,picture.y,picture.w,picture.h);return true;
+   sheet??=load("palace-keep");if(!sheet.naturalWidth)return false;
+   c.drawImage(sheet,X,Y,W,H);
+   return true;
   },
-  flag(c,color,crest,stamp){drawFlag(c,picture.tip.x,picture.tip.y,112,color,crest,stamp);}
+  flag(c,color,crest,stamp){
+   if(crest)cloth(c,X+W*.502,Y+H*.426,W*.09,H*.25,color,stamp/1000,crest);
+   drawFlag(c,picture.tip.x,picture.tip.y,112,color,crest,stamp);
+  }
+ };
+}
+
+// Only battles already visible in the log leave scorch marks. Traces fade over five minutes.
+export function siege(f,now){
+ const age=now-f.log[0]?.at;
+ return age>=0?Math.max(0,1-age/300000):0;
+}
+const fires=[[105,566],[335,595],[421,644],[690,644],[849,644],[1114,644],[1200,595],[1431,566]];
+function flame(c,x,y,t,r){
+ const wind=4*Math.sin(t*7+x),h=r*(.6+.1*Math.sin(t*13+y)+.12*Math.cos(t*9+x));
+ const light=c.createRadialGradient(x,y,0,x,y,2*r);
+ light.addColorStop(0,"#ffcf6db0");light.addColorStop(.38,"#ff771f55");light.addColorStop(1,"#e84d0700");
+ c.fillStyle=light;c.fillRect(x-2*r,y-2*r,4*r,4*r);
+ c.fillStyle="#ffed9a";c.beginPath();c.moveTo(x-6,y);
+ c.quadraticCurveTo(x-6,y-h*.45,x+wind,y-h);c.quadraticCurveTo(x+10,y-h*.25,x+6,y);c.fill();
+ for(let i=0;i<5;i++){
+  const u=(t*.63+i*.23+x)%1;
+  c.fillRect(x+Math.sin(i+x+t*4)*6+u*18,y-u*r*2,2*(1-u),3*(1-u));
+ }
+}
+export function paintVista(c,img,f,now,t){
+ c.save();c.scale(c.canvas.width/1536,c.canvas.height/1024);
+ c.drawImage(img,0,0,1536,1024);
+ // The server clock sets the light for all players in the same world.
+ const night=(1+Math.cos(now*2*Math.PI/86400000))*.5;
+ const dusk=c.createLinearGradient(0,0,0,1024);
+ dusk.addColorStop(0,"#031239ee");dusk.addColorStop(.55,"#11245577");dusk.addColorStop(1,"#091838be");
+ c.fillStyle=dusk;c.globalAlpha=night;c.fillRect(0,0,1536,1024);c.globalAlpha=1;
+ const crest=f.owner?.crest??1;
+ cloth(c,768,359,138,268,crestColor(crest),t,(x,y,w)=>paintCrest(c,crest,x,y,w));
+ // Water accelerates away from the lip of the falls.
+ for(let i=0;i<64;i++){
+  const u=(t*(.53+i%5*.03)+i*.618)%1;
+  c.fillStyle=`rgba(213,237,255,${(1-u)*.55})`;
+  c.fillRect(776+Math.sin(i*72)*(17+u*4)+3*u,826+197*u*u,1+i%3,6+34*u);
+ }
+ const damage=siege(f,now);
+ for(const [x,y] of fires)flame(c,x,y,t,30);
+ if(damage){
+  c.save();c.globalAlpha=damage;
+  for(const [x,y] of [[292,634],[1250,625]]){
+   // Blackened masonry and embers falling away from the parapet.
+   const char=c.createRadialGradient(x,y+30,3,x,y+30,78);
+   char.addColorStop(0,"#0a0806fa");char.addColorStop(1,"#16110b00");
+   c.fillStyle=char;c.fillRect(x-80,y-50,160,160);
+   c.beginPath();c.moveTo(x-25,y-3);
+   for(const [a,b] of [[-12,9],[-8,4],[1,19],[-5,35],[8,43],[0,71],[16,39],[3,32],[17,0]])c.lineTo(x+a,y+b);
+   c.fillStyle="#130c0b";c.fill();
+   for(let i=0;i<16;i++){
+    const fall=(t*.7+i*.37)%1;
+    c.fillStyle=i%3?"#452f24":"#fc9139";
+    c.fillRect(x+(i-7)*4*fall,y+fall*fall*116,3,4);
+    const u=(t*.23+i/16)%1;
+    c.fillStyle=`rgba(22,16,24,${.52*(1-u)})`;c.beginPath();
+    c.arc(x+u*65+Math.sin(i)*10,y-u*245,19+u*43,0,7);c.fill();
+   }
+   flame(c,x,y,t,76);
+  }
+  c.restore();
+ }
+ for(let i=0;i<8;i++){
+  c.globalAlpha=i<4?.42:.8;
+  drawMist(c,c.canvas.ownerDocument,{x:160+i%4*430+100*Math.sin(i+t*.14),y:(i<4?727:977)+24*Math.cos(i+t*.28),r:310});
+ }
+ c.restore();
+}
+
+// One canvas moves between the card and the expanded view. No new game commands.
+export function palaceVista(doc,clock,fort,calm){
+ const win=doc.defaultView,img=doc.createElement("img"),canvas=doc.createElement("canvas");
+ const button=doc.createElement("button"),dialog=doc.createElement("dialog"),close=doc.createElement("button");
+ button.type=close.type="button";button.className="palace-view";dialog.className="palace-wide";
+ close.textContent="✕";dialog.append(close);button.hidden=true;button.append(canvas);
+ const c=canvas.getContext("2d");let timer=0,large=false;
+ function paint(){
+  win.clearTimeout(timer);
+  if(!c||!img.naturalWidth||!fort()||!canvas.isConnected||doc.hidden)return;
+  const w=large?1536:Math.min(960,Math.ceil(button.clientWidth*2/3)*3);
+  if(w&&canvas.width!==w){canvas.width=w;canvas.height=w*2/3;}
+  c.imageSmoothingQuality="high";
+  paintVista(c,img,fort(),clock(),calm?0:win.performance.now()/1000);
+  timer=win.setTimeout(paint,calm?30000:large?50:80);
+ }
+ function collapse(){
+  if(!large)return;
+  large=false;button.append(canvas);dialog.remove();paint();
+ }
+ close.onclick=()=>dialog.close();dialog.onclose=collapse;
+ button.onclick=()=>{
+  if(large)return;
+  large=true;doc.body.append(dialog);dialog.append(canvas);dialog.showModal();paint();
+ };
+ img.onload=()=>{button.hidden=false;paint();};
+ img.src=new URL("./assets/map/palace-vista.webp",import.meta.url).href;
+ doc.addEventListener("visibilitychange",paint);
+ return {
+  attach(card,label){
+   button.setAttribute("aria-label",label+" ⛶");dialog.setAttribute("aria-label",label);
+   close.setAttribute("aria-label",card.querySelector(".world-close").getAttribute("aria-label"));
+   card.querySelector("h2").after(button);paint();
+  },
+  stop(){
+   doc.removeEventListener("visibilitychange",paint);img.onload=null;
+   if(large){dialog.close();collapse();}
+   win.clearTimeout(timer);button.remove();canvas.width=canvas.height=0;
+  }
  };
 }

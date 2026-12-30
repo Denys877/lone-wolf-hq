@@ -3,7 +3,7 @@ import {underAttack,shieldOf,hides,castSoot,drawBlaze,drawRain,drawClash,drawRin
 import {drawMark,drawWolf,packOf,veils} from "./map-squads.mjs";
 import {drawMist,drawSparks,mistIn} from "./map-weather.mjs";
 import {castShadow,createLand} from "./map-land.mjs";
-import {createPalace} from "./map-palace.mjs";
+import {createPalace,palaceVista} from "./map-palace.mjs";
 import {CELL,WORLD,along,bossAt,castle as keep,gateway,heart,palace,through,wallAt,wallsOf,middle,natureOf,placeOf,route,sectorsIn,size} from "./map-ground.mjs";
 import {guardCard,guardList,guardRefusal,guardReport,guardTrip,helpNote} from "./guard-view.mjs";
 import {createMarks,createSmallMap,guideCard,guideWords,point as spell} from "./map-guide.mjs";
@@ -165,6 +165,8 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
  for(const n of [news,mine,card])n.hidden=true;
  const opened=tapGuard(card,()=>win.performance.now());
  const calm=win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+ let vista=null;
+ const stopVista=()=>{vista?.stop();vista=null;};
  const alarm=make("p","world-news world-alarm",log),raid=make("button","world-march",log),pack=make("button","world-march",log);pack.type="button";pack.hidden=true;const guard=make("button","world-march",log),aid=make("button","world-march",log);const gift=make("button","world-march world-done",log);guard.type=aid.type=gift.type="button";guard.hidden=aid.hidden=gift.hidden=true;
  head.after(alarm);alarm.setAttribute("role","status");raid.type="button";alarm.hidden=raid.hidden=true;
  let mv=moving.ru,sv=serviceWords("ru"),v=war.ru,b=hunt.ru,f=banner.ru,refusal="";
@@ -263,7 +265,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
  const health=l=>Math.max(l.dead?0:1,Math.ceil(100*(BOSS_HEALTH-l.damage)/BOSS_HEALTH));
  const bossTag=now=>{const l=lord();return !l?t.boss[0]:awake(now)?"❤ "+health(l)+"%":"⏳ "+duration(Math.max(1000,bossRound(now).next-now),t);};
  function paint(stamp){
-  frame=0;if(!shown()||doc.hidden||!view||!w)return;
+  frame=0;if(!shown()||doc.hidden||!view||!w||!land)return;
   if(glide){const k=Math.min(3,(stamp-glide.at)/16);if(k>0){view.x-=glide.x*k;view.y-=glide.y*k;glide.x*=.93**k;glide.y*=.93**k;glide.at=stamp;clamp();dirty=true;}if(Math.hypot(glide.x,glide.y)*view.z<.4)glide=null;}
   roads=0;
   // Squads walk slowly: thirty pictures a second are plenty, a finger gets all.
@@ -421,6 +423,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   // Numbers somebody is typing stay, whatever arrives meanwhile.
   if(!force&&(key===drawn||picked?.nav)){tick();return;}
   drawn=key;update=()=>{};card.hidden=!picked;aside.hidden=!!picked;card.replaceChildren();
+  if(!picked?.fort||!holds()||!snapshot)stopVista();
   if(!picked||!snapshot){tick();return;}
   const add=(tag,text,cls,to=card)=>{const n=make(tag,cls,to);if(text!==undefined)n.textContent=text;return n;};
   const button=(text,run,off=false,cls="")=>{const b=add("button",text,cls);b.type="button";b.disabled=off;b.onclick=()=>{if(!b.disabled){b.disabled=true;run();}};return b;};
@@ -437,6 +440,8 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
    if(!holds()){picked=null;card.hidden=true;tick();return;}
    update=fortCard({doc,add,button,sliders,language,t,now:clock(),busy,fort:holds()[picked.fort-1],forts:world.forts,paid:!!snapshot.lair.palace,own:garrison(),home:own().home,army:a,den:denLevel(),energy:snapshot.character.energy,clan:world.clan,open,
     run:command=>{pick(null);void order(command).then(why=>{if(why){refusal="fort:"+why;tick();}void load();});}});
+   vista??=palaceVista(doc,()=>clock(),()=>holds()?.[0],calm);
+   vista.attach(card,fortWords(language).names[0]);
   }
   else if(picked.war){
    const fw=fortWords(language),f=holds()?.[picked.war-1];
@@ -612,7 +617,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
  }
  function enter(){
   root.hidden=doc.body?.dataset?.view!=="map"||!own();
-  if(!shown()){picked=glide=null;choosing=false;clearInterval(timer);timer=0;floor?.rest();return;}
+  if(!shown()){stopVista();picked=glide=null;choosing=false;clearInterval(timer);timer=0;floor?.rest();return;}
   pictures();ground();fit();settle();
   if(!timer){timer=setInterval(()=>{if(Date.now()-asked>=RELOAD)void load();wide.clear();tick();},1000);void load();}
   draw();wake();seek();
@@ -698,6 +703,6 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   },
   choose,
   look(p){wanted=p;open("map");seek();},
-  close(){closed=true;floor?.close();clearInterval(timer);win.clearTimeout(wish);win.cancelAnimationFrame(frame);watch?.disconnect();doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wakeUp);root.hidden=true;root.replaceChildren();}
+  close(){stopVista();closed=true;floor?.close();clearInterval(timer);win.clearTimeout(wish);win.cancelAnimationFrame(frame);watch?.disconnect();doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wakeUp);root.hidden=true;root.replaceChildren();}
  });
 }

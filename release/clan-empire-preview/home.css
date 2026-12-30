@@ -359,3 +359,11 @@ body[data-view=hunt] #action-panel>.section-disclosure>.section-disclosure-conte
 @media(max-height:620px){.hunt-story>.hunt-scene{height:88px}}
 /* One frame is enough: the window around the story has it. */
 body[data-view=hunt] #action-panel>.hunt-story{margin:0;padding:0;border:0;border-image:none}
+.world-card .palace-view{position:relative;margin:24px 0 12px;padding:0;overflow:hidden;border-color:#967346;cursor:zoom-in;background:#080913}
+.world-card .palace-view[hidden]{display:none}
+.palace-view canvas,.palace-wide canvas{display:block;width:100%;aspect-ratio:3/2}
+.palace-view:after,.palace-wide button{position:absolute;right:6px;bottom:6px;background:#100e18df;color:#ffe4a8;border:1px solid #d5ab69;border-radius:50%;font:20px/32px sans-serif}
+.palace-view:after{content:"\26F6";width:32px}
+.palace-wide{padding:0;background:#080913;border:1px solid #967346;border-radius:12px;width:min(96vw,135dvh);max-width:96vw;overflow:hidden}
+.palace-wide::backdrop{background:#05040aed}
+.palace-wide button{width:44px;height:44px;cursor:pointer}
