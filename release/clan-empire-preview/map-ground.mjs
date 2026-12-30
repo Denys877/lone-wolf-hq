@@ -13,7 +13,7 @@ export const palace={cell:PALACE.cell,x:WORLD/2,y:WORLD/2+70,kind:"fort",fort:1}
 // y1 at the end of the road to its gate.
 export const castle={x0:WORLD/2-576,x1:WORLD/2+576,y0:WORLD/2-160,y1:WORLD/2+480};
 // How far down the wall reaches at every place from the left to the right, 0 to 1.
-const EDGE=[[0,240],[.05,285],[.1,330],[.2,385],[.3,440],[.38,480],[.62,480],[.7,440],[.8,385],[.9,320],[.96,280],[1,215]];
+const EDGE=[[0,265],[.13,285],[.18,335],[.3,365],[.36,400],[.42,440],[.48,480],[.54,480],[.6,510],[.65,460],[.75,446],[.85,392],[.92,350],[1,300]];
 export function wallAt(x){
  const u=(x-castle.x0)/(castle.x1-castle.x0);if(u<0||u>1)return null;
  const i=Math.max(1,EDGE.findIndex(e=>e[0]>=u)),[a,b]=[EDGE[i-1],EDGE[i]];return WORLD/2+a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0]);
@@ -21,10 +21,10 @@ export function wallAt(x){
 // What nobody walks through: {x,y,w,h}, the middle and half of the sides.
 const WALLS=[{x:WORLD/2,y:(castle.y0+castle.y1)/2,w:(castle.x1-castle.x0)/2,h:(castle.y1-castle.y0)/2},...BOSS_SPOTS.map(c=>({...middle(c),w:CELL*1.5,h:CELL*1.5}))];
 export const wallsOf=homes=>[...WALLS,...homes.map(h=>{const p=heart(h);return {x:p.x,y:p.y-40,w:CELL,h:CELL};})];
-// A squad comes to the road from outside and walks on along it through the gate.
+// A squad comes from outside to the foot of the rock and goes in there.
 export const gateway={x:WORLD/2,y:castle.y1+30};
 export function through(r){
- const p=[...r.p,[palace.x+4,castle.y1-100]],n=p.length,step=Math.hypot(p[n-1][0]-p[n-2][0],p[n-1][1]-p[n-2][1]);
+ const p=[...r.p,[palace.x+4,castle.y1+4]],n=p.length,step=Math.hypot(p[n-1][0]-p[n-2][0],p[n-1][1]-p[n-2][1]);
  return {p,d:[...r.d,r.length+step],length:r.length+step};
 }
 const KEEP=16,grown=new Map();

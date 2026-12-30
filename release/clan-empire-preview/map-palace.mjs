@@ -1,9 +1,9 @@
 // The palace in the middle of the map and its banners.
 import {castle} from "./map-ground.mjs";
-// palace-keep.webp: the walls reach from WALL[0] to WALL[1], the road to the gate ends
-// at ROAD, TIP is the highest spire. palace-cloth.webp is a sheet of the same size with
-// nothing but the banners in plain shades, to be dyed for the clan that holds the palace.
-const SHEET=[1286,956],WALL=[40,1246],ROAD=911,TIP=[650,8];
+// palace-keep.webp: the walls reach from WALL[0] to WALL[1], the road ends at the
+// foot of the rock, at ROAD, TIP is the highest spire. palace-cloth.webp is a sheet of the same size with
+// nothing but the banners in plain shades, to be dyed for the clan that holds the palace, dark red for nobody.
+const SHEET=[1261,933],WALL=[60,1210],ROAD=850,TIP=[641,13],LINEN="#6b171c";
 const K=(castle.x1-castle.x0)/(WALL[1]-WALL[0]),at=(x,y)=>({x:castle.x0+(x-WALL[0])*K,y:castle.y1+(y-ROAD)*K});
 // Where the picture lies on the map, and where the flag stands.
 export const picture=Object.freeze({...at(0,0),w:SHEET[0]*K,h:SHEET[1]*K,tip:at(...TIP),px:1/K});
@@ -35,8 +35,8 @@ export function createPalace({doc,load}){
  return {
   // px: screen pixels for one unit of the map; color: of the clan inside, null for nobody.
   draw(c,px,color){
-   sheet??=load("palace-keep");if(color)cloth??=load("palace-cloth");if(!sheet.naturalWidth)return false;
-   const worn=color&&cloth.naturalWidth?color:null;if(!copies.length||dyed!==worn)dress(worn);
+   sheet??=load("palace-keep");cloth??=load("palace-cloth");if(!sheet.naturalWidth)return false;
+   const worn=cloth.naturalWidth?color??LINEN:null;if(!copies.length||dyed!==worn)dress(worn);
    const k=px*2<picture.px?px*4<picture.px?2:1:0;c.drawImage(copies[k],picture.x,picture.y,picture.w,picture.h);return true;
   },
   flag(c,color,crest,stamp){drawFlag(c,picture.tip.x,picture.tip.y,112,color,crest,stamp);}
