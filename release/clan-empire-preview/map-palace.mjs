@@ -48,30 +48,47 @@ function dye(make,o,art,cloth,color){
  g.drawImage(q,0,0);q.width=q.height=0;return o;
 }
 const maker=doc=>(w,h)=>{const o=doc.createElement("canvas");o.width=w;o.height=h;return o;};
+// The size of a picture is known before all of it has come: only a whole one may be painted into a copy.
+const whole=i=>i?.complete!==false&&i?.naturalWidth;
 const cx=X+W/2,gate=castle.y1;
-export function onCourt(x,y){
- return ((x-cx)/665)**2+((y-gate+150)/300)**2<1||Math.abs(x-cx)<285&&y>gate&&y<gate+405;
+export function onCourt(x,y){return ((x-cx)/665)**2+((y-gate+150)/300)**2<1||y>gate&&y<gate+1040&&Math.abs(x-cx)<(y<gate+500?285:195);}
+// Guards are scenery and never enter the army list: two spearmen keep the gate, two swordsmen walk
+// the square and stop at its ends. A step is tied to the way behind it, so the feet do not slide.
+export function sentries(stamp){
+ return [-1,1].flatMap(side=>{
+  const t=(stamp+(side>0?7000:0))%18000,back=t>=9000,q=Math.min(1,t%9000/7600),way=240*(q-Math.sin(q*2*Math.PI)*.06),d=205+(back?240-way:way);
+  return [{x:cx+side*128,y:gate+26,dx:-side,dy:1,cell:11},{x:cx+side*d,y:gate+43-.00062*d*d,dx:back?-side:side,dy:back?1:-1,cell:q<1?1+Math.floor(way/3.96)%10:0,walks:true}];
+ });
 }
-// Guards are scenery and never enter the army list.
-export function sentry(side,stamp){
- const t=(stamp+(side>0?2100:0))%12000,back=t>=6000,u=t%6000;
- const progress=Math.min(1,u/5000),d=155+280*(back?1-progress:progress);
- return {x:cx+side*d,y:gate+43-.00062*d*d,dx:back?-side:side,dy:back?1:-1,i:side>0?1:2,still:u>=5000};
-}
-// Loaded once, the first time the middle of the map comes near the screen. Small copies are kept
-// for far zooms, so the spires do not flicker under a moving finger.
+// The lanterns of the old road; their shadows are painted on it.
+export const lamps=[[-222,452],[222,452],[-150,770],[160,770]].map(([x,y])=>({x:cx+x,y:gate+y}));
+const flicker=(t,n)=>.82+.1*Math.sin(t*3.1+n*2.3)+.08*Math.sin(t*7.3+n*5);
 export function createPalace({doc,load}){
- let court,paving,sheet=null,linen=null,dyed,copies=[];const make=maker(doc);
+ let court,paving,road,men,shade,lamp,art,board,said,ember,fog,sheet=null,linen=null,dyed,copies=[];const make=maker(doc);
  function dress(color){
   copies=[dye(make,copies[0]??make(...SHEET),sheet,linen,color)];dyed=color;
   for(let i=1;i<3;i++){const p=copies[i-1],n=make(Math.ceil(p.width/2),Math.ceil(p.height/2)),c=n.getContext("2d");c.imageSmoothingQuality="high";c.drawImage(p,0,0,n.width,n.height);copies.push(n);}
  }
+ // One soft light is painted once and laid wherever something burns.
+ function shine(c,x,y,w,h,a){
+  if(!ember){ember=make(64,64);const g=ember.getContext("2d"),l=g.createRadialGradient(32,32,0,32,32,32);l.addColorStop(0,"#ffb552");l.addColorStop(.35,"#ff8a2a70");l.addColorStop(1,"#e8600a00");g.fillStyle=l;g.fillRect(0,0,64,64);}
+  c.save();c.globalCompositeOperation="lighter";c.globalAlpha=a;c.drawImage(ember,x-w,y-h,2*w,2*h);c.restore();
+ }
+ function guard(c,q,z,stamp,a){
+  if(!whole(men))return;
+  if(!shade){shade=make(876,196);const g=shade.getContext("2d");g.drawImage(men,0,0,876,196);g.globalCompositeOperation="source-in";g.fillStyle="#0e0a12";g.fillRect(0,0,876,196);}
+  // From afar they stay big enough to be seen.
+  const k=.68*Math.max(1,Math.min(1.7,.42/z)),f=q.dx<0?-k:k,u=q.cell*146,v=q.dy<0?196:0;
+  c.save();c.translate(q.x,q.y);c.save();c.globalAlpha=.5*a;c.transform(1,0,-.48,.24,0,0);c.scale(f,k);c.drawImage(shade,u/2,v/2,73,98,-67,-179,146,196);c.restore();
+  c.globalAlpha=a;c.scale(f,k*(q.walks?1:1+.01*Math.sin(stamp/800+q.x)));c.drawImage(men,u,v,146,196,-67,-179,146,196);c.restore();
+ }
  return {
   // Paving and shadows become one picture once.
-  ground(c,stamp){
-   court??=load("palace-court");
-   const w=court.naturalWidth,h=court.naturalHeight,k=w/1280;if(!w)return;
-   if(!paving&&sheet?.naturalWidth){
+  ground(c,stamp,spare){
+   court??=load("palace-court");road??=load("palace-road");
+   if(road.naturalWidth)c.drawImage(road,cx-360,gate+200,720,860);
+   const w=court.naturalWidth,h=court.naturalHeight,k=w/1280;if(!whole(court))return;
+   if(!paving&&whole(sheet)){
     paving=make(1480*k,h);const g=paving.getContext("2d"),fade=g.createLinearGradient(0,h*.88,0,h),shade=make(315,234),s=shade.getContext("2d");
     fade.addColorStop(0,"#000");fade.addColorStop(1,"transparent");
     g.drawImage(court,0,0);g.globalCompositeOperation="destination-in";g.fillStyle=fade;g.fillRect(0,0,1480*k,h);
@@ -80,15 +97,38 @@ export function createPalace({doc,load}){
     for(const i of [-12,0,12])g.drawImage(shade,-W/2+i,-H+340+i,W,H);
    }
    c.drawImage(paving??court,cx-640,gate-410,paving?1480:1280,720);
-   for(const side of [-1,1])flame(c,cx+side*240,gate+165,stamp/1000,25);
+   const t=stamp/1000;
+   for(const side of [-1,1]){shine(c,cx+side*240,gate+165,60,60,.7*flicker(t,side));tongue(c,cx+side*240,gate+165,t,25);}
+   if(!spare)lamps.forEach((p,n)=>shine(c,p.x,p.y,190,95,.34*flicker(t,n)));
   },
   haze(c,stamp){
-   for(const side of [-1,1])drawMist(c,doc,{x:cx+side*415+38*Math.sin(stamp/3700+side),y:gate-134,r:205});
+   if(!fog){fog=make(128,56);const g=fog.getContext("2d");for(let i=0;i<2;i++)drawMist(g,doc,{x:64,y:28,r:64});}
+   const t=stamp/1000;shine(c,cx,gate-50,170,120,.22*flicker(t,9));
+   for(const i of [-3,-2,-1,1,2,3]){const r=165+18*Math.sin(t/6+i*3);c.drawImage(fog,cx+i*165+55*Math.sin(t/4.5+i*2)-r,gate+18-i*i*15+7*Math.sin(t/3+i)-r*.42,2*r,r*.84);}
+  },
+  // What stands on the square and along the road; gap tells how near a real squad or wolf is.
+  scene(c,stamp,z,gap){
+   men??=load("palace-guard");lamp??=load("palace-lamp");const t=stamp/1000;
+   return [...sentries(stamp).map(q=>({y:q.y,f:()=>{const a=q.walks?Math.min(1,(gap(q)-75)/50):1;if(a>0)guard(c,q,z,stamp,a);}})),
+    ...lamps.map((p,n)=>({y:p.y,f:()=>{if(lamp.naturalWidth)c.drawImage(lamp,p.x-21,p.y-169,42,175);shine(c,p.x,p.y-119,56,56,.75*flicker(t,n));}})),
+    {y:gate+290,f:()=>{c.fillStyle="#ffc65c";for(let i=0;i<20;i++){const u=(t*.3+i*.618)%1,s=Math.max(3,1.2/z)*(1-u*.6);c.globalAlpha=1-u;c.fillRect(cx+(i%2?240:-240)+Math.sin(t*1.7+i*2.4)*13*u+(i%5-2)*8*u,gate+150-125*u,s,s);}c.globalAlpha=1;}}];
+  },
+  // The name of the holder on dark metal below the steps, the crest in the frame.
+  plate(c,name,crest,color,z){
+   art??=load("palace-plate");if(!whole(art))return false;
+   const key=[name,crest,color,doc.fonts?.check?.("700 20px Forum")].join("|");
+   if(said!==key){
+    said=key;board??=make(788,266);const g=board.getContext("2d");g.clearRect(0,0,788,266);g.drawImage(art,0,0,788,254,0,12,788,254);
+    if(crest){g.drawImage(art,792,0,114,118,328,0,132,130);paintCrest(g,crest,394,30,72);}
+    const font=n=>{g.font=`700 ${n}px Forum,Georgia,serif`;};font(52);font(Math.min(52,52*500/g.measureText(name).width));
+    g.textAlign="center";g.textBaseline="middle";g.lineWidth=8;g.strokeStyle="#0b080c";g.strokeText(name,394,163);g.fillStyle=color;g.fillText(name,394,163);
+   }
+   const w=Math.max(270,178/z);c.drawImage(board,cx-w/2,gate+325,w,w*266/788);return true;
   },
   // px: screen pixels for one unit of the map; color: of the clan inside, null for nobody.
   draw(c,px,color){
-   sheet??=load("palace-keep");linen??=load("palace-cloth");if(!sheet.naturalWidth)return false;
-   const worn=linen.naturalWidth?color??null:null;if(!copies.length||dyed!==worn)dress(worn);
+   sheet??=load("palace-keep");linen??=load("palace-cloth");if(!whole(sheet))return false;
+   const worn=whole(linen)?color??null:null;if(!copies.length||dyed!==worn)dress(worn);
    c.drawImage(copies[px*2<picture.px?px*4<picture.px?2:1:0],X,Y,W,H);return true;
   },
   flag(c,color,crest,stamp){
@@ -105,10 +145,12 @@ export function siege(f,now){
 }
 const fires=[[105,566],[335,595],[421,644],[690,644],[849,644],[1114,644],[1200,595],[1431,566]];
 function flame(c,x,y,t,r){
- const wind=4*Math.sin(t*7+x),h=r*(.6+.1*Math.sin(t*13+y)+.12*Math.cos(t*9+x));
  const light=c.createRadialGradient(x,y,0,x,y,2*r);
  light.addColorStop(0,"#ffcf6db0");light.addColorStop(.38,"#ff771f55");light.addColorStop(1,"#e84d0700");
- c.fillStyle=light;c.fillRect(x-2*r,y-2*r,4*r,4*r);
+ c.fillStyle=light;c.fillRect(x-2*r,y-2*r,4*r,4*r);tongue(c,x,y,t,r);
+}
+function tongue(c,x,y,t,r){
+ const wind=4*Math.sin(t*7+x),h=r*(.6+.1*Math.sin(t*13+y)+.12*Math.cos(t*9+x));
  c.fillStyle="#ffed9a";c.beginPath();c.moveTo(x-6,y);
  c.quadraticCurveTo(x-6,y-h*.45,x+wind,y-h);c.quadraticCurveTo(x+10,y-h*.25,x+6,y);c.fill();
  for(let i=0;i<5;i++){
@@ -172,14 +214,14 @@ export function palaceVista(doc,clock,fort,calm){
  const c=canvas.getContext("2d");let timer=0,large=false,base=null,dyed=null;
  // The art with the banners of the owner, made anew only when the palace changes hands.
  function dressed(){
-  const color=linen.naturalWidth&&fort().owner?crestColor(fort().owner.crest):null;
+  const color=whole(linen)&&fort().owner?crestColor(fort().owner.crest):null;
   if(!color)return img;
   if(dyed!==color){base=dye(make,base??make(...VISTA),img,linen,color);dyed=color;}
   return base;
  }
  function paint(){
   win.clearTimeout(timer);
-  if(!c||!img.naturalWidth||!fort()||!canvas.isConnected||doc.hidden)return;
+  if(!c||!whole(img)||!fort()||!canvas.isConnected||doc.hidden)return;
   const w=large?1536:Math.min(960,Math.ceil(button.clientWidth*2/3)*3);
   if(w&&canvas.width!==w){canvas.width=w;canvas.height=w*2/3;}
   c.imageSmoothingQuality="high";

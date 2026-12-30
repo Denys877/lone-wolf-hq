@@ -23,3 +23,4 @@
 `blaze.webp` — пламя пожара: десять кадров из пламени костра `scenes/fire.webp`, клуб дыма посчитан программой.
 
 - `palace-court.webp` — original stone forecourt and approach generated with OpenAI ImageGen for Clan Empire, resized and encoded as transparent WebP.
+- `palace-guard.webp`, `palace-road.webp`, `palace-lamp.webp`, `palace-plate.webp` — собраны сценарием `docs/clan-empire/court.py`. Стражники вырезаны из своих `down0.webp` и `up0.webp`, рамка плашки и кольцо — из своих `ui/dock.webp` и `ui/crest.webp`; камень дороги — «Grey Stone Path», клеть фонаря — «Street Lamp 01» (Poly Haven, CC0), столб фонаря свой (`docs/clan-empire/lamp.html`).

@@ -32,7 +32,7 @@ export function phase(name,share=.5){
  const now=Date.now(),road=10*MIN,work=20*MIN,start={out:now-road*share,work:now-road-work*share,back:now-road-work-road*share,done:now-2*road-work-1000}[name];
  lair.army.march=name==="none"?null:{p:mine.id,units:{scout:6,guard:4,fang:2},chance:100,loot:{gold:40,wood:0,materials:{ore:1}},start:Math.round(start),there:Math.round(start+road),leave:Math.round(start+road+work),end:Math.round(start+2*road+work)};
 }
-// The palace: nobody's, or held by a clan with a crest. --palace 0..12, --battle 1 for a fresh fight.
+// The palace: nobody's, or held by a clan with a crest. --palace 0..8, --battle 1 for a fresh fight.
 const crest={n:Number(arg("palace",0)),battle:!!Number(arg("battle",0))};
 function forts(){
  const now=Date.now(),army=(k,c,h,start,there)=>({k,c,n:k,h,u:{scout:3,guard:4,fang:3},a:60,d:80,start,there,r:7,f:0});

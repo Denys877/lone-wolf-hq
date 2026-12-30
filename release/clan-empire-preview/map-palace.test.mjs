@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {picture,sentry,onCourt} from "./map-palace.mjs";
+import {picture,sentries,lamps,onCourt} from "./map-palace.mjs";
 import {through,castle,wallAt,gateway,natureOf,bossAt,palace,route,size,wallsOf,WORLD,CELL,heart,middle} from "./map-ground.mjs";
 import {YARD,SECTORS,groundOf,inYard,placesIn,near,at,WAVE,BOSS_SPOTS,PALACE,SIZE,pickHome,placesAt,canLive,tooClose} from "./map-world.mjs";
 const own={x0:YARD.x*CELL,y0:YARD.y*CELL,x1:(YARD.x+YARD.size)*CELL,y1:(YARD.y+YARD.size)*CELL};
@@ -87,27 +87,40 @@ test("scorch marks follow a recorded battle only and fade away",()=>{
  assert.equal(siege({log:[]},10000),0);
  assert.deepEqual([9000,10000,160000,310000,500000].map(t=>siege(battle,t)),[0,1,.5,0,0]);
 });
-test("sentries stay on the paving, clear of the gate, and return after a patrol",()=>{
- for(const side of [-1,1]){
-  assert.deepEqual(sentry(side,0),sentry(side,12000));
-  for(let t=0;t<12000;t+=100){
-   const q=sentry(side,t);
-   assert.ok(onCourt(q.x,q.y));
-   assert.ok((q.x-gateway.x)*side>=155);
-   assert.ok(q.y>wallAt(q.x));
-  }
+test("four guards: two keep the gate, two walk the square smoothly and never under the walls",()=>{
+ assert.deepEqual(sentries(0),sentries(18000));
+ for(let t=0;t<18000;t+=50){
+  const list=sentries(t),next=sentries(t+50);assert.equal(list.length,4);assert.equal(list.filter(q=>q.walks).length,2);
+  list.forEach((q,i)=>{
+   assert.ok(onCourt(q.x,q.y));assert.ok(q.y>wallAt(q.x));
+   assert.ok(Math.abs(q.x-gateway.x)>=(q.walks?200:120),"the way in stays free");
+   assert.ok(Math.hypot(next[i].x-q.x,next[i].y-q.y)<3,"no jumps");
+   if(!q.walks)assert.deepEqual(next[i],q);
+  });
+  for(const side of [-1,1]){const [a,b]=list.filter(q=>(q.x-gateway.x)*side>0);assert.ok(Math.abs(a.x-b.x)>70,"nobody walks through the post");}
  }
+});
+test("the name plate hangs below the steps at every zoom and is painted once for each owner",()=>{
+ const log=[],put=[],c={drawImage:(...a)=>put.push(a)},real=()=>log.filter(([k])=>k==="fillText").length;
+ const doc={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>(...a)=>{log.push([k,...a]);return {addColorStop(){},width:100};},set:()=>true})})},view=createPalace({doc,load:()=>({complete:true,naturalWidth:906})});
+ for(const z of [.16,.45,1.6])assert.equal(view.plate(c,"Red Fang",3,"#fff",z),true);
+ assert.equal(real(),1);view.plate(c,"Red Fang",4,"#fff",1);assert.equal(real(),2);
+ for(const [,x,y,w] of put){assert.ok(y>=castle.y1+320,"the gate and the steps stay in sight");assert.ok(Math.abs(x+w/2-palace.x)<1);}
+ const half=createPalace({doc,load:()=>({complete:false,naturalWidth:906})});
+ assert.equal(half.plate(c,"Red Fang",3,"#fff",1),false,"half a picture is never painted into a copy");
 });
 test("the approach is loaded once and kept clear of trees",()=>{
  const files=[],keep=createPalace({doc:{createElement:()=>canvasOn([])},load:name=>{files.push(name);return {naturalWidth:1050,naturalHeight:700};}});
  const c=canvasOn([]).getContext("2d");
  keep.ground(c,0);keep.ground(c,100);
- assert.deepEqual(files,["palace-court"]);
- // The shadows are painted once, not in every frame.
+ assert.deepEqual(files,["palace-court","palace-road"]);
+ keep.scene(c,0,1,()=>Infinity);keep.scene(c,9,1,()=>Infinity);assert.deepEqual(files.slice(2),["palace-guard","palace-lamp"]);
+ // The shadows and the light are painted once, not in every frame.
  const made=[],full=createPalace({doc:{createElement:()=>{made.push(1);return canvasOn([]);}},load:()=>({naturalWidth:1050,naturalHeight:700})}),seen=[];
  full.draw({drawImage(){}},1,null);const before=made.length;
  for(let i=0;i<3;i++)full.ground(new Proxy({},{get:(o,k)=>(...q)=>{if(k==="drawImage")seen.push(q);return {addColorStop(){}};},set:()=>true}),i);
- assert.equal(made.length-before,2);assert.equal(seen.filter(q=>q[3]===1480).length,3);
+ assert.equal(made.length-before,3);assert.equal(seen.filter(q=>q[3]===1480).length,3);
  assert.ok(onCourt(gateway.x,gateway.y+250));
  assert.ok(!onCourt(gateway.x+500,gateway.y+250));
+ assert.equal(lamps.length,4);for(const p of lamps)assert.ok(onCourt(p.x,p.y),"no tree grows into a lantern");
 });

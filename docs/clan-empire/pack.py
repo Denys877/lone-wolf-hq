@@ -31,20 +31,21 @@ def place(limb,p0,p1,q0,q1):
         u=(dx*cb+dy*sb)/k;v=(-dx*sb+dy*cb)/wide;return u*ca-v*sa,u*sa+v*ca
     ax,ay=inv(1,0);bx,by=inv(0,1);o=inv(-q0[0]*U,-q0[1]*U)
     return limb.transform((W*U,H*U),Image.AFFINE,(ax,bx,o[0]+p0[0]*U,ay,by,o[1]+p0[1]*U),Image.BICUBIC)
-def frames(r):
+def frames(r,stand=False):
     im=Image.open(f'{A}/{r["src"]}.webp').convert('RGBA');x,y=r['at'];im=im.crop((x,y,x+130,min(im.height,y+215)))
     big=Image.new('RGBA',(130,215));big.paste(im,(0,0));big=big.resize((130*U,215*U),Image.LANCZOS)
     body,shin=cut(big,r['body']),cut(big,r['shin']);out=[];hx,hy=r['head'];n=math.hypot(hx,hy*1.0);hx,hy=hx/n,hy/n
     up=hy<0
     ground=r['hips'][0][1]+58+(4 if up else 0)
     for f in range(N):
-        o=Image.new('RGBA',(W*U,H*U));q=f/N;bob=-2.2*abs(math.sin(2*math.pi*q))
+        o=Image.new('RGBA',(W*U,H*U));q=f/N;bob=0 if stand else -2.2*abs(math.sin(2*math.pi*q))
         legs=[]
         for i,hip in enumerate(r['hips']):
             c=(q+i*.5)%1
             # half of the time the foot stands and slides back under the body, then it swings forward
             if c<.5: s=1-4*c;lift=0
             else: e=(c-.5)*2;s=-math.cos(math.pi*e);lift=math.sin(math.pi*e)
+            if stand: s=.5-i;lift=0
             foot=(hip[0]+2+s*15*hx,ground+s*13*hy-9*lift);h=(hip[0],hip[1]+bob)
             mid=((h[0]+foot[0])/2,(h[1]+foot[1])/2);b=3+9*lift
             knee=(mid[0]+hx*b,mid[1]+hy*b*.6-3*lift-3);legs.append((i,h,knee,foot))

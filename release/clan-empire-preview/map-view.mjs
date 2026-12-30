@@ -3,7 +3,7 @@ import {underAttack,shieldOf,hides,castSoot,drawBlaze,drawRain,drawClash,drawRin
 import {drawMark,drawWolf,packOf,veils} from "./map-squads.mjs";
 import {drawMist,drawSparks,mistIn} from "./map-weather.mjs";
 import {castShadow,createLand} from "./map-land.mjs";
-import {createPalace,palaceVista,onCourt,sentry} from "./map-palace.mjs";
+import {createPalace,palaceVista,onCourt} from "./map-palace.mjs";
 import {CELL,WORLD,along,bossAt,castle as keep,gateway,heart,palace,through,wallAt,wallsOf,middle,natureOf,placeOf,route,sectorsIn,size} from "./map-ground.mjs";
 import {guardCard,guardList,guardRefusal,guardReport,guardTrip,helpNote} from "./guard-view.mjs";
 import {createMarks,createSmallMap,guideCard,guideWords,point as spell} from "./map-guide.mjs";
@@ -294,7 +294,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   if(choosing){c.fillStyle="#5a14147a";c.fillRect(GREEN*CELL,GREEN*CELL,(SIZE-2*GREEN)*CELL,(SIZE-2*GREEN)*CELL);c.fillStyle="#5a14144d";for(const p of list)if(!p.me){const m=heart(p.home);c.fillRect(m.x-CELL,m.y-40-CELL,2*CELL,2*CELL);}}
   const x0=view.x-w/2/view.z-250,x1=view.x+w/2/view.z+250,y0=view.y-h/2/view.z-120,y1=view.y+h/2/view.z+320,on=o=>o.x>x0&&o.x<x1&&o.y>y0&&o.y<y1;
   const dens=list.map(p=>({...p,...heart(p.home),...(q=>({fight:underAttack(p,list,now),shield:q.until,since:q.since}))(shieldOf(p,list,now))})),places=[...spots(),...(holds()?strongholds:[]),bossNow()],items=[],wolves=[],crowd=[...dens,...places.filter(p=>p.id)].filter(on);
-  const court=holds()&&Math.abs(palace.x-view.x)<=w/2/view.z+665&&Math.abs(palace.y-view.y)<=h/2/view.z+820;
+  const court=holds()&&Math.abs(palace.x-view.x)<=w/2/view.z+665&&Math.abs(palace.y-view.y)<=h/2/view.z+1060;
   for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&!(court&&onCourt(n.x,n.y))&&(view.z>.24||n.r>40)&&!crowd.some(p=>p.home===undefined?Math.abs(p.x-n.x)<100&&n.y>p.y-70&&n.y<p.y+110:Math.abs(p.x-n.x)<(n.k==="mount"||n.k==="lake"?128:size[stageOf(p.level)]*.5+34)&&n.y>p.y-130&&n.y<p.y+130)){if(view.z>.24)shadow(n.k,n.x,n.y);const thin=dens.some(p=>hides(n,p));items.push({y:n.y>keep.y0&&n.y>(wallAt(n.x)??WORLD)?Math.max(n.y,keep.y1-109):n.y,f:()=>{c.globalAlpha=thin?.3:wolves.some(q=>veils(n,size[n.k],q))?.4:1;sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
   for(const p of crowd)if(p.home===undefined)land.patch(c,p.x,p.y+2,96);else land.patch(c,p.x,p.y-40,170,true);
   // The land of a lair is a square of two by two cells, so neighbours stand wall to wall.
@@ -302,12 +302,12 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   const base=(o,k)=>{if(o.cell===picked?.cell){c.strokeStyle="#ffe29a";c.lineWidth=4;c.beginPath();c.ellipse(o.x,o.y+4,size[k]*.56,size[k]*.27,0,0,7);c.stroke();}};
   for(const p of places)if(p.fort){
    if(!court)continue;
-   castle.ground(c,calm||plain?0:stamp);
+   castle.ground(c,calm||plain?0:stamp,plain);
    const o=holds()[0].owner;glow=true;if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p.x,keep.y1-300,640,330,0,0,7);c.stroke();}
    items.push({y:keep.y1-110,f:()=>{
     if(!castle.draw(c,view.z*dpr,o?crestColor(o.crest):null))return;
     castle.flag(c,o?crestColor(o.crest):"#a89a80",o?(x,y,s)=>paintCrest(c,o.crest,x,y,s):null,calm?0:stamp);
-    if(!plain&&!calm&&!far)castle.haze(c,stamp);
+    if(!plain)castle.haze(c,calm?0:stamp);
    }});
   }else if(on(p)){
    const shut=p.kind==="boss"?!awake(now):p.id&&until(p.id),r=p.kind==="boss"?330:150;
@@ -343,16 +343,16 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
    if(busy&&m===p.strike)continue;
    items.push({y:q.y+(busy?40:0),f:()=>{const y=q.y+(busy?16:0);c.fillStyle="#0006";c.beginPath();c.ellipse(q.x,y-4,30,10,0,0,7);c.fill();sprite((dy<-3?"up":"down")+walking,q.x,y-2*walking,dx<0);}});
   }
-  if(court&&view.z>.26)for(const side of [-1,1]){
-   const still=calm||plain>1,q=sentry(side,still?1400:stamp);
-   if(!squads.some(s=>Math.hypot(s.q.x-q.x,s.q.y-q.y)<125)&&!wolves.some(w=>Math.hypot(w.x-q.x,w.y-q.y)<86))
-    items.push({y:q.y,f:()=>drawWolf(c,img.pack,q,stamp,still)});
+  // Guards, lanterns and sparks; the patrol makes way for real squads. It moves smoothly while the phone keeps up.
+  if(court){
+   const still=calm||plain>1;if(!calm&&!plain&&y0<keep.y1)moving=true;
+   items.push(...castle.scene(c,still?1400:stamp,view.z,q=>Math.min(...[...squads.map(s=>s.q),...wolves].map(o=>Math.hypot(o.x-q.x,o.y-q.y)))));
   }
   if(!plain&&!calm&&!far)for(const q of mistIn({x0,x1,y0,y1},drift))if(![...crowd,...squads.map(s=>s.q)].some(o=>Math.abs(o.x-q.x)<q.r+110&&Math.abs(o.y-q.y)<210))items.push({y:q.y+40,f:()=>drawMist(c,doc,q)});
   items.sort((a,b)=>a.y-b.y);for(const i of items)i.f();
-  for(const p of places)if(p.fort&&on({x:p.x,y:keep.y1})){
+  for(const p of places)if(p.fort&&court){
    const f=holds()[p.fort-1],foe=f.coming.some(s=>s.there>now&&(f.owner?.mine?!s.clan?.mine:s.clan?.name!==f.owner?.name));
-   tag((foe?"⚔️ ":"")+(f.owner?.name??fortWords(language).names[p.fort-1]),p.x,keep.y1+30,f.owner?.mine?"#ffe29a":f.owner?"#ffb3a1":"#e0d3b4",f.owner?.crest);
+   castle.plate(c,(foe?"⚔️ ":"")+(f.owner?.name??fortWords(language).names[p.fort-1]),f.owner?.crest,f.owner?.mine?"#ffe29a":f.owner?"#ffb3a1":"#e0d3b4",view.z);
   }
   for(const p of places)if(on(p)&&!p.fort&&!work.get(p.id)&&(p.kind==="boss"||view.z>.55)){const shut=p.id&&until(p.id);tag(p.kind==="boss"?bossTag(now):shut?"⏳ "+duration(shut-now,t):t.level+" "+p.level,p.x,p.y+(work.has(p.id)&&!far?76:44),shut?"#b9b09b":p.kind==="boss"?"#ffb3a1":"#e0d3b4");}
   for(const p of dens)if(on(p)&&(p.me||p.clan?.mine||p.cell===picked?.cell||view.z>.3))tag((p.fight?"⚔️ ":(p.shield>now?"🛡 ":"")+(p.fire>now?"🔥 ":""))+p.name+" · "+p.level,p.x,p.y+(p.fight?108:44),p.me||p.clan?.mine?"#ffe29a":"#cfe3ee",p.clan?.crest);

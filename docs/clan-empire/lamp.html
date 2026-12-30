@@ -1,0 +1,25 @@
+<body><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type="module">
+import * as T from "three";import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.toneMapping=T.ACESFilmicToneMapping;r.localClippingEnabled=true;const env=new T.PMREMGenerator(r).fromScene(new RoomEnvironment()).texture;
+window.lamp=async()=>{const W=600,H=1400;r.setSize(W,H);const s=new T.Scene();s.environment=env;s.environmentIntensity=.75;
+ const g=(await new GLTFLoader().loadAsync("MODEL/street_lamp_01.gltf")).scene;const b=new T.Box3().setFromObject(g);
+ // Only the iron cage of the model: the post below is our own.
+ const cut=3.02;let iron;g.traverse(o=>{if(!o.isMesh)return;const m=o.material=o.material.clone();m.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),-cut)];if(/glass|bulb/.test(m.name)){o.material=new T.MeshBasicMaterial({color:/bulb/.test(m.name)?"#fff0b8":"#d9660f",transparent:true,opacity:/bulb/.test(m.name)?0:.8,toneMapped:false,depthWrite:false});}else{iron=m;m.color.set("#c9b8a4");m.color.multiplyScalar(1.9);}});
+ g.position.y=-cut;g.scale.setScalar(1);const cage=new T.Group();cage.add(g);cage.scale.setScalar(1.55);g.position.y=-cut;for(const o of [1])cage.position.y=1.42;s.add(cage);
+ g.traverse(o=>{if(o.isMesh)o.material.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),-1.43)];});
+ const dark=new T.MeshStandardMaterial({color:"#3b3940",metalness:.55,roughness:.55,flatShading:true}),stone=new T.MeshStandardMaterial({color:"#3f3d43",roughness:1,flatShading:true});const gold=new T.MeshStandardMaterial({color:"#b98235",metalness:.9,roughness:.38});
+ const add=(geo,mat,y,ry=0)=>{const m=new T.Mesh(geo,mat);m.position.y=y;m.rotation.y=ry;s.add(m);return m;};
+ // Eight-sided gothic shaft with collars and four pointed brackets.
+ add(new T.CylinderGeometry(.075,.1,1.35,8),dark,.72);
+ for(const [y,a,h] of [[.16,.15,.08],[.62,.125,.06],[1.05,.115,.05],[1.36,.17,.09]])add(new T.CylinderGeometry(a*.85,a,h,8),dark,y);
+ for(const y of [.21,.655,1.085,1.415])add(new T.TorusGeometry(y>1.4?.15:y<.3?.135:.108,.014,8,24),gold,y).rotation.x=Math.PI/2;
+ // A stone foot like the pedestals of the bowls, and a flame inside the glass.
+ for(const [y,a,h] of [[-.12,.36,.14],[.0,.3,.12],[.1,.22,.1]])add(new T.CylinderGeometry(a*.78,a*.82,h,8),stone,y);
+ const drop=new T.LatheGeometry([[0,0],[.07,.05],[.085,.12],[.06,.22],[.02,.34],[0,.4]].map(p=>new T.Vector2(...p)),16);
+ for(const [k,col,o] of [[1.45,"#ff9a22",.75],[1,"#ffd45e",.9],[.55,"#fffbe0",1]]){const f=add(drop,new T.MeshBasicMaterial({color:col,transparent:true,opacity:o,toneMapped:false,depthTest:true,depthWrite:false}),1.66);f.scale.setScalar(k);f.renderOrder=5;}
+ const arc=new T.CatmullRomCurve3([[.09,1.08,0],[.2,1.16,0],[.25,1.28,0],[.16,1.4,0]].map(p=>new T.Vector3(...p)));
+ for(let i=0;i<4;i++){const m=add(new T.TubeGeometry(arc,20,.017,8),dark,0,i*Math.PI/2+.5);const tip=add(new T.ConeGeometry(.03,.13,6),gold,1.33);tip.position.x=.25*Math.cos(i*Math.PI/2+.5);tip.position.z=-.25*Math.sin(i*Math.PI/2+.5);}
+ const sun=new T.DirectionalLight("#ffd9a0",2.6);sun.position.set(-3,4,3);s.add(sun);const rim=new T.DirectionalLight("#8899ff",1.4);rim.position.set(3,2,-2);s.add(rim);
+ const fire=new T.PointLight("#ff8a24",3,3);fire.position.y=2.0;s.add(fire);
+ const top=new T.Box3().setFromObject(cage).max.y,hh=3.3,cam=new T.OrthographicCamera(-hh*W/H/2,hh*W/H/2,hh/2,-hh/2,-50,50);const c=new T.Vector3(0,1.28,0);cam.position.copy(c).add(new T.Vector3(.15,.42,1));cam.lookAt(c);r.render(s,cam);return [r.domElement.toDataURL(),b.min.y,b.max.y,top];};window.ok=1;
+</script>
