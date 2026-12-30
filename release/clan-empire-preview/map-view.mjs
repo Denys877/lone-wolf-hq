@@ -254,11 +254,12 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   const squads=[];
   for(const p of dens)for(const m of [p.march,p.strike,p.hunt,sieges.find(x=>x.home===p.home)])if(m&&now<m.end){
    const goal=m.p?pointOf(m.p).cell:m===p.hunt?huntCell(m):m.f?fortOf(m.f).cell:m.home,den=m===p.strike,end=goalOf(goal,den),war=!m.p;
+   // The squad stops before the walls, the line turns to the middle of the lair and goes under it.
    // A road that never crosses the screen costs nothing.
    if(Math.max(p.x,end.x)<x0-500||Math.min(p.x,end.x)>x1+500||Math.max(p.y,end.y)<y0-500||Math.min(p.y,end.y)>y1+500)continue;
    moving=true;const r=way(p.home,goal,p.me,den);if(!r)continue;
    const {k,back,busy}=progress(m,now),q=along(r,k),dx=back?-q.dx:q.dx,dy=back?-q.dy:q.dy;
-   c.strokeStyle=war?"#e0705acc":p.me?"#ffe29acc":"#d8c7a066";c.lineWidth=4;c.lineCap="round";c.setLineDash([4,12]);c.beginPath();r.p.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));c.stroke();c.setLineDash([]);
+   c.strokeStyle=war?"#e0705acc":p.me?"#ffe29acc":"#d8c7a066";c.lineWidth=4;c.lineCap="round";c.setLineDash([4,12]);c.beginPath();c.moveTo(p.x,p.y);for(const v of r.p)if(Math.hypot(v[0]-p.x,v[1]-p.y-80)>170&&(!den||Math.hypot(v[0]-end.x,v[1]-end.y)>170))c.lineTo(v[0],v[1]);c.lineTo(end.x,den?end.y-80:end.y);c.stroke();c.setLineDash([]);
    const walking=calm||busy?0:Math.floor(stamp/280)%2;squads.push({p,q,war});
    // On the spot of a raid the clash is drawn instead.
    if(busy&&m===p.strike)continue;
