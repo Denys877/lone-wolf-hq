@@ -1,5 +1,7 @@
 // Display only; mutations go through the authenticated journal/session.
-import {SIPS} from "./flame.mjs";
+import {DISHES,SIPS} from "./flame.mjs";
+import {flameText} from "./flame-text.mjs";
+import {resourceArt} from "./resource-art.mjs";
 import {sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 // What was in stock when a potion was ordered: more of it now means it is bought.
 const ordered=new WeakMap(),bought={ru:"Куплено",uk:"Куплено",en:"Bought"};
@@ -33,4 +35,27 @@ export function renderPotionView(root,{snapshot,mode,language="ru",busy=false,on
   card.append(icon,name,info,stock,action);grid.append(card);
  }
  section.append(grid);
+}
+// The dishes from the camp fire, eaten right from the backpack. The order is the same
+// as at the fire, so the server keeps its rules: nothing above full energy.
+const meals={ru:["В запасе","Сейчас готовой еды нет. Её готовят на костре."],uk:["У запасі","Зараз готової їжі немає. Її готують на багатті."],en:["In stock","No ready food now. It is cooked on the camp fire."]};
+export function mealOptions(snapshot){
+ const stock=snapshot?.wilds?.flame?.food?.stock,wolf=snapshot?.character;if(!stock||!wolf)return null;
+ const room=Math.max(0,wolf.maxEnergy-wolf.energy);
+ return Object.keys(DISHES).filter(id=>stock[id]>0).map(id=>({id,stock:stock[id],gain:Math.min(room,DISHES[id].energy),full:room<1}));
+}
+export function renderMealView(root,{snapshot,language="ru",busy=false,result=null,onEat,onError=()=>{}}){
+ const list=mealOptions(snapshot);if(!list)return;
+ const t=flameText(language).ui,[have,none]=meals[language]??meals.ru,d=root.ownerDocument,el=(tag,cls,text,to)=>{const n=d.createElement(tag);n.className=cls;if(text)n.textContent=text;to?.append(n);return n;};
+ const section=usesSectionDisclosures(root)?sectionDisclosure(root,"meals",t.foodStock,root,list.length>0):el("section","",undefined,root);
+ if(!usesSectionDisclosures(root))el("h2","",t.foodStock,section);
+ if(result?.flame==="eat")el("p","shop-owned","✓ "+t.dishes[result.dish]+" · +"+result.energy+" "+t.energy,section).setAttribute("role","status");
+ if(!list.length){el("p","",none,section);return;}
+ const grid=el("div","shop-grid potion-grid",undefined,section);
+ for(const m of list){
+  const card=el("article","shop-item potion-card",undefined,grid),icon=el("span","potion-icon meal-icon",undefined,card);icon.setAttribute("aria-hidden","true");icon.append(resourceArt(d,"food"));
+  el("h3","shop-name",t.dishes[m.id],card);el("p","","⚡ +"+DISHES[m.id].energy+" "+t.energy,card);el("p","",have+": "+m.stock,card);
+  const b=el("button","shop-buy",m.full?t.sated:t.eat+" · +"+m.gain,card);b.type="button";b.disabled=busy||m.full;
+  b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await onEat(m.id);}catch(e){onError(e);}};
+ }
 }

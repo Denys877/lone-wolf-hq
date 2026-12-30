@@ -194,7 +194,8 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,now:clock(),
    busy:!snapshot||display.busy||!!display.pending||display.refreshRequired,
    onChange:(id,action)=>session.changeEquipment(id,action).catch(report),
-   onPotion:(id,action)=>session.execute("potion",id,action),onError:report,potionBusy:!!(display.result?.ongoing||snapshot?.wilds?.run)
+   onPotion:(id,action)=>session.execute("potion",id,action),onError:report,result:display.result,
+   ...(home?{onEat:id=>session.execute("hunt","wild:flame:e"+id)}:{}),potionBusy:!!(display.result?.ongoing||snapshot?.wilds?.run)
   });
   if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onHero:home?heroOrder:undefined,onMove:()=>map?.choose(),onBuy:home?order:undefined,now:clock(),onError:report});
   drawLair(display);

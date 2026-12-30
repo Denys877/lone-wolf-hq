@@ -45,5 +45,6 @@ test("the code of the game stays light",async()=>{
  // 417 with the free move from the clan.
  // 418 with the two kinds of experience in the help.
  // 419 with square lands and lairs side by side.
- assert.ok(total<=419,"compressed KB: "+total);
+ // 420 with the food of the camp fire in the backpack.
+ assert.ok(total<=420,"compressed KB: "+total);
 });

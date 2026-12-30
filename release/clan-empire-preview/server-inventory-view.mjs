@@ -1,12 +1,13 @@
-import {renderPotionView} from "./potion-view.mjs";
+import {renderMealView,renderPotionView} from "./potion-view.mjs";
 import {renderResources} from "./resource-view.mjs";
 import {renderInventory} from "./inventory-view.mjs";
-export function renderServerInventory(root,snapshot,language="ru",{busy=false,onChange,catalog,onPotion,onError,potionBusy=false,now}={}){
+export function renderServerInventory(root,snapshot,language="ru",{busy=false,onChange,catalog,onPotion,onError,potionBusy=false,onEat,result,now}={}){
  if(!snapshot?.character||!snapshot?.inventory){root.replaceChildren();root.hidden=true;return false;}
  renderInventory(root,{inventory:snapshot.inventory,language,busy:busy||typeof onChange!=="function",onChange,
   resources:body=>renderResources(root,body,{snapshot,language,now}),
   salePrice:catalog?(id=>catalog.find(row=>row.templateId===id)?.saleGold??null):undefined,
   onSell:typeof onChange==="function"?id=>onChange(id,"sell"):undefined});
+ if(typeof onEat==="function")renderMealView(root,{snapshot,language,busy:busy||potionBusy,result,onEat,onError});
  if(typeof onPotion==="function")renderPotionView(root,{snapshot,mode:"use",language,busy:busy||potionBusy,onAction:onPotion,onError});
  root.hidden=false;
  return true;

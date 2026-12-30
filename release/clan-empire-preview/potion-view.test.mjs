@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {potionOptions,renderPotionView} from "./potion-view.mjs";
+import {mealOptions,renderMealView,potionOptions,renderPotionView} from "./potion-view.mjs";
 const snapshot={character:{health:25,maxHealth:100,energy:100,maxEnergy:100},wallet:{gold:150},potions:{health:1,energy:10}};
 test("shop and inventory conditions are distinct and sourced from server snapshot",()=>{
  assert.deepEqual(potionOptions(snapshot,"buy").map(p=>[p.id,p.gold,p.disabled]),[["health",100,false],["energy",200,true]]);
@@ -40,5 +40,19 @@ test("the energy potion rests until tomorrow when the day is used up",()=>{
  for(const [wilds,text] of [[{sips:1},/Сегодня можно выпить: 1 \/ 2$/],[{},/Не больше 2 в день$/]]){
   const root=fixture();renderPotionView(root,{snapshot:{...s,wilds},mode:"use",onAction(){}});
   const cards=root.children[0].children[1].children[0].children;assert.match(cards[1].children[2].textContent,text);assert.equal(cards[0].children[2].textContent,"Восстановление 50% от максимума");
+ }
+});
+
+test("food from the camp fire is eaten from the backpack, never above full energy",async()=>{
+ const s=(energy,stock)=>({character:{energy,maxEnergy:100},wilds:{flame:{food:{stock}}}});
+ assert.equal(mealOptions({character:{energy:1,maxEnergy:100}}),null);
+ assert.deepEqual(mealOptions(s(85,{roast:2,baked:1})),[{id:"roast",stock:2,gain:10,full:false},{id:"baked",stock:1,gain:15,full:false}]);
+ assert.ok(mealOptions(s(100,{stew:1}))[0].full);
+ const node=()=>({dataset:{},children:[],append(...c){this.children.push(...c);},setAttribute(){}}),make=()=>{const root=node();root.ownerDocument={createElement:node,createElementNS:node,body:{classList:{contains:()=>true}}};return root;};
+ for(const language of ["ru","uk","en"]){
+  const eaten=[],root=make();renderMealView(root,{snapshot:s(85,{roast:2}),language,onEat:id=>eaten.push(id)});
+  assert.equal(root.children[0].dataset.section,"meals");const b=root.children[0].children[1].children[0].children[0].children.at(-1);
+  assert.match(b.textContent,/\+10$/);await b.onclick();await b.onclick();assert.deepEqual(eaten,["roast"]);
+  const none=make();renderMealView(none,{snapshot:s(95,{}),language,result:{flame:"eat",dish:"roast",energy:10}});assert.match(none.children[0].children[1].children[0].textContent,/^✓ .*\+10/);assert.equal(none.children[0].children[1].children.length,2);
  }
 });

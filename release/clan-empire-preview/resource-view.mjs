@@ -14,7 +14,7 @@ const text={
   claw:"Дают хищники на охоте. Нужен, чтобы нанять командира.",
   trophy:"Изредка достаётся от сильных зверей. Нужен, чтобы нанять командира.",
   wood:"Пилит лесопилка, приносит отряд. Лежит на складе. Нужно для построек и воинов.",
-  food:"Готовят на костре из мяса. Возвращает энергию. Съесть можно у костра."}},
+  food:"Готовят на костре из мяса. Возвращает энергию. Съесть можно ниже, в разделе «Готовая еда», или у костра."}},
  uk:{title:"Ресурси",hint:"Натисни на ресурс, щоб дізнатися, де його взяти.",things:"Речі",wood:"Деревина",food:"Готова їжа",of:"з",about:{
   hide:"Здобувають на полюванні та у вилазках загону. Потрібна для речей, лігва й вартових.",
   bone:"Здобувають на полюванні та у вилазках загону. Потрібна для речей і будівель.",
@@ -24,8 +24,8 @@ const text={
   meat:"Здобувають на полюванні. Потрібне для їжі на багатті й розвідників.",
   claw:"Дають хижаки на полюванні. Потрібен, щоб найняти командира.",
   trophy:"Зрідка дістається від сильних звірів. Потрібен, щоб найняти командира.",
-  wood:"Пиляє тартак, приносить загін. Лежить на складі. Потрібна для будівель і воїнів.",
-  food:"Готують на багатті з м’яса. Повертає енергію. З’їсти можна біля багаття."}},
+  wood:"Пиляє лісопилка, приносить загін. Лежить на складі. Потрібна для будівель і воїнів.",
+  food:"Готують на багатті з м’яса. Повертає енергію. З’їсти можна нижче, у розділі «Готова їжа», або біля багаття."}},
  en:{title:"Resources",hint:"Tap a resource to see where to get it.",things:"Items",wood:"Wood",food:"Ready food",of:"of",about:{
   hide:"From hunting and squad raids. Used for gear, the den and guards.",
   bone:"From hunting and squad raids. Used for gear and buildings.",
@@ -36,7 +36,7 @@ const text={
   claw:"From predators on a hunt. Used to hire a commander.",
   trophy:"A rare find from strong beasts. Used to hire a commander.",
   wood:"Cut by the sawmill, brought by the squad, kept in the storehouse. Used for buildings and warriors.",
-  food:"Cooked on the fire from meat. Restores energy. Eat it by the fire."}}
+  food:"Cooked on the fire from meat. Restores energy. Eat it below, under “Ready food”, or by the fire."}}
 };
 const order=["hide","bone","fang","claw","meat","ore","essence","trophy"];
 export function resourceRows(snapshot,language="ru",now=snapshot?.character?.serverTime){
