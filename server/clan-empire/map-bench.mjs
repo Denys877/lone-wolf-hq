@@ -32,13 +32,13 @@ export function phase(name,share=.5){
  const now=Date.now(),road=10*MIN,work=20*MIN,start={out:now-road*share,work:now-road-work*share,back:now-road-work-road*share,done:now-2*road-work-1000}[name];
  lair.army.march=name==="none"?null:{p:mine.id,units:{scout:6,guard:4,fang:2},chance:100,loot:{gold:40,wood:0,materials:{ore:1}},start:Math.round(start),there:Math.round(start+road),leave:Math.round(start+road+work),end:Math.round(start+2*road+work)};
 }
-// The palace: nobody's, or held by a clan with a crest. --palace 0..8, --battle 1 for a fresh fight.
+// The palace: nobody's, or held by a clan with a crest. --palace 0..8, --clan NAME, --battle 1 for a fresh fight.
 const crest={n:Number(arg("palace",0)),battle:!!Number(arg("battle",0))};
 function forts(){
  const now=Date.now(),army=(k,c,h,start,there)=>({k,c,n:k,h,u:{scout:3,guard:4,fang:3},a:60,d:80,start,there,r:7,f:0});
  return {me:"me",clan:"ours",forts:[1,2,3,4].map(id=>({id,state:id>1?{}:{palace:true,clan:crest.n?"held":null,since:now-5*36e5,paid:now,truce:0,tired:0,squads:crest.n?[army("k0","held",others[0]?.home??home,now-9e6,now-8e6)]:[],
   coming:scene==="crowd"?others.slice(1,5).map((o,i)=>army(o.key,i%2?"held":"ours",o.home,now-(4+i)*MIN,now+(1+i)*MIN)):[],gone:[],log:crest.battle?[{at:now-30000,name:"Wolf1",clan:"Red Fang",won:true}]:[]}})),
-  clans:[{id:"held",name:"Red Fang",crest:crest.n||1},{id:"ours",name:"Grey Moon",crest:2}],members:[...others.slice(0,5).map((o,i)=>({k:o.key,c:i%2?"ours":"held",n:o.name})),{k:"me",c:"ours",n:"Wolf"}]};
+  clans:[{id:"held",name:arg("clan","Red Fang"),crest:crest.n||1},{id:"ours",name:"Grey Moon",crest:2}],members:[...others.slice(0,5).map((o,i)=>({k:o.key,c:i%2?"ours":"held",n:o.name})),{k:"me",c:"ours",n:"Wolf"}]};
 }
 const requests={},refused=[];let acts=[];
 const tx={lockCharacter:async()=>({rules:DEFAULT_RULES,state:{energy,energyAt:Date.now(),health:240,healthAt:Date.now(),totalXp:10500}}),serverTime:()=>Date.now(),readReceipt:()=>null,insertReceipt:()=>{},saveState:()=>{},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),readLair:async()=>structuredClone(lair),saveLair:async v=>{lair=structuredClone(v);},readStrikes:async()=>[],readStock:async()=>({}),creditGold:async()=>{},gainMaterial:async()=>{},debitGold:async()=>{},debitCrystals:async()=>{},takePlace:async()=>true,lockWorld:async()=>[],lockHomes:async()=>others.map(o=>o.home),countHomes:async()=>({here:1,all:1})};

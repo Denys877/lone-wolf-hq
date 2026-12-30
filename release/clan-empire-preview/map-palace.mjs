@@ -51,7 +51,10 @@ const maker=doc=>(w,h)=>{const o=doc.createElement("canvas");o.width=w;o.height=
 // The size of a picture is known before all of it has come: only a whole one may be painted into a copy.
 const whole=i=>i?.complete!==false&&i?.naturalWidth;
 const cx=X+W/2,gate=castle.y1;
-export function onCourt(x,y){return ((x-cx)/665)**2+((y-gate+150)/300)**2<1||y>gate&&y<gate+1040&&Math.abs(x-cx)<(y<gate+500?285:195);}
+// Nothing wild grows on the square, by the statues or over the road; r: how wide it spreads.
+export function onCourt(x,y,r=0){
+ const d=Math.abs(x-cx),v=y-gate;return (d/(665+r))**2+((v+150)/(300+r/2))**2<1||v>0&&v<1040+2*r&&d<(v<240+r?450:v<660?285:172)+r;
+}
 // Guards are scenery and never enter the army list: two spearmen keep the gate, two swordsmen walk
 // the square and stop at its ends. A step is tied to the way behind it, so the feet do not slide.
 export function sentries(stamp){
@@ -64,7 +67,7 @@ export function sentries(stamp){
 export const lamps=[[-222,452],[222,452],[-150,770],[160,770]].map(([x,y])=>({x:cx+x,y:gate+y}));
 const flicker=(t,n)=>.82+.1*Math.sin(t*3.1+n*2.3)+.08*Math.sin(t*7.3+n*5);
 export function createPalace({doc,load}){
- let court,paving,road,men,shade,lamp,art,board,said,ember,fog,sheet=null,linen=null,dyed,copies=[];const make=maker(doc);
+ let yard,statue,men,shade,lamp,art,board,said,wide=1,ember,fog,sheet=null,linen=null,dyed,copies=[];const make=maker(doc);
  function dress(color){
   copies=[dye(make,copies[0]??make(...SHEET),sheet,linen,color)];dyed=color;
   for(let i=1;i<3;i++){const p=copies[i-1],n=make(Math.ceil(p.width/2),Math.ceil(p.height/2)),c=n.getContext("2d");c.imageSmoothingQuality="high";c.drawImage(p,0,0,n.width,n.height);copies.push(n);}
@@ -83,20 +86,10 @@ export function createPalace({doc,load}){
   c.globalAlpha=a;c.scale(f,k*(q.walks?1:1+.01*Math.sin(stamp/800+q.x)));c.drawImage(men,u,v,146,196,-67,-179,146,196);c.restore();
  }
  return {
-  // Paving and shadows become one picture once.
+  // The square, the road, the green around them and every still shadow are one picture.
   ground(c,stamp,spare){
-   court??=load("palace-court");road??=load("palace-road");
-   if(road.naturalWidth)c.drawImage(road,cx-360,gate+200,720,860);
-   const w=court.naturalWidth,h=court.naturalHeight,k=w/1280;if(!whole(court))return;
-   if(!paving&&whole(sheet)){
-    paving=make(1480*k,h);const g=paving.getContext("2d"),fade=g.createLinearGradient(0,h*.88,0,h),shade=make(315,234),s=shade.getContext("2d");
-    fade.addColorStop(0,"#000");fade.addColorStop(1,"transparent");
-    g.drawImage(court,0,0);g.globalCompositeOperation="destination-in";g.fillStyle=fade;g.fillRect(0,0,1480*k,h);
-    s.drawImage(sheet,0,0,315,234);s.globalCompositeOperation="source-in";s.fillStyle="#100c19";s.fillRect(0,0,315,234);
-    g.globalCompositeOperation="source-over";g.globalAlpha=.17;g.transform(k,0,-.48*k,.24*k,640*k,350*k);
-    for(const i of [-12,0,12])g.drawImage(shade,-W/2+i,-H+340+i,W,H);
-   }
-   c.drawImage(paving??court,cx-640,gate-410,paving?1480:1280,720);
+   yard??=load("palace-yard");if(!whole(yard))return;
+   c.drawImage(yard,cx-740,gate-410,1480,1480);
    const t=stamp/1000;
    for(const side of [-1,1]){shine(c,cx+side*240,gate+165,60,60,.7*flicker(t,side));tongue(c,cx+side*240,gate+165,t,25);}
    if(!spare)lamps.forEach((p,n)=>shine(c,p.x,p.y,190,95,.34*flicker(t,n)));
@@ -108,22 +101,24 @@ export function createPalace({doc,load}){
   },
   // What stands on the square and along the road; gap tells how near a real squad or wolf is.
   scene(c,stamp,z,gap){
-   men??=load("palace-guard");lamp??=load("palace-lamp");const t=stamp/1000;
+   men??=load("palace-guard");lamp??=load("palace-lamp");statue??=load("palace-statue");const t=stamp/1000;
    return [...sentries(stamp).map(q=>({y:q.y,f:()=>{const a=q.walks?Math.min(1,(gap(q)-75)/50):1;if(a>0)guard(c,q,z,stamp,a);}})),
+    // Two stone wolves look at those who come.
+    ...[-1,1].map(side=>({y:gate+215,f:()=>{if(!whole(statue))return;c.save();c.translate(cx+side*362,gate+217);c.scale(side,1);c.drawImage(statue,-79,-232,159,232);c.restore();}})),
     ...lamps.map((p,n)=>({y:p.y,f:()=>{if(lamp.naturalWidth)c.drawImage(lamp,p.x-21,p.y-169,42,175);shine(c,p.x,p.y-119,56,56,.75*flicker(t,n));}})),
     {y:gate+290,f:()=>{c.fillStyle="#ffc65c";for(let i=0;i<20;i++){const u=(t*.3+i*.618)%1,s=Math.max(3,1.2/z)*(1-u*.6);c.globalAlpha=1-u;c.fillRect(cx+(i%2?240:-240)+Math.sin(t*1.7+i*2.4)*13*u+(i%5-2)*8*u,gate+150-125*u,s,s);}c.globalAlpha=1;}}];
   },
-  // The name of the holder on dark metal below the steps, the crest in the frame.
+  // The name of the holder on dark metal below the steps, the crest in the frame. A long name gets a wider plate.
   plate(c,name,crest,color,z){
    art??=load("palace-plate");if(!whole(art))return false;
    const key=[name,crest,color,doc.fonts?.check?.("700 20px Forum")].join("|");
    if(said!==key){
     said=key;board??=make(788,266);const g=board.getContext("2d");g.clearRect(0,0,788,266);g.drawImage(art,0,0,788,254,0,12,788,254);
-    if(crest){g.drawImage(art,792,0,114,118,328,0,132,130);paintCrest(g,crest,394,30,72);}
-    const font=n=>{g.font=`700 ${n}px Forum,Georgia,serif`;};font(52);font(Math.min(52,52*500/g.measureText(name).width));
-    g.textAlign="center";g.textBaseline="middle";g.lineWidth=8;g.strokeStyle="#0b080c";g.strokeText(name,394,163);g.fillStyle=color;g.fillText(name,394,163);
+    if(crest){g.drawImage(art,792,0,114,118,341,0,106,108);paintCrest(g,crest,394,24,60);}
+    const font=n=>{g.font=`700 ${n}px Forum,Georgia,serif`;};font(80);const size=Math.min(80,80*580/g.measureText(name).width);font(size);wide=Math.min(1.3,Math.max(1,64/size));
+    g.textAlign="center";g.textBaseline="middle";g.lineWidth=9;g.strokeStyle="#0b080c";g.strokeText(name,394,154);g.fillStyle=color;g.fillText(name,394,154);
    }
-   const w=Math.max(270,178/z);c.drawImage(board,cx-w/2,gate+325,w,w*266/788);return true;
+   const w=wide*Math.max(175,116/z);c.drawImage(board,cx-w/2,gate+325,w,w*266/788);return true;
   },
   // px: screen pixels for one unit of the map; color: of the clan inside, null for nobody.
   draw(c,px,color){

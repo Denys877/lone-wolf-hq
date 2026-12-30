@@ -22,5 +22,7 @@
 
 `blaze.webp` — пламя пожара: десять кадров из пламени костра `scenes/fire.webp`, клуб дыма посчитан программой.
 
-- `palace-court.webp` — original stone forecourt and approach generated with OpenAI ImageGen for Clan Empire, resized and encoded as transparent WebP.
-- `palace-guard.webp`, `palace-road.webp`, `palace-lamp.webp`, `palace-plate.webp` — собраны сценарием `docs/clan-empire/court.py`. Стражники вырезаны из своих `down0.webp` и `up0.webp`, рамка плашки и кольцо — из своих `ui/dock.webp` и `ui/crest.webp`; камень дороги — «Grey Stone Path», клеть фонаря — «Street Lamp 01» (Poly Haven, CC0), столб фонаря свой (`docs/clan-empire/lamp.html`).
+- `docs/clan-empire/palace-court.webp` (source of `palace-yard.webp`) — original stone forecourt and approach generated with OpenAI ImageGen for Clan Empire, resized and encoded as transparent WebP.
+- `palace-guard.webp`, `palace-lamp.webp`, `palace-plate.webp` — собраны сценарием `docs/clan-empire/court.py`. Стражники вырезаны из своих `down0.webp` и `up0.webp`, рамка плашки и кольцо — из своих `ui/dock.webp` и `ui/crest.webp`; клеть фонаря — «Street Lamp 01» (Poly Haven, CC0), столб свой (`docs/clan-empire/lamp.html`).
+- `palace-yard.webp` — сценарий `docs/clan-empire/yard.py`: площадь из `docs/clan-empire/palace-court.webp`, кусты и камни из своих `bush.webp` и `stones.webp`; «Grey Stone Path», «Stony Dirt Path», «Fern 02», «Grass Medium 01» (Poly Haven, CC0).
+- `palace-statue.webp` — сценарий `docs/clan-empire/statue.py`: каменный волк собран из своих `wolf_level_51.webp` и `wolf_level_01.webp`, постамент свой (`docs/clan-empire/pedestal.html`).

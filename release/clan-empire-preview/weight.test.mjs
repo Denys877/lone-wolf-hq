@@ -5,7 +5,7 @@ import {gzipSync} from "node:zlib";
 import {liveModules,read,root} from "./live-files.mjs";
 // The image checker and the optimizer: budgets in kilobytes. A budget is only
 // raised on purpose: 96 for the wolves of a squad, four walks of six steps in one picture. Explained in .claude/agents/clan-images.md, clan-speed.md.
-const budget={"splash/hero":200,"splash/":48,"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/ground":270,"map/land-":200,"map/palace-vista":280,"map/palace-court":165,"map/palace-keep":180,"map/palace-guard":112,"map/palace-cloth":20,"map/pack":96,"map/":64,"hall/ground":310,"hall/wall":100,"hall/market":64,"hall/":60,"hunt/":25,"battle/place/":88,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
+const budget={"splash/hero":200,"splash/":48,"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/ground":270,"map/land-":200,"map/palace-vista":280,"map/palace-yard":330,"map/palace-keep":180,"map/palace-guard":112,"map/palace-cloth":20,"map/pack":96,"map/":64,"hall/ground":310,"hall/wall":100,"hall/market":64,"hall/":60,"hunt/":25,"battle/place/":88,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
 const pictures=(await readdir(new URL("assets/",root),{recursive:true})).filter(f=>/\.(webp|png|jpe?g)$/.test(f)).sort();
 test("every picture is a WebP within its budget",async()=>{
  const wrong=[];
@@ -59,6 +59,6 @@ test("the code of the game stays light",async()=>{
  // 548 with the Chinese language: a fifth voice, written the same way.
  // 604 with the Arabic language and the page read from right to left.
  // 612 with the living map (608 measured). None of it, nor the rest of the map, is fetched before the camp.
- // 615 with the guards, the lanterns, the mist and the name plate of the palace (613.6 measured); they come with the map only.
+ // 615 with the guards, the lanterns, the statues, the mist and the name plate of the palace (613.6 measured); they come with the map only.
  assert.ok(total<=615,"compressed KB: "+total);
 });

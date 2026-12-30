@@ -101,11 +101,14 @@ test("four guards: two keep the gate, two walk the square smoothly and never und
  }
 });
 test("the name plate hangs below the steps at every zoom and is painted once for each owner",()=>{
- const log=[],put=[],c={drawImage:(...a)=>put.push(a)},real=()=>log.filter(([k])=>k==="fillText").length;
- const doc={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>(...a)=>{log.push([k,...a]);return {addColorStop(){},width:100};},set:()=>true})})},view=createPalace({doc,load:()=>({complete:true,naturalWidth:906})});
+ let long=100;const log=[],put=[],c={drawImage:(...a)=>put.push(a)},real=()=>log.filter(([k])=>k==="fillText").length;
+ const doc={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>(...a)=>{log.push([k,...a]);return {addColorStop(){},width:long};},set:()=>true})})},view=createPalace({doc,load:()=>({complete:true,naturalWidth:906})});
  for(const z of [.16,.45,1.6])assert.equal(view.plate(c,"Red Fang",3,"#fff",z),true);
  assert.equal(real(),1);view.plate(c,"Red Fang",4,"#fff",1);assert.equal(real(),2);
  for(const [,x,y,w] of put){assert.ok(y>=castle.y1+320,"the gate and the steps stay in sight");assert.ok(Math.abs(x+w/2-palace.x)<1);}
+ // On the screen it takes 116 points from afar; a long name widens it a little and stays readable.
+ const at=(name,z)=>{put.length=0;view.plate(c,name,3,"#fff",z);return put[0][3]*z;};
+ assert.equal(Math.round(at("Red Fang",.3)),116);long=1200;assert.ok(at("A very long name of a clan",.3)<=151);long=100;
  const half=createPalace({doc,load:()=>({complete:false,naturalWidth:906})});
  assert.equal(half.plate(c,"Red Fang",3,"#fff",1),false,"half a picture is never painted into a copy");
 });
@@ -113,13 +116,15 @@ test("the approach is loaded once and kept clear of trees",()=>{
  const files=[],keep=createPalace({doc:{createElement:()=>canvasOn([])},load:name=>{files.push(name);return {naturalWidth:1050,naturalHeight:700};}});
  const c=canvasOn([]).getContext("2d");
  keep.ground(c,0);keep.ground(c,100);
- assert.deepEqual(files,["palace-court","palace-road"]);
- keep.scene(c,0,1,()=>Infinity);keep.scene(c,9,1,()=>Infinity);assert.deepEqual(files.slice(2),["palace-guard","palace-lamp"]);
- // The shadows and the light are painted once, not in every frame.
- const made=[],full=createPalace({doc:{createElement:()=>{made.push(1);return canvasOn([]);}},load:()=>({naturalWidth:1050,naturalHeight:700})}),seen=[];
- full.draw({drawImage(){}},1,null);const before=made.length;
+ assert.deepEqual(files,["palace-yard"]);
+ keep.scene(c,0,1,()=>Infinity);keep.scene(c,9,1,()=>Infinity);assert.deepEqual(files.slice(1),["palace-guard","palace-lamp","palace-statue"]);
+ // The ground with its shadows is one picture: one draw in a frame, nothing is baked on the phone but the soft light.
+ const made=[],full=createPalace({doc:{createElement:()=>{made.push(1);return canvasOn([]);}},load:()=>({naturalWidth:1302,naturalHeight:1302})}),seen=[];
  for(let i=0;i<3;i++)full.ground(new Proxy({},{get:(o,k)=>(...q)=>{if(k==="drawImage")seen.push(q);return {addColorStop(){}};},set:()=>true}),i);
- assert.equal(made.length-before,3);assert.equal(seen.filter(q=>q[3]===1480).length,3);
+ assert.equal(made.length,1);assert.equal(seen.filter(q=>q[3]===1480).length,3);
+ // A tree is kept away by its crown, not only by its trunk, and the statues stand in the open.
+ for(const x of [-362,362])assert.ok(onCourt(gateway.x+x,castle.y1+215,40));
+ for(const y of [300,600,900])assert.ok(onCourt(gateway.x+185,castle.y1+y,40),"a crown never hangs over the road");
  assert.ok(onCourt(gateway.x,gateway.y+250));
  assert.ok(!onCourt(gateway.x+500,gateway.y+250));
  assert.equal(lamps.length,4);for(const p of lamps)assert.ok(onCourt(p.x,p.y),"no tree grows into a lantern");
