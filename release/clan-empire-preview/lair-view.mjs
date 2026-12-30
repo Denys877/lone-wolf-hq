@@ -35,7 +35,8 @@ function army(a){
  if(a.boss!==undefined)need(plain(a.boss)&&[a.boss.n,a.boss.dmg,a.boss.start,a.boss.there,a.boss.leave,a.boss.end].every(int));
  if(a.ward!==undefined)need(Array.isArray(a.ward)&&a.ward.every(h=>plain(h)&&Array.isArray(h.units)&&h.units.length===units.length&&[...h.units,h.from,h.until].every(int)&&h.until>=h.from));
  if(a.bonus.carry!==undefined)need(int(a.bonus.carry));
- if(a.fort!==undefined)need(plain(a.fort)&&!!fortOf(a.fort.f)&&[a.fort.n,a.fort.start,a.fort.there].every(int));
+ if(a.fort!==undefined)need(plain(a.fort)&&!!fortOf(a.fort.f)&&[a.fort.n,a.fort.start,a.fort.there].every(int)&&(a.fort.units===undefined||Array.isArray(a.fort.units)&&a.fort.units.length===units.length&&a.fort.units.every(int)));
+ if(a.parts!==undefined)need(Array.isArray(a.parts)&&a.parts.every(k=>plain(k)&&[k.n,k.start,k.end].every(int)&&k.end>=k.start));
  if(a.guard!==undefined)need(plain(a.guard)&&isCell(a.guard.home)&&typeof a.guard.name==="string"&&[a.guard.n,a.guard.start,a.guard.there,a.guard.end??0].every(int));
  need(a.raid===null||plain(a.raid)&&raids.includes(a.raid.id)&&[a.raid.n,a.raid.chance,a.raid.start,a.raid.end].every(int)&&a.raid.end>=a.raid.start&&(a.raid.lead===undefined||leaders.includes(a.raid.lead)));
 }

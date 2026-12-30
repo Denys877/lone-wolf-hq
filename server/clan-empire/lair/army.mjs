@@ -35,6 +35,9 @@ const isHunt=k=>plain(k)&&isSquad(k.units)&&total(k.units)>0&&[k.start,k.there,k
 // fixed at departure, gone and end appear when the squad is called back.
 export const isGuard=k=>plain(k)&&/^[0-9a-f]{8}$/.test(k.id)&&typeof k.v==="string"&&/^[0-9a-f-]{36}$/.test(k.v)&&typeof k.name==="string"&&isCell(k.home)&&isSquad(k.units)&&total(k.units)>0&&
  [k.start,k.there,k.defense].every(whole)&&k.start<=k.there&&(k.gone===undefined&&k.end===undefined||whole(k.gone)&&whole(k.end)&&k.start<=k.gone&&k.gone<=k.end);
+// A part of the squad called home from the palace: the healthy walk in at end, the wounded lie down then.
+export const MAX_PARTS=5;
+const isPart=k=>plain(k)&&isSquad(k.units)&&isSquad(k.hurt)&&total(k.units)+total(k.hurt)>0&&[k.start,k.end,k.until].every(whole)&&k.start<=k.end&&k.end<=k.until;
 export function cleanArmy(a){
  if(a===undefined)return emptyArmy();
  const leaders=cleanLeaders(a?.leaders);
@@ -45,16 +48,19 @@ export function cleanArmy(a){
   a.guard!==undefined&&a.guard!==null&&!isGuard(a.guard)||
   a.boss!==undefined&&a.boss!==null&&!isHunt(a.boss)||
   a.fort!==undefined&&a.fort!==null&&(!plain(a.fort)||![1,2,3,4].includes(a.fort.f)||!isSquad(a.fort.units)||!whole(a.fort.start)||!whole(a.fort.there)||a.fort.there<a.fort.start)||
+  a.parts!==undefined&&(!Array.isArray(a.parts)||a.parts.length>MAX_PARTS||!a.parts.every(isPart))||
   a.train!==null&&(!plain(a.train)||!UNITS.includes(a.train.unit)||!whole(a.train.n)||!span(a.train))||
   a.raid!==null&&(!plain(a.raid)||!Object.hasOwn(RAIDS,a.raid.id)||!isSquad(a.raid.units)||!span(a.raid)||!whole(a.raid.chance)||a.raid.chance>95||
    !isLoot(a.raid.loot)||a.raid.lead!==undefined&&!Object.hasOwn(leaders,a.raid.lead)))throw Error("invalid_lair_state");
  return {...a,march:a.march??null,strike:a.strike??null,boss:a.boss??null,fort:a.fort?{...a.fort,f:1}:null,guard:a.guard??null,leaders};
 }
-export function settleArmy(a,now){
+export function settleArmy({parts=[],...a},now){
  let units=a.units,train=a.train;
+ const walking=parts.filter(k=>k.end>now);
+ for(const k of parts)if(k.end<=now){units=join(units,k.units);if(total(k.hurt))a={...a,hurt:addHurt(a.hurt,{units:k.hurt,from:k.end,until:k.until})};}
  if(train&&train.end<=now){units={...units,[train.unit]:units[train.unit]+train.n};train=null;}
  for(const h of a.hurt)if(h.until<=now)units=join(units,h.units);
- return {...a,units,train,hurt:a.hurt.filter(h=>h.until>now)};
+ return {...a,units,train,hurt:a.hurt.filter(h=>h.until>now),...(walking.length?{parts:walking}:{})};
 }
 // The hero leads the squad: strength, defense and endurance, gear included.
 export const heroBonus=s=>({attack:Math.floor((s?.strength??0)/2),defense:s?.defense??0,places:Math.floor((s?.endurance??0)/5)});
@@ -63,7 +69,7 @@ export function addHurt(hurt,entry){
  if(hurt.length<8)return [...hurt,entry];
  const [a,b,...rest]=hurt;return [{units:join(a.units,b.units),from:Math.min(a.from??a.until,b.from??b.until),until:Math.max(a.until,b.until)},...rest,entry];
 }
-export const headcount=a=>total(a.units)+(a.train?.n??0)+(a.raid?total(a.raid.units):0)+(a.march?total(a.march.units):0)+(a.strike?total(a.strike.units):0)+(a.boss?total(a.boss.units):0)+(a.fort?total(a.fort.units):0)+(a.guard?total(a.guard.units):0)+a.hurt.reduce((n,h)=>n+total(h.units),0);
+export const headcount=a=>total(a.units)+(a.train?.n??0)+(a.raid?total(a.raid.units):0)+(a.march?total(a.march.units):0)+(a.strike?total(a.strike.units):0)+(a.boss?total(a.boss.units):0)+(a.fort?total(a.fort.units):0)+(a.guard?total(a.guard.units):0)+(a.parts??[]).reduce((n,k)=>n+total(k.units)+total(k.hurt),0)+a.hurt.reduce((n,h)=>n+total(h.units),0);
 export const capacity=(level,bonus)=>level?CAPACITY[level]+bonus.places:0;
 export function squadPower(units,bonus){
  const sum=key=>UNITS.reduce((n,id)=>n+units[id]*UNIT[id][key],0);
@@ -107,7 +113,8 @@ export function armyView(a,level,lead,teach,stats,wins){
   ...(a.march?{march:{p:a.march.p,n:total(a.march.units),chance:a.march.chance,start:a.march.start,there:a.march.there,leave:a.march.leave,end:a.march.end}}:{}),
   ...(a.strike?{strike:{home:a.strike.home,name:a.strike.name,n:total(a.strike.units),start:a.strike.start,there:a.strike.there,leave:a.strike.leave,end:a.strike.end}}:{}),
   ...(a.boss?{boss:{n:total(a.boss.units),dmg:a.boss.dmg,start:a.boss.start,there:a.boss.there,leave:a.boss.leave,end:a.boss.end}}:{}),
-  ...(a.fort?{fort:{f:a.fort.f,n:total(a.fort.units),start:a.fort.start,there:a.fort.there}}:{}),
+  ...(a.fort?{fort:{f:a.fort.f,n:total(a.fort.units),units:UNITS.map(id=>a.fort.units[id]),start:a.fort.start,there:a.fort.there}}:{}),
+  ...(a.parts?.length?{parts:a.parts.map(k=>({n:total(k.units)+total(k.hurt),start:k.start,end:k.end}))}:{}),
   ...(a.guard?{guard:{home:a.guard.home,name:a.guard.name,n:total(a.guard.units),start:a.guard.start,there:a.guard.there,...(a.guard.end===undefined?{}:{end:a.guard.end})}}:{}),
   minSquad:MIN_SQUAD,raids:Object.keys(RAIDS).map(id=>({id,...raidOffer(id,a.units,bonus),
    led:Object.fromEntries(Object.keys(a.leaders).map(k=>{const o=raidOffer(id,a.units,bonus,leadership(k,a.leaders[k]));return [k,{ms:o.ms,chance:o.chance}];}))})),

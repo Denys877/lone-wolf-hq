@@ -112,18 +112,18 @@ export function awayLines(a,w,t,now){
   const gone=m.leave??m.there,[word,until]=now<m.there?[w.there,m.there]:m.end===undefined||now<gone?[w.stays,m.end===undefined?0:gone]:now<m.end?[w.homeward,m.end]:[w.arrived,0];
   return icon+" "+name+" · 👥 "+m.n+" · "+word+(until?" "+duration(until-now,t):"");
  };
- return [["march","🗺",w.onMap],["strike","⚔️",a.strike?.name],["boss","👹",w.boss],["guard","🛡",a.guard?.name],["fort","🏰",w.palace]].filter(([k])=>a[k]).map(([k,icon,name])=>trip(a[k],icon,name));
+ return [["march","🗺",w.onMap],["strike","⚔️",a.strike?.name],["boss","👹",w.boss],["guard","🛡",a.guard?.name],["fort","🏰",w.palace]].filter(([k])=>a[k]).map(([k,icon,name])=>trip(a[k],icon,name)).concat((a.parts??[]).map(k=>trip({n:k.n,there:k.start,leave:k.start,end:k.end},"🏰",w.palace)));
 }
 // Every occupied place once: at home, away, wounded, in training.
 export function crewLine(a,w){
  const sum=k=>a.units.reduce((n,u)=>n+u[k],0),home=sum("ready"),hurt=sum("hurt"),learn=a.train?.n??0;
  return ["🏠","🗺","🩹","🎓"].map((icon,i)=>[icon+" "+w.crew[i],[home,a.used-home-hurt-learn,hurt,learn][i]]).filter(([,n],i)=>i<2||n).map(([label,n])=>label+": "+n).join(" · ");
 }
-// How many of each kind leave, and one clear answer before they do.
-function openDisband(doc,units,{language,run}){
+// How many of each kind leave, and one clear answer before they do. least: so many must stay.
+export function openLeave(doc,units,{language,title,note,least=0,leave}){
  const w=wordsFor(language),t=serviceWords(language),dialog=openDialog(doc,"goods-form"),home=units.filter(u=>u.ready),all=home.reduce((n,u)=>n+u.ready,0);
  const el=(tag,text,to=dialog)=>{const n=doc.createElement(tag);if(text)n.textContent=text;to.append(n);return n;};
- let ready=false;el("h3",w.disband);
+ let ready=false;el("h3",title);
  const rows=home.map(u=>{
   const row=el("div"),text=el("span","",row),less=el("button","−",row),slider=el("input","",row),more=el("button","+",row);row.className="unit-steps";
   // The skin paints the last button of a row as the answer.
@@ -132,14 +132,14 @@ function openDisband(doc,units,{language,run}){
   for(const [b,d] of [[less,-1],[more,1]]){b.type="button";b.setAttribute("aria-label",w.units[u.id][1]+" "+(d<0?"−1":"+1"));b.onclick=()=>{slider.value=Number(slider.value)+d;show();};}
   return {u,text,slider,less,more};
  }),count=id=>Number(rows.find(r=>r.u.id===id)?.slider.value??0);
- const sum=el("p");sum.className="pay-sum";el("p",w.forever);
+ const sum=el("p");sum.className="pay-sum";const about=el("p");
  const no=el("button",t.no),yes=el("button");no.type=yes.type="button";no.autofocus=true;
  const show=()=>{
   let n=0;for(const r of rows){n+=count(r.u.id);r.text.textContent=w.units[r.u.id].join(" ")+": "+count(r.u.id)+" / "+r.u.ready;r.less.disabled=!count(r.u.id);r.more.disabled=count(r.u.id)>=r.u.ready;}
-  sum.textContent=w.disband+": "+n+" / "+all;yes.textContent=t.pay+" · "+n+" / "+all;yes.disabled=!n||!ready;
+  about.textContent=note(count);sum.textContent=title+": "+n+" / "+all;yes.textContent=t.pay+" · "+n+" / "+all;yes.disabled=!n||all-n<least||!ready;
  };
  no.onclick=()=>dialog.close();
- yes.onclick=()=>{if(yes.disabled)return;yes.disabled=true;dialog.close();run("disband:"+units.map(u=>count(u.id)).join("."));};
+ yes.onclick=()=>{if(yes.disabled)return;yes.disabled=true;dialog.close();leave(units.map(u=>count(u.id)).join("."));};
  setTimeout(()=>{ready=true;show();},500);
  show();dialog.showModal();
 }
@@ -189,7 +189,7 @@ export function renderArmy(kit,root,{snapshot,now,language,onBuy:buy,onError},re
   const tab=view.tab??(a.raid||ready>=a.minSquad?"raids":"hire"),tabs=add("div",undefined,"army-tabs");
   for(const id of ["raids","hire",...(a.leaders?["leaders"]:[])])choice(w.tabs[id],id,tab===id,v=>{view.tab=v;},tabs);
   const hire=()=>{
-  if(ready){const b=button(w.disband+"…","disband",false);b.onclick=()=>{if(!b.disabled)openDisband(root.ownerDocument,a.units,{language,run:command=>void kit.order(command)});};}
+  if(ready){const b=button(w.disband+"…","disband",false);b.onclick=()=>{if(!b.disabled)openLeave(root.ownerDocument,a.units,{language,title:w.disband,note:()=>w.forever,leave:order=>void kit.order("disband:"+order)});};}
   for(const u of a.units){
    const card=add("article",undefined,"lair-card");
    foldCard(card,add("h3",w.units[u.id].join(" ")+" · "+w.ready+" "+u.ready+(u.hurt?" · "+w.hurt+" "+u.hurt:""),"",card),"unit-"+u.id);

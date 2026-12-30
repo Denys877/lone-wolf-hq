@@ -51,5 +51,6 @@ test("the code of the game stays light",async()=>{
  // 422 with the arrows over its long texts.
  // 423 with the yard that slides under the finger.
  // 432 with the outer market: the counter, the sale and its help in three languages.
- assert.ok(total<=432,"compressed KB: "+total);
+ // 433 with the part of a squad that may leave the palace.
+ assert.ok(total<=433,"compressed KB: "+total);
 });

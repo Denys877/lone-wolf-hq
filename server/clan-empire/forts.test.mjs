@@ -117,7 +117,7 @@ test("the land of the own stronghold gives a quarter more, within the daily limi
 });
 test("the snapshot and the map answer pass the checks of the page; old saves open unchanged",async()=>{
  const w=world([A]),[a]=w.players;assert.equal(cleanLair(newLair(T)).army.fort,null);
- await a.act("fort-send:1:0.3.0");assert.deepEqual(validateLair(lairView(a.lair,w.now,1,undefined,undefined,{map:true})).army.fort,{f:1,n:3,start:T,there:a.lair.army.fort.there});
+ await a.act("fort-send:1:0.3.0");assert.deepEqual(validateLair(lairView(a.lair,w.now,1,undefined,undefined,{map:true})).army.fort,{f:1,n:3,units:[0,3,0],start:T,there:a.lair.army.fort.there});
  const read=createMapService({verifySession:async()=>({provider:"telegram",subject:"7"}),memory:memoryOf(()=>({...districtRows(w),forts:w.raw(a)}))});
  assert.ok(isForts((await read({proof:"x",area:"75.75.124.124"})).forts));assert.throws(()=>fortWorld({}),/invalid_database_response/);
  assert.throws(()=>cleanLair({...a.lair,army:{...a.lair.army,fort:{f:9}}}),/invalid_lair_state/);
@@ -146,4 +146,25 @@ test("every wolf of the clan that took the palace gets the prize once in a lifet
  // Taken again: whoever has been paid already gets nothing more.
  await b.act("fort-send:1:"+all);b.arrive();assert.equal(b.view().list[0].owner.mine,true);await assert.rejects(b.act("fort-prize"),/lair_unavailable/);await late.act("fort-prize");assert.equal(late.paid.length,1);
  await assert.rejects(a.act("fort-prize:1"),/invalid_request/);
+});
+test("part of the squad goes home, the rest hold the palace, and nobody is lost on the way",async()=>{
+ const w=world([A]),[a]=w.players;w.roll=winning(5);
+ await assert.rejects(a.act("fort-part:0.1.0"),/lair_unavailable/);
+ await a.act("fort-send:1:"+all);await assert.rejects(a.act("fort-part:0.1.0"),/lair_unavailable/,"still on the way");a.arrive();
+ const before=a.view().list[0].squads[0].defense,saved=JSON.stringify(a.lair),strong=w.rows[0].state.coming[0].d;
+ for(const bad of ["fort-part:0.0.0","fort-part:0.21.0","fort-part:1.0.0","fort-part:0.20.18","fort-part:0.20.20"])await assert.rejects(a.act(bad),/lair_unavailable/,bad);
+ for(const bad of ["fort-part","fort-part:1.2","fort-part:01.0.0","fort-part:0.1.0:0"])await assert.rejects(a.act(bad),/invalid_request/,bad);
+ assert.equal(JSON.stringify(a.lair),saved);
+ const id=randomUUID(),out=await a.act("fort-part:0.5.15",id);assert.deepEqual(await a.act("fort-part:0.5.15",id),out,"sent once");
+ assert.equal(out.end,w.now+fortWalk(a.lair.map.home,FORTS[0].cell));
+ // 20 guards and 20 fangs: 280 of defense; 15 and 5 of them: 170. One fight is behind them.
+ const v=a.view().list[0];assert.equal(v.squads[0].n,20);assert.equal(v.squads[0].defense,Math.floor(Math.floor(strong*170/280)*FORT.tired.defense));assert.ok(v.squads[0].defense<before&&v.owner.mine);
+ assert.deepEqual(a.lair.army.fort.units,{scout:0,guard:15,fang:5});assert.equal(headcount(a.lair.army),40);
+ const l=validateLair(JSON.parse(JSON.stringify(lairView(a.lair,w.now,1,undefined,undefined,{map:true}))));assert.deepEqual(l.army.fort.units,[0,15,5]);assert.deepEqual([l.army.parts[0].n,l.army.parts[0].end,l.army.used],[20,out.end,40]);
+ // At the gate the healthy are free at once, the one with a wound lies down.
+ w.now=out.end;const army=lairView(a.lair,w.now,1,undefined,undefined,{map:true}).army;
+ assert.equal(army.parts,undefined);assert.equal(army.units.reduce((n,u)=>n+u.ready,0),19);assert.equal(army.units.reduce((n,u)=>n+u.hurt,0),1);assert.equal(army.used,40);assert.ok(army.healAt>w.now);
+ // Only five groups may be on the road, then the rest are called home as before.
+ for(let i=0;i<5;i++)await a.act("fort-part:0.1.0");await assert.rejects(a.act("fort-part:0.1.0"),/lair_unavailable/);
+ const back=await a.act("fort-back");assert.equal(a.view().list[0].owner,null);w.now=back.end;await a.act("fort-home");assert.equal(headcount(a.lair.army),40);assert.equal(a.lair.army.parts,undefined);
 });

@@ -129,6 +129,8 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  const denLevel=()=>snapshot?.lair?.buildings?.find(b=>b.id==="den")?.level??1;
  // The list of the map is fresher than the last snapshot, so it warns first.
  const holds=()=>world?.forts?.list??null,garrison=()=>snapshot?.lair?.army?.fort??null;
+ // Those called home from the palace while the others stay there.
+ const walkers=()=>(snapshot?.lair?.army?.parts??[]).map(k=>({f:1,start:k.start,there:k.start,leave:k.start,end:k.end}));
  const threatsAt=now=>{const all=new Map((own()?.threats??[]).map(x=>[x.name,x.there]));if(own()?.strikes)for(const p of world?.players??[])if(!p.me&&p.strike?.home===own().home)all.set(p.name,p.strike.there);return [...all].map(([name,there])=>({name,there})).filter(x=>x.there>now).sort((a,b)=>a.there-b.there);};
  // Until when the own lair burns. The list may still show the fire the rain has just put out.
  const RAIN=5000;let rain={of:0,at:0};
@@ -253,7 +255,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
    if(p.fight){moving=true;items.push({y:p.y+231,f:()=>drawClash(c,img.clash,p,stamp,calm)});}else if(dome&&view.z>.4)glow=true;}
   if(picked?.free){const p=heart(picked.cell);c.strokeStyle="#ffe29a";c.lineWidth=4;c.setLineDash([12,10]);c.strokeRect(p.x-122,p.y-162,244,244);c.setLineDash([]);}
   const squads=[];
-  for(const p of dens)for(const m of [p.march,p.strike,p.hunt,sieges.find(x=>x.home===p.home)])if(m&&now<m.end){
+  for(const p of dens)for(const m of [p.march,p.strike,p.hunt,sieges.find(x=>x.home===p.home),...(p.me?walkers():[])])if(m&&now<m.end){
    const goal=m.p?pointOf(m.p).cell:m===p.hunt?huntCell(m):m.f?fortOf(m.f).cell:m.home,den=m===p.strike,end=goalOf(goal,den),war=!m.p;
    // The squad stops before the walls, the line turns to the middle of the lair and goes under it.
    // A road that never crosses the screen costs nothing.
@@ -330,7 +332,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
   // A place that has just appeared or gone is drawn at once, and its card closes.
   const here=spots().map(p=>p.id),stand=here.join();
   if(stand!==standing){standing=stand;wake();}
-  if(world&&(world.forts?.moving.length||players().some(p=>p.march||p.strike||p.hunt)))wake();
+  if(world&&(world.forts?.moving.length||walkers().some(k=>k.end>clock())||players().some(p=>p.march||p.strike||p.hunt)))wake();
   if(picked?.id&&world&&!until(picked.id)&&(!isLive(picked.id,now,openAt(sectorOf(pointOf(picked.id).cell)))||world.closed.some(c=>c[0]===picked.id&&c[1]>now))){picked=null;draw(true);}
  }
  const back=r=>["collect","regroup","rally","fort-home","fort-prize","guard-home"].includes(r?.command)||!!r?.command?.startsWith("trophy:");
@@ -346,7 +348,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{}}){
  function draw(force){
   if(!shown())return;
   const busy=!!(state.busy||state.pending||state.refreshRequired),a=snapshot?.lair?.army,m=march();
-  const key=JSON.stringify([picked,language,busy,m?.p,a?.units.map(u=>u.ready),own(),burning()>clock()&&burning(),snapshot?.lair?.haste?.rain,strike()?.home,!!squad(),garrison(),post(),picked?.fort&&[holds(),world?.forts?.me,holds()?.[picked.fort-1]?.truce>clock()],picked?.kind==="boss"&&[lord(),awake(clock())],facing(),facing()?.shield>clock(),own()?.calm>clock(),tied(),snapshot?.wallet.crystals,world?.clan,snapshot?.wallet.gold,snapshot?.character.energy,picked?.id&&until(picked.id),picked?.name,picked?.level]);
+  const key=JSON.stringify([picked,language,busy,m?.p,a?.units.map(u=>u.ready),own(),burning()>clock()&&burning(),snapshot?.lair?.haste?.rain,strike()?.home,!!squad(),garrison(),a?.parts?.filter(k=>k.end>clock()).length,post(),picked?.fort&&[holds(),world?.forts?.me,holds()?.[picked.fort-1]?.truce>clock()],picked?.kind==="boss"&&[lord(),awake(clock())],facing(),facing()?.shield>clock(),own()?.calm>clock(),tied(),snapshot?.wallet.crystals,world?.clan,snapshot?.wallet.gold,snapshot?.character.energy,picked?.id&&until(picked.id),picked?.name,picked?.level]);
   // Numbers somebody is typing stay, whatever arrives meanwhile.
   if(!force&&(key===drawn||picked?.nav)){tick();return;}
   drawn=key;update=()=>{};card.hidden=!picked;aside.hidden=!!picked;card.replaceChildren();

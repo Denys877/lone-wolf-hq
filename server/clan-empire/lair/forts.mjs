@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {UNITS,bury,total,wound} from "./army.mjs";
+import {MIN_SQUAD,UNITS,bury,squadPower,total,wound} from "./army.mjs";
 import {FORT,FORTS,FORT_PRIZE,FORT_WHY} from "../../../release/clan-empire-preview/fort-world.mjs";
 import {fallen,isCell,strikeChance} from "../../../release/clan-empire-preview/map-world.mjs";
 // The palace is shared by everybody and saved in the first of four rows; the other
@@ -119,6 +119,16 @@ export function recall(world,now){
  if(place?.phase!=="in")return null;
  return {end:now+world.forts.find(f=>f.id===place.f).squads.filter(s=>s.k===world.me).map(s=>s.there-s.start)[0],
   world:settleForts(change(world,place.f,f=>({...f,squads:f.squads.filter(s=>s.k!==world.me),gone:[...f.gone,...f.squads.filter(s=>s.k===world.me).map(s=>leaves(s,now,"recall"))]})),now).world};
+}
+// Some of the squad go home, the others stay and hold the palace. Strength was fixed at
+// departure, so it shrinks by the share of those who leave; the bruises are shared too.
+export function recallPart(world,u,now){
+ const place=whereIs(world,world.me);
+ if(place?.phase!=="in")return null;
+ const s=world.forts.find(f=>f.id===place.f).squads.find(x=>x.k===world.me),rest=Object.fromEntries(UNITS.map(id=>[id,s.u[id]-u[id]]));
+ if(!total(u)||UNITS.some(id=>rest[id]<0)||total(rest)<MIN_SQUAD)return null;
+ const plain={attack:0,defense:0},before=squadPower(s.u,plain),after=squadPower(rest,plain),left={...s,u:rest,a:Math.floor(s.a*after.attack/before.attack),d:Math.floor(s.d*after.defense/before.defense)};
+ return {rest,end:now+s.there-s.start,...wound(u,Math.floor(total(u)*bruises(s)/100)),world:change(world,place.f,f=>({...f,squads:f.squads.map(x=>x.k===world.me?left:x)}))};
 }
 // The squad stands at its own gate again, or nobody remembers it any more.
 export function comeHome(world,army,now){
