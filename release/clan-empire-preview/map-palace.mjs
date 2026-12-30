@@ -50,13 +50,50 @@ function dye(make,o,art,cloth,color){
 const maker=doc=>(w,h)=>{const o=doc.createElement("canvas");o.width=w;o.height=h;return o;};
 // Loaded once, the first time the middle of the map comes near the screen. Small copies are kept
 // for far zooms, so the spires do not flicker under a moving finger.
+const cx=X+W/2,gate=castle.y1;
+export function onCourt(x,y){
+ return ((x-cx)/665)**2+((y-gate+150)/300)**2<1||Math.abs(x-cx)<285&&y>gate&&y<gate+405;
+}
+// Pause at both ends of a patrol. Guards are scenery and never enter the army list.
+export function sentry(side,stamp){
+ const t=(stamp+ (side>0?2100:0))%12000,back=t>=6000,u=t%6000;
+ const progress=Math.min(1,u/5000),d=155+280*(back?1-progress:progress);
+ return {x:cx+side*d,y:gate+43-.00062*d*d,dx:back?-side:side,dy:back?1:-1,i:side>0?1:2,still:u>=5000};
+}
 export function createPalace({doc,load}){
- let sheet=null,linen=null,dyed,copies=[];const make=maker(doc);
+ let court,paving,shade,sheet=null,linen=null,dyed,copies=[];const make=maker(doc);
  function dress(color){
   copies=[dye(make,copies[0]??make(...SHEET),sheet,linen,color)];dyed=color;
   for(let i=1;i<3;i++){const p=copies[i-1],n=make(Math.ceil(p.width/2),Math.ceil(p.height/2)),c=n.getContext("2d");c.imageSmoothingQuality="high";c.drawImage(p,0,0,n.width,n.height);copies.push(n);}
  }
  return {
+  ground(c,stamp){
+   court??=load("palace-court");
+   if(court.naturalWidth){
+    if(!paving){
+     const w=court.naturalWidth,h=court.naturalHeight;
+     paving=make(w,h);const g=paving.getContext("2d"),fade=g.createLinearGradient(0,h*.88,0,h);
+     g.drawImage(court,0,0);fade.addColorStop(0,"#000");fade.addColorStop(1,"transparent");
+     g.globalCompositeOperation="destination-in";g.fillStyle=fade;g.fillRect(0,0,w,h);
+    }
+    c.drawImage(paving,cx-640,gate-410,1280,720);
+    for(const side of [-1,1])flame(c,cx+side*240,gate+165,stamp/1000,25);
+   }
+   // Cache a silhouette once, then project the spires across the paving.
+   if(!sheet?.naturalWidth)return;
+   if(!shade){
+    shade=make(315,234);const g=shade.getContext("2d");
+    g.drawImage(sheet,0,0,315,234);g.globalCompositeOperation="source-in";
+    g.fillStyle="#100c19";g.fillRect(0,0,315,234);
+   }
+   c.save();c.translate(cx,gate-60);c.transform(1,0,-.48,.24,0,0);
+   c.globalAlpha=.17;
+   for(const i of [-12,0,12])c.drawImage(shade,-W/2+i,-H+340+i,W,H);
+   c.restore();
+  },
+  haze(c,stamp){
+   for(const side of [-1,1])drawMist(c,doc,{x:cx+side*415+38*Math.sin(stamp/3700+side),y:gate-134,r:205});
+  },
   // px: screen pixels for one unit of the map; color: of the clan inside, null for nobody.
   draw(c,px,color){
    sheet??=load("palace-keep");linen??=load("palace-cloth");if(!sheet.naturalWidth)return false;
