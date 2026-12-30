@@ -13,7 +13,7 @@ import * as probes from "./render-alpha-runtime.mjs";
 import {newLair,cleanLair} from "./lair/rules.mjs";
 import {newHome} from "./lair/map.mjs";
 import {emptyArmy,total} from "./lair/army.mjs";
-import {pickHome} from "../../release/clan-empire-preview/map-world.mjs";
+import {at,pickHome} from "../../release/clan-empire-preview/map-world.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -22,7 +22,7 @@ const origin="https://fixture.onrender.com",hash=s=>createHash("sha256").update(
 const owner=connect("empire_alpha_owner","local-owner-only"),password=randomBytes(32).toString("hex");let runtime,server;
 try{
  await provisionRenderAlpha({sql:owner,runtimePassword:password,confirmed:true});
- for(const m of MIGRATIONS.slice(0,-1))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
+ for(const m of MIGRATIONS.slice(0,-2))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
  runtime=connect("render_alpha_login",password);
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"}),p=n=>probes["create"+n+"Probe"](runtime),known=s=>Number(s)>=81000&&Number(s)<81000+N;
  const handle=createClosedAlpha({enabled:true,botToken:"fixture",origin,...driver,rateSecret:"x".repeat(64),rateLimit:async()=>true,extended:true,random:()=>.9,allowSubject:known,salesAvailable:async()=>true,battlesAvailable:p("Battle"),bossesAvailable:p("Boss"),wildsAvailable:p("Wild"),lairsAvailable:p("Lair"),mapAvailable:p("Map"),strikesAvailable:p("Strike"),worldBossAvailable:p("WorldBoss"),clansAvailable:p("Clan"),clanWorkAvailable:p("ClanWork"),guardsAvailable:p("Guard"),fortsAvailable:p("Fort"),questsAvailable:p("Quest")});
@@ -45,7 +45,7 @@ try{
  const sum=async i=>{const {army:a}=await lair(i);return total(a.units)+a.hurt.reduce((n,h)=>n+total(h.units),0)+(a.guard?total(a.guard.units):0)+(a.strike?total(a.strike.units):0);};
  // Before the migration: raids work as they did, the new order is refused.
  assert.equal((await guard(2)).error,"lair_unavailable");assert.equal((await view(1)).map.guards,undefined);
- assert.deepEqual(await applyAlphaUpgrade(owner),["guards"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
+ assert.deepEqual(await applyAlphaUpgrade(owner),["guards","burning"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);
  assert.equal(await probes.auditRenderRuntime(runtime,{requireTls:false}),true);assert.deepEqual((await view(1)).map.guards,[]);
  // Two devices, one order; five clanmates at once, three places.
  const id=randomUUID(),both=await Promise.all([guard(2,"0.40.0",id),guard(2,"0.40.0",id)]);assert.deepEqual(both[0],both[1]);assert.ok(both[0].end>now);
@@ -78,6 +78,18 @@ try{
  const back=randomUUID(),won=await Promise.all([act(8,"regroup",back),act(8,"regroup",back),act(w,"dust-day"),view(w),view(8)]);assert.ok(won.every(r=>!r.error),JSON.stringify(won.slice(0,3)));assert.deepEqual(won[0],won[1]);
  const {loot}=won[0];assert.ok(won[0].won&&loot.gold>0&&loot.wood>0);assert.deepEqual([await gold(8),await gold(w)],[had[0]+loot.gold,had[1]-loot.gold]);assert.ok(loot.gold<=had[1]*.3&&(await lair(w)).wood<wood+600);
  assert.equal((await act(8,"regroup")).error,"lair_unavailable");assert.equal((await act(w,"rest")).error!=="internal_error",true);assert.deepEqual([await gold(8),await gold(w)],[had[0]+loot.gold,had[1]-loot.gold]);
+ // A robbed lair burns for an hour: a stranger sees it before anybody has counted the battle, the rain ends it for all.
+ {
+  const min=60000,t3=Date.now(),until=t3+50*min,{x,y}=at(homes[w]),area=[x-2,y-2,x+2,y+2].map(n=>Math.max(0,n)).join("."),seen=async i=>(await call(i,"map/read",{area})).players.find(p=>p.home===homes[w]);
+  await set(w,["map"],{shield:0,fire:0});await set(8,["army","units"],{guard:40});await owner.unsafe("update clan_empire.wallets set crystals=5 where account_id=$1",[ids[w]]);
+  assert.ok((await act(8,"strike:"+homes[w]+":0.40.0")).end);await set(8,["army","strike"],{start:t3-20*min,there:t3-10*min,leave:t3-9*min,end:t3+10*min,roll:0});
+  const saw=await seen(0);assert.equal(saw.fire,until,JSON.stringify(saw));assert.equal((await lair(w)).map.fire,0,"reading the map saves nothing");assert.equal((await view(w)).map.fire,until);
+  assert.equal((await act(w,"haste:rain:"+until)).error,"lair_unavailable");assert.equal((await act(w,"buy:rain.1:2")).bought,"rain");assert.equal((await seen(w)).fire,until);
+  const rains=await Promise.all([1,2].map(()=>act(w,"haste:rain:"+until)));assert.equal(rains.filter(r=>r.haste==="rain").length,1,JSON.stringify(rains));
+  assert.equal((await seen(w)).fire,undefined);assert.equal((await view(w)).map.fire,undefined);
+  await set(8,["army","strike"],{end:Date.now()-1});assert.equal((await act(8,"regroup")).won,true);assert.equal((await seen(8)).fire,undefined,"counting the raid does not light it again");
+ }
+ console.log("PASS a robbed lair burns on the map of a stranger at once, one rain of two devices puts it out, the loot still comes home.");
  console.log("PASS a won raid takes gold once: "+loot.gold+" gold and "+loot.wood+" wood changed hands, the raided lair still obeys.");
  // Direct access stays closed: only the owner of a squad that is home, only that lair.
  const as=(account,q,args)=>runtime.begin(async tx=>{await tx.unsafe("set local role render_alpha_hunt");await tx.unsafe("select set_config('clan_empire.alpha_account',$1,true)",[account]);return tx.unsafe(q,args);}),state=JSON.stringify((await owner.unsafe("select lair_state as s from clan_empire.characters where account_id=$1",[ids[1]]))[0].s);

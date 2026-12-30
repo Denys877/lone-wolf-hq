@@ -11,9 +11,10 @@ export const isDustOrder=c=>/^dust:((den|sawmill|store|barracks|wall)\.([1-9]|10
 // The horn calls an expedition home an hour earlier, a few times a day; the feather
 // brings a squad that already walks home from a raid back at once. The road to a
 // neighbour is never shortened: whoever is attacked keeps the time to call for help.
-export const HORN=60*minute,HORN_DAY=3,HASTE_IDS=Object.freeze(["horn","feather"]),HASTE_SIGN=Object.freeze({horn:"📯",feather:"🪶"});
-export const isHasteOrder=c=>/^haste:(horn|feather):(0|[1-9]\d{0,15})$/.test(c);
-export const isHaste=h=>h!==null&&typeof h==="object"&&[h.horn,h.feather,h.left].every(int);
+// The rain puts out the fire of a robbed lair, which only looks bad and takes nothing.
+export const HORN=60*minute,HORN_DAY=3,HASTE_IDS=Object.freeze(["horn","feather","rain"]),HASTE_SIGN=Object.freeze({horn:"📯",feather:"🪶",rain:"🌧️"});
+export const isHasteOrder=c=>/^haste:(horn|feather|rain):(0|[1-9]\d{0,15})$/.test(c);
+export const isHaste=h=>h!==null&&typeof h==="object"&&[h.horn,h.feather,h.rain,h.left].every(int);
 const int=n=>Number.isSafeInteger(n)&&n>=0;
 export const isDust=d=>d!==null&&typeof d==="object"&&!Array.isArray(d)&&DUST_IDS.every(id=>int(d[id])&&d[id]<=DUST_MAX);
 export const dustText=(gain,t)=>DUST_IDS.filter(id=>gain?.[id]).map(id=>"🌙 "+(id==="q"?"15 "+t.m:(id==="h"?1:8)+" "+t.h)+" ×"+gain[id]).join(" · ");

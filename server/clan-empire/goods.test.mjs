@@ -82,12 +82,12 @@ test("moon dust never costs less than finishing at once, horns and feathers are 
  const w=world();await w.act("buy:dustq.5:5");await w.act("buy:duste.1:15");await w.act("buy:horn.1:3");await w.act("buy:feather.20:60");
  assert.deepEqual([w.lair.dust.q,w.lair.dust.e,w.lair.haste.horn,w.lair.haste.feather,w.crystals],[10,1,1,20,417]);
  w.lair.haste.feather=98;const had=w.crystals;await assert.rejects(w.act("buy:feather.5:15"),/lair_unavailable/);assert.equal(w.crystals,had);
- assert.deepEqual(validateLair(lairView(w.lair,T,15)).haste,{horn:1,feather:98,left:HORN_DAY});
+ assert.deepEqual(validateLair(lairView(w.lair,T,15)).haste,{horn:1,feather:98,rain:0,left:HORN_DAY});
  w.lair.haste.horn=-1;assert.throws(()=>cleanLair(w.lair),/invalid_lair_state/);
 });
 test("a horn takes an hour off this very expedition, three times a day",async()=>{
  const w=world(),HOUR=3600000,raid=(start,ms)=>({id:"ruins",units:{scout:3,guard:0,fang:0},start,end:start+ms,chance:50,loot:{gold:1,wood:1,materials:{}}});
- w.lair.haste={horn:9,feather:0,d:0,n:0};w.lair.army.raid=raid(T,8*HOUR);
+ w.lair.haste={horn:9,feather:0,rain:0,d:0,n:0};w.lair.army.raid=raid(T,8*HOUR);
  const id=randomUUID(),r=await w.act("haste:horn:"+T,id);assert.deepEqual(await w.act("haste:horn:"+T,id),r);assert.equal(r.end,T+8*HOUR-HORN);assert.equal(w.lair.haste.horn,8);
  await assert.rejects(w.act("haste:horn:"+(T-1)),/lair_unavailable/);
  await w.act("haste:horn:"+T);w.lair.army.raid=raid(T,HOUR/2);assert.equal((await w.act("haste:horn:"+T)).end,T);
@@ -98,8 +98,17 @@ test("a horn takes an hour off this very expedition, three times a day",async()=
 });
 test("a feather works only on the way home, never towards a neighbour",async()=>{
  const w=world(),m=60000,strike={v:"11111111-1111-4111-8111-111111111111",name:"B",home:15,level:3,start:T-20*m,there:T+m,leave:T+2*m,end:T+30*m,units:{scout:3,guard:0,fang:0},attack:80,carry:1,roll:0,gold:0};
- w.lair.haste={horn:0,feather:2,d:0,n:0};w.lair.army.strike=strike;
+ w.lair.haste={horn:0,feather:2,rain:0,d:0,n:0};w.lair.army.strike=strike;
  await assert.rejects(w.act("haste:feather:"+strike.start),/lair_unavailable/);w.now=T+m+1;await assert.rejects(w.act("haste:feather:"+strike.start),/lair_unavailable/);
  w.now=T+5*m;await w.act("haste:feather:"+strike.start);assert.deepEqual([w.lair.army.strike.end,w.lair.army.strike.there,w.lair.haste.feather],[w.now,strike.there,1]);
  await assert.rejects(w.act("haste:feather:"+strike.start),/lair_unavailable/);assert.equal(w.lair.haste.feather,1);
+});
+
+test("the rain puts out this very fire once and is not spent without a fire",async()=>{
+ const w=world(),until=T+1800000;await w.act("buy:rain.1:2");
+ await assert.rejects(w.act("haste:rain:"+until),/lair_unavailable/);assert.equal(w.lair.haste.rain,1);
+ w.lair.map={...w.lair.map??{home:15,moved:true,day:null,used:[]},fire:until};
+ await assert.rejects(w.act("haste:rain:"+(until-1)),/lair_unavailable/);
+ const id=randomUUID(),r=await w.act("haste:rain:"+until,id);assert.equal(r.haste,"rain");assert.deepEqual([w.lair.map.fire,w.lair.haste.rain],[0,0]);assert.deepEqual(await w.act("haste:rain:"+until,id),r);
+ w.lair.haste.rain=1;w.lair.map.fire=until;w.now=until;await assert.rejects(w.act("haste:rain:"+until),/lair_unavailable/);assert.equal(w.lair.haste.rain,1);
 });

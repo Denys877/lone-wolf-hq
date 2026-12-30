@@ -6,7 +6,7 @@ import {ROLES,isBanner} from "../../../release/clan-empire-preview/clan-world.mj
 import {DISTRICTS,FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
 // The player's own part of the world map, kept inside the lair state:
 // {home, moved, calm (no raids by this player until then), day:{d,gold,wood,items}, used, d (the district, the first one when absent)}. The world boss adds boss. Raids add shield (safe until),
-// struck (the last raid already counted), helped (wounded of the squads that guard this lair, see strikes.mjs), log (recent battles) and spy.
+// fire (a robbed lair burns until then), struck (the last raid already counted), helped (wounded of the squads that guard this lair, see strikes.mjs), log (recent battles) and spy.
 // Who lives where is read from the homes of all players; a place that somebody
 // has set out for is a row of map_taken. "used" belongs to the first small map.
 const whole=n=>Number.isSafeInteger(n)&&n>=0;
@@ -15,7 +15,7 @@ export function cleanMap(m){
  if(m===undefined||m===null)return null;
  const d=m?.day;
  if(!plain(m)||!isCell(m.home)||typeof m.moved!=="boolean"||m.d!==undefined&&!DISTRICTS.some(x=>x.id===m.d)||d!==null&&(!plain(d)||![d.d,d.gold,d.wood,d.items].every(whole))||
-  ![m.shield??0,m.struck??0,m.calm??0].every(whole)||!Array.isArray(m.log??[])||(m.log??[]).length>8||!(m.log??[]).every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&[e.at,e.wood,e.hurt,e.traps??0,e.help??0].every(whole))||m.helped!==undefined&&(!plain(m.helped)||!Object.values(m.helped).every(whole))||
+  ![m.shield??0,m.struck??0,m.calm??0,m.fire??0].every(whole)||!Array.isArray(m.log??[])||(m.log??[]).length>8||!(m.log??[]).every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&[e.at,e.wood,e.hurt,e.traps??0,e.help??0].every(whole))||m.helped!==undefined&&(!plain(m.helped)||!Object.values(m.helped).every(whole))||
   m.boss!==undefined&&m.boss!==null&&!isBossRecord(m.boss)||m.spy!==undefined&&m.spy!==null&&!isSpy(m.spy)||
   !Array.isArray(m.used)||m.used.length>20||!m.used.every(u=>Array.isArray(u)&&u.length===2&&pointOf(u[0])&&whole(u[1])))throw Error("invalid_lair_state");
  return m;
@@ -39,13 +39,13 @@ export function guardOf(row,strikes,now){
 // One damaged player must not close the map for everybody.
 export function worldRow(r){
  if(!plain(r)||!isCell(r.home)){console.error("MAP_ROW_INVALID");return null;}
- return {...r,march:isMarch(r.march)?r.march:null,strike:isMove(r.strike)?r.strike:null,shield:whole(r.shield)?r.shield:0,struck:whole(r.struck)?r.struck:0};
+ return {...r,march:isMarch(r.march)?r.march:null,strike:isMove(r.strike)?r.strike:null,shield:whole(r.shield)?r.shield:0,struck:whole(r.struck)?r.struck:0,fire:whole(r.fire)?r.fire:0};
 }
 export const DISTRICT_SQL="select clan_empire.read_district_v1($1::text,$2::text,$3::integer) as world";
 // Everything the readers of a district have in common, counted once.
-function digest(world){
+function digest(world,burns){
  if(!plain(world)||!whole(world.now)||![world.players,world.taken].every(Array.isArray)||!plain(world.clans))throw Error("invalid_database_response");
- const rows=world.players.map(worldRow).filter(Boolean),struck=new Map(),taken=new Map();
+ const rows=world.players.map(worldRow).filter(Boolean).map(({raid,...r})=>raid?{...r,fire:burns(raid,world.now)}:r),struck=new Map(),taken=new Map();
  for(const {strike:k} of rows)if(k)struck.set(k.v,[...(struck.get(k.v)??[]),k]);
  for(const [id,until] of world.taken)if(pointOf(id)&&whole(until)){const s=sectorOf(pointOf(id).cell);taken.set(s,[...(taken.get(s)??[]),[id,until]]);}
  return {raw:world,rows,struck,taken,crowd:crowdOf(rows.map(r=>r.home)),homes:rows.map(r=>r.home),
@@ -55,14 +55,14 @@ function digest(world){
 // players look at the map. The clock of the answer keeps running meanwhile.
 // Whoever has just given an order always sees what it did: that player waits for
 // a reading that began after the order, at most one such reading in a pause.
-export function createDistrictMemory({query,ttl=4000,pause=1000,clock=Date.now,wait=ms=>new Promise(r=>setTimeout(r,ms))}){
+export function createDistrictMemory({query,burns=()=>0,ttl=4000,pause=1000,clock=Date.now,wait=ms=>new Promise(r=>setTimeout(r,ms))}){
  const kept=new Map(),owed=new Map();
  const answer=(w,now)=>({...w.world,now:w.world.raw.now+Math.max(0,now-w.at)});
  async function load(proof,subject,district){
   const from=clock(),result=await query(DISTRICT_SQL,[createHash("sha256").update(proof).digest("hex"),subject,district]);
   if(result?.rows?.length!==1)throw Error("invalid_database_response");
   if(result.rows[0].world===null)throw Error("invalid_credentials");
-  const fresh={world:digest(result.rows[0].world),from,at:clock()};
+  const fresh={world:digest(result.rows[0].world,burns),from,at:clock()};
   kept.set(district,{...kept.get(district),fresh});
   return fresh;
  }
@@ -113,7 +113,7 @@ export function createMapService({verifySession,memory}){
    mates:clan?rows.filter(r=>r!==me&&r.clan===clan).map(r=>({name:String(r.name),home:r.home})):[],...(area.all?{homes:w.homes}:{}),
    players:shown.map(r=>{
     const m=r.march,k=r.strike,guard=guardOf(r,w.struck.get(r.key)??[],now),flag=r.clan&&w.banner(r.clan);
-    return {name:String(r.name),home:r.home,level:levelOf(r,now),...(guard.shield>now?{shield:guard.shield}:{}),...(guard.busy?{busy:true}:{}),...(flag?{clan:{...flag,...(r.clan===clan?{mine:true}:{})}}:{}),
+    return {name:String(r.name),home:r.home,level:levelOf(r,now),...(guard.shield>now?{shield:guard.shield}:{}),...(r.fire>now?{fire:r.fire}:{}),...(guard.busy?{busy:true}:{}),...(flag?{clan:{...flag,...(r.clan===clan?{mine:true}:{})}}:{}),
      ...(hunt.squads.has(r.home)?{hunt:hunt.squads.get(r.home)}:{}),...(k&&k.end>now?{strike:{home:k.home,...trip(k)}}:{}),...(r===me?{me:true}:{}),...(m&&m.end>now?{march:{p:m.p,...trip(m)}}:{})};
    })};
  };

@@ -16,7 +16,7 @@ export function restorePrices(vigor,now){const n=energyBought(vigor,now);return 
 // from bought materials must never sell for more gold than the crystals would buy.
 export const GOODS=Object.freeze({gold:[500,5],wood:[100,1],hide:[10,5],bone:[10,5],fang:[10,10],ore:[10,10],essence:[1,15],meat:[10,2],claw:[5,10],trophy:[1,10]});
 // Moon dust costs what finishing at once costs: half an hour for a crystal.
-export const SPEED=Object.freeze({dustq:[2,1],dusth:[1,2],duste:[1,15],horn:[1,3],feather:[1,3]});
+export const SPEED=Object.freeze({dustq:[2,1],dusth:[1,2],duste:[1,15],horn:[1,3],feather:[1,3],rain:[1,2]});
 const shelf=Object.freeze({...GOODS,...SPEED});
 export const MAX_PACKS=20;
 // "buy:energy.1:4", "buy:gold.5:25": what, how many packs, the price the page showed.

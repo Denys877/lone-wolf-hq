@@ -162,7 +162,7 @@ export function marchOffer(point,home,power,left,count,now,bonus=0){
 // Raids on neighbours. Only grown lairs take part, nobody may be hit twice in
 // a row, and the storehouse keeps most of the wood. Gold and items of the
 // neighbour are never touched: the gold prize comes from the game itself.
-export const STRIKE=Object.freeze({den:3,gap:2,energy:20,shield:8*HOUR,muster:10*minute,fight:minute,spy:50});
+export const STRIKE=Object.freeze({den:3,gap:2,energy:20,shield:8*HOUR,fire:HOUR,muster:10*minute,fight:minute,spy:50});
 // A raid first gathers at the border, so even a close neighbour is warned in time.
 export const strikeWalk=(a,b)=>STRIKE.muster+walk(a,b);
 export function strikeBlock(own,target,now){

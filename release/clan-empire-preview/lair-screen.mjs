@@ -1,7 +1,7 @@
 import {all,words,icons,lairKit,duration} from "./lair-view.mjs";
 import {renderArmy,armyMessage} from "./army-view.mjs";
 import {renderWard,wardWords} from "./ward-view.mjs";
-import {boughtText,restoreOffers} from "./services.mjs";
+import {boughtText,rainOffer,restoreOffers,serviceWords} from "./services.mjs";
 import {sceneNode} from "./lair-scene.mjs";
 // The lair screen: a drawn scene with one button per building, and the card
 // of the chosen building below it. Rules and prices come from the server.
@@ -84,6 +84,7 @@ export function renderLair(root,options){
    const hunting=!!(r?.ongoing||snapshot.wilds?.run),wait=l.rest.readyAt-now;
    const why=hunting?t.hunting:wait>0?t.restIn+" "+duration(wait,t):c.health>=c.maxHealth&&(!l.rest.energy||c.energy>=c.maxEnergy)?t.healthy:"";
    inner.button("🔥 "+(why||t.rest+" · +"+l.rest.percent+"% ❤️"+(l.rest.energy?" · +"+l.rest.energy+" ⚡":"")),"rest",!!why,card);
+   if(options.onBuy&&l.map?.fire>now){const o=rainOffer(doc,l.map.fire,{snapshot,language,run:options.onBuy,onError:options.onError});if(o){inner.add("p","🔥 "+serviceWords(language).burns+" "+duration(l.map.fire-now,t),"",card);const x=inner.button(o.label,"rain",false,card);x.onclick=()=>{if(!x.disabled)o.go();};}}
    if(options.onBuy)for(const o of restoreOffers(doc,{snapshot,state,language,run:options.onBuy,onError:options.onError})){const x=inner.button(o.label,"buy-"+o.id,o.off,card);x.onclick=()=>{if(!x.disabled)o.go();};}
   }
  }

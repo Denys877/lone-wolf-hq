@@ -42,6 +42,36 @@ export function drawClash(c,i,p,stamp,calm){
   c.stroke();c.restore();
  }
 }
+// blaze.webp: ten moments of a flame and a puff of smoke. A robbed lair burns for an
+// hour; where the flames stand on every size of the lair: x, y and scale.
+const BLAZE={den0:[[-26,-95,.55],[3,-86,.45]],den1:[[-11,-124,.62],[36,-129,.72],[-39,-101,.42],[77,-81,.5]],den2:[[41,-164,.62],[-8,-137,.62],[21,-110,.45],[-106,-145,.38],[99,-113,.38],[127,-73,.4]],den3:[[-45,-197,.5],[14,-209,.62],[-13,-167,.42],[-119,-184,.4],[121,-179,.4],[-70,-139,.36],[70,-242,.34]]},FW=128,FH=160,FRAMES=10;
+// The walls under the flames are black with soot.
+export function castSoot(doc,i){const o=doc.createElement("canvas");o.width=i.naturalWidth;o.height=i.naturalHeight;const g=o.getContext("2d");g.drawImage(i,0,0);g.globalCompositeOperation="source-atop";const f=g.createLinearGradient(0,0,0,o.height);f.addColorStop(0,"#120a06b0");f.addColorStop(.7,"#1a0e0880");f.addColorStop(1,"#1a0e0800");g.fillStyle=f;g.fillRect(0,0,o.width,o.height);return o;}
+// left: 1 while it burns, down to 0 while the rain puts it out.
+export function drawBlaze(c,i,p,stage,stamp,calm,left=1){
+ if(!i?.naturalWidth)return;
+ const at=calm?0:stamp,spots=BLAZE[stage],y0=p.y+40;c.save();
+ spots.forEach(([x,y,s],n)=>{
+  if(n%2&&n>2)return;
+  for(let k=0;k<4;k++){const u=(at/5200+k/4+n*.137)%1,r=(46+92*u)*(.7+s);c.globalAlpha=Math.min(1,u*5)*(1-u*u)*.95;c.drawImage(i,FRAMES*FW,0,FH,FH,p.x+x-r/2+u*34+Math.sin(u*5+n)*7,y0+y-60*s-r/2-u*150,r,r);}
+ });
+ c.globalCompositeOperation="lighter";
+ for(const [n,[x,y,s]] of spots.entries()){const r=95*s*(1+.08*Math.sin(at/130+n*2)),g=c.createRadialGradient(p.x+x,y0+y-20*s,0,p.x+x,y0+y-20*s,r);c.globalAlpha=left;g.addColorStop(0,"#ff8a2c70");g.addColorStop(1,"#ff5a1000");c.fillStyle=g;c.fillRect(p.x+x-r,y0+y-20*s-r,2*r,2*r);}
+ c.globalCompositeOperation="source-over";
+ for(const [n,[x,y,s]] of spots.entries()){
+  // Two moments melt into each other, so the flame never jumps.
+  const f=at/85+n*3.7,a=Math.floor(f)%FRAMES,m=f%1,k=s*left,flip=n%2?-1:1;
+  for(const [q,o] of [[a,1],[(a+1)%FRAMES,m]]){c.save();c.globalAlpha=o*Math.min(1,left*2);c.translate(p.x+x,y0+y+4);c.scale(flip,1);c.drawImage(i,q*FW,0,FW,FH,-FW/2*k,-FH*k,FW*k,FH*k);c.restore();}
+ }
+ if(!calm){c.globalCompositeOperation="lighter";c.fillStyle="#ffc070";for(let n=0;n<14;n++){const q=spots[n%spots.length],u=(at/2300+n*.373)%1;c.globalAlpha=(1-u)*left;c.beginPath();c.arc(p.x+q[0]+Math.sin(u*7+n*2)*16+u*22,y0+q[1]-30*q[2]-u*120,1.5,0,7);c.fill();}}
+ c.restore();
+}
+// The bought rain, k from 0 to 1: it falls on this lair only.
+export function drawRain(c,p,stage,stamp,k){
+ const r=RADIUS[stage]*.85,a=Math.min(1,k*6)*Math.min(1,(1-k)*4);c.save();c.strokeStyle="#b9d2ff";c.lineWidth=1.6;c.globalAlpha=a*.6;c.beginPath();
+ for(let n=0;n<90;n++){const x=((n*.618)%1*2-1)*r,u=(stamp/420+n*.271)%1,y=-250+u*(270+Math.sqrt(1-(x/r)**2)*r*FLAT);c.moveTo(p.x+x+4,p.y+y);c.lineTo(p.x+x,p.y+y+17);}
+ c.stroke();c.restore();
+}
 // dome.webp: the glass and, beside it, the lit pattern for the wave of light.
 const DW=304,DH=240,DR=140,FOOT=172,FLAT=Math.sin(20*Math.PI/180);
 const RADIUS={den0:166,den1:180,den2:200,den3:250};

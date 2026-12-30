@@ -90,7 +90,7 @@ function validReceipt(key,r,args){
   case "map":return count(r.now)&&(r.clan===undefined||record(r.clan)&&(r.clan.role===null||ROLES.includes(r.clan.role)))&&(r.boss===undefined||isBoss(r.boss))&&(r.forts===undefined||isForts(r.forts))&&Array.isArray(r.crowd)&&r.crowd.length===SECTORS&&r.crowd.every(count)&&Array.isArray(r.mates)&&r.mates.every(m=>record(m)&&typeof m.name==="string"&&isCell(m.home))&&(r.homes===undefined||Array.isArray(r.homes)&&r.homes.every(isCell))&&Array.isArray(r.closed)&&r.closed.every(c=>Array.isArray(c)&&pointOf(c[0])&&count(c[1]))
    &&Array.isArray(r.players)&&r.players.every(p=>record(p)&&typeof p.name==="string"&&isCell(p.home)&&Number.isInteger(p.level)&&p.level>=1&&p.level<=10
     &&(p.march===undefined||record(p.march)&&pointOf(p.march.p)&&["start","there","leave","end"].every(k=>count(p.march[k])))
-    &&(p.hunt===undefined||record(p.hunt)&&["start","there","leave","end"].every(k=>count(p.hunt[k])))&&(p.clan===undefined||isBanner(p.clan))&&(p.shield===undefined||count(p.shield))&&(p.busy===undefined||p.busy===true)
+    &&(p.hunt===undefined||record(p.hunt)&&["start","there","leave","end"].every(k=>count(p.hunt[k])))&&(p.clan===undefined||isBanner(p.clan))&&[p.shield,p.fire].every(n=>n===undefined||count(n))&&(p.busy===undefined||p.busy===true)
     &&(p.strike===undefined||record(p.strike)&&isCell(p.strike.home)&&["start","there","leave","end"].every(k=>count(p.strike[k]))));
   case "presence":return count(r.online)&&r.online>0&&(r.invite===undefined||typeof r.invite==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(r.invite));
   case "daily":return typeof r.alreadyClaimed==="boolean"&&validDay(r.day)

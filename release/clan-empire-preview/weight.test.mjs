@@ -36,6 +36,6 @@ test("the code of the game stays light",async()=>{
  // 400 with the rules of the rewards for friends.
  // 402 with the resources for crystals: cards, the size of an order, three languages.
  // 403 with the whereabouts of every squad in the barracks.
- // 405 with horns, feathers and moon dust for crystals.
- assert.ok(total<=405,"compressed KB: "+total);
+ // 409 with horns, feathers, rain and the fire over a robbed lair.
+ assert.ok(total<=409,"compressed KB: "+total);
 });

@@ -1,7 +1,7 @@
 import {UNITS,addHurt,isGuard,isStrike,joinUnits,squadPower,total,wound} from "./army.mjs";
 import {leadership} from "./leaders.mjs";
 import {quicker,talent} from "./paths.mjs";
-import {WOOD_CAP,settleLair} from "./rules.mjs";
+import {WOOD_CAP,cleanLair,settleLair} from "./rules.mjs";
 import {WALL_GUARD,caught,uncaught} from "../../../release/clan-empire-preview/wall-world.mjs";
 import {STRIKE,helpedDefense,homeDefense,strikeChance,exposedWood,strikeLoad} from "../../../release/clan-empire-preview/map-world.mjs";
 // A raid belongs to the row of the attacker until somebody counts it. The
@@ -48,7 +48,7 @@ function* battles(saved,rows,now){
   const receipt={at:k.there,name,in:true,won,wood,...(k.plunder?{gold}:{}),hurt,...(traps?{traps}:{}),...(helpers.length?{help:helpers.reduce((n,g)=>n+g.fit,0)}:{})};
   // Keep the result until the squad returns, even if the eight-line log rolls over.
   const pending=k.plunder?{pendingRaids:{...s.map.pendingRaids,[k.there]:receipt}}:{};
-  s={...s,wood:s.wood-wood,...(traps?{traps:s.traps-traps}:{}),map:{...s.map,...(helpers.length?{helped}:{}),struck:k.there,shield:k.there+STRIKE.shield,...pending,log:remember(s.map.log,receipt)},
+  s={...s,wood:s.wood-wood,...(traps?{traps:s.traps-traps}:{}),map:{...s.map,...(helpers.length?{helped}:{}),struck:k.there,shield:k.there+STRIKE.shield,...(won?{fire:k.there+STRIKE.fire}:{}),...pending,log:remember(s.map.log,receipt)},
    army:{...s.army,units:healthy,hurt:hurt?addHurt(s.army.hurt,{units:wounded,from:k.there,until:k.there+quicker(s,"herbs",leadership().heal)}):s.army.hurt}};
  }
  return s;
@@ -63,6 +63,11 @@ export function applyStrikes(saved,rows,now,balance=0){
   step=loop.next(gold);
  }
  return step.value;
+}
+// Until when a lair burns that has been raided but not counted yet. For the map only: nothing is saved.
+export function burnsUntil(raid,now){
+ try{return applyStrikes(cleanLair(raid.state),strikeRows(raid.strikes),now)?.map?.fire??0;}
+ catch{console.error("MAP_RAID_INVALID");return 0;}
 }
 export async function settleStrikes(tx,saved,rows,now){
  const loop=battles(saved,rows,now);

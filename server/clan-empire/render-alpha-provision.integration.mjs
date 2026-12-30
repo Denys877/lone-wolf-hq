@@ -173,7 +173,7 @@ try{
  await owner.unsafe("update clan_empire.characters set health=20,energy=20,health_at=clock_timestamp(),energy_at=clock_timestamp() where account_id=$1",[account.account_id]);
  if(combined){
   // The exact one-command upgrade used on Render, from the deployed schema.
-  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","welcome","raid-loot","circles","hero","memories","looks","quests","yard","prices","marked","forts","district","clan-levels","clan-work","guards"],before=await fingerprint(owner);
+  const names=["potions","sale","battle","bosses","wilds","lair","map","strikes","world-boss","clans","friends","referrals","inviter","welcome","raid-loot","circles","hero","memories","looks","quests","yard","prices","marked","forts","district","clan-levels","clan-work","guards","burning"],before=await fingerprint(owner);
   await assert.rejects(applyAlphaUpgrade(owner,{beforeCommit:async(tx,applied)=>{assert.deepEqual(applied,names);throw Error("stop_before_commit");}}),/stop_before_commit/);
   assert.deepEqual(await fingerprint(owner),before);
   assert.equal(await previousRuntime.auditRenderRuntime(runtime,{requireTls:false}),true);
@@ -489,7 +489,7 @@ try{
  await owner.unsafe("update clan_empire.characters set energy=10,energy_at=now() where account_id=$1",[account.account_id]);await unthrottle();
  await a.v04.lair("buy:energy.1:4",randomUUID());await assert.rejects(b.v04.lair("buy:energy.1:4",randomUUID()),/lair_unavailable/);await assert.rejects(b.v04.lair("buy:energy.1:8",randomUUID()),/already_full/);
  const stocked=await a.readSnapshot();
- assert.deepEqual(stocked.lair.haste,{horn:0,feather:1,left:3});
+ assert.deepEqual(stocked.lair.haste,{horn:0,feather:1,rain:0,left:3});
  assert.deepEqual(stocked.lair.prices.restore,{health:2,energy:8,next:15});
  assert.deepEqual([stocked.wallet.crystals-was.wallet.crystals,stocked.wallet.gold-was.wallet.gold,stocked.materials.trophy-(was.materials.trophy??0),stocked.character.energy],[3,1000,1,stocked.character.maxEnergy]);
  await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:goods:undo',-1000,-3)",[account.account_id]);

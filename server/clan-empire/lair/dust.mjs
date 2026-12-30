@@ -4,8 +4,8 @@ const DAY=86400000,none={q:0,h:0,e:0,day:0,d:0,n:0},whole=n=>Number.isSafeIntege
 export function cleanDust(d){if(d!==undefined&&(!isDust(d)||![d.day,d.d,d.n].every(whole)))throw Error("invalid_lair_state");}
 const today=now=>Math.floor(now/DAY);
 // Horns and feathers: how many there are, d and n count the horns blown today.
-const bare={horn:0,feather:0,d:0,n:0};
-export function cleanHaste(h){if(h!==undefined&&(h===null||typeof h!=="object"||![h.horn,h.feather,h.d,h.n].every(whole)))throw Error("invalid_lair_state");}
+const bare={horn:0,feather:0,rain:0,d:0,n:0};
+export function cleanHaste(h){if(h!==undefined&&(h===null||typeof h!=="object"||![h.horn,h.feather,h.rain,h.d,h.n].every(whole)))throw Error("invalid_lair_state");}
 export const addHaste=(s,id,n=1)=>{const h=s.haste??bare;return {...s,haste:{...h,[id]:Math.min(DUST_MAX,h[id]+n)}};};
 // Buying never burns: what does not fit is not sold.
 export function stockSpeed(s,id,n){
@@ -20,10 +20,12 @@ export function hasten(s,id,start,now){
   const r=army.raid,n=blown(h,now);if(!r||r.start!==start||r.end<=now||n>=HORN_DAY)return null;
   const end=Math.max(now,r.end-HORN);return {state:{...s,haste:{...h,horn:h.horn-1,d:today(now),n:n+1},army:{...army,raid:{...r,end}}},end};
  }
+ // The fire is named by its end.
+ if(id==="rain")return s.map?.fire===start&&start>now?{state:{...s,haste:{...h,rain:h.rain-1},map:{...s.map,fire:0}},end:now}:null;
  const k=army.strike;if(!k||k.start!==start||k.leave>now||k.end<=now)return null;
  return {state:{...s,haste:{...h,feather:h.feather-1},army:{...army,strike:{...k,end:now}}},end:now};
 }
-export const hasteView=(s,now)=>{const h=s.haste??bare;return {horn:h.horn,feather:h.feather,left:HORN_DAY-blown(h,now)};};
+export const hasteView=(s,now)=>{const h=s.haste??bare;return {horn:h.horn,feather:h.feather,rain:h.rain,left:HORN_DAY-blown(h,now)};};
 export const addDust=(s,gain)=>{const d=s.dust??none;return {...s,dust:{...d,...Object.fromEntries(DUST_IDS.map(id=>[id,Math.min(DUST_MAX,d[id]+(gain[id]??0))]))}};};
 export function dailyDust(s,now){
  if((s.dust??none).day>=today(now))return null;

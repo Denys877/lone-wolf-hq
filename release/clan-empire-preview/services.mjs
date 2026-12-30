@@ -15,21 +15,21 @@ const words={
   name:"Новое имя",nameText:"Имя сменится везде: в лагере, на карте и в клане.",changeName:"Изменить имя",nameRule:"От 2 до 32 знаков, без грубых слов.",same:"Это твоё нынешнее имя.",nameAsk:"Сменить имя на",
   form:"Новый облик",formText:"Уровень, вещи и всё остальное сохранятся.",changeForm:"Изменить облик",now:"Сейчас",formAsk:"Сменить облик:",
   named:"Готово. Теперь тебя зовут",formed:"Готово. Твой новый облик:",rejected:"Такое имя не подходит. Попробуй другое. Кристаллы не списаны.",failed:"Сейчас не получилось. Кристаллы не списаны.",
-  goods:"Ресурсы за кристаллы",health:"Полное здоровье",energy:"Полная энергия",gold:"Золото",wood:"Дерево",buy:"Купить",how:"Сколько купить?",full:"Уже полностью",fight:"Идёт охота",stock:"Склад полон",have2:"Есть",got:"Куплено",later:"Следующая сегодня",dust:"Лунная пыль",horn:"Волчий рог",feather:"Перо ворона",min:"15 мин",hour:"ч",hornText:"Вылазка короче на {h} ч, до {n} раз в день",featherText:"Отряд по дороге домой из набега сразу в логове",much:"Больше не поместится"},
+  goods:"Ресурсы за кристаллы",health:"Полное здоровье",energy:"Полная энергия",gold:"Золото",wood:"Дерево",buy:"Купить",how:"Сколько купить?",full:"Уже полностью",fight:"Идёт охота",stock:"Склад полон",have2:"Есть",got:"Куплено",later:"Следующая сегодня",dust:"Лунная пыль",rain:"Лунный дождь",rainText:"Тушит пожар в логове после набега",burns:"Логово горит, осталось",horn:"Волчий рог",feather:"Перо ворона",min:"15 мин",hour:"ч",hornText:"Вылазка короче на {h} ч, до {n} раз в день",featherText:"Отряд по дороге домой из набега сразу в логове",much:"Больше не поместится"},
  uk:{title:"Послуги",have:"Баланс",cost:"Ціна",free:"безкоштовно, один раз",lack:"Недостатньо кристалів",no:"Скасувати",pay:"Підтвердити",back:"Назад",wait:"Зачекай…",
   move:"Переміщення лігва",moveText:"Перенеси своє лігво в інше вільне місце на карті світу.",pick:"Вибрати місце",hut:"Спершу збудуй лігво.",
   here:"Перенести сюди",moveAsk:"Перенести лігво на вибране місце?",calm:"Будівлі, воїни й запаси залишаться з тобою. Нові набіги на сусідів можна почати через",
   name:"Нове ім’я",nameText:"Ім’я зміниться всюди: у таборі, на карті та в клані.",changeName:"Змінити ім’я",nameRule:"Від 2 до 32 знаків, без грубих слів.",same:"Це твоє теперішнє ім’я.",nameAsk:"Змінити ім’я на",
   form:"Новий вигляд",formText:"Рівень, речі та все інше збережеться.",changeForm:"Змінити вигляд",now:"Зараз",formAsk:"Змінити вигляд:",
   named:"Готово. Тепер тебе звати",formed:"Готово. Твій новий вигляд:",rejected:"Таке ім’я не підходить. Спробуй інше. Кристали не списано.",failed:"Зараз не вийшло. Кристали не списано.",
-  goods:"Ресурси за кристали",health:"Повне здоров’я",energy:"Повна енергія",gold:"Золото",wood:"Деревина",buy:"Купити",how:"Скільки купити?",full:"Вже повністю",fight:"Триває полювання",stock:"Склад повний",have2:"Є",got:"Куплено",later:"Наступна сьогодні",dust:"Місячний пил",horn:"Вовчий ріг",feather:"Перо ворона",min:"15 хв",hour:"год",hornText:"Вилазка коротша на {h} год, до {n} разів на день",featherText:"Загін дорогою додому з набігу одразу в лігві",much:"Більше не вміститься"},
+  goods:"Ресурси за кристали",health:"Повне здоров’я",energy:"Повна енергія",gold:"Золото",wood:"Деревина",buy:"Купити",how:"Скільки купити?",full:"Вже повністю",fight:"Триває полювання",stock:"Склад повний",have2:"Є",got:"Куплено",later:"Наступна сьогодні",dust:"Місячний пил",rain:"Місячний дощ",rainText:"Гасить пожежу в лігві після набігу",burns:"Лігво горить, залишилось",horn:"Вовчий ріг",feather:"Перо ворона",min:"15 хв",hour:"год",hornText:"Вилазка коротша на {h} год, до {n} разів на день",featherText:"Загін дорогою додому з набігу одразу в лігві",much:"Більше не вміститься"},
  en:{title:"Services",have:"Balance",cost:"Price",free:"free, once",lack:"Not enough crystals",no:"Cancel",pay:"Confirm",back:"Back",wait:"One moment…",
   move:"Move the lair",moveText:"Carry your lair to another free place on the world map.",pick:"Choose a place",hut:"Build your lair first.",
   here:"Move here",moveAsk:"Move the lair to the chosen place?",calm:"Buildings, warriors and stock stay with you. New raids on neighbours can start in",
   name:"New name",nameText:"The name changes everywhere: in the camp, on the map and in the clan.",changeName:"Change name",nameRule:"2 to 32 characters, no rude words.",same:"This is your name already.",nameAsk:"Change your name to",
   form:"New look",formText:"Your level, items and everything else stay.",changeForm:"Change look",now:"Now",formAsk:"Change your look:",
   named:"Done. Your name is now",formed:"Done. Your new look:",rejected:"This name does not fit. Try another. No crystals were taken.",failed:"It did not work now. No crystals were taken.",
-  goods:"Resources for crystals",health:"Full health",energy:"Full energy",gold:"Gold",wood:"Wood",buy:"Buy",how:"How much to buy?",full:"Already full",fight:"On a hunt",stock:"The storehouse is full",have2:"You have",got:"Bought",later:"The next one today",dust:"Moon dust",horn:"Wolf horn",feather:"Raven feather",min:"15 min",hour:"h",hornText:"A squad raid is {h} h shorter, up to {n} times a day",featherText:"A squad on its way home from a neighbour is back at once",much:"No room for more"}
+  goods:"Resources for crystals",health:"Full health",energy:"Full energy",gold:"Gold",wood:"Wood",buy:"Buy",how:"How much to buy?",full:"Already full",fight:"On a hunt",stock:"The storehouse is full",have2:"You have",got:"Bought",later:"The next one today",dust:"Moon dust",rain:"Moon rain",rainText:"Puts out the fire in the lair after a raid",burns:"The lair is burning, left",horn:"Wolf horn",feather:"Raven feather",min:"15 min",hour:"h",hornText:"A squad raid is {h} h shorter, up to {n} times a day",featherText:"A squad on its way home from a neighbour is back at once",much:"No room for more"}
 };
 export const serviceWords=language=>words[language]??words.ru;
 export const calmText=(language,ms)=>serviceWords(language).calm+" "+duration(ms,({ru:{d:"д",h:"ч",m:"мин"},uk:{d:"д",h:"год",m:"хв"},en:{d:"d",h:"h",m:"min"}})[language]??{d:"д",h:"ч",m:"мин"})+".";
@@ -173,6 +173,11 @@ export function openSpeed(doc,id,{snapshot,language,run,onError=()=>{}}){
  const [pack,price]=snapshot.lair.prices.speed[id],have=speedHave(snapshot,id);
  openGoods(doc,{id,pack,price,have,limit:Math.floor((DUST_MAX-have)/pack),crystals:snapshot.wallet.crystals,language,run:command=>{Promise.resolve(run(command)).catch(onError);}});
 }
+// The same button on the map and in the lair: one in stock is used at once, otherwise it opens the order.
+export function rainOffer(doc,until,{snapshot,language,run,onError=()=>{}}){
+ const n=snapshot.lair.haste?.rain,price=snapshot.lair.prices?.speed?.rain;if(n===undefined||!price)return null;
+ return {label:HASTE_SIGN.rain+" "+serviceWords(language).rain+" · "+(n?"×"+n:price[1]+"\u{a0}💎"),go:()=>{if(n)Promise.resolve(run("haste:rain:"+until)).catch(onError);else openSpeed(doc,"rain",{snapshot,language,run,onError});}};
+}
 const speedHave=({lair:l},id)=>(dustSize[id]?l.dust?.[dustSize[id]]:l.haste?.[id])??0;
 export function renderGoods(root,{snapshot,state,language="ru",now,run,onError=()=>{}}){
  const goods=snapshot.lair?.prices?.goods,crystals=snapshot.wallet.crystals;if(!goods)return;
@@ -190,7 +195,7 @@ export function renderGoods(root,{snapshot,state,language="ru",now,run,onError=(
  const send=command=>{Promise.resolve(run(command)).catch(onError);};
  for(const o of restoreOffers(doc,{snapshot,state,language,run,onError}))card(o.id,t[o.id],snapshot.character[o.id]+" / "+snapshot.character[o.id==="health"?"maxHealth":"maxEnergy"],o.price,o.why||t.buy,o.off,o.go);
  for(const [id,[pack,price]] of Object.entries(snapshot.lair.prices.speed??{})){
-  const have=speedHave(snapshot,id),full=have+pack>DUST_MAX,poor=crystals<price,about=id==="horn"?t.hornText.replace("{h}",HORN/3600000).replace("{n}",HORN_DAY)+". ":id==="feather"?t.featherText+". ":"";
+  const have=speedHave(snapshot,id),full=have+pack>DUST_MAX,poor=crystals<price,about=id==="horn"?t.hornText.replace("{h}",HORN/3600000).replace("{n}",HORN_DAY)+". ":HASTE_SIGN[id]?t[id+"Text"]+". ":"";
   card(id,goodName(id,t,language)+(pack>1?" ×"+pack:""),about+t.have2+": "+have,price,full?t.much:poor?t.lack:t.buy,full||poor,()=>openSpeed(doc,id,{snapshot,language,run,onError}));
  }
  for(const [id,[pack,price]] of Object.entries(goods)){
