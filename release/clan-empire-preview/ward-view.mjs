@@ -5,6 +5,7 @@ const words={
  ru:{title:"Лазарет",all:"Лечатся",last:"Все будут здоровы через",up:"Встанут через",ready:"Уже здоровы. Обнови игру",empty:"Лазарет пуст: все воины здоровы.",hint:"Раненые выздоравливают сами. Быстрее лечат командир Седая в вылазках и навык «Травник» на волчьих тропах."},
  uk:{title:"Лазарет",all:"Лікуються",last:"Усі будуть здорові через",up:"Встануть через",ready:"Уже здорові. Онови гру",empty:"Лазарет порожній: усі воїни здорові.",hint:"Поранені одужують самі. Швидше лікують командирка Сива у вилазках і навичка «Травник» на вовчих стежках."},
  en:{title:"Infirmary",all:"Healing",last:"Everybody is well in",up:"Back on their feet in",ready:"Already well. Refresh the game",empty:"The infirmary is empty: every warrior is well.",hint:"The wounded recover on their own. The commander Sage on raids and the skill Herbalist on the wolf trails make it faster."},
+ zh:{title:"医馆",all:"治疗中",last:"全员康复还需",up:"康复还需",ready:"已经痊愈。请刷新游戏",empty:"医馆是空的：所有战士都很健康。",hint:"伤员会自己恢复。带队远征的苍鬃和狼径上的“草药师”会让恢复更快。"},
  fr:{title:"Infirmerie",all:"Guérison",last:"Tout le monde va bien dans",up:"Sur pied dans",ready:"Déjà guéris. Actualise le jeu",empty:"L’infirmerie est vide : tous les guerriers vont bien.",hint:"Les blessés se remettent tout seuls. Grise en expédition et l’Herboriste des sentiers du loup accélèrent la guérison."}
 };
 export const wardWords=language=>words[language]??words.ru;

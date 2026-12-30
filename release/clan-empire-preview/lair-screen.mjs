@@ -7,7 +7,7 @@ import {sceneNode} from "./lair-scene.mjs";
 // The lair screen: a drawn scene with one button per building, and the card
 // of the chosen building below it. Rules and prices come from the server.
 const chosen=new WeakMap(),places=new WeakMap(),holds=new WeakMap(),seen=new WeakMap();
-const turns={ru:["Двор левее","Двор правее"],uk:["Двір лівіше","Двір правіше"],en:["Yard to the left","Yard to the right"],fr:["Cour de gauche","Cour de droite"]};
+const turns={ru:["Двор левее","Двор правее"],uk:["Двір лівіше","Двір правіше"],en:["Yard to the left","Yard to the right"],zh:["左边的院子","右边的院子"],fr:["Cour de gauche","Cour de droite"]};
 // As long as the pulse in character.css: five beats of 1.2 s.
 const GREET=6000;
 // The yard is wider than the screen and slides under the finger. A redraw would tear the

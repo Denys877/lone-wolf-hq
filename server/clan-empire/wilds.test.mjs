@@ -50,13 +50,13 @@ test("animals differ in habits and hunts differ in structure",()=>{
  const shapes=Object.values(QUESTS).map(q=>JSON.stringify([q.animals,q.place,q.scenes,q.rules]));
  assert.equal(new Set(shapes).size,shapes.length);
 });
-for(const language of ["ru","uk","en","fr"])test("stories are complete and unique: "+language,async()=>{
+for(const language of ["ru","uk","en","fr","zh"])test("stories are complete and unique: "+language,async()=>{
  const t=await loadText(language),expected={};
  for(const [id,q] of Object.entries(QUESTS))for(const [s,scene] of Object.entries(q.scenes))expected[id+"/"+s]=scene;
  for(const [id,e] of Object.entries(EVENTS))expected["!"+id]=e.scene;
  assert.deepEqual(Object.keys(t.scenes).sort(),Object.keys(expected).sort());
  for(const [id,scene] of Object.entries(expected)){
-  const s=t.scenes[id];assert.ok(s.text.length>20,id);
+  const s=t.scenes[id];assert.ok(s.text.length>(language==="zh"?8:20),id);
   scene.forEach((c,i)=>{assert.ok(s.choices[i].label&&s.choices[i].ok,id);assert.equal(!!s.choices[i].fail,c.chance<1,id+" "+i);});
  }
  const texts=Object.values(t.scenes).map(s=>s.text);
@@ -255,13 +255,13 @@ test("ranks and commands",()=>{
 
 test("night guest: fourteen stories, whole in three languages, fair and for any wolf",()=>{
  assert.equal(STORIES,14);
- for(const lang of ["ru","uk","en","fr"]){
-  const t=guestText(lang);assert.equal(t.stories.length,STORIES);assert.deepEqual(Object.keys(t.ui),Object.keys(guestText("ru").ui));
+ for(const lang of ["ru","uk","en","fr","zh"]){
+  const short=lang==="zh"?.3:1,t=guestText(lang);assert.equal(t.stories.length,STORIES);assert.deepEqual(Object.keys(t.ui),Object.keys(guestText("ru").ui));
   for(const [i,s] of t.stories.entries()){
    const where=lang+(i+1),starts=typeof s.start==="string"?[s.start]:Object.values(s.start);
    assert.deepEqual(typeof s.start==="string"?null:Object.keys(s.start),FOLLOWS[i+1]?["a","b","c"]:null,where);
-   assert.ok(s.title.length<=34&&s.picks.length===3&&starts.every(x=>x.length>60&&x.length<=300),where);
-   for(const [label,end] of s.picks)assert.ok(label.length<=34&&end.length>30&&end.length<=170,where+" "+label+" "+label.length+" "+end.length);
+   assert.ok(s.title.length<=34&&s.picks.length===3&&starts.every(x=>x.length>60*short&&x.length<=300),where);
+   for(const [label,end] of s.picks)assert.ok(label.length<=34&&end.length>30*short&&end.length<=170,where+" "+label+" "+label.length+" "+end.length);
    // "You" never carries a gender in Russian or Ukrainian.
    assert.doesNotMatch(JSON.stringify(s),/(^|[^а-яёіїє])ти?ы? [а-яёіїє]+(л|ла|лся|лась|в|вся)(?![а-яёіїє])/iu,where);
   }

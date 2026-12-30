@@ -49,7 +49,7 @@ test("food from the camp fire is eaten from the backpack, never above full energ
  assert.deepEqual(mealOptions(s(85,{roast:2,baked:1})),[{id:"roast",stock:2,gain:10,full:false},{id:"baked",stock:1,gain:15,full:false}]);
  assert.ok(mealOptions(s(100,{stew:1}))[0].full);
  const node=()=>({dataset:{},children:[],append(...c){this.children.push(...c);},setAttribute(){}}),make=()=>{const root=node();root.ownerDocument={createElement:node,createElementNS:node,body:{classList:{contains:()=>true}}};return root;};
- for(const language of ["ru","uk","en","fr"]){
+ for(const language of ["ru","uk","en","fr","zh"]){
   const eaten=[],root=make();renderMealView(root,{snapshot:s(85,{roast:2}),language,onEat:id=>eaten.push(id)});
   assert.equal(root.children[0].dataset.section,"meals");const b=root.children[0].children[1].children[0].children[0].children.at(-1);
   assert.match(b.textContent,/\+10$/);await b.onclick();await b.onclick();assert.deepEqual(eaten,["roast"]);

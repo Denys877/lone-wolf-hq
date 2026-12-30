@@ -47,7 +47,7 @@ export function renderWildRun(doc,parent,{run,language,busy,session,onError,snap
  const t=getText(language),card=doc.createElement("section"),add=kit(doc,card);
  card.className="panel hunt-story wild-story";
  parent.append(card);
- if(!t){add("p",({ru:"Читаю следы…",uk:"Читаю сліди…",en:"Reading the tracks…",fr:"Lecture des traces…"})[language]??"…");return;}
+ if(!t){add("p",({ru:"Читаю следы…",uk:"Читаю сліди…",en:"Reading the tracks…",zh:"正在辨认足迹……",fr:"Lecture des traces…"})[language]??"…");return;}
  let sent=false;
  const act=(action,arg)=>async()=>{
   if(sent||busy||!card.isConnected)return;
@@ -157,6 +157,7 @@ export const bookWords=Object.freeze({
  ru:{title:"Книга охотника",empty:"Пока пусто. Победи зверя, и он появится здесь."},
  uk:{title:"Книга мисливця",empty:"Поки порожньо. Переможи звіра, і він з’явиться тут."},
  en:{title:"Hunter's book",empty:"Empty so far. Beat a beast and it appears here."},
+ zh:{title:"猎人之书",empty:"还是空的。打败一只野兽，它就会出现在这里。"},
  fr:{title:"Livre du chasseur",empty:"Encore vide. Bats une bête, et elle apparaîtra ici."}
 });
 // Whom the hunter has beaten and how many times, nothing else.

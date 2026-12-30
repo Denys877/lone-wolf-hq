@@ -36,6 +36,16 @@ const words={
   squad:"Squad at home",power:"Squad power",raid:"Raid",chance:"Chance of success",loot:"On victory",send:"Send everyone",need:"Warriors needed",
   onMap:"On the world map",crew:["At home","Away","Wounded","In training"],there:"on the way there",homeward:"on the way home",arrived:"is back",horn:"The horn has sounded: the squad will be back sooner.",feather:"The squad is home. Take the loot on the map.",spent:"Enough for today",rain:"The rain has put out the fire.",stays:"in place",boss:"World boss",palace:"Palace",back:"The squad is back! Collect the loot",road:"The squad is away",heal:"First wounded return in",hint:"Warriors never die on these raids: the wounded recover in 3 hours. A defeat brings a quarter of the loot.",
   trained:"Training has begun. It continues even if you close the game.",sent:"The squad has set out.",won:"Victory! The squad returned with loot.",lost:"The squad retreated.",wounded:"Wounded",dead:"Dead",gold:"Gold",wood:"Wood",built:"Building has begun. It continues even if you close the game."},
+ zh:{disband:"遣散",forever:"这些战士会永远离开，花在他们身上的金币和资源不会退回。",parted:"战士已离队",keep:"继续远征",cancel:"取消远征",confirm:"不带战利品和经验召回小队？",recalled:"小队无损返回。",tabs:{raids:"远征",hire:"战士",leaders:"指挥官"},who:"由谁带队",alone:"不带指挥官",
+  leaders:{wind:["🌬","疾风","侦察手。年轻又大胆。","远征速度加快N%"],granite:["🗿","磐石","守护者。沉默而可靠。","防御+N%，伤员减少N%"],snarl:["🩸","咆哮","斗士。脾气火爆，总是先出手。","小队攻击+N%"],sage:["🌿","苍鬃","女医者。年长而睿智。","伤员恢复需要N"]},
+  recruit:"招入小队",joined:"加入了你的小队。",needBarracks:"需要兵营等级",needBoss:"先击败首领",xp:"经验",level:"等级",best:"5级时",top:"已满级",leads:"正在带队",onRoad:"在路上",promoted:"升到等级",grow:"指挥官靠远征获得经验：每小时路程1点，失败减半。",
+  title:"兵营与小队",intro:"建造兵营来招募战士。你打猎时，他们去远征带回木材和战利品。",
+  units:{scout:["🐾","斥候"],guard:["🛡","守卫"],fang:["⚔️","獠牙"]},raids:{grove:["🌲","近处森林"],pass:["⛰","山口"],ruins:["🏚","古老废墟"]},
+  attack:"攻击",defense:"防御",carry:"战利品",places:"已占名额",hero:"英雄为小队增强",room:"个名额",ready:"可出战",hurt:"受伤",
+  train:"招募",opens:"需要兵营等级",noRoom:"没有空名额",training:"训练中",left:"还剩",done:"完成！请刷新游戏",
+  squad:"家中的小队",power:"小队战力",raid:"远征",chance:"成功率",loot:"胜利可得",send:"全员出发",need:"需要战士",
+  onMap:"在世界地图上",crew:["在家","在外","伤员","训练中"],there:"前往中",homeward:"返回中",arrived:"已返回",horn:"号角吹响：小队会更早回来。",feather:"小队已到家。请在地图上领取战利品。",spent:"今天已经够了",rain:"雨水浇灭了火焰。",stays:"在原地",boss:"世界首领",palace:"宫殿",back:"小队回来了！领取战利品",road:"小队在路上",heal:"首批伤员恢复还需",hint:"远征中战士不会死亡：伤员3小时后恢复。失败只带回四分之一的战利品。",
+  trained:"训练已开始。关掉游戏也会继续。",sent:"小队出发了。",won:"胜利！小队带着战利品回来了。",lost:"小队撤退了。",wounded:"伤员",dead:"阵亡",gold:"金币",wood:"木材",built:"建造已开始。关掉游戏也会继续。"},
  fr:{disband:"Renvoyer",forever:"Ces guerriers partent pour toujours. L’or et les ressources dépensés pour eux ne reviennent pas.",parted:"Guerriers renvoyés",keep:"Continuer l’expédition",cancel:"Annuler l’expédition",confirm:"Rappeler la troupe sans butin ni expérience ?",recalled:"La troupe est revenue sans pertes.",tabs:{raids:"Expéditions",hire:"Guerriers",leaders:"Commandants"},who:"Qui mène la troupe",alone:"Sans commandant",
   leaders:{wind:["🌬","Vent","Éclaireur. Jeune et audacieux.","Expédition plus rapide de N%"],granite:["🗿","Granit","Défenseur. Silencieux et solide.","Défense +N%, N% de blessés en moins"],snarl:["🩸","Rugissant","Combattant. Sanguin, il frappe le premier.","Attaque de la troupe +N%"],sage:["🌿","Grise","Guérisseuse. Vieille et sage.","Les blessés se remettent en N"]},
   recruit:"Appeler dans la troupe",joined:"rejoint ta troupe.",needBarracks:"Il faut une caserne de niv.",needBoss:"Bats le boss",xp:"Expérience",level:"Niv.",best:"au niveau 5",top:"Niveau maximum",leads:"mène la troupe",onRoad:"En route",promoted:"nouveau niveau",grow:"Les commandants gagnent de l’expérience en expédition : 1 par heure de route, la moitié en cas de défaite.",
@@ -98,6 +108,15 @@ const crossing={
   guard:["The last pair","“Are all across?” “All, brother, all.”\n“Who holds the timber then?”\nThrough the mist at break of day\nTwo ran back again.\n\nOne took the beam, one hauled Granite\nBy the coat he wore.\nEver since, the Guards go two by two\nTo take the watch at dawn."],
   fang:["Saw teeth","Six Fangs among the fallen pines…\nFangs? A pretty name!\nSix hungry wolves without a road\nWhen the black flood came.\n\nThey sawed till dawn. The saw broke clean.\nEach took a tooth to keep.\nAnd so the Fangs first earned their name\nWhile all the pups lay asleep."]
  },
+ zh:{
+  wind:["近路","“老河，看谁先到桥头！”\n他像箭一样飞奔。\n冰块撞着桥桩响，\n洼地灌满了大水。\n\n“小家伙们，快上山！”\n橡林整夜传着喊声。\n疾风赢得一枚银币，\n三天没说一句话。"],
+  granite:["刻痕","黑黑的横梁越压越低，\n磐石在梁下弯着腰。\n过桥的狼都拔出刀，\n在他盾上刻一道。\n\n“兄弟，你撑了多久？”\n他把盾转向火光。\n刻痕挨着刻痕，\n一根针也插不进。"],
+  snarl:["第一击","“砍断缰绳！”大车上\n母亲喊着他的名字。\n“冬天我们吃什么？”\n斧头还是落下了。\n\n过冬的肉随水漂走，\n小狼们平安上了岸。\n那年冬天咆哮门前，\n雪上总有新脚印。"],
+  sage:["蓝线","苍鬃坐在帐篷旁，\n拆开自己的斗篷。\n用衣边的蓝线，\n把帆布一片片缝好。\n\n春天树芽下面，\n涌起一片蓝色花海。\n伤愈的狼送来丝带，\n蓝得像夏天的海。"],
+  scout:["三根树枝","岔路口三根树枝，\n转弯后又是三根。\n三只灰狼领着小狼，\n走过淹没的沼泽。\n\n洪水退了，小路没了，\n青苔盖住了足迹。\n每个斥候的背包上，\n都系着三枝红荚蒾。"],
+  guard:["最后一对","“都过去了吗？”“都过了，兄弟。”\n“那横梁谁来扛？”\n黎明的雾气里，\n两只狼跑了回来。\n\n一只扛梁，一只拉住\n磐石的衣领往外拖。\n从此守卫总是成双，\n一起去值清晨的岗。"],
+  fang:["锯齿","倒下的松林里六颗獠牙……\n獠牙？名字真好听！\n六只饿狼无路可走，\n黑色的洪水来了。\n\n他们锯到天亮，锯子断了，\n每只狼留下一枚锯齿。\n獠牙的名号就这样来，\n那时小狼还在睡。"]
+ },
  fr:{
   wind:["Le raccourci","« La course jusqu’au pont, rivière ! »\nIl fila comme une flèche.\nLa glace cognait les pilotis,\nL’eau montait dans la brèche.\n\n« Sur la colline, les petits ! »\nLe bois porta sa voix.\nVent gagna là sa pièce d’argent\nEt se tut pour trois jours."],
   granite:["Les entailles","La poutre sombre se courbait,\nGranit pliait dessous.\nChacun, passant, tirait sa lame\nEt marquait son bouclier.\n\n« As-tu tenu longtemps, mon frère ? »\nIl le tourna vers le feu :\nEntre deux marques, pas la place\nD’y poser une aiguille."],
@@ -112,7 +131,7 @@ const crossing={
 function addStory(add,card,view,language,id){
  const [title,body]=(crossing[language]??crossing.ru)[id];
  const story=add("details",undefined,"army-story",card);
- const label=({uk:"Історія",en:"Story",fr:"Histoire"})[language]??"История";
+ const label=({uk:"Історія",en:"Story",zh:"故事",fr:"Histoire"})[language]??"История";
  add("summary",label+" · "+title,"",story);
  const verse=add("p",body,"",story);
  verse.style.whiteSpace="pre-line";

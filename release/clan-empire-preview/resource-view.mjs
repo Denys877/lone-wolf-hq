@@ -37,6 +37,17 @@ const text={
   trophy:"A rare find from strong beasts. Used to hire a commander.",
   wood:"Cut by the sawmill, brought by the squad, kept in the storehouse. Used for buildings and warriors.",
   food:"Cooked on the fire from meat. Restores energy. Eat it below, under “Ready food”, or by the fire."}},
+ zh:{title:"资源",hint:"点一种资源，看看从哪里获得。",things:"物品",wood:"木材",food:"做好的食物",of:"/",about:{
+  hide:"来自狩猎和小队远征。用于装备、主巢和守卫。",
+  bone:"来自狩猎和小队远征。用于装备和建筑。",
+  fang:"来自野猪、狼和首领。用于首饰、战士和建筑。",
+  ore:"在世界地图的矿场开采，也由远征带回。用于优秀以上的装备和建筑。",
+  essence:"来自首领和最强的野兽。用于史诗、传说装备和主巢。",
+  meat:"来自狩猎。用于火上做菜和招募斥候。",
+  claw:"狩猎猛兽获得。用于招募指挥官。",
+  trophy:"强大野兽身上的稀有收获。用于招募指挥官。",
+  wood:"锯木厂生产，小队带回，存在仓库。用于建筑和战士。",
+  food:"用肉在火上做成，恢复体力。可在下面“做好的食物”里或火边吃。"}},
  fr:{title:"Ressources",hint:"Touche une ressource pour savoir où la trouver.",things:"Objets",wood:"Bois",food:"Plats prêts",of:"sur",about:{
   hide:"Des chasses et des expéditions. Pour l’équipement, la tanière et les gardes.",
   bone:"Des chasses et des expéditions. Pour l’équipement et les bâtiments.",

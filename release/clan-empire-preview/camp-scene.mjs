@@ -39,6 +39,7 @@ const words={
  ru:{map:"Карта мира",lair:"Ратуша",found:"Построить логово",hunt:"Охота",guide:"Как играть",quests:"Задания",clan:"Клан",shop:"Магазин",daily:"Награда",fire:"Костёр",craft:"Крафт",bag:"Рюкзак",hero:"Герой",soon:"скоро",gift:"есть подарок",news:"есть новое"},
  uk:{map:"Мапа світу",lair:"Ратуша",found:"Збудувати лігво",hunt:"Полювання",guide:"Як грати",quests:"Завдання",clan:"Клан",shop:"Магазин",daily:"Нагорода",fire:"Багаття",craft:"Крафт",bag:"Рюкзак",hero:"Герой",soon:"скоро",gift:"є подарунок",news:"є нове"},
  en:{map:"World map",lair:"Hall",found:"Build the lair",hunt:"Hunt",guide:"How to play",quests:"Quests",clan:"Clan",shop:"Shop",daily:"Reward",fire:"Campfire",craft:"Craft",bag:"Backpack",hero:"Hero",soon:"soon",gift:"a gift is waiting",news:"something new"},
+ zh:{map:"世界地图",lair:"大厅",found:"建造巢穴",hunt:"狩猎",guide:"游戏帮助",quests:"任务",clan:"氏族",shop:"商店",daily:"奖励",fire:"营火",craft:"制作",bag:"背包",hero:"英雄",soon:"即将开放",gift:"有礼物等着你",news:"有新内容"},
  fr:{map:"Carte",lair:"Salle",found:"Bâtir le repaire",hunt:"Chasse",guide:"Comment jouer",quests:"Quêtes",clan:"Clan",shop:"Boutique",daily:"Cadeau",fire:"Feu de camp",craft:"Artisanat",bag:"Sac à dos",hero:"Héros",soon:"bientôt",gift:"un cadeau t’attend",news:"du nouveau"}
 };
 export const campGlow=name=>"./assets/scenes/glow/"+name+".webp";

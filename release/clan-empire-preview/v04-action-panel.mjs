@@ -61,6 +61,23 @@ const stories={
   back:"Back to trail",hp:"You",foe:"Enemy",turn:"Turn",miss:"Miss!",cost:"10 ⚡ per fight, including retreat. Up to 12 turns.",
   win:"One last blow. The trail is clear.",loss:"Scouts carry you back to camp. Health will recover over time.",timeout:"Darkness falls. The trail goes cold.",escape:"You slip away without loot."
  },
+ zh:{
+  forest_beast:"溪边躺着一只破烂的信使包。身后的芦苇噼啪作响。野兽就在附近。",
+  wild_wolf:"足迹在一棵松树前消失。一只狼就在你肩后低吼。",
+  dark_hunter:"一支黑箭在树皮上颤动。弓手正伸手去拿下一支。",
+  pack_leader:"狼群让开了路。一只带疤的狼走上桥来。",
+  ancient_predator:"废墟在震动。拱门下睁开两只琥珀色的眼睛。",
+  forest_guardian:"古老的橡树呻吟着，把根从地里拔出。守护者转向你，脸上全是树皮和青苔。",
+  blood_fang:"巢穴周围的雪是红的。一只巨狼从黑暗里走出，獠牙还在滴血。",
+  cursed_werewolf:"断链在旧墓地里作响。狼人直起身，凝望着月亮。",
+  ancient_alpha:"第一代头狼站在悬崖上。狼群的幽灵合拢了圈子。唯一的出路要穿过他。",
+  dark_lord:"黑石王座裂开。黑暗之主站起，火把一支接一支熄灭。",
+  enraged:"🔥 首领暴怒了！它冲锋得更频繁。随时准备防守。",bossCost:"每场战斗20 ⚡，撤退也算。最多12回合。生命低于一半时，首领会暴怒。",
+  moves:["攻击","防守反击","强力一击","撤退"],
+  strike:"攻击要来了。强力一击可能落空。",rush:"冲锋来了！防守能打出强力反击。",open:"敌人摇摇晃晃。强力一击必中。",
+  back:"回到小路",hp:"你",foe:"敌人",turn:"回合",miss:"未命中！",cost:"每场战斗10 ⚡，撤退也算。最多12回合。",
+  win:"最后一击。小路畅通了。",loss:"斥候把你抬回营地。生命会慢慢恢复。",timeout:"天黑了。踪迹变冷。",escape:"你空手溜走了。"
+ },
  fr:{
   forest_beast:"Un sac de messager déchiré gît près du ruisseau. Les roseaux craquent dans ton dos. La bête est proche.",
   wild_wolf:"Les traces s’arrêtent à un pin. Un loup gronde juste derrière ton épaule.",
@@ -100,6 +117,12 @@ const trailStories={
   ["🌫 Strike from the mist for half damage. The enemy misses and is exposed next turn.","Hide in the mist","The enemy strikes your shadow. You slip behind."],
   ["🧰 A hidden smoke bomb! 50% chance of 2.5× damage without retaliation. If the fuse fails, only the enemy hits.","Light the fuse","The flash blinds your foe. Your strike lands.","The fuse dies. The enemy strikes first."]
  ],
+ zh:[
+  ["🪤 雪下藏着套索。造成75%伤害，并避开反击。","拉动绳子","套索收紧。敌人挣扎时，你出手了。"],
+  ["⛰ 从岩台跃下，造成双倍伤害。如果敌人活下来，你也受双倍伤害。","跳下去","你从空中劈下一击。"],
+  ["🌫 从雾中出击，造成一半伤害。敌人落空，下回合露出破绽。","藏进雾里","敌人打中了你的影子。你绕到了后面。"],
+  ["🧰 藏着一颗烟雾弹！50%机会造成2.5倍伤害且不受反击。引线失灵时，只有敌人出手。","点燃引线","闪光晃花了敌人的眼。你的一击命中。","引线灭了。敌人先出手。"]
+ ],
  fr:[
   ["🪤 Un collet est caché sous la neige. Inflige 75% des dégâts et évite la riposte.","Tirer la corde","Le collet se serre. Tu frappes pendant que l’ennemi se débat."],
   ["⛰ Saute de la corniche pour des dégâts doublés. Si l’ennemi survit, tu en reçois aussi le double.","Sauter","Tu frappes en plein saut."],
@@ -116,6 +139,7 @@ function describeMove(last,language){
   ru:["Ты бьёшь на шаге и уходишь в сторону.","Ты встречаешь рывок на блоке и бьёшь в открытый бок.","Ты прикрываешься и отвечаешь коротким выпадом.","Враг уклоняется. Ты на миг теряешь опору.","Ты вкладываешь всю силу в удар. Враг отшатывается."],
   uk:["Ти б’єш на ходу й відступаєш убік.","Ти блокуєш ривок і б’єш у бік.","Ти прикриваєшся й відповідаєш випадом.","Ворог ухиляється. Ти втрачаєш рівновагу.","Потужний удар відкидає ворога."],
   en:["You strike and sidestep.","You brace against the charge and counter into the exposed flank.","You block and jab back.","The enemy dodges. You stumble.","Your heavy blow knocks the enemy back."],
+  zh:["你出手后闪到一旁。","你顶住冲锋，反击露出的侧腹。","你格挡后回敬一下。","敌人闪开了。你踉跄了一步。","你的重击把敌人打退。"],
   fr:["Tu frappes et t’écartes.","Tu encaisses la charge et ripostes dans le flanc découvert.","Tu bloques et rends un coup vif.","L’ennemi esquive. Tu trébuches.","Ton coup lourd repousse l’ennemi."]
  };
  const index=last.move==="guard"?(last.intent==="rush"?1:2):last.move==="power"?(last.dealt?4:3):0;
@@ -183,16 +207,17 @@ function encounterPanel(doc,parent,action,result,language,session,onError,cancel
 }
 
 const sections={
- wild:{ru:"Дикая охота",uk:"Дике полювання",en:"Wild Hunt",fr:"Chasse sauvage"},
- hunt:{ru:"Охота",uk:"Полювання",en:"Hunt",fr:"Chasse"},
- boss:{ru:"Боссы",uk:"Боси",en:"Bosses",fr:"Boss"},
- craft:{ru:"Крафт",uk:"Крафт",en:"Crafting",fr:"Artisanat"},
- training:{ru:"Тренировка",uk:"Тренування",en:"Training",fr:"Entraînement"}
+ wild:{ru:"Дикая охота",uk:"Дике полювання",en:"Wild Hunt",zh:"荒野狩猎",fr:"Chasse sauvage"},
+ hunt:{ru:"Охота",uk:"Полювання",en:"Hunt",zh:"狩猎",fr:"Chasse"},
+ boss:{ru:"Боссы",uk:"Боси",en:"Bosses",zh:"首领",fr:"Boss"},
+ craft:{ru:"Крафт",uk:"Крафт",en:"Crafting",zh:"制作",fr:"Artisanat"},
+ training:{ru:"Тренировка",uk:"Тренування",en:"Training",zh:"训练",fr:"Entraînement"}
 };
 const strings={
  ru:{busy:"Выполняется…",refresh:"Обновить игру",retry:"Повторить",pending:"Прошлое действие ещё не завершено",error:"Не получилось. Попробуй ещё раз"},
  uk:{busy:"Виконується…",refresh:"Оновити гру",retry:"Повторити",pending:"Попередня дія ще не завершена",error:"Не вийшло. Спробуй ще раз"},
  en:{busy:"Working…",refresh:"Refresh the game",retry:"Try again",pending:"The last action is not finished yet",error:"It did not work. Try again"},
+ zh:{busy:"处理中……",refresh:"刷新游戏",retry:"再试一次",pending:"上一个操作还没有完成",error:"没有成功，请再试一次"},
  fr:{busy:"En cours…",refresh:"Actualiser le jeu",retry:"Réessayer",pending:"La dernière action n’est pas encore finie",error:"Ça n’a pas marché. Réessaie"}
 };
 // The caller supplies server-derived action descriptors, never local reward calculations.
@@ -205,15 +230,16 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   parent.append(b);
  }
  const status=doc.createElement("p");status.setAttribute("role","status");
- const reconnect={ru:"Связь прервалась. Восстанавливаю, ничего не нажимай…",uk:"Зв’язок перервався. Відновлюю, нічого не натискай…",en:"Connection lost. Restoring it, no need to press anything…",fr:"Connexion perdue. On la rétablit, tu n’as rien à toucher…"};
+ const reconnect={ru:"Связь прервалась. Восстанавливаю, ничего не нажимай…",uk:"Зв’язок перервався. Відновлюю, нічого не натискай…",en:"Connection lost. Restoring it, no need to press anything…",zh:"连接断开。正在恢复，什么都不用点……",fr:"Connexion perdue. On la rétablit, tu n’as rien à toucher…"};
  const expired=state.error==="authentication_required";
- const login={ru:"Открой игру заново в Telegram.",uk:"Відкрий гру знову в Telegram.",en:"Reopen the game in Telegram.",fr:"Rouvre le jeu dans Telegram."};
+ const login={ru:"Открой игру заново в Telegram.",uk:"Відкрий гру знову в Telegram.",en:"Reopen the game in Telegram.",zh:"请在Telegram里重新打开游戏。",fr:"Rouvre le jeu dans Telegram."};
  status.textContent=state.reconnecting?reconnect[language]??reconnect.ru:state.busy?t.busy:expired?(login[language]??login.ru):state.pending?t.pending:state.error?t.error:"";
  if(!state.busy&&["invalid_pending_operation","storage_unavailable"].includes(state.error)){
   const messages={
    ru:["Не получилось прочитать прошлое действие. Открой игру заново.","Телефон не даёт игре сохраняться. Обнови игру."],
    uk:["Не вийшло прочитати попередню дію. Відкрий гру знову.","Телефон не дає грі зберігатися. Онови гру."],
    en:["The last action could not be read. Reopen the game.","The phone does not let the game save. Refresh the game."],
+   zh:["无法读取上一个操作。请重新打开游戏。","手机不让游戏保存。请刷新游戏。"],
    fr:["Impossible de lire la dernière action. Rouvre le jeu.","Le téléphone empêche le jeu d’enregistrer. Actualise le jeu."]
   };
   status.textContent=(messages[language]??messages.ru)[state.error==="storage_unavailable"?1:0];
@@ -223,6 +249,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
    ru:["Готово. Обнови игру.","Слишком быстро. Подожди","с","Теперь можно обновить игру."],
    uk:["Готово. Онови гру.","Зашвидко. Зачекай","с","Тепер можна оновити гру."],
    en:["Done. Refresh the game.","Too fast. Wait","s","You can refresh the game now."],
+   zh:["完成。请刷新游戏。","太快了。请等","秒","现在可以刷新游戏了。"],
    fr:["C’est fait. Actualise le jeu.","Trop vite. Attends","s","Tu peux maintenant actualiser le jeu."]
   };
   const labels=words[language]??words.ru;
@@ -237,7 +264,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  const story=stories[language]??stories.ru;
  const active=(r?.ongoing||r?.scouting&&!dismissed.has(r))&&actions.find(a=>a.kind==="hunt"&&a.args[0]===r.enemyId);
  if(state.error==="hunt_unavailable"){
-  status.textContent=({ru:"Время боя вышло. Обнови игру и выбери цель заново.",uk:"Час бою вийшов. Онови гру й обери ціль знову.",en:"The fight has run out of time. Refresh and pick a target again.",fr:"Le temps du combat est écoulé. Actualise et choisis une nouvelle cible."})[language];
+  status.textContent=({ru:"Время боя вышло. Обнови игру и выбери цель заново.",uk:"Час бою вийшов. Онови гру й обери ціль знову.",en:"The fight has run out of time. Refresh and pick a target again.",zh:"战斗时间已到。请刷新，重新选择目标。",fr:"Le temps du combat est écoulé. Actualise et choisis une nouvelle cible."})[language];
  }
  // The snapshot carries the unfinished wild hunt, so it survives a reload.
  const wildRun=snapshot?.wilds?.run;
@@ -269,11 +296,11 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   told.append(end);
  }
  if(r&&!r.wild&&!r.ongoing&&!r.escaped&&typeof r.victory==="boolean"&&(typeof r.enemyId==="string"||typeof r.bossId==="string")&&Array.isArray(r.rounds)){
-  const labels=({ru:["Победа","Поражение","Опыт","Золото","Кристаллы","Получена добыча"],uk:["Перемога","Поразка","Досвід","Золото","Кристали","Отримано здобич"],en:["Victory","Defeat","XP","Gold","Crystals","Loot received"],fr:["Victoire","Défaite","Exp.","Or","Cristaux","Butin reçu"]})[language]??["Victory","Defeat","XP","Gold","Crystals","Loot received"];
+  const labels=({ru:["Победа","Поражение","Опыт","Золото","Кристаллы","Получена добыча"],uk:["Перемога","Поразка","Досвід","Золото","Кристали","Отримано здобич"],en:["Victory","Defeat","XP","Gold","Crystals","Loot received"],zh:["胜利","失败","经验","金币","水晶","获得战利品"],fr:["Victoire","Défaite","Exp.","Or","Cristaux","Butin reçu"]})[language]??["Victory","Defeat","XP","Gold","Crystals","Loot received"];
   const result=doc.createElement("p");result.textContent=[r.victory?labels[0]:labels[1],labels[2]+": "+r.xp,...(r.reward?[labels[3]+": "+r.reward.gold,labels[4]+": "+r.reward.crystals]:[]),...(r.lootItemId?[labels[5]]:[]),...(r.materials&&materialDescription(r.materials,language)?[materialDescription(r.materials,language)]:[])].join(" · ");told.append(result);
   if(r.lootItemId)renderFound(doc,told,{id:r.lootItemId,items:snapshot?.inventory?.items,language});
   if(r.moon){const line=doc.createElement("p");line.textContent=moonGiftLine(r.moon,language,materialDescription);told.append(line);}
-  const terms=({ru:["Ход боя","Раунд","Нанесено","Получено","Здоровье","Здоровье врага"],uk:["Хід бою","Раунд","Завдано","Отримано","Здоров’я","Здоров’я ворога"],en:["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"],fr:["Journal du combat","Tour","Dégâts infligés","Dégâts reçus","Santé","Santé de l’ennemi"]})[language]??["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"];
+  const terms=({ru:["Ход боя","Раунд","Нанесено","Получено","Здоровье","Здоровье врага"],uk:["Хід бою","Раунд","Завдано","Отримано","Здоров’я","Здоров’я ворога"],en:["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"],zh:["战斗记录","回合","造成伤害","受到伤害","生命","敌人生命"],fr:["Journal du combat","Tour","Dégâts infligés","Dégâts reçus","Santé","Santé de l’ennemi"]})[language]??["Battle log","Round","Damage dealt","Damage received","Health","Enemy health"];
   const details=doc.createElement("details"),summary=doc.createElement("summary"),list=doc.createElement("ol");summary.textContent=terms[0];
   for(const round of r.rounds){const li=doc.createElement("li");li.textContent=[terms[1]+" "+round.turn,terms[2]+": "+round.dealt,terms[3]+": "+round.received,terms[4]+": "+round.health,terms[5]+": "+round.enemyHealth].join(" · ");list.append(li);}
   details.append(summary,list);told.append(details);
@@ -283,7 +310,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
   addBattle(doc,over,classicScene(r,name,snapshot,r.escaped?"gone":r.victory?"win":r.rounds.at(-1).health?"gone":"loss"),language);
  }
  if(r&&!r.wild&&Number.isSafeInteger(r.xp)&&Number.isSafeInteger(r.level)&&Number.isSafeInteger(r.energy)&&typeof r.victory!=="boolean"){
-  const labels=({ru:["Тренировка завершена","Уровень","Энергия"],uk:["Тренування завершено","Рівень","Енергія"],en:["Training complete","Level","Energy"],fr:["Entraînement terminé","Niveau","Énergie"]})[language]??["Training complete","Level","Energy"];
+  const labels=({ru:["Тренировка завершена","Уровень","Энергия"],uk:["Тренування завершено","Рівень","Енергія"],en:["Training complete","Level","Energy"],zh:["训练完成","等级","体力"],fr:["Entraînement terminé","Niveau","Énergie"]})[language]??["Training complete","Level","Energy"];
   // A replayed receipt describes the original training. The latest level
   // and energy can already include additional actions on another device.
   const current=snapshot?.character;
@@ -297,6 +324,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
    ru:["Награда получена","Награда уже получена","День","Золото"],
    uk:["Нагороду отримано","Нагороду вже отримано","День","Золото"],
    en:["Reward claimed","Reward already claimed","Day","Gold"],
+   zh:["奖励已领取","奖励之前已领取","天数","金币"],
    fr:["Récompense reçue","Récompense déjà reçue","Jour","Or"]
   };
   const labels=words[language]??words.ru;

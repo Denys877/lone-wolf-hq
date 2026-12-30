@@ -28,6 +28,13 @@ const words={
   detail:{leader:"Commander",raid:"Place",boss:"Boss",clan:"Pack"},
   alone:"Only you can be heard by this fire so far. Join a pack and the voices of its wolves will reach you here.",find:"Find a pack",visit:"Open the clan",quiet:"The pack is quiet for now. News will appear here.",
   told:{founded:"The pack was founded",joined:"Now in the pack",left:"No longer in the pack",lead:"Now leads the pack",gift:"A gift to the treasury",den:"Den upgraded, level",leader:"New commander",raid:"Successful raid",beast:"Boss defeated",world:"A share in the victory over the world boss"},gold:"Gold",wood:"Wood"},
+ zh:{past:"狼的回忆",pastNote:"你走过的路，以及时间",voices:"狼群的声音",voicesNote:"同族的新消息",wait:"火焰在回忆……",fail:"什么也听不到。请检查网络。",again:"再试一次",back:"返回",long:"很久以前",tap:"点一段回忆来阅读。",
+  empty:"火焰还没有故事可讲。第一次狩猎成功后，就会有第一段回忆。",ahead:"还在前方",unsure:"火焰在那天之前没有记录，所以事情也许发生得更早。",
+  names:{hunt:"第一次狩猎成功",den:"第一次升级主巢",leader:"第一位指挥官",raid:"第一次远征成功",boss:"第一次击败首领",clan:"有了自己的狼群",world:"战胜世界首领"},later:{raid:"远征成功"},
+  tales:{hunt:"第一只猎物。从那以后，森林认得你的脚步。",den:"主巢更坚固了。里面更暖和，风只好去别处找缝隙。",leader:"一位指挥官加入了小队。战士们有了可以追随的人。",raid:"小队带着胜利和战利品回来。那一夜，火边挤满了狼。",boss:"一头巨兽倒下了。这样的故事会在火边讲很久。",clan:"现在，有谁会回应你的嚎叫了。",world:"全世界都在追猎它，这场胜利也有你小队的一份。"},
+  detail:{leader:"指挥官",raid:"地点",boss:"首领",clan:"狼群"},
+  alone:"这堆火现在只听得到你。加入一个狼群，伙伴们的声音就会传到这里。",find:"寻找狼群",visit:"打开氏族",quiet:"狼群现在很安静。新消息会出现在这里。",
+  told:{founded:"狼群成立了",joined:"加入了狼群",left:"离开了狼群",lead:"现在带领狼群",gift:"向宝库捐献",den:"主巢升级，等级",leader:"新指挥官",raid:"远征成功",beast:"击败首领",world:"为战胜世界首领出了力"},gold:"金币",wood:"木材"},
  fr:{past:"Souvenirs du loup",pastNote:"Ce que tu as vécu, et quand",voices:"Voix de la meute",voicesNote:"Les nouvelles de ton clan",wait:"Le feu se souvient…",fail:"On n’entend rien. Vérifie ta connexion.",again:"Réessayer",back:"Retour",long:"Il y a longtemps",tap:"Touche un souvenir pour le lire.",
   empty:"Le feu n’a encore rien à raconter. Le premier souvenir viendra avec ta première chasse réussie.",ahead:"Encore à venir",unsure:"Le feu ne notait rien avant ce jour : cela a peut-être eu lieu plus tôt.",
   names:{hunt:"Première chasse réussie",den:"Première amélioration de la tanière",leader:"Premier commandant",raid:"Première expédition réussie",boss:"Premier boss vaincu",clan:"Ta propre meute",world:"Victoire sur le boss mondial"},later:{raid:"Expédition réussie"},
@@ -38,8 +45,8 @@ const words={
 };
 export const memoryWords=language=>words[language]??words.ru;
 export const PAGES=Object.freeze(["past","voices"]);
-const day=(at,language)=>new Intl.DateTimeFormat(["uk","en","fr"].includes(language)?language:"ru",{day:"numeric",month:"long",year:"numeric"}).format(at);
-const moment=(at,language)=>new Intl.DateTimeFormat(["uk","en","fr"].includes(language)?language:"ru",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}).format(at);
+const day=(at,language)=>new Intl.DateTimeFormat(["uk","en","fr","zh"].includes(language)?language:"ru",{day:"numeric",month:"long",year:"numeric"}).format(at);
+const moment=(at,language)=>new Intl.DateTimeFormat(["uk","en","fr","zh"].includes(language)?language:"ru",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}).format(at);
 const nameOf=(kind,detail,language)=>{
  const own=armyNames(language),i=bosses.indexOf(detail);
  return kind==="leader"?own.leaders[detail]?.[1]??"":kind==="raid"?own.raids[detail]?.[1]??"":kind==="boss"||kind==="beast"?i<0?"":(bossNames[language]??bossNames.ru)[i+1]:kind==="clan"||kind==="den"?detail:"";

@@ -15,7 +15,7 @@ test("the bar counts exactly the files the start needs",async()=>{
 test("every step moves the bar forward and only the ready game fills it",()=>{
  const shares=Object.values(STEPS);assert.deepEqual(shares,[...shares].sort((a,b)=>a-b));
  assert.equal(STEPS.ready,1);assert.equal(shares.filter(v=>v>=1).length,1);
- const keys=Object.keys(words.ru);for(const l of ["ru","uk","en","fr"]){assert.deepEqual(Object.keys(words[l]),keys);assert.ok(Object.values(words[l]).every(Boolean));}
+ const keys=Object.keys(words.ru);for(const l of ["ru","uk","en","fr","zh"]){assert.deepEqual(Object.keys(words[l]),keys);assert.ok(Object.values(words[l]).every(Boolean));}
 });
 test("the picture comes first: nothing blocks it and the settings stay the same single ones",async()=>{
  const html=await read("closed-alpha.html"),at=s=>{const i=html.indexOf(s);assert.ok(i>0,s);return i;};

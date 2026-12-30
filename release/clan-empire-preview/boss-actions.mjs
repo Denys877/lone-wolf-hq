@@ -6,7 +6,7 @@ export function bossActions(snapshot,language="ru"){
  const c=snapshot?.character,wins=snapshot?.bosses;
  if(!c||!wins)return [];
  const t=names[language]??names.ru;
- const energy=({ru:"энергии",uk:"енергії",en:"energy",fr:"énergie"})[language]??"энергии";
+ const energy=({ru:"энергии",uk:"енергії",en:"energy",zh:"体力",fr:"énergie"})[language]??"энергии";
  return Object.values(BOSSES).map((boss,i)=>{
   const locked=!(c.level>=boss.minLevel);
   return {kind:"hunt",group:"boss",args:[boss.id],

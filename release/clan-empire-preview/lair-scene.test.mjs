@@ -43,7 +43,7 @@ test("every module the lair needs is served and the old section is gone",()=>{
  assert.doesNotMatch(readFileSync(new URL("./closed-alpha.html",import.meta.url),"utf8"),/army-panel/);
 });
 test("barracks results are described in every language",()=>{
- for(const l of ["ru","uk","en","fr"]){
+ for(const l of ["ru","uk","en","fr","zh"]){
   assert.match(armyMessage({command:"return",won:true,wounded:2,loot:{gold:5,wood:7,materials:{hide:1}}},l),/\+5.*\+7.*\+1.*2/);
   assert.doesNotMatch(armyMessage({command:"return",won:true,wounded:0,loot:{gold:5,wood:7,materials:{}},lead:"wind",xp:4,level:2,promoted:true},l)+armyMessage({command:"recruit:sage",hired:true},l),/undefined/);
   assert.equal(armyMessage({command:"rest",healed:3},l),"");assert.equal(armyMessage(null,l),"");
@@ -53,7 +53,7 @@ test("barracks results are described in every language",()=>{
 test("barracks offer confirmation, a way to continue and only collection at expiry",()=>{
  const doc={createElement:()=>({ownerDocument:doc,dataset:{},classList:{add(){},toggle(){}},append(){},setAttribute(){},replaceChildren(){}})};
  const army={barracks:{level:1},raid:{id:"grove",n:3,chance:70,start:100,end:60100},units:[],bonus:{},power:{}};
- for(const language of ["ru","uk","en","fr"]){
+ for(const language of ["ru","uk","en","fr","zh"]){
   const root={},buttons=[],orders=[],options={language,now:100,snapshot:{lair:{army}}};
   const kit={t:{m:"m"},status(){},bar(){},building:()=>({...doc.createElement(),firstElementChild:doc.createElement()}),
    add(tag,text){const node={...doc.createElement(),text};if(tag==="button")buttons.push(node);return node;},

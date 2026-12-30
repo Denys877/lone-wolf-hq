@@ -24,7 +24,7 @@ test("every bought pit stands where the painted one stands and has its pictures 
  const [l,,r]=FIRE.box,feet=1108;
  for(const [id,{art}] of Object.entries(PITS)){
   await access(new URL("./assets/scenes/pit/"+id+"-shop.webp",import.meta.url));
-  for(const w of ["ru","uk","en","fr"].map(pitWords))assert.ok(w.names[id]&&w.texts[id]);
+  for(const w of ["ru","uk","en","fr","zh"].map(pitWords))assert.ok(w.names[id]&&w.texts[id]);
   if(!art)continue;
   for(const name of [id,id+"-lit"])await access(new URL("./assets/scenes/pit/"+name+".webp",import.meta.url));
   await access(new URL("./assets/scenes/glow/pit-"+id+".webp",import.meta.url));

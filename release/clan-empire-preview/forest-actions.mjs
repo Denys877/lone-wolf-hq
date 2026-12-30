@@ -2,18 +2,18 @@ import {ENEMIES} from "./demo-rules/hunt.mjs";
 import {DEFAULT_RULES} from "./demo-rules/rules.mjs";
 // Display hints only. Eligibility and energy debits are checked on the server.
 const enemies=[
- ["forest_beast","Лесной зверь","Лісовий звір","Forest beast"],
- ["wild_wolf","Дикий волк","Дикий вовк","Wild wolf"],
- ["dark_hunter","Тёмный охотник","Темний мисливець","Dark hunter"],
- ["pack_leader","Вожак стаи","Ватажок зграї","Pack leader"],
- ["ancient_predator","Древний хищник","Стародавній хижак","Ancient predator"]
+ ["forest_beast","Лесной зверь","Лісовий звір","Forest beast","Bête des bois","林中野兽"],
+ ["wild_wolf","Дикий волк","Дикий вовк","Wild wolf","Loup sauvage","野狼"],
+ ["dark_hunter","Тёмный охотник","Темний мисливець","Dark hunter","Chasseur sombre","黑暗猎人"],
+ ["pack_leader","Вожак стаи","Ватажок зграї","Pack leader","Chef de meute","狼群首领"],
+ ["ancient_predator","Древний хищник","Стародавній хижак","Ancient predator","Prédateur ancien","远古猛兽"]
 ];
 export function forestActions(snapshot,language="ru"){
  if(!snapshot?.character)return [];
- const index={ru:1,uk:2,en:3,fr:3}[language]??1;
+ const index={ru:1,uk:2,en:3,fr:4,zh:5}[language]??1;
  const {level,energy,health}=snapshot.character;
  const cost=DEFAULT_RULES.costs.hunt;
- const [levelLabel,energyLabel]=({ru:["Ур.","энергии"],uk:["Рів.","енергії"],en:["Lv.","energy"],fr:["Niv.","énergie"]})[language]??["Lv.","energy"];
+ const [levelLabel,energyLabel]=({ru:["Ур.","энергии"],uk:["Рів.","енергії"],en:["Lv.","energy"],zh:["等级","体力"],fr:["Niv.","énergie"]})[language]??["Lv.","energy"];
  return enemies.map(e=>{
   const id=e[0],min=ENEMIES[id].minLevel;
   const locked=!Number.isSafeInteger(level)||level<min;

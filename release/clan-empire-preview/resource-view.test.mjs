@@ -6,10 +6,10 @@ import {MATERIALS} from "./materials.mjs";
 const materials={hide:3,bone:0,fang:1,ore:2,essence:0,meat:5,claw:1,trophy:0};
 const snapshot={character:{serverTime:0},materials,lair:{founded:true,wood:10,cap:40,rate:30},wilds:{flame:{food:{stock:{roast:2,stew:1}}}}};
 test("the backpack lists every resource with a picture and a place to get it, in three languages",()=>{
- for(const lang of ["ru","uk","en","fr"]){
+ for(const lang of ["ru","uk","en","fr","zh"]){
   const rows=resourceRows(snapshot,lang);
   assert.deepEqual(rows.map(r=>r.id).sort(),[...RESOURCE_IDS].sort());
-  assert.ok(rows.every(r=>r.name&&r.about.length>20));assert.equal(new Set(rows.map(r=>r.name)).size,rows.length);
+  assert.ok(rows.every(r=>r.name&&r.about.length>(lang==="zh"?8:20)));assert.equal(new Set(rows.map(r=>r.name)).size,rows.length);
   for(const id of [...MATERIALS,"meat","claw","trophy"])assert.equal(rows.find(r=>r.id===id).count,materials[id]);
   assert.equal(rows.find(r=>r.id==="food").count,3);
  }

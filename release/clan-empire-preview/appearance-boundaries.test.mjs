@@ -18,5 +18,5 @@ test("eleven distinct stages, exact thresholds and responsive file paths",()=>{
  assert.equal(paths.size,66);
  assert.deepEqual(RARITIES,["Common","Uncommon","Uncommon","Rare","Rare","Epic","Epic","Legendary","Legendary","Mythic","Eternal"]);
 });
-test("all eleven names translated",()=>{for(const lang of ["ru","uk","en","fr"]){const t=labels(lang);assert.equal(t.stages.length,11);assert.equal(new Set(t.stages).size,11);assert.ok(t.missing&&t.fallback&&t.unlocked);for(const form of PAINTED){assert.ok(t[form]);assert.equal(new Set(STAGES.map((_,i)=>stageName(form,i+1,lang))).size,11);}}});
+test("all eleven names translated",()=>{for(const lang of ["ru","uk","en","fr","zh"]){const t=labels(lang);assert.equal(t.stages.length,11);assert.equal(new Set(t.stages).size,11);assert.ok(t.missing&&t.fallback&&t.unlocked);for(const form of PAINTED){assert.ok(t[form]);assert.equal(new Set(STAGES.map((_,i)=>stageName(form,i+1,lang))).size,11);}}});
 test("invalid inputs rejected",()=>{assert.throws(()=>imagePath("../other",1));for(const n of [0,-1,1.5,NaN])assert.throws(()=>stage(n));for(const n of [0,12,"1",NaN])assert.throws(()=>stageImagePath(n));assert.throws(()=>stageImagePath(1,99));assert.throws(()=>stageImagePath(1,512,"../other"));});

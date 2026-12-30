@@ -30,6 +30,13 @@ const words={
   form:"New look",formText:"Your level, items and everything else stay.",changeForm:"Change look",now:"Now",formAsk:"Change your look:",
   named:"Done. Your name is now",formed:"Done. Your new look:",rejected:"This name does not fit. Try another. No crystals were taken.",failed:"It did not work now. No crystals were taken.",
   goods:"Resources for crystals",health:"Full health",energy:"Full energy",gold:"Gold",wood:"Wood",buy:"Buy",how:"How much to buy?",full:"Already full",fight:"On a hunt",stock:"The storehouse is full",have2:"You have",got:"Bought",later:"The next one today",dust:"Moon dust",rain:"Moon rain",rainText:"Puts out the fire in the lair after a raid",burns:"The lair is burning, left",horn:"Wolf horn",feather:"Raven feather",min:"15 min",hour:"h",hornText:"A squad raid is {h} h shorter, up to {n} times a day",featherText:"A squad on its way home from a neighbour is back at once",much:"No room for more"},
+ zh:{title:"服务",have:"余额",cost:"价格",free:"免费一次",lack:"水晶不足",no:"取消",pay:"确认",back:"返回",wait:"请稍候……",
+  move:"搬迁巢穴",moveText:"把巢穴搬到世界地图上另一块空地。",pick:"选择地点",hut:"请先建造巢穴。",
+  here:"搬到这里",moveAsk:"把巢穴搬到选好的地点？",calm:"建筑、战士和储备都归你。可以再次突袭邻居还需",
+  name:"新名字",nameText:"所有地方的名字都会改变：营地、地图和氏族。",changeName:"改名",nameRule:"2到32个字符，不能有脏话。",same:"这已经是你的名字。",nameAsk:"把名字改成",
+  form:"新外形",formText:"你的等级、物品和其他一切都不变。",changeForm:"更换外形",now:"现在",formAsk:"更换外形：",
+  named:"完成。你现在叫",formed:"完成。你的新外形：",rejected:"这个名字不合适，请换一个。没有扣水晶。",failed:"这次没有成功。没有扣水晶。",
+  goods:"用水晶换资源",health:"生命全满",energy:"体力全满",gold:"金币",wood:"木材",buy:"购买",how:"买多少？",full:"已经满了",fight:"正在狩猎",stock:"仓库已满",have2:"你有",got:"已购买",later:"今天下一次",dust:"月尘",rain:"月雨",rainText:"突袭后浇灭巢穴的火",burns:"巢穴正在燃烧，还剩",horn:"狼号角",feather:"渡鸦羽毛",min:"15分钟",hour:"小时",hornText:"小队远征缩短{h}小时，每天最多{n}次",featherText:"从邻居那里回家的小队立刻到家",much:"放不下了"},
  fr:{title:"Services",have:"Solde",cost:"Prix",free:"gratuit, une fois",lack:"Pas assez de cristaux",no:"Annuler",pay:"Confirmer",back:"Retour",wait:"Un instant…",
   move:"Déplacer le repaire",moveText:"Emmène ton repaire vers un autre lieu libre de la carte du monde.",pick:"Choisir un lieu",hut:"Bâtis d’abord ton repaire.",
   here:"Déplacer ici",moveAsk:"Déplacer le repaire vers le lieu choisi ?",calm:"Bâtiments, guerriers et réserves restent à toi. De nouveaux raids contre les voisins seront possibles dans",
@@ -39,7 +46,7 @@ const words={
   goods:"Ressources contre des cristaux",health:"Santé pleine",energy:"Énergie pleine",gold:"Or",wood:"Bois",buy:"Acheter",how:"Combien en acheter ?",full:"Déjà au maximum",fight:"À la chasse",stock:"L’entrepôt est plein",have2:"Tu as",got:"Acheté",later:"Le prochain aujourd’hui",dust:"Poussière de lune",rain:"Pluie de lune",rainText:"Éteint l’incendie du repaire après un raid",burns:"Le repaire brûle, reste",horn:"Cor du loup",feather:"Plume de corbeau",min:"15 min",hour:"h",hornText:"Une expédition est plus courte de {h} h, jusqu’à {n} fois par jour",featherText:"Une troupe qui revient de chez un voisin est là aussitôt",much:"Plus de place"}
 };
 export const serviceWords=language=>words[language]??words.ru;
-export const calmText=(language,ms)=>serviceWords(language).calm+" "+duration(ms,({ru:{d:"д",h:"ч",m:"мин"},uk:{d:"д",h:"год",m:"хв"},en:{d:"d",h:"h",m:"min"},fr:{d:"j",h:"h",m:"min"}})[language]??{d:"д",h:"ч",m:"мин"})+".";
+export const calmText=(language,ms)=>serviceWords(language).calm+" "+duration(ms,({ru:{d:"д",h:"ч",m:"мин"},uk:{d:"д",h:"год",m:"хв"},en:{d:"d",h:"h",m:"min"},zh:{d:"天",h:"小时",m:"分钟"},fr:{d:"j",h:"h",m:"min"}})[language]??{d:"д",h:"ч",m:"мин"})+".";
 const maker=doc=>(tag,cls,text,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined&&text!==null)n.textContent=text;to.append(n);return n;};
 export function openDialog(doc,cls){
  const dialog=maker(doc)("dialog","sale-confirm "+cls,null,doc.body);

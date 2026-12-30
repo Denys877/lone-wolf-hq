@@ -53,7 +53,7 @@ test("server forge ranks survive inventory parsing and localized display",async(
  for(const upgrade of [0,1,2,3,4,5]){
   const parsed=parseInventory(snapshot([{...item,upgrade}])).items[0];
   assert.equal(parsed.upgrade,upgrade);
-  for(const language of ["ru","uk","en","fr"]){
+  for(const language of ["ru","uk","en","fr","zh"]){
    const text=itemDescription(base,language);
    assert.equal(itemDescription(parsed,language),upgrade?text.replace(" · "," +"+upgrade+" · "):text);
   }

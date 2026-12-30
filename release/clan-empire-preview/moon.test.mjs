@@ -23,7 +23,7 @@ test("each moon adds only its own gift, never gold",()=>{
  assert.equal(moonRoad(120000,day("fog")),102000);assert.equal(moonRoad(120000,day("silver")),120000);assert.equal(moonRoad(5000,undefined),5000);
 });
 test("the player reads the moon and its gift; a damaged answer is refused",()=>{
- for(const l of ["ru","uk","en","fr"])for(const m of MOONS){assert.ok(moonLine(day(m),l).length>30);assert.doesNotMatch(moonLine(day(m),l),/undefined|NaN/);}
+ for(const l of ["ru","uk","en","fr","zh"])for(const m of MOONS){assert.ok(moonLine(day(m),l).length>(l==="zh"?12:30));assert.doesNotMatch(moonLine(day(m),l),/undefined|NaN/);}
  assert.equal(moonGiftLine({id:"silver",xp:15},"ru",materialDescription),"🌕 Серебряная луна принесла: опыт +15");
  assert.match(moonGiftLine({id:"dark",material:"essence"},"ru",materialDescription),/^🌑 Тёмная луна принесла: .+\+1$/);
  for(const bad of [null,{},{id:"sun",xp:1},{id:"dark"},{id:"dark",xp:-1},{id:"dark",material:"<b>"}])assert.equal(isMoonGift(bad),false);

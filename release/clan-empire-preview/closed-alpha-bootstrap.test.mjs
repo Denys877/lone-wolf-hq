@@ -39,7 +39,7 @@ test("only same-origin server config enables signed Telegram login; no credentia
 test("basic craft hints match exact server recipe costs; v2 balances alone control eligibility",()=>{
  const recipes=RECIPES.filter(r=>r.rarity==="common");
  const snap={version:2,character:{level:1},materials:{hide:100,bone:100,fang:100},inventory:{items:[]}};
- for(const lang of ["ru","uk","en","fr"]){
+ for(const lang of ["ru","uk","en","fr","zh"]){
   const list=craftActions(snap,lang);assert.equal(list.length,recipes.length);
   for(const recipe of recipes){
    const action=list.find(x=>x.args[0]===recipe.id);assert.equal(action.disabled,false);
@@ -198,7 +198,7 @@ test("language choice survives reopening; unknown values and blocked storage are
  const first=select();restoreLanguage(first,storage);assert.equal(first.value,"ru");first.pick("uk");
  const second=select();restoreLanguage(second,storage);assert.equal(second.value,"uk");
  data.set("clan-empire.language","xx");const third=select();restoreLanguage(third,storage);assert.equal(third.value,"ru");
- data.clear();const french=select();restoreLanguage(french,storage,()=>"fr-CA");assert.equal(french.value,"fr");const other=select();restoreLanguage(other,storage,()=>"de");assert.equal(other.value,"ru");
+ data.clear();const french=select();restoreLanguage(french,storage,()=>"fr-CA");assert.equal(french.value,"fr");const chinese=select();restoreLanguage(chinese,storage,()=>"zh-hans");assert.equal(chinese.value,"zh");const other=select();restoreLanguage(other,storage,()=>"de");assert.equal(other.value,"ru");
  const blocked=select();restoreLanguage(blocked,()=>{throw Error("blocked");});blocked.pick("en");assert.equal(blocked.value,"en");
 });
 
@@ -230,7 +230,7 @@ test("craft cards show the stock, what is missing and send exactly one recipe",a
  const node=tag=>({tag,children:[],className:"",dataset:{},append(...n){this.children.push(...n);},setAttribute(k,v){this[k]=v;},addEventListener(){}});
  const doc={createElement:node},root={...node("div"),ownerDocument:doc},all=n=>[n,...n.children.flatMap(all)],sent=[];
  const snap={version:2,character:{},inventory:{items:[]},materials:{hide:3,bone:1,fang:0}};
- for(const lang of ["ru","uk","en","fr"]){
+ for(const lang of ["ru","uk","en","fr","zh"]){
   root.children=[];renderCraftCards(root,craftActions(snap,lang),{language:lang,run:async a=>sent.push(a.args[0])});
   const nodes=all(root),buttons=nodes.filter(n=>n.tag==="button");
   assert.equal(buttons.length,9);assert.deepEqual(buttons.map(b=>b.disabled),[true,true,true,false,true,true,true,true,true]);
@@ -238,7 +238,7 @@ test("craft cards show the stock, what is missing and send exactly one recipe",a
   await buttons[3].onclick();
   assert.match(craftMessage({templateId:"gloves_common",item:{templateId:"gloves_common"},materials:{}},lang),/✅/);
  }
- assert.deepEqual(sent,Array(4).fill("gloves_common"));assert.equal(craftMessage({templateId:"x"}),"");assert.equal(craftMessage(null),"");
+ assert.deepEqual(sent,Array(5).fill("gloves_common"));assert.equal(craftMessage({templateId:"x"}),"");assert.equal(craftMessage(null),"");
  root.children=[];renderCraftCards(root,craftActions(snap),{locked:true,run(){}});
  assert.ok(all(root).filter(n=>n.tag==="button").every(b=>b.disabled));
 });
