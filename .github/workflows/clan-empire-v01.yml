@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: node --check server/clan-empire/rules.mjs && node --test server/clan-empire/*.test.mjs server/clan-empire/lair/*.test.mjs release/clan-empire-preview/*.test.mjs
+      - run: node --check server/clan-empire/rules.mjs && node --test server/clan-empire/*.test.mjs server/clan-empire/lair/*.test.mjs server/clan-empire/npc/*.test.mjs release/clan-empire-preview/*.test.mjs
   accounts:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -443,7 +443,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [render-alpha-district, render-alpha-thousand, render-alpha-clan-work, render-alpha-guards, render-alpha-market, render-alpha-forge, render-alpha-sets]
+        check: [render-alpha-district, render-alpha-thousand, render-alpha-clan-work, render-alpha-guards, render-alpha-market, render-alpha-forge, render-alpha-sets, render-alpha-npc]
     runs-on: ubuntu-latest
     timeout-minutes: 8
     services:

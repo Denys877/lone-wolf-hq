@@ -2,7 +2,7 @@ import {isFreeForm} from "../../release/clan-empire-preview/appearance.mjs";
 // Fetch-compatible private API handler. No live endpoint is deployed.
 // The host must supply a trusted rate-limit key, not X-Forwarded-For from the client.
 // Rate limiting must be shared across production instances.
-const paths=new Set(["/v1/snapshot/read","/v1/snapshot/read-v2","/v1/training/resolve","/v1/potion/change","/v1/forge/upgrade","/v1/forge/act","/v1/craft/create","/v1/lair/act","/v1/map/read","/v1/clan/read","/v1/market/read","/v1/fire/read","/v1/players/read","/v1/players/friend","/v1/players/yard","/v1/invites/read","/v1/invites/answer","/v1/presence/ping","/v1/daily/claim","/v1/boss/resolve","/v1/chronicle/list","/v1/hunt/resolve","/v1/wild/act","/v1/character/read","/v1/character/register","/v1/session/login","/v1/session/logout","/v1/quests/list","/v1/quests/claim","/v1/wallet/read","/v1/inventory/change","/v1/inventory/list","/v1/shop/catalog","/v1/shop/purchase"]);
+const paths=new Set(["/v1/snapshot/read","/v1/snapshot/read-v2","/v1/training/resolve","/v1/potion/change","/v1/forge/upgrade","/v1/forge/act","/v1/craft/create","/v1/lair/act","/v1/map/read","/v1/clan/read","/v1/market/read","/v1/fire/read","/v1/players/read","/v1/players/friend","/v1/players/yard","/v1/invites/read","/v1/invites/answer","/v1/presence/ping","/v1/npc/admin","/v1/daily/claim","/v1/boss/resolve","/v1/chronicle/list","/v1/hunt/resolve","/v1/wild/act","/v1/character/read","/v1/character/register","/v1/session/login","/v1/session/logout","/v1/quests/list","/v1/quests/claim","/v1/wallet/read","/v1/inventory/change","/v1/inventory/list","/v1/shop/catalog","/v1/shop/purchase"]);
 const maxBody=65536;
 const authErrors=new Set(["invalid_telegram_credentials","invalid_web_credentials","invalid_credentials"]);
 async function parseBody(request){
@@ -25,7 +25,7 @@ async function parseBody(request){
   }catch(e){if(e?.message==="body_too_large")throw e;throw new Error("invalid_request");}
   finally{reader.releaseLock();}
 }
-export function createCharacterApi({service,allowedOrigins,rateLimit,sessionService,questService,walletService,inventoryService,shopService,huntService,wildService,chronicleService,bossService,potionService,lairService,mapService,clanService,marketService,fireService,playersService,friendService,yardService,inviteService,answerService,presenceService,forgeService,forgeWorkService,craftingService,dailyLoginService,trainingService,snapshotService,snapshotV2Service}){
+export function createCharacterApi({service,allowedOrigins,rateLimit,sessionService,questService,walletService,inventoryService,shopService,huntService,wildService,chronicleService,bossService,potionService,lairService,mapService,clanService,marketService,fireService,playersService,friendService,yardService,inviteService,answerService,presenceService,npcService,forgeService,forgeWorkService,craftingService,dailyLoginService,trainingService,snapshotService,snapshotV2Service}){
   if(typeof service?.get!=="function"||typeof service?.register!=="function"||typeof rateLimit!=="function"||!Array.isArray(allowedOrigins)||!allowedOrigins.length)throw new Error("invalid_server_configuration");
   if(sessionService&&(typeof sessionService.login!=="function"||typeof sessionService.logout!=="function"))throw new Error("invalid_server_configuration");
   if(questService&&(typeof questService.list!=="function"||typeof questService.claim!=="function"))throw Error("invalid_server_configuration");
@@ -53,6 +53,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
     ["/v1/players/yard",{service:yardService,keys:["key"],result:"yard"}],
     ["/v1/invites/read",{service:inviteService,keys:[],result:"invites"}],
     ["/v1/invites/answer",{service:answerService,keys:["key"],result:"answer"}],
+    ["/v1/npc/admin",{service:npcService,keys:["action","data"],result:"npc",most:{data:4000}}],
     ["/v1/presence/ping",{service:presenceService,keys:[],result:"presence"}],
     ["/v1/daily/claim",{service:dailyLoginService,keys:[],result:"daily"}]
   ]);
@@ -92,7 +93,7 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
         const a=actions.get(url.pathname),keys=["proof",...a.keys];
         // Legacy clients claim once per UTC day. Updated clients also bind retries to a UUID.
         if(a.result==="daily"&&body&&Object.hasOwn(body,"requestId"))keys.push("requestId");
-        if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==keys.length||keys.some(k=>!Object.hasOwn(body,k)||typeof body[k]!=="string"||!body[k]||body[k].length>(k==="proof"?16384:64)))return respond(400,{error:"invalid_request"});
+        if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==keys.length||keys.some(k=>!Object.hasOwn(body,k)||typeof body[k]!=="string"||!body[k]||body[k].length>(k==="proof"?16384:a.most?.[k]??64)))return respond(400,{error:"invalid_request"});
         if(keys.includes("requestId")&&!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(body.requestId))return respond(400,{error:"invalid_request"});
         if(a.result==="potion"&&(!["health","energy"].includes(body.id)||!["buy","use"].includes(body.action)))return respond(400,{error:"invalid_request"});
         return respond(200,{[a.result]:a.result==="daily"?await a.service(body.proof,body.requestId):await a.service(body)});
@@ -179,6 +180,8 @@ export function createCharacterApi({service,allowedOrigins,rateLimit,sessionServ
         }
         return respond(409,body);
       }
+      if(e?.message==="npc_forbidden")return respond(403,{error:"npc_forbidden"});
+      if(["npc_limit","npc_unknown"].includes(e?.message))return respond(409,{error:e.message});
       if(authErrors.has(e?.message))return respond(401,{error:"invalid_credentials"});
       if(["invalid_cursor","invalid_chronicle_query"].includes(e?.message))return respond(400,{error:"invalid_request"});
       if(e?.message==="invalid_form"||e?.message==="invalid_nickname"||e?.message==="invalid_request")return respond(400,{error:e.message});

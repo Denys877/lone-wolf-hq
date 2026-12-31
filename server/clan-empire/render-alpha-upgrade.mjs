@@ -50,7 +50,8 @@ export const MIGRATIONS=[
  {name:"clan-hosts",file:"render-alpha-clan-hosts.sql",digest:"1fc05a311492d1688eb5fb1ca1b081373477908688d11c7d0509823dfc0831c5",installed:"exists(select 1 from pg_catalog.pg_attribute where attrelid='clan_empire.clan_offers'::regclass and attname='inviter' and not attisdropped)"},
  {name:"market",file:"render-alpha-market.sql",digest:"d706a21f6064a492a479bef8eb1ed5d690d67a076a943431dec6e1db7db64ca8",installed:fn("read_market_v1(text,text)")},
  {name:"forge",file:"render-alpha-forge.sql",digest:"3ed0d585e30b1a3580965b4c603efca11db70665545241edaee4f84822152662",installed:fn("read_forge_v1(text,text)")},
- {name:"sets",file:"render-alpha-sets.sql",digest:"1d16110a743580a23443cf336eac5804ba63cc5d65a745863b5d432d1fa4ab83",installed:fn("read_forge_v2(text,text)")}
+ {name:"sets",file:"render-alpha-sets.sql",digest:"1d16110a743580a23443cf336eac5804ba63cc5d65a745863b5d432d1fa4ab83",installed:fn("read_forge_v2(text,text)")},
+ {name:"npc",file:"render-alpha-npc.sql",digest:"0a75341c47492c7c099c095b6cce5c5c9384b4752d82a7d4833ea0629266ccc3",installed:fn("npc_edit_v1(integer,jsonb,text)")}
 ];
 // The move writes new cells into these two columns and proves by itself that
 // nothing else in them has changed.
@@ -92,8 +93,8 @@ export async function applyAlphaUpgrade(sql,{beforeCommit}={}){
   if(id?.db!==DATABASE||id.login!==OWNER||id.role!==OWNER)throw Error("wrong_database_identity");
   await tx.unsafe("set local lock_timeout='15s'");
   const columns=await tx.unsafe("select c.relname as name,string_agg(quote_ident(a.attname),',' order by a.attnum) as list from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace join pg_catalog.pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped where n.nspname='clan_empire' and c.relkind='r' group by c.relname order by c.relname");
-  // 29 tables of the first release, three more once clans exist, one for friends, two for invitations, two for the fire, one for the strongholds, three for the district, three for the work of the clans, one for the market.
-  if(![29,32,33,34,35,37,38,41,42,44,45].includes(columns.length)||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
+  // 29 tables of the first release, three more once clans exist, one for friends, two for invitations, two for the fire, one for the strongholds, three for the district, three for the work of the clans, one for the market, five for the wolves of the server.
+  if(![29,32,33,34,35,37,38,41,42,44,45,50].includes(columns.length)||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
   // The previous server is still running: no player write may slip in between.
   await tx.unsafe("lock table "+columns.map(c=>"clan_empire."+c.name).join(",")+" in access exclusive mode");
   const moving=[];for(const m of MIGRATIONS)if(m.move&&(await tx.unsafe(`select ${m.installed} as ok`))[0].ok!==true)moving.push(m.name);

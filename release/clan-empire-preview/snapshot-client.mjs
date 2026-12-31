@@ -35,7 +35,7 @@ function stock(v,ids,max){
 }
 export function parseSnapshotV2(data){
  const s=data?.snapshot,hasBosses=!!s&&Object.hasOwn(s,"bosses"),hasWilds=!!s&&Object.hasOwn(s,"wilds"),hasLair=!!s&&Object.hasOwn(s,"lair"),hasForge=!!s&&Object.hasOwn(s,"forge");
- if(!keys(data,["snapshot"])||!keys(s,[...(hasBosses?["bosses"]:[]),...(hasWilds?["wilds"]:[]),...(hasLair?["lair"]:[]),...(hasForge?["forge"]:[]),"version","character","wallet","inventory","materials","potions","daily","quests","achievements"])||s.version!==2)throw Error("invalid_response");
+ if(!keys(data,["snapshot"])||!keys(s,[...(hasBosses?["bosses"]:[]),...(hasWilds?["wilds"]:[]),...(hasLair?["lair"]:[]),...(hasForge?["forge"]:[]),...(s?.admin===true?["admin"]:[]),"version","character","wallet","inventory","materials","potions","daily","quests","achievements"])||s.version!==2)throw Error("invalid_response");
  const base=parseSnapshot({snapshot:{version:1,character:s.character,wallet:s.wallet,inventory:s.inventory}});
  if(hasForge&&(!isAnvil(s.forge)||s.forge.item&&!base.inventory.items.some(i=>i.id===s.forge.item)))throw Error("invalid_response");
  const daily=s.daily,now=base.character.serverTime;
@@ -53,7 +53,7 @@ export function parseSnapshotV2(data){
      !keys(raw.reward,["gold","crystals","xp"])||q.startMs!==start||q.endMs!==end||q.target!==target||
      q.reward.gold!==gold||q.reward.crystals!==crystals||q.reward.xp!==xp||raw.eventKey!=="quest:"+q.id+":"+start||q.claimed&&!q.complete)throw Error("invalid_response");
  }
- return Object.freeze({...base,version:2,materials:stock(s.materials,[...materials,...(hasWilds?wildMaterials:[]),...(hasForge?["shard"]:[])],Number.MAX_SAFE_INTEGER),
+ return Object.freeze({...base,version:2,...(s.admin?{admin:true}:{}),materials:stock(s.materials,[...materials,...(hasWilds?wildMaterials:[]),...(hasForge?["shard"]:[])],Number.MAX_SAFE_INTEGER),
   potions:stock(s.potions,potions,10),daily:Object.freeze({utcDay:daily.utcDay,lastClaim:c===null?null:Object.freeze({...c})}),
   quests:Object.freeze(quests.map(q=>Object.freeze({...q,reward:Object.freeze(q.reward)}))),achievements:Object.freeze([...s.achievements]),
   ...(hasWilds?{wilds:validateHunter(s.wilds)}:{}),

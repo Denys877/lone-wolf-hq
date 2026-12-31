@@ -23,7 +23,7 @@ const origin="https://fixture.onrender.com",hash=s=>createHash("sha256").update(
 const owner=connect("empire_alpha_owner","local-owner-only"),password=randomBytes(32).toString("hex");let runtime,server;
 try{
  await provisionRenderAlpha({sql:owner,runtimePassword:password,confirmed:true});
- for(const m of MIGRATIONS.slice(0,-3))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
+ for(const m of MIGRATIONS.slice(0,-4))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
  runtime=connect("render_alpha_login",password);
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"}),p=n=>probes["create"+n+"Probe"](runtime),known=s=>Number(s)>=82000&&Number(s)<82000+N;
  const handle=createClosedAlpha({enabled:true,botToken:"fixture",origin,...driver,rateSecret:"x".repeat(64),rateLimit:async()=>true,extended:true,random:()=>.9,allowSubject:known,salesAvailable:async()=>true,battlesAvailable:p("Battle"),bossesAvailable:p("Boss"),wildsAvailable:p("Wild"),lairsAvailable:p("Lair"),mapAvailable:p("Map"),strikesAvailable:p("Strike"),worldBossAvailable:p("WorldBoss"),clansAvailable:p("Clan"),clanWorkAvailable:p("ClanWork"),clanPerksAvailable:p("ClanPerk"),guardsAvailable:p("Guard"),fortsAvailable:p("Fort"),questsAvailable:p("Quest"),marketAvailable:p("Market")});
@@ -44,7 +44,7 @@ try{
  const level=(i,n)=>owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{levels,market}',$2::text::jsonb) where account_id=$1",[ids[i],String(n)]);
  // Before the migration: no market is shown, built or read, the lair works as it did.
  assert.equal((await view(0)).market,undefined);assert.equal((await call(0,"market/read")).error,"lair_unavailable");assert.equal((await act(0,"market-sell:ore.10:500")).error,"lair_unavailable");assert.equal((await act(0,"build:market:1")).error,"lair_unavailable");
- assert.deepEqual(await applyAlphaUpgrade(owner),["market","forge","sets"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);assert.equal(await probes.auditRenderRuntime(runtime,{requireTls:false}),true);
+ assert.deepEqual(await applyAlphaUpgrade(owner),["market","forge","sets","npc"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);assert.equal(await probes.auditRenderRuntime(runtime,{requireTls:false}),true);
  // It is built like any other building.
  assert.equal((await view(0)).market.level,0);assert.equal((await act(0,"market-sell:ore.10:500")).error,"lair_unavailable","no trade without a market");
  const built=await act(0,"build:market:1");assert.ok(!built.error,JSON.stringify(built));assert.equal((await stock(0,"hide")),90);assert.equal((await view(0)).build.id,"market");

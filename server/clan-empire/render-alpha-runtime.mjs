@@ -1,6 +1,8 @@
 // Explicit, independently configured persistent alpha entry. Never installs SQL.
 // Exact Render service and private runtime login only; fail closed before listening.
 import {createReferral} from "./invites.mjs";
+import {createNpcs} from "./npc/wire.mjs";
+import {isNpcSubject} from "./npc/settings.mjs";
 import {createAccess,inviteCode,PLAYERS_SQL} from "./access.mjs";
 import {createMemoryRateLimiter} from "./memory-rate-limiter.mjs";
 import {pathToFileURL} from "node:url";
@@ -46,12 +48,15 @@ export function renderRuntimeConfig(env){
   if(!/^[1-9][0-9]{0,15}$/.test(id))throw Error("invalid_testers");
   refused.add(id);const i=ids.indexOf(id);if(i>=0)ids.splice(i,1);
  }
+ // Who may open the panel of the wolves of the server. Absent: nobody.
+ const admins=(env.ALPHA_ADMIN_TELEGRAM_IDS??"").split(",").map(value=>value.trim()).filter(Boolean);
+ if(admins.length>10||admins.some(id=>!/^[1-9][0-9]{0,15}$/.test(id)||isNpcSubject(id)))throw Error("invalid_testers");
  // "off" closes the invite link; any other new value replaces it.
  const version=env.ALPHA_INVITE_VERSION?.trim()||"1";
  if(!/^[A-Za-z0-9]{1,32}$/.test(version))throw Error("missing_runtime_config");
  const invite=version==="off"?null:inviteCode(env.ALPHA_RATE_SECRET,version);
  const launch=prepareTestLaunch({approvedHost:new URL(RENDER_ORIGIN).hostname,appUrl:RENDER_ORIGIN+"/clan-empire-test/",botUsername,telegramIds:ids});
- return {port,launch,invite,blocked:id=>refused.has(id),botToken:env.ALPHA_BOT_TOKEN,rateSecret:env.ALPHA_RATE_SECRET,
+ return {port,launch,invite,admins,npcs:env.ALPHA_NPC?.trim()!=="off",blocked:id=>refused.has(id)||isNpcSubject(id),botToken:env.ALPHA_BOT_TOKEN,rateSecret:env.ALPHA_RATE_SECRET,
   db:{host:RENDER_DB_HOST,port:5432,database:DATABASE,username:LOGIN,password:env.ALPHA_RUNTIME_PASSWORD,ssl:"require",prepare:false,max:4,connect_timeout:10,idle_timeout:15,onnotice(){}}};
 }
 // Telegram may be slow or busy for a moment: only silence, 429 and 5xx are asked again.
@@ -94,6 +99,7 @@ const auditSql=`select current_setting('server_version_num')::int as version,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname='forts') as fort_tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname='market_lots') as market_tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname in ('districts','map_taken','map_before')) as district_tables,
+ (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind='r' and c.relname in ('npc_settings','npc_profiles','npc_memory','npc_action_logs','npc_attack_limits')) as npc_tables,
  (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='clan_empire' and c.relkind in ('r','p') and (has_table_privilege(session_user,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') or has_any_column_privilege(session_user,c.oid,'SELECT,INSERT,UPDATE'))) as direct_grants,
  (select count(*)::int from pg_catalog.pg_namespace n where n.nspname='clan_empire' and has_schema_privilege(session_user,n.oid,'USAGE,CREATE')) as direct_schema_grants,
  (select count(*)::int from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='read_atomic_snapshot_v2' and has_function_privilege('clan_empire_snapshot_v2_runtime',p.oid,'EXECUTE') and not has_function_privilege('anon',p.oid,'EXECUTE') and not has_function_privilege('authenticated',p.oid,'EXECUTE')) as private_snapshot`;
@@ -107,7 +113,7 @@ export async function auditRenderRuntime(sql,{requireTls=true}={}){
   if(r?.login!==LOGIN||r.role!==LOGIN||r.db!==DATABASE||r.rolcanlogin!==true||
      [r.rolsuper,r.rolinherit,r.rolcreaterole,r.rolcreatedb,r.rolreplication,r.rolbypassrls].some(v=>v!==false))throw Error("runtime_audit_failed");
   const [a]=await tx.unsafe(auditSql);
-  if(!a||a.version<170000||a.version>=180000||(requireTls&&a.tls!==true)||a.expected_memberships!==roles.length||a.memberships!==roles.length||![0,3,6].includes(a.clan_tables)||![0,1].includes(a.friend_tables)||![0,1,2].includes(a.invite_tables)||![0,2].includes(a.fire_tables)||![0,1].includes(a.fort_tables)||![0,1].includes(a.market_tables)||![0,3].includes(a.district_tables)||a.tables!==29+a.clan_tables+a.friend_tables+a.invite_tables+a.fire_tables+a.fort_tables+a.market_tables+a.district_tables||a.private_snapshot!==1||
+  if(!a||a.version<170000||a.version>=180000||(requireTls&&a.tls!==true)||a.expected_memberships!==roles.length||a.memberships!==roles.length||![0,3,6].includes(a.clan_tables)||![0,1].includes(a.friend_tables)||![0,1,2].includes(a.invite_tables)||![0,2].includes(a.fire_tables)||![0,1].includes(a.fort_tables)||![0,1].includes(a.market_tables)||![0,3].includes(a.district_tables)||![0,5].includes(a.npc_tables)||a.tables!==29+a.clan_tables+a.friend_tables+a.invite_tables+a.fire_tables+a.fort_tables+a.market_tables+a.district_tables+a.npc_tables||a.private_snapshot!==1||
      [a.other_memberships,a.foreign_schemas,a.foreign_extensions,a.foreign_servers,a.public_objects,a.public_functions,a.missing_rls,a.direct_grants,a.direct_schema_grants].some(n=>n!==0))throw Error("runtime_audit_failed");
   return true;
  });
@@ -342,6 +348,16 @@ export function createSetsProbe(sql){
   return ready;
  };
 }
+export function createNpcProbe(sql){
+ let ready=false;
+ return async()=>{
+  if(!ready){
+   const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='npc_edit_v1' and has_function_privilege('clan_empire_runtime',p.oid,'EXECUTE')) as ready");
+   ready=r?.ready===true;
+  }
+  return ready;
+ };
+}
 export function createClanPerkProbe(sql){
  let ready=false;
  return async()=>{
@@ -492,14 +508,18 @@ async function run(){
   // Without it the third look is refused and nothing is paid.
   console.log(await createLooksProbe(sql)()?"LOOKS_READY":"LOOKS_MIGRATION_REQUIRED");
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
+  const npcAvailable=createNpcProbe(sql),npcs=createNpcs({roleQuery:driver.roleQuery,available:npcAvailable,admins:c.admins,origin:c.launch.origin});
+  console.log(await npcAvailable()?"NPC_READY":"NPC_MIGRATION_REQUIRED");
   const access=createAccess({listed:c.launch.allowSubject,blocked:c.blocked,invite:c.invite,limit:MAX_TESTERS,roleQuery:driver.roleQuery,
-   countPlayers:async()=>(await sql.unsafe(PLAYERS_SQL))[0]?.players});
-  const handle=createClosedAlpha({circlesAvailable,clanWorkAvailable,clanPerksAvailable,guardsAvailable,marketAvailable,forgeAvailable,setsAvailable,fortsAvailable,fireAvailable,questsAvailable,yardsAvailable,pricesAvailable,post:createPost({botToken:c.botToken,url:RENDER_ORIGIN+"/clan-empire-test/"}),enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,playersAvailable,invitesAvailable,inviterAvailable,heroAvailable,extended:true});
+   countPlayers:async()=>await npcs.people()??(await sql.unsafe(PLAYERS_SQL))[0]?.players});
+  const handle=createClosedAlpha({npcs:npcs.hooks,circlesAvailable,clanWorkAvailable,clanPerksAvailable,guardsAvailable,marketAvailable,forgeAvailable,setsAvailable,fortsAvailable,fireAvailable,questsAvailable,yardsAvailable,pricesAvailable,post:createPost({botToken:c.botToken,url:RENDER_ORIGIN+"/clan-empire-test/"}),enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:async s=>isNpcSubject(s)||access.allow(s),invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,playersAvailable,invitesAvailable,inviterAvailable,heroAvailable,extended:true});
   const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,admit:access.admit,roleQuery:driver.roleQuery,refer:createReferral({roleQuery:driver.roleQuery,available:invitesAvailable})});
   const server=createRenderAlphaServer({enabled:true,origin:c.launch.origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
   await new Promise((ok,fail)=>{server.once("error",fail);server.listen(c.port,"0.0.0.0",ok);});
   console.log("RENDER_ALPHA_RUNTIME_OK: private runtime audited; dedicated test bot verified; allowlist enabled.");
-  for(const signal of ["SIGTERM","SIGINT"])process.once(signal,()=>server.close(()=>void sql.end({timeout:5}).finally(()=>process.exit(0))));
+  // Switched off in the settings until the owner turns them on; ALPHA_NPC=off does not even look.
+  const pack=c.npcs&&await npcAvailable()?npcs.begin(handle):null;pack?.start();
+  for(const signal of ["SIGTERM","SIGINT"])process.once(signal,()=>server.close(()=>void Promise.resolve(pack?.stop()).then(()=>sql.end({timeout:5})).finally(()=>process.exit(0))));
  }catch(e){await sql.end({timeout:5});throw e;}
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){

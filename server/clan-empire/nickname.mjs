@@ -13,6 +13,8 @@ const rudeWord=p=>{
  const word=p.replaceAll("страхуй","");
  return rude.test(squeeze(word))||roots.some(r=>word.includes(r)||squeeze(word,/(.)\1/u.test(r)?"$1$1":"$1").includes(r));
 };
+// This mark belongs to the wolves of the server; no player may look like one.
+const mark=/^(?:npc|нпс|нрс)/u;
 export function allowedNickname(value){
  if(typeof value!=="string")return false;
  const name=value.trim(),size=[...name].length;
@@ -25,7 +27,7 @@ export function allowedNickname(value){
   if(parts.some(p=>words.has(p)||words.has(squeeze(p))))return false;
   // Letters spelled one by one ("f.u.c.k") are read together.
   const spelled=parts.length>2&&parts.every(p=>[...p].length===1)?[parts.join("")]:[];
-  if([...parts,...spelled].some(p=>words.has(p)||rudeWord(p)))return false;
+  if([...parts,...spelled].some(p=>words.has(p)||mark.test(p)||rudeWord(p)))return false;
  }
  return true;
 }

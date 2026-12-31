@@ -21,7 +21,7 @@ const origin="https://fixture.onrender.com",hash=s=>createHash("sha256").update(
 const owner=connect("empire_alpha_owner","local-owner-only"),password=randomBytes(32).toString("hex");let runtime,server;
 try{
  await provisionRenderAlpha({sql:owner,runtimePassword:password,confirmed:true});
- for(const m of MIGRATIONS.slice(0,-1))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
+ for(const m of MIGRATIONS.slice(0,-2))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
  runtime=connect("render_alpha_login",password);
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"}),p=n=>probes["create"+n+"Probe"](runtime),yes=async()=>true;
  const handle=createClosedAlpha({enabled:true,botToken:"fixture",origin,...driver,rateSecret:"x".repeat(64),rateLimit:yes,extended:true,random:()=>.9,allowSubject:s=>["84000","84001"].includes(s),
@@ -42,7 +42,7 @@ try{
  const ready=id=>owner.unsafe("update clan_empire.inventory_items set forge_until=1 where id=$1",[id]);
  const sword=await thing(0,"weapon_legendary",3,true),before=await view(0),columns=async()=>JSON.stringify(await owner.unsafe("select id,account_id,template_id,slot,equipped,upgrade_rank,sold_at from clan_empire.inventory_items order by id"));
  const rows=await columns();assert.equal(before.forge.sets,undefined);assert.equal((await act(0,"make:weapon_fenrir",NO_ITEM)).error,"upgrade_unavailable");
- assert.deepEqual(await applyAlphaUpgrade(owner),["sets"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);assert.equal(await probes.auditRenderRuntime(runtime,{requireTls:false}),true);
+ assert.deepEqual(await applyAlphaUpgrade(owner),["sets","npc"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);assert.equal(await probes.auditRenderRuntime(runtime,{requireTls:false}),true);
  const first=await view(0);assert.equal(await columns(),rows);assert.deepEqual(first.forge,{sets:true});assert.deepEqual(first.inventory,before.inventory);assert.deepEqual(first.wallet,before.wallet);
  // Every kind of the rules is in the database with the same numbers.
  const kinds=new Map((await owner.unsafe("select * from clan_empire.item_templates")).map(t=>[t.id,t]));assert.equal(kinds.size,ALL_ITEMS.length);

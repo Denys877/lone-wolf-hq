@@ -70,7 +70,7 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({forgeAvailable=async()=>false,setsAvailable=async()=>false,readAnvil,readSips,reconcileLair,verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
+export function createSnapshotV2Service({isAdmin=()=>false,quiet=new Set(),forgeAvailable=async()=>false,setsAvailable=async()=>false,readAnvil,readSips,reconcileLair,verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async function read(proof,reconciled=false){
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -125,7 +125,7 @@ export function createSnapshotV2Service({forgeAvailable=async()=>false,setsAvail
    // A damaged lair must never keep a player out of the rest of the game.
    try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at,snapshot.wallet.gold):state.rows[0].state,at,snapshot.character.level,combatStats(snapshot.character.totalXp,armyGear(snapshot.inventory.bonuses),result.rows[0].snapshot.character.rules),snapshot.bosses,{map,bosses,clans,...(raids?{threats:threatsOf(raids,at),defense:s=>defenseView(s,guardRows(guards??[]),at),...(guards?{guards:s=>guardsView(s,guardRows(guards),at)}:{})}:{})})};}
    catch{console.error("LAIR_STATE_INVALID");}
-   if(!reconciled&&reconcileLair&&snapshot.lair?.founded&&
+   if(!reconciled&&reconcileLair&&!quiet.has(proof)&&snapshot.lair?.founded&&
       (lairState.welcomeDue===true||snapshot.lair.wall.level>0&&!lairState.wallPaid)){
     try{
      await reconcileLair(proof,lairState.welcomeDue===true);
@@ -139,6 +139,6 @@ export function createSnapshotV2Service({forgeAvailable=async()=>false,setsAvail
   }
   const raw=result.rows[0].snapshot.character;
   const {energy,nextEnergyInMs,fullEnergyInMs}=energyClock(raw,raw.now,energyRules(raw.rules,lairState,wildState));
-  return {...snapshot,character:{...snapshot.character,energy,nextEnergyInMs,fullEnergyInMs}};
+  return {...snapshot,...(isAdmin(identity.subject)?{admin:true}:{}),character:{...snapshot.character,energy,nextEnergyInMs,fullEnergyInMs}};
  };
 }

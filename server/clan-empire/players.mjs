@@ -30,7 +30,7 @@ export function playerPage(raw,leaders=[],yards=false){
  return page;
 }
 const hash=proof=>createHash("sha256").update(proof).digest("hex");
-export function createPlayerService({verifySession,read,change,online,leaders=async()=>false,yards=async()=>false}){
+export function createPlayerService({verifySession,read,change,online,leaders=async()=>false,yards=async()=>false,people=null}){
  if([verifySession,read,change,online,leaders,yards].some(f=>typeof f!=="function"))throw Error("invalid_configuration");
  const subjectOf=async proof=>{
   const identity=await verifySession(proof);
@@ -47,7 +47,9 @@ export function createPlayerService({verifySession,read,change,online,leaders=as
   async list({proof}){
    const subject=await subjectOf(proof),marks=async()=>await leaders()?one(await read(LEADERS_SQL,[hash(proof),subject])):[];
    const [page,packs]=await Promise.all([read(PLAYERS_SQL,[hash(proof),subject,JSON.stringify(online())]),marks()]);
-   return playerPage(one(page),packs,await yards());
+   // Wolves led by the server stay in the list but are never counted as people.
+   const raw=one(page);
+   return playerPage(people?{...raw,total:await people()??raw.total}:raw,packs,await yards());
   },
   async yard({proof,key}){
    if(!isPlayerKey(key))throw Error("invalid_action");

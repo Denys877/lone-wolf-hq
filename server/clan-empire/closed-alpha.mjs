@@ -34,6 +34,7 @@ import {createTrainingStore} from "./training-store.mjs";
 import {createPotionService} from "./potion-service.mjs";
 import {createPotionStore,sipsToday} from "./potion-store.mjs";
 import {createSnapshotV2Service} from "./snapshot-v2-service.mjs";
+import {NOBODY} from "./npc/wire.mjs";
 import {randomInt,randomUUID,createHash} from "node:crypto";
 
 // A raid touches two lairs and never waits for the second one, so two players
@@ -43,7 +44,7 @@ async function patiently(run){
 }
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,setsAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,clanWorkAvailable=async()=>false,clanPerksAvailable=async()=>false,guardsAvailable=async()=>false,marketAvailable=async()=>false,forgeAvailable=async()=>false,fortsAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,circlesAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,yardsAvailable=async()=>false,pricesAvailable=async()=>false,post=null}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,npcs=NOBODY,salesAvailable=async()=>false,setsAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,clanWorkAvailable=async()=>false,clanPerksAvailable=async()=>false,guardsAvailable=async()=>false,marketAvailable=async()=>false,forgeAvailable=async()=>false,fortsAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,circlesAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,yardsAvailable=async()=>false,pricesAvailable=async()=>false,post=null}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
  // One adventure at a time: a wild hunt fixes health and gear until it ends.
@@ -51,7 +52,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
  const runtimeQuery=(s,p)=>roleQuery("clan_empire_runtime",s,p);
  const sessions=createTelegramSessionService({botToken,store:createTelegramSessionStore(runtimeQuery),allowSubject});
  const presence=createPresence({verifySession:sessions.verify,invite});
- const players=createPlayerService({verifySession:sessions.verify,read:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p),change:runtimeQuery,online:presence.subjects,leaders:invitesAvailable,yards:yardsAvailable});
+ const players=createPlayerService({verifySession:sessions.verify,read:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p),change:runtimeQuery,online:presence.subjects,leaders:invitesAvailable,yards:yardsAvailable,people:npcs.people});
  const ready=method=>extended===true?async a=>{if(!await playersAvailable())throw Error("players_unavailable");return players[method](a);}:undefined;
  const invites=createInviteService({verifySession:sessions.verify,code:invite,question:inviterAvailable,circles:circlesAvailable,change:runtimeQuery,read:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)});
  const unavailable=()=>{throw Error("invalid_credentials");};
@@ -86,18 +87,18 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   if(got)await tx.saveForts({forts:fortRows(got.world),income:payments(income)});
   return got;
  })):null}):null;
- const districts=createDistrictMemory({burns:burnsUntil,query:async(s,p,proof)=>{const r=await roleQuery("clan_empire_snapshot_v2_runtime",s,p),world=r?.rows?.[0]?.world;if(alarm){alarm.seen(world);void alarm.hall(world,proof);}return r;}});
+ const districts=createDistrictMemory({burns:burnsUntil,query:async(s,p,proof)=>{const r=await roleQuery("clan_empire_snapshot_v2_runtime",s,p),world=r?.rows?.[0]?.world;if(alarm){alarm.seen(world);if(!npcs.quiet.has(proof))void alarm.hall(world,proof);}return r;}});
  // The name of the attacker is on the map; the answer to the attacker does not wait for the message.
  async function ring(news,proof){
   try{const {subject}=await sessions.verify(proof);districts.stale(proof);const w=await districts.read(proof,subject,FIRST),me=w.rows.find(r=>r.subject===subject);if(news.palace)alarm.siege(news,{rows:w.rows,forts:settleForts(fortWorld(w.raw.forts),w.raw.now).world},proof,subject);else if(me)alarm.coming(news,String(me.name),proof,subject);}
   catch{console.error("BELL_FAILED");}
  }
- return createCharacterApi({service,presenceService:extended===true?presence.ping:undefined,playersService:ready("list"),friendService:ready("friend"),yardService:ready("yard"),
+ return createCharacterApi({service,npcService:npcs.act?async a=>npcs.act((await sessions.verify(a.proof)).subject,a):undefined,presenceService:extended===true?presence.ping:undefined,playersService:ready("list"),friendService:ready("friend"),yardService:ready("yard"),
   inviteService:extended===true?async a=>{if(!await invitesAvailable())throw Error("invites_unavailable");return invites.read(a);}:undefined,
   answerService:extended===true?async a=>{if(!await inviterAvailable())throw Error("answer_unavailable");return invites.answer(a);}:undefined,
   sessionService:{login:sessions.login,logout:async proof=>{await sessions.logout(proof);presence.leave(proof);}},allowedOrigins:[origin],rateLimit:rateLimit??createRateLimiter(runtimeQuery,rateSecret),
   snapshotService:createSnapshotService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
-  snapshotV2Service:extended===true?createSnapshotV2Service({forgeAvailable,setsAvailable,readAnvil,readSips,reconcileLair,guardsAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,heroAvailable,fireAvailable,questsAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
+  snapshotV2Service:extended===true?createSnapshotV2Service({isAdmin:npcs.isAdmin,quiet:npcs.quiet,forgeAvailable,setsAvailable,readAnvil,readSips,reconcileLair,guardsAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,heroAvailable,fireAvailable,questsAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},
   shopService:{catalog:async(...a)=>{const fresh=await shop("catalog",...a),rows=await pricesAvailable()?fresh:FORMER_CATALOG;return await salesAvailable()?rows.map(r=>({...r,saleGold:saleGold(r.templateId)})):rows;},purchase:(...a)=>shop("purchase",...a)},
   // The snapshot already shows every quest, so only the reward has a route.
