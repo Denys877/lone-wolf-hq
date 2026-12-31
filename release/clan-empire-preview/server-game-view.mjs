@@ -115,6 +115,13 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   hallWanted=true;
   import("./hero-hall.mjs").then(({mountHall})=>{if(closed)return;hall=mountHall({doc,layout:doc.getElementById("equipment-layout"),panel:doc.getElementById("character-panel")});drawHall();}).catch(()=>{hallWanted=false;});
  };
+ // The wolves led by the server: the page comes only for an owner, with the first look at the settings.
+ let pack=null,packWanted=false;
+ const openPack=()=>{
+  if(packWanted||closed||snapshot?.admin!==true||doc.body?.dataset?.view!=="settings")return;
+  packWanted=true;
+  import("./npc-panel.mjs").then(({mountNpcPanel})=>{if(closed)return;pack=mountNpcPanel({doc,ask:entry.v04?.npc,onError:report});pack?.render({language});}).catch(()=>{packWanted=false;});
+ };
  // A thing on the wolf without wearing it: only the picture changes, nothing is sent.
  let trial=null;
  const dressed=()=>{
@@ -144,7 +151,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   }})).catch(e=>{forging=null;report(e);return null;});
  const showForge=place=>{if(doc.body.dataset.view!=="craft")return;if(forge)forge.render(place,forgeLook());else void loadForge().then(f=>{if(f&&!closed)draw();});};
  const openForge=(kind,id)=>void loadForge().then(f=>{if(!f||closed||!snapshot)return;f.render(null,forgeLook());f.open(kind,id);});
- const onView=()=>{if(doc.body.dataset.view==="craft"&&snapshot?.forge)draw();if(trial&&doc.body.dataset.view!=="hero"){trial=null;drawHall();}openHall();};
+ const onView=()=>{if(doc.body.dataset.view==="craft"&&snapshot?.forge)draw();if(trial&&doc.body.dataset.view!=="hero"){trial=null;drawHall();}openHall();openPack();};
  doc.addEventListener?.("clan-view",onView);
  const home=mountHome({doc,readFire:entry.v04?.fire,act:command=>session.execute("hunt",command).catch(report)});
  // A refused clan command or invitation reward changes nothing, so the game stays on the screen:
@@ -261,6 +268,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   clan?.render({snapshot,state:display,language});
   players?.render({snapshot,language});
   invites?.render({snapshot,state:display,language});
+  openPack();pack?.render({language});
   map?.render({snapshot,state:display,language,now:clock});
  }
  const clock=()=>snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0;
@@ -333,6 +341,6 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   loaded:()=>!!snapshot,
   setOnline:count=>home?.setOnline(count),
   setLanguage(value){if(!["ru","uk","en","fr","zh","ar"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;clearInterval(energyTimer);clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();hall?.close();forge?.close();doc.removeEventListener?.("clan-view",onView);clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;clearInterval(energyTimer);clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();hall?.close();forge?.close();pack?.close();doc.removeEventListener?.("clan-view",onView);clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }

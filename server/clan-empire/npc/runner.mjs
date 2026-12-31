@@ -38,23 +38,24 @@ export function createNpcRunner({store,handle,origin,random=()=>randomInt(2**32)
    if(view.ongoing)return "охота ещё идёт";
    return `${OUTCOMES[view.outcome]??view.outcome}: опыт ${view.xp}, золото ${view.reward?.gold??0}`;
   }
+  const avoid=(what,ms)=>{memo={...memo,avoid:{...Object.fromEntries(Object.entries(memo.avoid??{}).filter(([,t])=>t>began).slice(-19)),[what]:began+ms}};};
   // A raid or its scouts. Returns true when the wolf has used its decision.
   async function war(wish){
    const {order}=wish,seen=await guard.look(wolf,order.home,settings);
    log("act",order.do+":target",`Выбрал цель: ${order.name}. ${wish.reason}`);
    if(!seen.ok||dry){
     log("act",order.do+":cancelled",`Нападение отменено: ${WHY[seen.ok?"dry":seen.why]}`);
-    memo={...memo,avoid:{...Object.fromEntries(Object.entries(memo.avoid??{}).filter(([,t])=>t>began).slice(-19)),[order.home]:began+(seen.ok?HOUR:6*HOUR)}};
+    avoid(order.home,seen.ok?HOUR:6*HOUR);
     return seen.ok;
    }
    if(order.do==="spy"){await give(wish.reason,{do:"lair",command:order.command});return true;}
    const id=randomUUID(),answer=await guard.claim(id,lease,wolf,seen.key,settings);
-   if(answer!=="ok"){log("act","strike:cancelled",`Нападение отменено: ${WHY[answer]??answer}`);memo={...memo,avoid:{...memo.avoid,[order.home]:began+6*HOUR}};return false;}
+   if(answer!=="ok"){log("act","strike:cancelled",`Нападение отменено: ${WHY[answer]??answer}`);avoid(order.home,6*HOUR);return false;}
    try{await give(wish.reason,{do:"lair",command:order.command},id);raided=true;log("battle","strike",`Отряд вышел на логово ${order.name}`);return true;}
    catch(e){
     // Only a clear refusal proves that nobody left; anything unclear keeps its place in the limit.
     if(e.refused||e.stopped)await guard.release(id,wolf);
-    if(e.refused){log("act","strike:refused",`Игра отказала: ${e.message}`);memo={...memo,avoid:{...memo.avoid,[order.home]:began+HOUR}};return false;}
+    if(e.refused){log("act","strike:refused",`Игра отказала: ${e.message}`);avoid(order.home,HOUR);return false;}
     throw e;
    }
   }
@@ -99,7 +100,10 @@ export function createNpcRunner({store,handle,origin,random=()=>randomInt(2**32)
        if(w.order.do==="hunt")log("act","hunt",`${w.reason}. Итог: ${await hunt(null,w.reason,w.order.tier)}`);
        else{await give(w.reason,w.order);log("act",w.what,w.reason);}
        done=w;break;
-      }catch(e){if(!e.refused)throw e;log("act",w.what+":refused",`${w.reason}. Игра отказала: ${e.message}`);}
+      }catch(e){if(!e.refused)throw e;log("act",w.what+":refused",`${w.reason}. Игра отказала: ${e.message}`);
+       // The place was taken a moment ago: another one is chosen for an hour.
+       const place=/^march:([^:]+):/.exec(w.order.command??"")?.[1];if(place)avoid(place,HOUR);
+      }
      }
      if(!done){why=stop.join("; ")||"Все дела сделаны";log("act","wait","Копит силы: "+why);if(ready&&mode!=="recovery")mode="waiting";}
      last={at:now,did:done?.what??"wait",why:why.slice(0,300)};

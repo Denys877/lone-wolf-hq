@@ -90,7 +90,7 @@ export function think({wolf,settings,snapshot,map=null,ctx,clan=null,late=false,
   const power=squadPower(named(squad),army.bonus);
   let best=null;
   for(const s of sectors)for(const p of placesIn(s,now,openIn(s,crowd[s]??0,all))){
-   if(closed.has(p.id)||!isLive(p.id,now)||near(p.cell,lair.map.home)>30)continue;
+   if(closed.has(p.id)||(ctx.avoid?.[p.id]??0)>now||!isLive(p.id,now)||near(p.cell,lair.map.home)>30)continue;
    const kind=KINDS[p.kind];if(kind.energy&&c.energy<kind.energy)continue;
    const chance=kind.fight?odds(power,NEED[p.level]):100;if(chance<45+wolf.caution*.35)continue;
    const o=marchOffer(p,lair.map.home,power,lair.map.left,sum(squad),now),l=o.loot,gain=l.gold*wants("gold")+l.wood*.8*wants("wood")*(have.wood+l.wood>cap*1.2?.3:1)+Object.entries(l.materials).reduce((n,[k,q])=>n+q*(k==="essence"?60:9)*wants(k),0);

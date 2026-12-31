@@ -38,7 +38,8 @@ test("the code of the game stays light",async()=>{
  // 138 with the card of a thing, fetched with the first tap on it.
  // 140 with the forge: its rules, one copy for the server and the screen, and its page, fetched with the first look at it.
  // 141 with the sets: one table of their forty eight pieces for the server and the screen.
- assert.ok(modules.length<=141,"modules: "+modules.length);
+ // 142 with the panel of the wolves led by the server, fetched only for an owner.
+ assert.ok(modules.length<=142,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
@@ -89,5 +90,6 @@ test("the code of the game stays light",async()=>{
  // 735 with the backpack (732 measured): the search, the order, the locks, the card of a thing and the help in six languages.
  // 746 with the forge (744 measured): its page fetched on demand, the shared rules, the shards and the help in six languages.
  // 754 with the sets (752 measured): forty eight pieces and their rules 2, the page of collections and the mythic frame 3, names and help in six languages 3.
- assert.ok(total<=754,"compressed KB: "+total);
+ // 766 with the panel of the wolves led by the server (764 measured): six languages of it, fetched only for an owner, and one rule of the game.
+ assert.ok(total<=766,"compressed KB: "+total);
 });

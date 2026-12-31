@@ -21,6 +21,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  if(response.status===429)throw Error("rate_limited");
  let data;try{data=await response.json();}catch{throw Error("invalid_response");}
  if(!response.ok){
+  if(key==="npc"&&response.status<500)throw Error("npc_refused");
   if(response.status===409&&conflicts.has(data?.error)){
    // A refused clan command or move was rolled back as a whole: the shown data still holds.
    throw Object.assign(Error(data.error),/^(clan-|market-|pack-|move:|buy:|haste:|chest:|week:)/.test(args.command)?{refused:true}:{});
@@ -47,6 +48,7 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  friend:(key,on)=>call("players/friend","friend",{key,on:on?"yes":"no"}),
  invites:()=>call("invites/read","invites"),
  inviter:key=>call("invites/answer","answer",{key}),
+ npc:(action,data={})=>call("npc/admin","npc",{action,data:JSON.stringify(data)}),
  online:()=>call("presence/ping","presence"),
  daily:requestId=>call("daily/claim","daily",{requestId}),
  chronicle:(limit=20,cursor=null)=>call("chronicle/list","chronicle",{limit,cursor})
@@ -85,6 +87,7 @@ function validReceipt(key,r,args){
    &&typeof r.item.id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.item.id)&&record(r.materials)&&Object.values(r.materials).every(count);
   case "lair":return r.command===args.command&&(/^(chest|week):/.test(r.command)?Array.isArray(r.gifts)&&r.gifts.length>0&&r.gifts.every(isGift):r.command.startsWith("lock:")?r.command==="lock:"+r.lock+(r.on?":on":":off"):r.command.startsWith("bell:")?r.bell===r.command.slice(5):r.command.startsWith("herald:")?r.herald===r.command.slice(7):r.command.startsWith("haste:")?r.haste===r.command.split(":")[1]&&count(r.end):r.command.startsWith("buy:")?r.bought===r.command.slice(4).split(".")[0]&&count(r.amount)&&r.amount>0&&count(r.crystals)&&r.crystals>0:r.command==="found"?r.founded===true&&(r.welcome===undefined||r.welcome===GIFTS[1].gold):r.command.startsWith("recall:")?r.recalled===true:r.command.startsWith("market-")?isTrade(r,parseMarket(r.command)):r.command==="clan-help"?r.clan===true&&count(r.helped)&&r.helped>0:r.command.startsWith("clan-")?r.clan===true:r.command==="pack-circles"?isCirclePay(r.loot):parsePack(r.command)?samePay(r.loot,parsePack(r.command).loot):r.command==="rest"?count(r.healed)&&(r.energy===undefined||count(r.energy))&&r.healed+(r.energy??0)>0:r.command.startsWith("recruit:")?r.hired===true:r.command.startsWith("disband:")?count(r.disbanded)&&r.disbanded>0:r.command.startsWith("traps:")?count(r.traps)&&r.traps>0:r.command.startsWith("speed:")?count(r.end)&&count(r.crystals)&&r.crystals>0:r.command==="settle"||r.command.startsWith("move:")?isCell(r.home):r.command==="rally"?count(r.dmg)&&count(r.wounded):r.command.startsWith("trophy:")?count(r.stage)&&r.stage<=5&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):r.command.startsWith("path")?r.path===true:r.command.startsWith("dust")?r.dust===true:r.command==="guard-home"?count(r.wounded)&&typeof r.name==="string":r.command==="fort-prize"?r.prize===true:r.command==="fort-home"?FORT_WHY.includes(r.why)&&count(r.wounded):r.command.startsWith("spy:")?isSpy(r.spy)&&r.spy.home===Number(r.command.slice(4)):["return","collect","regroup"].includes(r.command)?typeof r.won==="boolean"&&count(r.wounded)&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):count(r.end));
   case "claim":return r.questId===args.questId&&typeof r.alreadyClaimed==="boolean"&&count(r.reward?.gold)&&r.reward.crystals===0&&count(r.reward.xp);
+  case "npc":return args.action==="view"?Number.isInteger(r.no)&&record(r)&&r.rows!==undefined:record(r.settings)&&record(r.limits)&&record(r.stats)&&Array.isArray(r.wolves);
   case "clan":return isClanPage(r);
   case "market":return isMarketPage(r);
   case "fire":return isFirePage(r);

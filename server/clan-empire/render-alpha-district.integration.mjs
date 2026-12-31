@@ -18,7 +18,7 @@ const owner=connect("empire_alpha_owner","local-owner-only"),password=randomByte
 let runtime;
 const everything=async(skip=[])=>{
  const tables=await owner.unsafe("select tablename as t from pg_catalog.pg_tables where schemaname='clan_empire' order by 1"),all={};
- for(const {t} of tables)if(!["districts","map_taken","map_before","clan_helps","clan_weeks","clan_prizes","market_lots"].includes(t))all[t]=(await owner.unsafe(`select md5(coalesce(string_agg(r,'|' order by r),'')) as h from (select (to_jsonb(x)-'district'-'level'${t==="characters"&&skip.length?"-'lair_state'":""}${t==="forts"&&skip.length?"-'state'":""})::text as r from clan_empire.${t} x${t==="item_templates"?" where id=slot||'_'||rarity":""}) y`))[0].h;
+ for(const {t} of tables)if(!["districts","map_taken","map_before","clan_helps","clan_weeks","clan_prizes","market_lots"].includes(t))if(!t.startsWith("npc_"))all[t]=(await owner.unsafe(`select md5(coalesce(string_agg(r,'|' order by r),'')) as h from (select (to_jsonb(x)-'district'-'level'${t==="characters"&&skip.length?"-'lair_state'":""}${t==="forts"&&skip.length?"-'state'":""})::text as r from clan_empire.${t} x${t==="item_templates"?" where id=slot||'_'||rarity":""}) y`))[0].h;
  return all;
 };
 const lairs=async()=>new Map((await owner.unsafe("select account_id::text as id,lair_state as s from clan_empire.characters where lair_state is not null")).map(r=>[r.id,r.s]));
