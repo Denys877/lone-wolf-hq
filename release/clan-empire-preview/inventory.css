@@ -105,7 +105,7 @@ body[data-view=hero] .game-layout #character-panel{margin:0 calc(50% - 50vw) 12p
 .closed-alpha #character-panel .appearance-title{position:absolute;inset:4px 72px auto;text-align:center;text-shadow:0 1px 4px #000,0 0 8px #000}
 .closed-alpha #character-panel .appearance-gear{position:absolute;left:50%;top:12.7%;height:82.9%;width:auto;max-width:none;max-height:none;margin:0;transform:translateX(-50%);background:none;clip-path:none;overflow:visible}
 #character-panel .appearance-gear::before,.closed-alpha #character-panel .appearance-gear::after{display:none}
-#character-panel .appearance-gear img{inset:0;width:100%;height:100%}
+#character-panel .appearance-gear img{inset:auto 0 0;width:100%;height:auto}
 #equipment-layout[data-alive] .appearance-gear{opacity:0}
 #character-panel .wolf-slot{--rare:#6d6380;position:relative;width:var(--slot);height:var(--slot);min-height:0;padding:0;border:2px solid var(--rare);border-image:none;border-radius:8px;background:radial-gradient(circle at 50% 38%,#241c30e6,#0d0b12e6 78%);box-shadow:0 0 0 1px #000,0 0 12px #000a;line-height:1}
 #character-panel .wolf-slot[data-rarity]{background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rare) 42%,#15121c),#0d0b12 78%);box-shadow:0 0 0 1px #000,0 0 var(--halo,12px) color-mix(in srgb,var(--rare) 55%,transparent),inset 0 0 12px #000a}

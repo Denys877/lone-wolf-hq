@@ -2,13 +2,14 @@ import {ITEM_CATALOG} from "./demo-rules/item-catalog.mjs";
 // The six sets, one copy for the server and the screen. A piece is a thing of its own,
 // "place_set": it asks for the level of its rarity and gives as much as that rarity gives.
 // art: which of the painted looks a place without pictures of its own borrows.
+// head: a hood or a crown in place of the helmet, so the face stays in sight.
 export const SETS=Object.freeze({
- moon:{rarity:"rare",art:"uncommon"},
+ moon:{rarity:"rare",art:"uncommon",head:"hood"},
  north:{rarity:"epic",art:"rare",armor:"common"},
- shade:{rarity:"epic",art:"epic"},
+ shade:{rarity:"epic",art:"epic",head:"hood"},
  fenrir:{rarity:"legendary",art:"epic"},
- lord:{rarity:"legendary",art:"legendary",armor:"epic",crown:true},
- emperor:{rarity:"mythic",art:"legendary",crown:true}
+ lord:{rarity:"legendary",art:"legendary",armor:"epic",head:"crown"},
+ emperor:{rarity:"mythic",art:"legendary",head:"crown"}
 });
 export const SET_IDS=Object.freeze(Object.keys(SETS));
 // The eight places around the wolf; the artifact stands apart.

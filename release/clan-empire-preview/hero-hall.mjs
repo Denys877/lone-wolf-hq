@@ -29,7 +29,7 @@ export function frameOf(width,height){
 }
 // A blink every few seconds: how far the lids are closed at this moment.
 export function lids(t){const turn=t%11.3,near=[2.1,6.4,6.75,9.8].map(at=>Math.abs(turn-at));return Math.max(0,1-Math.min(...near)/.1);}
-const vertex="attribute vec2 a;varying vec2 p;uniform vec4 box;uniform vec4 view;void main(){p=a*box.zw;vec2 w=box.xy+a*view.xy;gl_Position=vec4(w.x*2.-1.,1.-w.y*2.,0.,1.);}";
+const vertex="attribute vec2 a;varying vec2 p;uniform vec4 box;uniform vec4 view;uniform float up;void main(){p=a*box.zw-vec2(0.,up);vec2 w=box.xy+a*view.xy;gl_Position=vec4(w.x*2.-1.,1.-w.y*2.,0.,1.);}";
 const hall=`precision highp float;varying vec2 p;uniform sampler2D s;uniform float t;uniform vec2 from;
 float r(vec2 v){return fract(sin(dot(v,vec2(12.9898,78.233)))*43758.5453);}
 float n(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(r(i),r(i+vec2(1,0)),f.x),mix(r(i+vec2(0,1)),r(i+1.),f.x),f.y);}
@@ -44,14 +44,14 @@ void main(){vec2 q=from+p,o=vec2(0);float l=0.;
  c*=1.-.62*smoothstep(1.,.1,length((q-vec2(512.,1322.))/vec2(300.,44.)));
  gl_FragColor=vec4(c,1.);}`;
 // kind: 0 body or armour, 1 weapon, 2 gloves, 3 shield, 4 what only follows the body.
-const wolf=`precision highp float;varying vec2 p;uniform sampler2D s;uniform float t,kind,shine,lid,cloak;uniform vec4 eyes,aura;
+const wolf=`precision highp float;varying vec2 p;uniform sampler2D s;uniform float t,kind,shine,lid,cloak,up;uniform vec4 eyes,aura;
 vec2 turn(vec2 v,vec2 c,float a){v-=c;return vec2(-v.y,v.x)*a;}
 void main(){vec2 d=vec2(0);
  float b=sin(t*1.45),st=sin(t*.31),ready=smoothstep(.55,1.,sin(t*.43+1.)),h=clamp((702.-p.y)/702.,0.,1.);
  vec2 e=(p-vec2(270.,215.))/vec2(110.,100.);float w=exp(-dot(e,e));
  d+=vec2((p.x-268.)*.016*w,-2.1*w)*b;d.y+=(-1.3*b+3.2*ready)*smoothstep(360.,150.,p.y);
  d.x+=(5.*st+3.*ready)*pow(h,1.4);
- float head=smoothstep(146.,96.,p.y);d+=head*turn(p,vec2(262.,132.),.030*sin(t*.52)+.018*sin(t*.87+1.));
+ float head=smoothstep(146.,96.,p.y)*smoothstep(110.,165.,p.x);d+=head*turn(p,vec2(262.,132.),.030*sin(t*.52)+.018*sin(t*.87+1.));
  float ear=pow(max(0.,sin(t*.71)),40.)*sin(t*22.),far=pow(max(0.,sin(t*.53+2.)),40.)*sin(t*20.);
  vec2 l=(p-vec2(232.,16.))/20.,q2=(p-vec2(297.,18.))/18.;if(kind<.5)d.x+=3.4*ear*exp(-dot(l,l))+3.*far*exp(-dot(q2,q2));
  float arm=kind<.5?smoothstep(222.,176.,p.x)*smoothstep(346.,300.,p.y)*smoothstep(120.,170.,p.y):kind<1.5?1.:kind<2.5?smoothstep(246.,214.,p.x):0.;
@@ -60,17 +60,17 @@ void main(){vec2 d=vec2(0);
  if(kind<.5){float c=cloak*smoothstep(346.,430.,p.x)*smoothstep(300.,640.,p.y)*smoothstep(712.,672.,p.y);
   d+=c*vec2(8.*sin(p.y*.017-t*1.35+p.x*.012)+4.*sin(p.y*.03-t*2.1),3.*sin(p.x*.05-t*1.6));
   vec2 g=(p-vec2(250.,575.))/vec2(26.,62.);d.x+=4.5*sin(t*1.15)*exp(-dot(g,g));}
- vec2 q=p-d;vec4 c=texture2D(s,q/vec2(512.,768.));
- if(q.x<0.||q.y<0.||q.x>512.||q.y>768.)c=vec4(0);
+ vec2 q=p-d,o1=vec2(0.,up),size=vec2(512.,768.+up);vec4 c=texture2D(s,(q+o1)/size);
+ if(q.x<0.||q.y<-up||q.x>512.||q.y>768.)c=vec4(0);
  if(lid>0.)for(int i=0;i<2;i++){vec2 v=(q-(i==0?eyes.xy:eyes.zw))/vec2(i==0?8.5:7.,5.5);float a=length(v),k=v.y+1.-2.2*lid;
-  if(a<1.2&&k<.3){vec4 f=texture2D(s,(q-vec2(0.,9.))/vec2(512.,768.));c=mix(c,vec4(f.rgb*(k>0.?.35:.85),f.a),smoothstep(1.2,.8,a)*smoothstep(.3,.1,k));}}
+  if(a<1.2&&k<.3){vec4 f=texture2D(s,(q+o1-vec2(0.,9.))/size);c=mix(c,vec4(f.rgb*(k>0.?.35:.85),f.a),smoothstep(1.2,.8,a)*smoothstep(.3,.1,k));}}
  float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b)),y=dot(c.rgb,vec3(.3,.6,.1));
  float run=fract(t/7.5)*1500.-250.,band=exp(-pow((q.x*.8+q.y-run)/22.,2.));
  if(kind>.5||cloak>.5)c.rgb+=c.rgb*band*.75*smoothstep(.22,.6,y)*step(128.,q.y+kind*200.);
  c.rgb+=c.rgb*shine*smoothstep(.3,.65,hi-lo)*smoothstep(.45,.85,hi)*(.45+.35*sin(t*1.9));
  c.rgb*=1.02+.04*sin(t*6.3)*sin(t*4.1);
  // The light around a thing upgraded far: its own outline, in the colour of its rarity.
- if(aura.a>0.){float o=0.;for(int i=0;i<8;i++){float g=float(i)*.785;vec2 v=vec2(cos(g),sin(g));o+=texture2D(s,(q+v*5.)/vec2(512.,768.)).a+.6*texture2D(s,(q+v*11.)/vec2(512.,768.)).a;}
+ if(aura.a>0.){float o=0.;for(int i=0;i<8;i++){float g=float(i)*.785;vec2 v=vec2(cos(g),sin(g));o+=texture2D(s,(q+o1+v*5.)/size).a+.6*texture2D(s,(q+o1+v*11.)/size).a;}
   c.rgb+=aura.rgb*(1.-c.a)*min(1.,o/8.)*aura.a*(.8+.2*sin(t*2.3+q.y*.02));}
  gl_FragColor=min(c,vec4(max(c.a,0.)+aura.a*4.));}`;
 const kinds={armor:0,weapon:1,gloves:2,shield:3},shines={epic:.55,legendary:1,north:.55,shade:.8,fenrir:1,lord:1,emperor:1.25},auras={common:[.63,.63,.63],uncommon:[.27,.71,.29],rare:[.2,.53,.91],epic:[.6,.28,.85],legendary:[.91,.67,.2],moon:[.35,.8,.45],north:[.55,.82,1],shade:[.6,.28,.85],fenrir:[.95,.16,.12],lord:[.91,.67,.2],emperor:[1,.72,.2]};
@@ -98,8 +98,11 @@ function painter(canvas,win){
    gl.useProgram(back.g);gl.uniform4f(back.at("box"),0,0,w/f.k,h/f.k);gl.uniform4f(back.at("view"),1,1,0,0);gl.uniform2f(back.at("from"),f.x,f.y);gl.uniform1f(back.at("t"),t);draw(ground);
    const {k,x,y}=HALL.wolf,on=n=>n*f.k/w,down=n=>n*f.k/h;
    gl.enable(gl.BLEND);gl.useProgram(body.g);
-   gl.uniform4f(body.at("box"),on(x-f.x),down(y-f.y),512,768);gl.uniform4f(body.at("view"),on(512*k),down(768*k),0,0);gl.uniform1f(body.at("t"),t);gl.uniform4f(body.at("eyes"),...eyes);
-   for(const l of layers){gl.uniform1f(body.at("kind"),l.kind);gl.uniform1f(body.at("shine"),l.shine);gl.uniform1f(body.at("cloak"),l.cloak);gl.uniform4f(body.at("aura"),...(auras[l.rarity]??auras.common),[0,.35,.6,.9][l.glow]);gl.uniform1f(body.at("lid"),l.face?lids(t):0);draw(l.x);}
+   gl.uniform1f(body.at("t"),t);gl.uniform4f(body.at("eyes"),...eyes);
+   for(const l of layers){
+    // A hood or a tall crown rises above the portrait: its picture has a strip more at the top.
+    gl.uniform1f(body.at("up"),l.up);gl.uniform4f(body.at("box"),on(x-f.x),down(y-l.up*k-f.y),512,768+l.up);gl.uniform4f(body.at("view"),on(512*k),down((768+l.up)*k),0,0);
+    gl.uniform1f(body.at("kind"),l.kind);gl.uniform1f(body.at("shine"),l.shine);gl.uniform1f(body.at("cloak"),l.cloak);gl.uniform4f(body.at("aura"),...(auras[l.rarity]??auras.common),[0,.35,.6,.9][l.glow]);gl.uniform1f(body.at("lid"),l.face?lids(t):0);draw(l.x);}
   }};
 }
 // open(): whether the hero screen is the one on show. Everything is let go when it is not.
@@ -122,7 +125,7 @@ export function mountHall({doc,layout,panel}){
    if(live!==l||l.key!==key)return;
    if(all[0])l.ground=l.paint.texture(all[0]);
    for(const o of l.layers)l.paint.drop(o.x);
-   l.layers=layers.map((n,i)=>({x:l.paint.texture(all[i+1]),kind:kinds[n.slot]??4,shine:(shines[n.name.match(/_([a-z]+)/)?.[1]]??0)+n.glow*.25,rarity:n.name.match(/_([a-z]+)/)?.[1],glow:n.glow,cloak:n.slot==="armor"&&!n.name.startsWith("body")?1:0,face:n.slot==="armor"&&!n.name.endsWith("-h")}));
+   l.layers=layers.map((n,i)=>({x:l.paint.texture(all[i+1]),up:Math.max(0,all[i+1].height-768),kind:kinds[n.slot]??4,shine:(shines[n.name.match(/_([a-z]+)/)?.[1]]??0)+n.glow*.25,rarity:n.name.match(/_([a-z]+)/)?.[1],glow:n.glow,cloak:n.slot==="armor"&&!n.name.startsWith("body")?1:0,face:n.slot==="armor"&&!n.name.endsWith("-h")}));
    l.eyes=eyesOf(form);l.last=0;layout.dataset.alive="";if(!l.frame)step(l,win.performance.now());
   }catch{if(live===l){failed=true;stop();}}
  }
