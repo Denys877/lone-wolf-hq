@@ -1,0 +1,15 @@
+// The plates with names under the lairs. Neighbours stand wall to wall, so their plates give way to each
+// other: the own one stays, then the chosen, the clanmates, the strangers and last the places.
+// Each: {id,x,y,w,h,rank}, x the middle and y the top. Returns how far each one moves up or down.
+export function spread(list,gap=3){
+ const done=[],moves=new Map(),hit=(p,y)=>done.find(q=>Math.abs(p.x-q.x)<(p.w+q.w)/2+gap&&y<q.y+q.h+gap&&q.y<y+p.h+gap);
+ for(const p of [...list].sort((a,b)=>a.rank-b.rank||a.y-b.y||a.x-b.x||(a.id<b.id?-1:1))){
+  let y=p.y;
+  if(hit(p,y)){
+   const beside=done.filter(q=>Math.abs(p.x-q.x)<(p.w+q.w)/2+gap),free=beside.flatMap(q=>[q.y+q.h+gap,q.y-p.h-gap]).sort((a,b)=>Math.abs(a-p.y)-Math.abs(b-p.y)||b-a);
+   y=free.find(v=>!hit(p,v))??p.y;
+  }
+  done.push({x:p.x,y,w:p.w,h:p.h});moves.set(p.id,y-p.y);
+ }
+ return moves;
+}

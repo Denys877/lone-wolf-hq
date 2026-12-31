@@ -137,8 +137,8 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   doc.defaultView?.open?.(url,"_blank","noopener");
  }
  const map=home?mountWorld({doc,read:entry.v04?.map,act:order,onError:report,share:text=>openLink("https://t.me/share/url?url="+encodeURIComponent("https://t.me/LoneWolfClanEmpireTestBot?startapp")+"&text="+encodeURIComponent(text)),open:id=>{
-  showView(doc,id==="barracks"?"lair":id);
-  if(id==="barracks")doc.querySelector('.lair-spot-barracks[aria-expanded="false"]')?.click();
+  const spot=["barracks","wall"].includes(id);showView(doc,spot?"lair":id);
+  if(spot)doc.querySelector(".lair-spot-"+id+'[aria-expanded="false"]')?.click();
  }}):null;
  const players=home?mountPlayers({doc,read:entry.v04?.players,friend:entry.v04?.friend,yard:entry.v04?.yard,onError:report,open:id=>showView(doc,id),look:p=>map?.look(p),onReady:on=>home.setPlayers(on)}):null;
  const invites=home?mountInvites({doc,read:entry.v04?.invites,answer:entry.v04?.inviter,act:order,onError:report,onNews:news=>home.setPack(news)}):null;

@@ -25,23 +25,33 @@ const STEP=150;
 // The line and its arrows are laid out once for a road; from there every frame only strokes them.
 function lay(r,from,to,den,view){
  const p=[[from.x,from.y],...r.p.filter(v=>Math.hypot(v[0]-from.x,v[1]-from.y-80)>170&&(!den||Math.hypot(v[0]-to.x,v[1]-to.y)>170)),[to.x,den?to.y-80:to.y]];
- const line=new view.Path2D(),out=new view.Path2D(),home=new view.Path2D();let left=STEP*.7;
+ const line=new view.Path2D(),legs=[];let run=0;
  p.forEach(([x,y],i)=>{
   if(!i){line.moveTo(x,y);return;}line.lineTo(x,y);
-  const [a,b]=p[i-1],L=Math.hypot(x-a,y-b)||1,u=(x-a)/L,v=(y-b)/L;
-  for(;left<L;left+=STEP)for(const [o,s] of [[out,1],[home,-1]]){const X=a+u*left,Y=b+v*left,U=u*s,V=v*s;o.moveTo(X-U*6-V*7,Y-V*6+U*7);o.lineTo(X+U*5,Y+V*5);o.lineTo(X-U*6+V*7,Y-V*6-U*7);}
-  left-=L;
+  const [a,b]=p[i-1],L=Math.hypot(x-a,y-b)||1;legs.push({a,b,u:(x-a)/L,v:(y-b)/L,from:run,to:run+L});run+=L;
  });
- return {line,out,home,key:den};
+ return {line,legs,run,key:den};
+}
+// The arrows walk along the road the way the squad does; only those on the screen are drawn.
+function arrows(w,shift,back,area,view){
+ const o=new view.Path2D(),s=back?-1:1;let i=0;
+ for(let d=((shift%STEP)+STEP)%STEP;d<w.run-24;d+=STEP){
+  while(w.legs[i].to<d)i++;
+  const {a,b,u,v,from}=w.legs[i],X=a+u*(d-from),Y=b+v*(d-from),U=u*s,V=v*s;if(d<24||X<area.x0||X>area.x1||Y<area.y0||Y>area.y1)continue;
+  o.moveTo(X-U*6-V*7,Y-V*6+U*7);o.lineTo(X+U*5,Y+V*5);o.lineTo(X-U*6+V*7,Y-V*6-U*7);
+ }
+ return o;
 }
 // A dark edge keeps the line clear on snow, sand and water; the light runs the way the squad walks.
-export function drawRoad(c,r,{from,to,den,color,back,z,stamp,mine,calm,few,view}){
+export function drawRoad(c,r,{from,to,den,color,back,z,stamp,mine,calm,few,view,area}){
  if(!view.Path2D)return;
  const w=laid(r),wide=Math.max(1,.62/z),strong=mine?1:.6;
  c.save();c.lineCap=c.lineJoin="round";
+ // A soft light of the same colour lies on the ground around the line.
+ c.strokeStyle=color;if(!few)for(const [size,light] of mine?[[34,.09],[24,.13],[15,.2]]:[[18,.13]]){c.globalAlpha=light;c.lineWidth=size*wide;c.stroke(w.line);}
  c.globalAlpha=.5*strong;c.strokeStyle="#0a0810";c.lineWidth=9*wide;c.stroke(w.line);
  c.globalAlpha=.88*strong;c.strokeStyle=color;c.lineWidth=(mine?4.2:3.2)*wide;c.stroke(w.line);
- if(z>.35){const a=back?w.home:w.out;c.globalAlpha=.8*strong;c.strokeStyle="#0a0810";c.lineWidth=7.5;c.stroke(a);c.globalAlpha=strong;c.strokeStyle=color;c.lineWidth=3.6;c.stroke(a);}
+ if(z>.35){const move=calm||few?STEP*.7:stamp*.026,a=arrows(w,back?-move:move,back,area,view);c.globalAlpha=.8*strong;c.strokeStyle="#0a0810";c.lineWidth=7.5;c.stroke(a);c.globalAlpha=strong;c.strokeStyle=color;c.lineWidth=3.6;c.stroke(a);}
  if(!calm&&!few){
   const T=190*wide,run=stamp/9%T;c.lineDashOffset=back?run:-run;c.setLineDash([30*wide,T-30*wide]);
   if(mine){c.globalAlpha=.3;c.strokeStyle=color;c.lineWidth=13*wide;c.stroke(w.line);}

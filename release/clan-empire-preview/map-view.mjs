@@ -1,7 +1,7 @@
 import {fallen,strikeHurt,BOSS_SPOTS,bossCell,SECTORS,SIZE,GREEN,RED,HALF,fitHome,blockOf,placesIn,openIn,tooClose,isLive,sectorOf,near,goneAt,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeLoad,strikeWalk} from "./map-world.mjs";
 import {underAttack,shieldOf,hides,drawAlarm,drawAssault,drawBlaze,drawRain,drawClash,drawRing,drawDome,drawSiege} from "./map-battle.mjs";
 import {createHomes,lookOf,wideHome,tallHome} from "./map-homes.mjs";
-import {createSquads,drawDust,drawMark,packOf,showing,veils,workOf} from "./map-squads.mjs";
+import {createSquads,drawDust,drawMark,packOf,showing,veil,workOf} from "./map-squads.mjs";
 import {ROADS,aidTrip,drawRoad,marchCard,marchWords} from "./map-march.mjs";
 import {drawMist,mistIn} from "./map-weather.mjs";
 import {castShadow,createLand} from "./map-land.mjs";
@@ -22,7 +22,9 @@ import {FORT,FORTS,fortOf,landOf} from "./fort-world.mjs";
 import {prizeText,fortAlarm,fortCard,fortReport,fortTrip,fortWords} from "./fort-view.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {duration} from "./lair-view.mjs";
-import {createReports,threatText} from "./map-door.mjs";
+import {createReports} from "./map-door.mjs";
+import {alarmWords,createAlarm,defenseCard} from "./map-alarm.mjs";
+import {spread} from "./map-tags.mjs";
 import {confirmPay,rainOffer,serviceWords} from "./services.mjs";
 import {armyMessage,lootText,unitNames} from "./army-view.mjs";
 // The world map: a drawn night land that can be dragged and zoomed. Who lives
@@ -184,7 +186,9 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
  let vista=null;
  const stopVista=()=>{vista?.stop();vista=null;};
  const alarm=make("p","world-news world-alarm",log),raid=make("button","world-march",log),pack=make("button","world-march",log);pack.type="button";pack.hidden=true;const guard=make("button","world-march",log),aid=make("button","world-march",log);const gift=make("button","world-march world-done",log),follow=make("button","world-march world-follow",log);follow.type="button";follow.hidden=true;follow.onclick=()=>{const key=watching??lost;if(key)watch(key);};guard.type=aid.type=gift.type="button";guard.hidden=aid.hidden=gift.hidden=true;
- head.after(alarm);alarm.setAttribute("role","status");alarm.onclick=()=>{const d=threatsAt(clock())[0],p=d&&(world?.players??[]).find(p=>!p.me&&p.name===d.name&&p.strike?.home===own().home);if(p){glide=watching=null;center(along(way(p.home,own().home,true,true),progress(p.strike,clock()).k),near1());}};raid.type="button";alarm.hidden=raid.hidden=true;
+ head.after(alarm);alarm.setAttribute("role","status");
+ const raids=createAlarm({doc,after:head,defend:()=>pick({guard:true}),show:name=>{const p=(world?.players??[]).find(p=>!p.me&&p.name===name&&p.strike?.home===own().home);if(!p)return;glide=watching=null;pick(null);center(along(way(p.home,own().home,true,true),progress(p.strike,clock()).k),near1());}});
+ raid.type="button";alarm.hidden=raid.hidden=true;
  let mv=moving.ru,sv=serviceWords("ru"),v=war.ru,b=hunt.ru,f=banner.ru,refusal="";
  const readUntil=reports.until,markRead=reports.mark;
  let snapshot=null,state={},language="ru",t=words.ru,clock=()=>0,world=null,failed=false,loading=false,asked=0,tried=false,closed=false,seen=null;
@@ -278,9 +282,21 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
  const wide=new Map();
  // A plate of dark metal, its rim in the colour of its side: gold is own, blue a clanmate, red a stranger.
  function rim(color){let o=rims.get(color);if(!o){const i=img.bar;o=doc.createElement("canvas");o.width=i.naturalWidth;o.height=i.naturalHeight;const g=o.getContext("2d");g.drawImage(i,0,0);g.globalCompositeOperation="multiply";g.fillStyle=color;g.fillRect(0,0,o.width,o.height);g.globalCompositeOperation="destination-in";g.drawImage(i,0,0);rims.set(color,o);}return o;}
+ const breadth=(text,crest,f)=>{c.font="700 "+14*f+"px Forum,Georgia,serif";if(!wide.has(text))wide.set(text,c.measureText(text).width/f);return (wide.get(text)+(crest?38:28))*f;};
+ // The plates of lairs and places give way to each other; how far is worked out only when something changed.
+ let eased={key:"",by:new Map()};const slid=new Map();
+ function plates(list){
+  const f=Math.max(1,.85/view.z);for(const p of list){p.w=breadth(p.text,p.crest,f)+(p.crest?6*f:0);p.h=26*f;}
+  const key=f+JSON.stringify(list.map(p=>[p.id,p.text,p.y,p.rank]));if(key!==eased.key)eased={key,by:spread(list,3*f)};
+  let going=false;if(slid.size>400)slid.clear();
+  for(const p of [...list].sort((a,b)=>b.rank-a.rank)){
+   const to=eased.by.get(p.id),was=slid.get(p.id)??to,by=Math.abs(to-was)<.6||calm?to:was+(to-was)*.25;slid.set(p.id,by);if(by!==to)going=true;
+   tag(p.text,p.x,p.y+by,p.color,p.crest,p.edge);
+  }
+  return going;
+ }
  function tag(text,x,y,color,crest,edge="#ffffff"){
-  const f=Math.max(1,.85/view.z);c.font="700 "+14*f+"px Forum,Georgia,serif";
-  if(!wide.has(text))wide.set(text,c.measureText(text).width/f);const tw=(wide.get(text)+(crest?38:28))*f,H=26*f,L=x-tw/2,T=y-2*f;
+  const f=Math.max(1,.85/view.z),tw=breadth(text,crest,f),H=26*f,L=x-tw/2,T=y-2*f;
   if(img.bar?.naturalWidth){const o=rim(edge),h=o.height,e=24,E=e*H/h;c.drawImage(o,0,0,e,h,L,T,E,H);c.drawImage(o,e,0,o.width-2*e,h,L+E-.5,T,tw-2*E+1,H);c.drawImage(o,o.width-e,0,e,h,L+tw-E,T,E,H);}
   else{c.fillStyle="#14110cd9";c.fillRect(L,T,tw,H);}
   c.fillStyle=color;c.textAlign="center";c.textBaseline="middle";c.fillText(text,x+(crest?5*f:0),y+11.5*f);
@@ -364,7 +380,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   if(land.ready()&&drawFlow(c,area,runs?stamp:1400,view.z,!!(fingers.size||glide))&&runs){glow=true;if(view.z>.45)moving=true;}
   if(land.ready())hills.bridges(c,{x0,x1,y0,y1:y1+60},view.z>.4?halo.fire:null,dens);
   const court=holds()&&Math.abs(palace.x-view.x)<=w/2/view.z+665&&Math.abs(palace.y-view.y)<=h/2/view.z+1060;
-  for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&still(n)&&!(court&&onCourt(n.x,n.y,n.r+(isWood(n.k)?12:0)))&&(view.z>.24||n.r>40)&&!crowd.some(p=>p.home===undefined?Math.abs(p.x-n.x)<(isWood(n.k)?128:100)&&n.y>p.y-70&&n.y<p.y+(isWood(n.k)?168:110):Math.abs(p.x-n.x)<(n.k==="mount"||n.k==="lake"?128:wideHome(p.level)*.5+(isWood(n.k)?56:34))&&n.y>p.y-130&&n.y<p.y+(isWood(n.k)?178:130))){const tree=isWood(n.k);if(view.z>.24)tree?forest.shadow(c,n):shadow(n.k,n.x,n.y);const thin=dens.some(p=>hides(n,p));items.push({y:n.y>keep.y0&&n.y>(wallAt(n.x)??WORLD)?Math.max(n.y,keep.y1-109):n.y,f:()=>{c.globalAlpha=thin?.3:wolves.some(q=>veils(n,size[n.k]*(tree?1.3:1),q))?.4:1;if(tree)forest.draw(c,n,view.z*dpr,stamp,wind);else sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
+  for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&still(n)&&!(court&&onCourt(n.x,n.y,n.r+(isWood(n.k)?12:0)))&&(view.z>.24||n.r>40)&&!crowd.some(p=>p.home===undefined?Math.abs(p.x-n.x)<(isWood(n.k)?128:100)&&n.y>p.y-70&&n.y<p.y+(isWood(n.k)?168:110):Math.abs(p.x-n.x)<(n.k==="mount"||n.k==="lake"?128:wideHome(p.level)*.5+(isWood(n.k)?56:34))&&n.y>p.y-130&&n.y<p.y+(isWood(n.k)?178:130))){const tree=isWood(n.k);if(view.z>.24)tree?forest.shadow(c,n):shadow(n.k,n.x,n.y);const thin=dens.some(p=>hides(n,p));items.push({y:n.y>keep.y0&&n.y>(wallAt(n.x)??WORLD)?Math.max(n.y,keep.y1-109):n.y,f:()=>{const W=size[n.k]*(tree?1.3:1);let hide=0;for(const q of wolves)hide=Math.max(hide,veil(n,W,q));c.globalAlpha=thin?.3:1-.64*hide;if(tree)forest.draw(c,n,view.z*dpr,stamp,wind);else sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
   for(const p of peaks){
    if(p.x+p.w*.7<x0+250||p.x-p.w*.52>x1-250||p.y+p.w*.1<y0+120||p.y-p.w*.86>y1-320)continue;
    const k=room(p,dens);if(!k)continue;const W=p.w*k,H=tall(p)*k;
@@ -413,7 +429,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
    const {k,back,busy}=progress(m,now),safe=m.p&&["mine","wood"].includes(pointOf(m.p).kind);
    const r=way(p.home,trip.goal,p.me,den);if(!r)continue;
    const q=along(r,k),color=ROADS[back?"back":kind],war=kind!=="take"&&kind!=="aid";
-   drawRoad(c,r,{from:p,to:end,den,color,back,z:view.z,stamp,mine:p.me,calm,few:plain>1||!p.me&&squads.length>25,view:win});
+   drawRoad(c,r,{from:p,to:end,den,color,back,z:view.z,stamp,mine:p.me,calm,few:plain>1||!p.me&&squads.length>25,view:win,area:{x0,x1,y0,y1}});
    squads.push({p,q,war,color,key:trip.key,stay:kind==="take"&&busy&&!far,...(p.me?{n:trip.n,wait:busy&&m.leave<Infinity?m.leave:0}:{})});
    if(kind==="take"&&busy)work.set(m.p,!!p.me||!!work.get(m.p));
    if(q.x<x0||q.x>x1||q.y<y0-120||q.y>y1){if(!calm&&view.z>.24)glow=true;continue;}
@@ -423,7 +439,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
    if(busy&&kind==="raid")continue;
    const n=Math.min(most,plain>1?2:9,p.me?showing(trip.n):3),fight=busy&&(kind==="boss"||kind==="take"&&!safe),carry=back&&(kind==="take"?safe||trip.sure:!!trip.loot),pose={still:calm||plain>1,crest:p.clan?.crest,few:plain>0,calm:calm||plain>1};
    for(const q of busy&&kind==="take"&&safe?workOf(r.p.at(-1),n,stamp,calm||plain>1):packOf(r,k,back,n)){
-    if(carry&&(q.i>1&&q.i%3===2||n===1))q.sack=true;wolves.push(q);const last=squads.at(-1);last.low=Math.max(last.low??q.y,q.y);
+    if(carry&&(q.i>1&&q.i%3===2||n===1))q.sack=true;wolves.push(q);q.id=p.home+(trip.key??kind)+q.i;const last=squads.at(-1);last.low=Math.max(last.low??q.y,q.y);
     if(fight&&q.i!==1){items.push({y:q.y,f:()=>drawAssault(c,img.clash,q,stamp,pose.calm)});continue;}
     items.push({y:q.y,f:()=>{const sink=plain?0:wadeAt(q);if(!sink&&!q.still&&!pose.calm&&!plain&&view.z>.5)drawDust(c,doc,q,stamp);army.draw(c,q,stamp,sink?{...pose,sink}:pose);if(sink&&!calm)drawWade(c,q,stamp);}});
    }
@@ -442,10 +458,12 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
    const f=holds()[p.fort-1],foe=f.coming.some(s=>s.there>now&&(f.owner?.mine?!s.clan?.mine:s.clan?.name!==f.owner?.name));
    castle.plate(c,(foe?"⚔️ ":"")+(f.owner?.name??fortWords(language).names[p.fort-1]),f.owner?.crest,f.owner?.mine?"#ffe29a":f.owner?"#ffb3a1":"#e0d3b4",view.z);
   }
-  for(const p of places)if(on(p)&&!p.fort&&!work.get(p.id)&&(p.kind==="boss"||view.z>.55)){const shut=p.id&&(until(p.id)||p.spent);tag(p.kind==="boss"?bossTag(now):shut?"⏳ "+duration(shut-now,t):t.level+" "+p.level,p.x,p.y+(work.has(p.id)&&!far?152+25*Math.max(1,.85/view.z):44),shut?"#b9b09b":p.kind==="boss"?"#ffb3a1":"#e0d3b4");}
-  for(const p of dens)if(on(p)&&(p.me||p.clan?.mine||p.cell===picked?.cell||view.z>.3))tag((p.fight?"⚔️ ":(p.shield>now?"🛡 ":"")+(p.fire>now?"🔥 ":""))+p.name+" · "+p.level,p.x,p.y+(p.fight?108:46),p.me?"#ffe29a":p.clan?.mine?"#bfe0ff":"#ffcdbf",p.clan?.crest,p.me?"#ffd277":p.clan?.mine?"#79bdff":"#ff8d74");
+  const names=[];
+  for(const p of places)if(on(p)&&!p.fort&&!work.get(p.id)&&(p.kind==="boss"||view.z>.55)){const shut=p.id&&(until(p.id)||p.spent);names.push({id:p.id??"boss",rank:4,text:p.kind==="boss"?bossTag(now):shut?"⏳ "+duration(shut-now,t):t.level+" "+p.level,x:p.x,y:p.y+(work.has(p.id)&&!far?152+25*Math.max(1,.85/view.z):44),color:shut?"#b9b09b":p.kind==="boss"?"#ffb3a1":"#e0d3b4"});}
+  for(const p of dens)if(on(p)&&(p.me||p.clan?.mine||p.cell===picked?.cell||view.z>.3))names.push({id:p.home,rank:p.me?0:p.cell===picked?.cell?1:p.clan?.mine?2:3,text:(p.fight?"⚔️ ":(p.shield>now?"🛡 ":"")+(p.fire>now?"🔥 ":""))+p.name+" · 🏰 "+p.level,x:p.x,y:p.y+(p.fight?108:46),color:p.me?"#ffe29a":p.clan?.mine?"#bfe0ff":"#ffcdbf",crest:p.clan?.crest,edge:p.me?"#ffd277":p.clan?.mine?"#79bdff":"#ff8d74"});
   // The rest of the shield of the chosen lair.
-  for(const p of dens)if(on(p)&&p.home===picked?.cell&&p.shield>now&&!p.fight)tag("🛡 "+left(p.shield,now),p.x,p.y+46+30*Math.max(1,.85/view.z),"#cfe6ff",0,"#79bdff");
+  for(const p of dens)if(on(p)&&p.home===picked?.cell&&p.shield>now&&!p.fight)names.push({id:"shield",rank:1,text:"🛡 "+left(p.shield,now),x:p.x,y:p.y+46+30*Math.max(1,.85/view.z),color:"#cfe6ff",crest:0,edge:"#79bdff"});
+  if(plates(names))glow=true;
   for(const {p,q,war,stay,low,color} of squads)if(!p.me&&view.z>.5&&!dens.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<150))tag((war?"⚔️ ":"")+p.name,q.x,low===undefined?q.y+20:low+8,war?"#ffcdbf":"#e6ecf2",p.clan?.crest,color);
   for(const {q,n,wait,low,color} of squads)if(n)tag("🐺 "+n+(wait?" · "+left(wait,now):""),q.x,far||low===undefined?q.y+20/view.z:low+10,"#fff0c9",0,color);
   pointer();
@@ -477,7 +495,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
    mine.classList.toggle("world-done",done);mine.disabled=done&&busy;
    mine.textContent=done?t.collect:name+": "+(now<m.there?t.going+" "+left(m.there,now):now<m.leave?t.there+" "+left(m.leave,now):t.coming+" "+left(m.end,now));
   }
-  const k=strike(),danger=threatsAt(now)[0];
+  const k=strike();raids(threatsAt(now),now,language);
   raid.hidden=!k;
   if(k){
    const done=k.end<=now;
@@ -497,7 +515,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   const sent=post();aid.hidden=!sent;
   if(sent){const trip=guardTrip(sent,now,language,t);aid.classList.toggle("world-done",trip.done);aid.disabled=trip.done&&busy;aid.textContent=trip.text;}
   gift.hidden=!(world?.forts?.prize>now)||!!snapshot.lair.palace;gift.disabled=busy;count();const won=prizeText(language);if(gift.textContent!==won)gift.textContent=won;
-  const warning=danger?threatText(danger,now,language)+" "+v.home:fortAlarm(world?.forts,now,language,t);
+  const warning=fortAlarm(world?.forts,now,language,t);
   alarm.hidden=!warning;if(alarm.textContent!==warning)alarm.textContent=warning;
   const r=state.result;
   const text=failed?t.offline:own()?.home===null&&!refusal?t.settling:back(r)&&seen!==r?r.command==="rally"?b.back+": "+r.dmg+(r.wounded?" · "+b.wounded+": "+r.wounded:""):r.command.startsWith("trophy:")?b.reward+": "+lootText(r.loot,language,true)+(r.dust?" · "+dustText(r.dust,t)+" · 🪶 ×1":""):r.command==="fort-prize"?prizeText(language)+" ✓":r.command==="fort-home"?fortReport(r,language):r.command==="guard-home"?guardReport(r,language):armyMessage(r,language):refusal==="cell_taken"?mv.taken:refusal==="place_taken"?mv.gone:refusal==="district_full"?mv.crowded:refusal.startsWith("guard:")?guardRefusal(refusal,language):refusal.startsWith("fort:")?fortWords(language)[refusal==="fort:insufficient_energy"?"tiredNow":"refused"]:r?.command?.startsWith("clan-invite:")&&seen!==r?f.sent:r?.command?.startsWith("move:")&&seen!==r?mv.done:["lair_unavailable","insufficient_crystals"].includes(refusal)?mv.refused:clanError(refusal,language);
@@ -518,7 +536,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   if(!Number.isInteger(own()?.home)){open("map");return;}
   open("map");choosing=!tied();center(heart(own().home),near1());pick({choose:true});
  }
- const facing=()=>picked&&!picked.me&&!picked.free&&!picked.choose&&!picked.nav&&!picked.war&&!picked.id&&!picked.fort&&picked.kind!=="boss"?(world?.players??[]).find(p=>!p.me&&p.home===picked.cell)??null:null;
+ const facing=()=>picked&&!picked.me&&!picked.free&&!picked.choose&&!picked.nav&&!picked.war&&!picked.guard&&!picked.id&&!picked.fort&&picked.kind!=="boss"?(world?.players??[]).find(p=>!p.me&&p.home===picked.cell)??null:null;
  function draw(force){
   if(!shown())return;
   const busy=!!(state.busy||state.pending||state.refreshRequired),a=snapshot?.lair?.army,m=march();
@@ -534,6 +552,13 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   const button=(text,run,off=false,cls="")=>{const b=add("button",text,cls);b.type="button";b.disabled=off;b.onclick=()=>{if(!b.disabled){b.disabled=true;run();}};return b;};
   const order=async command=>{try{return await act(command);}catch(e){onError(e);}};
   const shut=add("button","✕","world-close");shut.type="button";shut.setAttribute("aria-label",t.close);shut.onclick=()=>{choosing=false;pick(null);};
+  const aw=alarmWords(language);
+  if(picked.guard){
+   const g=post();
+   update=defenseCard({add,button,language,units:a.units,names:unitNames(language),wall:snapshot.lair.wall,guards:()=>guardList({add,guards:own().guards,now:clock(),language,t}),clan:!!world?.clan?.role,threats:threatsAt,open,
+    back:g&&g.end===undefined?()=>{const b=button("🐺 "+marchWords(language).call+": "+g.name,()=>{b.disabled=false;recall(()=>{pick(null);void order("guard-back").then(why=>{if(why){refusal="guard:"+why;tick();}void load();});});},busy);return b;}:null});
+   tick();return;
+  }
   if(own1){
    const x=own1,p=x.m.p&&pointOf(x.m.p),place=x.kind==="take"?t.kinds[p.kind][0]+" · "+t.level+" "+p.level:x.kind==="boss"?t.boss[0]:x.kind==="fort"?fortWords(language).names[0]:x.name??strike().name;
    update=marchCard({doc,add,button,language,t,busy,trip:x,place,cell:x.goal,snapshot,progress,watched:()=>watching===x.key,watch:()=>{const key=x.key;watch(key);if(watching===key)pick(null);},run:command=>{pick(null);void order(command).then(why=>{if(why){refusal="guard:"+why;tick();}void load();});}});
@@ -563,7 +588,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
    const free=own().moved===false;add("h2",sv.move);add("p",tied()?mv.out+" "+mv.ties.filter((_,i)=>ties()[i]).join("; ")+".":picked.close?mv.close:picked.bad?mv.bad:mv.how);
    add("p",sv.cost+": "+(free?sv.free:price()+" 💎 · "+sv.have+": "+snapshot.wallet.crystals+" 💎"),"world-facts");
   }
-  else if(picked.me){add("h2",t.mine[0]+" · "+t.level+" "+picked.level);add("p","🏰 "+looks(language)[lookOf(picked.level)-1],"world-facts");add("p",t.mine[1]+" 📍 "+spell(own().home));if(own().strikes){reports(add);guardList({add,guards:own().guards,now:clock(),language,t});} {const end=burning(),offer=end>clock()&&rainOffer(doc,end,{snapshot,language,run:order,onError});if(offer){const line=add("p","","world-facts");update=n=>{line.textContent="🔥 "+sv.burns+" "+left(end,n);};button(offer.label,offer.go,busy);}}
+  else if(picked.me){add("h2",t.mine[0]);add("p","🏰 "+aw.den+": "+picked.level+" · "+looks(language)[lookOf(picked.level)-1],"world-facts");add("p","🐺 "+aw.hero+": "+snapshot.character.level,"world-facts");add("p",t.mine[1]+" 📍 "+spell(own().home));if(own().strikes){reports(add);guardList({add,guards:own().guards,now:clock(),language,t});} {const end=burning(),offer=end>clock()&&rainOffer(doc,end,{snapshot,language,run:order,onError});if(offer){const line=add("p","","world-facts");update=n=>{line.textContent="🔥 "+sv.burns+" "+left(end,n);};button(offer.label,offer.go,busy);}}
    if(!own().moved){add("p",t.moveOnce);button(sv.pick,()=>choose(),busy);}else if(price())button(sv.move+" · "+price()+" 💎",()=>choose(),busy);button(t.enter,()=>open("home"));}
   else if(picked.free){
    const cell=picked.cell,go=command=>{choosing=false;pick(null);void order(command).then(why=>{if(why){refusal=why;tick();}});};
@@ -579,7 +604,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
     const b=button(poor?sv.lack:sv.here+" · "+cost+" 💎",()=>{b.disabled=false;confirmPay(doc,{title:mv.title,lines:[...lines,...end],price:cost,crystals,language,labels,run:()=>go("move:"+cell+":"+cost)});},busy||poor);
    }
   }
-  else if(!picked.id){add("h2",picked.name+" · "+t.level+" "+picked.level);add("p","🏰 "+looks(language)[lookOf(picked.level)-1]+" · 📍 "+spell(picked.cell),"world-facts");if(!own()?.strikes)add("p",t.neighbour);else{kin(add,button,order,busy);
+  else if(!picked.id){add("h2",picked.name);add("p","🏰 "+aw.den+": "+picked.level+" · "+looks(language)[lookOf(picked.level)-1]+" · 📍 "+spell(picked.cell),"world-facts");if(!own()?.strikes)add("p",t.neighbour);else{kin(add,button,order,busy);
    if(!facing()?.clan?.mine)neighbour(add,button,order,busy);
    else if(own().guards)update=guardCard({add,button,sliders,language,t,now:clock(),busy,cell:picked.cell,level:facing().level,own:post(),home:own().home,army:a,open,recall,
     run:command=>{pick(null);void order(command).then(why=>{if(why){refusal="guard:"+why;tick();}void load();});}});}}

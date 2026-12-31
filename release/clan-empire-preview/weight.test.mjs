@@ -31,7 +31,8 @@ test("the code of the game stays light",async()=>{
  // 129 with the lairs of the map: six looks of a lair, fetched with the map only.
  // 130 with the switch of the messages about raids.
  // 131 with the roads and the card of a squad on the map, fetched with the map only.
- assert.ok(modules.length<=131,"modules: "+modules.length);
+ // 133 with the panel of an attack and the plates that give way to each other, fetched with the map only.
+ assert.ok(modules.length<=133,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
@@ -73,5 +74,6 @@ test("the code of the game stays light",async()=>{
  // of light graphics and the help about it. Only the help and the names are fetched before the map.
  // 669 with the messages of the bot about raids (667 measured): the switch, the question and the help in six languages.
  // 679 with the marches of the squads (677 measured): the ranks and their work, the coloured roads, the card and the camera of a squad, words and help in six languages.
- assert.ok(total<=679,"compressed KB: "+total);
+ // 686 with the panel of an attack, the defense card, the wedge and the plates (684 measured), words and help in six languages.
+ assert.ok(total<=686,"compressed KB: "+total);
 });

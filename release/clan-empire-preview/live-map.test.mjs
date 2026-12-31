@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {read} from "./live-files.mjs";
 import {along,route} from "./map-ground.mjs";
 import {progress} from "./map-view.mjs";
-import {packOf,showing,veils,workOf} from "./map-squads.mjs";
+import {packOf,showing,veil,veils,workOf} from "./map-squads.mjs";
+import {alarmWords,countdown} from "./map-alarm.mjs";
+import {spread} from "./map-tags.mjs";
 import {ROADS,aidTrip,marchWords} from "./map-march.mjs";
 import {mistIn} from "./map-weather.mjs";
 import {createFloor,createShelf} from "./map-gl.mjs";
@@ -11,8 +13,8 @@ import {createReports,mountWorld,parts} from "./map-door.mjs";
 const road=()=>route({x:1000,y:1000},{x:2400,y:1900},[]),far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 test("the wolves walk where the server puts the squad and turn round for the way home",()=>{
  const r=road(),m={start:0,there:1000,leave:3000,end:4000};
- for(const now of [0,250,500,850]){const {k,back}=progress(m,now),[q]=packOf(r,k,back,3);assert.ok(far(q,along(r,k))<=(1-k)*1e-6+(k>.9?60:1),"leader at "+now);assert.ok(q.dx>0);}
- for(const now of [3200,3500,3900]){const {k,back}=progress(m,now),[q]=packOf(r,k,back,3);assert.ok(far(q,along(r,k))<60);assert.ok(q.dx<0,"on the way home");}
+ for(const now of [0,250,500,850]){const {k,back}=progress(m,now),[q]=packOf(r,k,back,3);assert.ok(far(q,along(r,k))<=(1-k)*1e-6+(k>.78?130:1),"leader at "+now);assert.ok(q.dx>0);}
+ for(const now of [3200,3500,3900]){const {k,back}=progress(m,now),[q]=packOf(r,k,back,3);assert.ok(far(q,along(r,k))<115);if(k<.7)assert.ok(q.dx<0,"on the way home");}
  // Coming back to the page later gives the same place as watching all the time.
  const late=progress(m,3500);assert.deepEqual(packOf(r,late.k,late.back,3),packOf(r,progress(m,3500).k,true,3));
 });
@@ -76,7 +78,7 @@ test("the camp knows of an attack and an unread report before the map is there",
  createReports(p.win).mark(50);assert.equal(door.news({map:{log:[{in:true,at:50}]}},1e6,"ru").raided,false);assert.equal(door.news(undefined,0,"ru").raided,false);
 });
 test("the drawing files send no commands, and the map draws in 2D unless told otherwise",async()=>{
- for(const f of ["map-gl.mjs","map-squads.mjs","map-march.mjs","map-weather.mjs"]){const text=await read(f);assert.doesNotMatch(text,/\bfetch\(|\bact\(|\border\(|setInterval|requestAnimationFrame/,f);}
+ for(const f of ["map-gl.mjs","map-squads.mjs","map-march.mjs","map-alarm.mjs","map-tags.mjs","map-weather.mjs"]){const text=await read(f);assert.doesNotMatch(text,/\bfetch\(|\bact\(|\border\(|setInterval|requestAnimationFrame/,f);}
  const {createMarks}=await import("./map-guide.mjs"),kept=new Map(),win={localStorage:{getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v)}};
  assert.equal(createMarks(win).render(),"");kept.set("clan-empire:map-render",'"webgl"');assert.equal(createMarks(win).render(),"webgl");
  assert.doesNotMatch(await read("server-game-view.mjs"),/from "\.\/map-view\.mjs"/);
@@ -108,4 +110,30 @@ test("a recall is asked about first, and a trip the rules do not let back has no
  assert.match(card,/trip\.recall\?button\(w\.call,\(\)=>\{end\.disabled=false;confirmPay\(/);
  assert.deepEqual([...map.matchAll(/recall:"([a-z-]+)"/g)].map(m=>m[1]),["guard-back"]);
  for(const f of ["guard-view.mjs","fort-view.mjs"])assert.match(await read(f),/recall\(\(\)=>run\("(guard|fort)-back"\)\)/,f);
+});
+test("in the wedge nobody covers anybody, whichever way the road goes, and it turns without a jump",()=>{
+ for(let a=0;a<360;a+=45){
+  const r=route({x:4000,y:4000},{x:4000+1500*Math.cos(a/57.3),y:4000+1500*Math.sin(a/57.3)},[]);
+  for(const n of [2,3,4,5,7,9])for(const back of [false,true]){
+   let last=null;for(let s=0;s<=r.length;s+=6){const k=s/r.length,p=packOf(r,back?1-k:k,back,n);
+    for(let i=0;i<n;i++)for(let j=0;j<i;j++)assert.ok(Math.abs(p[i].x-p[j].x)>55||Math.abs(p[i].y-p[j].y)>84,`${a} ${n} ${i}-${j} at ${k}`);
+    if(last)p.forEach((q,i)=>assert.ok(far(q,last[i])<45,`${a} wolf ${i} jumps`));last=p;}
+  }
+ }
+ const straight={p:[[4000,4000],[8000,4000]],d:[0,4000],length:4000};
+ // The leader first, the standard-bearer in the middle of the wedge.
+ const [lead,flag,...rest]=packOf(straight,.5,false,7);assert.ok(rest.every(q=>q.x<lead.x)&&rest.some(q=>q.x>flag.x)&&rest.some(q=>q.x<flag.x));assert.ok(Math.abs(flag.y-lead.y)<12);
+});
+test("plates of close lairs never cover each other and the own one stays",()=>{
+ for(const count of [10,20])for(const f of [1,1.7,2.6]){
+  const list=Array.from({length:count},(_,i)=>({id:i,x:(i%5)*256,y:Math.floor(i/5)*256+(i%2)*9,w:(90+(i*47)%190)*f,h:26*f,rank:i===7?0:3})),by=spread(list,3);
+  assert.equal(by.get(7),0);assert.deepEqual([...by.keys()].length,count);
+  const box=list.map(p=>({...p,y:p.y+by.get(p.id)}));for(const p of box)for(const q of box)if(p.id<q.id)assert.ok(Math.abs(p.x-q.x)>=(p.w+q.w)/2||Math.abs(p.y-q.y)>=p.h,`${p.id} and ${q.id} at ${f}`);
+  assert.deepEqual([...spread([...list].reverse(),3)].sort((a,b)=>a[0]-b[0]),[...by].sort((a,b)=>a[0]-b[0]));
+ }
+ assert.equal(spread([{id:1,x:0,y:0,w:50,h:26,rank:3},{id:2,x:300,y:0,w:50,h:26,rank:3}]).get(2),0);
+});
+test("the clock of an attack counts to the second",()=>{
+ assert.deepEqual([1498000,1497001,60000,59999,1000,1,0,-5,3849000].map(countdown),["24:58","24:58","01:00","01:00","00:01","00:01","00:00","00:00","1:04:09"]);
+ const keys=Object.keys(alarmWords("ru"));for(const l of ["uk","en","fr","zh","ar"]){assert.deepEqual(Object.keys(alarmWords(l)),keys);assert.ok(Object.values(alarmWords(l)).every(Boolean));}
 });
