@@ -234,6 +234,14 @@ export function createLand({doc,load,wake,mirror}){
  const renew=()=>{for(const e of kept.values())e.old=true;job=null;wake();};
  return {draw,patch,renew,forest:pic.forest,ready:()=>!left,kept:()=>kept.size};
 }
+// Cut pieces of the sheets, ready to draw. A browser keeps only so many big pictures unpacked, and a sheet
+// it has dropped is unpacked again in every frame; the pieces in sight are few and stay. The oldest one goes first.
+export function createPieces(doc,most=64){
+ const kept=new Map();
+ return (i,q)=>{let o=kept.get(q);if(o){if(kept.size>=most){kept.delete(q);kept.set(q,o);}return o;}
+  if(kept.size>=most){const [old,gone]=kept.entries().next().value;kept.delete(old);gone.width=gone.height=0;}
+  o=doc.createElement("canvas");o.width=q[2];o.height=q[3];o.getContext("2d").drawImage(i,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);kept.set(q,o);return o;};
+}
 // The shadow of a picture: its own outline, laid on the ground away from the moon.
 export function castShadow(doc,i,width){
  const W=96,q=i.naturalHeight/i.naturalWidth,small=doc.createElement("canvas");small.width=W*2;small.height=W;

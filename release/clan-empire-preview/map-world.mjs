@@ -8,6 +8,8 @@ export const DAILY=Object.freeze({gold:500,wood:800,items:20});
 const minute=60000;
 // work = time on the spot, rest = how long a place of the first map stays closed.
 // Loot: a fixed find plus a share per carried load; head = gold for every warrior sent; materials: one piece per that many loads.
+// The levels at which a lair gets its next look on the map; before the first of them it is a camp of tents.
+export const LOOKS=Object.freeze([2,4,6,8,10]);
 export const KINDS=Object.freeze({
  mine:{work:40*minute,rest:HOUR,head:3,gold:[0,0],wood:[0,0],materials:{ore:25},fight:false},
  wood:{work:40*minute,rest:HOUR,gold:[0,0],wood:[15,.5],materials:{},fight:false},

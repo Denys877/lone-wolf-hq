@@ -2,13 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {picture,sentries,lamps,onCourt} from "./map-palace.mjs";
 import {through,castle,wallAt,gateway,natureOf,bossAt,palace,route,size,wallsOf,WORLD,CELL,heart,middle} from "./map-ground.mjs";
+import {wideHome} from "./map-homes.mjs";
 import {YARD,SECTORS,groundOf,inYard,placesIn,near,at,WAVE,BOSS_SPOTS,PALACE,SIZE,pickHome,placesAt,canLive,tooClose} from "./map-world.mjs";
 const own={x0:YARD.x*CELL,y0:YARD.y*CELL,x1:(YARD.x+YARD.size)*CELL,y1:(YARD.y+YARD.size)*CELL};
 test("the palace covers its cells, keeps its shape and is the largest thing on the map",()=>{
  assert.ok(PALACE.wide>=4&&PALACE.deep>=4);assert.ok(Math.abs(picture.w/picture.h-1261/933)<1e-6);assert.equal(palace.x,WORLD/2);
- assert.ok(PALACE.wide*CELL>size.boss*2&&size.boss>size.den3&&size.den3>size.den0);
+ assert.ok(PALACE.wide*CELL>size.boss*2&&size.boss>wideHome(10)&&wideHome(10)>wideHome(1));
  // Neighbours stand wall to wall, so a lair keeps to its own square.
- assert.ok(size.den3<=2*CELL*1.1&&size.den2<=2*CELL*1.1);
+ assert.ok(wideHome(10)<=2*CELL*1.12&&wideHome(7)<=2*CELL*1.12);
  // With its flag it stays on its own land, in the middle of it.
  assert.ok(picture.tip.y-112>own.y0&&picture.y+picture.h<own.y1&&picture.x>own.x0&&picture.x+picture.w<own.x1);assert.equal(castle.x0+castle.x1,WORLD);assert.equal((castle.x1-castle.x0)/CELL,9);
  assert.deepEqual([0,1,2,3,4].map(n=>bossAt(n).cell),[...BOSS_SPOTS,BOSS_SPOTS[0]]);

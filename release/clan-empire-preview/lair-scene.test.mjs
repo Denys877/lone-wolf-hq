@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {access} from "node:fs/promises";
-import {stageOf} from "./map-view.mjs";
 import {sceneMarkup,sceneNode,artOf,ART,SCENE,SIDE,LEADERS} from "./lair-scene.mjs";
 import {renderArmy,armyMessage} from "./army-view.mjs";
 test("every building stands on its place with a served picture, whatever the levels",async()=>{
@@ -17,8 +16,8 @@ test("every building stands on its place with a served picture, whatever the lev
  assert.equal(used.size,Object.keys(ART).length);
  for(const href of [...used,"assets/hall/ground.webp",...Object.keys(LEADERS).map(id=>`assets/hall/${id}-face.webp`)]){assert.match(href,image);await access(new URL("./"+href,import.meta.url));}
 });
-test("the den looks the same age in the hall, in the camp and on the map",()=>{
- for(let level=1;level<=10;level++)assert.equal(artOf("den",level),stageOf(level));
+test("the den in the hall keeps its four ages",()=>{
+ for(let level=1;level<=10;level++)assert.equal(artOf("den",level),level<2?"den0":level<4?"den1":level<10?"den2":"den3");
  assert.equal(artOf("den",0),null);assert.equal(artOf("barracks",0),"bar0");
  assert.deepEqual([1,2,3,4,5].map(l=>artOf("sawmill",l)),["saw1","saw1","saw2","saw2","saw3"]);
 });

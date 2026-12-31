@@ -1,15 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {access} from "node:fs/promises";
-import {stageOf,progress,mountMap} from "./map-view.mjs";
+import {progress,mountMap} from "./map-view.mjs";
 import {createReports,mountWorld,threatText} from "./map-door.mjs";
 import {campStage} from "./camp-scene.mjs";
+import {lookOf} from "./map-homes.mjs";
 import {KINDS,isSpy} from "./map-world.mjs";
 import {homeBadges} from "./home-scene.mjs";
 import {fortAlarm,fortReport,fortTrip,fortWords} from "./fort-view.mjs";
 import {FORT_WHY,isForts} from "./fort-world.mjs";
-test("a lair looks the same age on the map and in the camp",()=>{
- for(let level=1;level<=10;level++)assert.equal(stageOf(level),"den"+campStage({founded:true,buildings:[{id:"den",level}]}));
+test("the camp and the map never step back with a level",()=>{
+ const camp=n=>campStage({founded:true,buildings:[{id:"den",level:n}]});for(let level=2;level<=10;level++){assert.ok(camp(level)>=camp(level-1));assert.ok(lookOf(level)>=lookOf(level-1));}
 });
 test("a squad walks out, stays for the work and walks home",()=>{
  const m={start:0,there:100,leave:300,end:400};
@@ -17,7 +18,7 @@ test("a squad walks out, stays for the work and walks home",()=>{
  assert.deepEqual([50,200,350].map(now=>progress(m,now).back),[false,false,true]);
 });
 test("every place has its picture, and a page without the map markup keeps working",async()=>{
- for(const k of new Set(["places","places-1","places-2","places-3","places-4","peaks","peaks-near","bridges","shore","land-pebbles","den0","den1","den2","den3","boss","palace-keep","palace-cloth","ground","up0","up1","down0","down1","clash","dome","blaze"]))await access(new URL("./assets/map/"+k+".webp",import.meta.url));
+ for(const k of new Set(["places","places-1","places-2","places-3","places-4","peaks","peaks-near","bridges","shore","land-pebbles","boss","palace-keep","palace-cloth","ground","up0","up1","down0","down1","clash","dome","blaze"]))await access(new URL("./assets/map/"+k+".webp",import.meta.url));
  assert.equal(mountMap({doc:{getElementById:()=>null},read(){},act(){},open(){}}),null);
 });
 test("a warning names the raider in every language, and the camp marks it",()=>{

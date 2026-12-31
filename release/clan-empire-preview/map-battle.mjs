@@ -1,4 +1,5 @@
 import {STRIKE} from "./map-world.mjs";
+import {lookOf,spotOf,tallHome,wideHome} from "./map-homes.mjs";
 // What a raid looks like on the map: the squads fight in front of the lair for
 // as long as the raid is on the spot, then a dome of light closes over it.
 // Only pictures: who wins, the wounds and the shield are decided by the server.
@@ -42,17 +43,13 @@ export function drawClash(c,i,p,stamp,calm){
   c.stroke();c.restore();
  }
 }
-// blaze.webp: ten moments of a flame and a puff of smoke. A robbed lair burns for an
-// hour; where the flames stand on every size of the lair: x, y and scale.
-const BLAZE={den0:[[-26,-95,.55],[3,-86,.45]],den1:[[-11,-124,.62],[36,-129,.72],[-39,-101,.42],[77,-81,.5]],den2:[[41,-164,.62],[-8,-137,.62],[21,-110,.45],[-106,-145,.38],[99,-113,.38],[127,-73,.4]],den3:[[-45,-197,.5],[14,-209,.62],[-13,-167,.42],[-119,-184,.4],[121,-179,.4],[-70,-139,.36],[70,-242,.34]]},FW=128,FH=160,FRAMES=10;
-// The fires were measured on larger pictures; every lair now keeps to its own square.
-const FIT={den0:208/216,den1:236/264,den2:260/304,den3:280/344};
-// The walls under the flames are black with soot.
-export function castSoot(doc,i){const o=doc.createElement("canvas");o.width=i.naturalWidth;o.height=i.naturalHeight;const g=o.getContext("2d");g.drawImage(i,0,0);g.globalCompositeOperation="source-atop";const f=g.createLinearGradient(0,0,0,o.height);f.addColorStop(0,"#120a06b0");f.addColorStop(.7,"#1a0e0880");f.addColorStop(1,"#1a0e0800");g.fillStyle=f;g.fillRect(0,0,o.width,o.height);return o;}
+// blaze.webp: ten moments of a flame and a puff of smoke. A robbed lair burns for an hour;
+// where the flames stand on every look of a lair: x, y of its scene and the scale.
+const BLAZE=[null,[[-.36,-.5,.55],[.56,-.2,.42],[.5,-.62,.45]],[[-.1,-.82,.62],[.62,-.4,.42],[-.8,-.4,.4],[.3,.02,.36]],[[0,-.95,.66],[-.6,-.25,.42],[.93,-1.3,.46],[-.91,-.3,.42],[.55,-.2,.38]],[[0,-1.05,.66],[-.86,-1.15,.44],[.3,-.8,.5],[.56,-.2,.4],[-.55,-.2,.38],[.86,-.35,.4]],[[0,-1.25,.6],[-.88,-1.3,.46],[.44,-1.7,.42],[.6,-.7,.4],[-.4,-.35,.38],[.88,-.5,.4]],[[0,-1.3,.6],[-.88,-1.45,.46],[.4,-1.85,.42],[.62,-.75,.4],[-.4,-.4,.38],[.88,-.55,.4]]],FW=128,FH=160,FRAMES=10;
 // left: 1 while it burns, down to 0 while the rain puts it out.
-export function drawBlaze(c,i,p,stage,stamp,calm,left=1){
+export function drawBlaze(c,i,p,stamp,calm,left=1){
  if(!i?.naturalWidth)return;
- const at=calm?0:stamp,spots=BLAZE[stage].map(([x,y,s])=>[x*FIT[stage],y*FIT[stage],s*FIT[stage]]),y0=p.y+40;c.save();
+ const at=calm?0:stamp,spots=BLAZE[lookOf(p.level)].map(([x,y,s])=>[...spotOf(p.level,[x,y]),s]),y0=p.y;c.save();
  spots.forEach(([x,y,s],n)=>{
   if(n%2&&n>2)return;
   for(let k=0;k<4;k++){const u=(at/5200+k/4+n*.137)%1,r=(46+92*u)*(.7+s);c.globalAlpha=Math.min(1,u*5)*(1-u*u)*.95;c.drawImage(i,FRAMES*FW,0,FH,FH,p.x+x-r/2+u*34+Math.sin(u*5+n)*7,y0+y-60*s-r/2-u*150,r,r);}
@@ -69,26 +66,52 @@ export function drawBlaze(c,i,p,stage,stamp,calm,left=1){
  c.restore();
 }
 // The bought rain, k from 0 to 1: it falls on this lair only.
-export function drawRain(c,p,stage,stamp,k){
- const r=RADIUS[stage]*.85,a=Math.min(1,k*6)*Math.min(1,(1-k)*4);c.save();c.strokeStyle="#b9d2ff";c.lineWidth=1.6;c.globalAlpha=a*.6;c.beginPath();
+export function drawRain(c,p,stamp,k){
+ const r=roundOf(p)*.85,a=Math.min(1,k*6)*Math.min(1,(1-k)*4);c.save();c.strokeStyle="#b9d2ff";c.lineWidth=1.6;c.globalAlpha=a*.6;c.beginPath();
  for(let n=0;n<90;n++){const x=((n*.618)%1*2-1)*r,u=(stamp/420+n*.271)%1,y=-250+u*(270+Math.sqrt(1-(x/r)**2)*r*FLAT);c.moveTo(p.x+x+4,p.y+y);c.lineTo(p.x+x,p.y+y+17);}
  c.stroke();c.restore();
 }
 // dome.webp: the glass and, beside it, the lit pattern for the wave of light.
 const DW=304,DH=240,DR=140,FOOT=172,FLAT=Math.sin(20*Math.PI/180);
-const RADIUS={den0:160,den1:161,den2:171,den3:203};
+// The dome holds the whole land of the lair and rises over its highest tower.
+const roundOf=p=>Math.max(158,wideHome(p.level)*.62),riseOf=p=>Math.max(1,(tallHome(p.level)+(p.level>5?125:75))/(roundOf(p)*FOOT/DR));
 const grown=(since,now)=>{const k=Math.min(1,Math.max(0,(now-since)/900));return 1-(1-k)**3;};
 // The far half of the ring lies behind the lair.
-export function drawRing(c,p,stage,since,now){
- const k=grown(since,now),r=RADIUS[stage]*k;if(!k)return;c.save();c.lineCap="butt";
+export function drawRing(c,p,since,now,stamp){
+ const k=grown(since,now),r=roundOf(p)*k;if(!k)return;c.save();c.lineCap="butt";
  for(const [w,s] of [[9,"#5a6bff40"],[2.5,"#b9ccffcc"]]){c.strokeStyle=s;c.lineWidth=w;c.beginPath();c.ellipse(p.x,p.y+6,r,r*FLAT,0,Math.PI,2*Math.PI);c.stroke();}
- c.restore();
+ c.restore();if(stamp!==null)runes(c,p,k,stamp,false);
 }
-export function drawDome(c,i,p,stage,since,now,stamp,wave){
+export function drawDome(c,i,p,since,now,stamp,wave,signs=wave){
  if(!i?.naturalWidth)return;
- const k=grown(since,now),s=RADIUS[stage]/DR*(.6+.4*k),x=p.x-DW/2*s,y=p.y+6-FOOT*s;if(!k)return;
- c.save();c.globalAlpha=k*(wave?.9+.1*Math.sin(stamp/900+p.x):.95);c.drawImage(i,0,0,DW,DH,x,y,DW*s,DH*s);
+ const k=grown(since,now),s=roundOf(p)/DR*(.6+.4*k),x=p.x-DW/2*s,y=-FOOT*s;if(!k)return;
+ c.save();c.translate(0,p.y+6);c.scale(1,riseOf(p));c.globalAlpha=k*(wave?.9+.1*Math.sin(stamp/900+p.x):.95);c.drawImage(i,0,0,DW,DH,x,y,DW*s,DH*s);
  if(wave){c.globalCompositeOperation="lighter";const at=DH-((stamp/14+p.x)%420),step=12;
   for(let v=0;v<DH;v+=step){const a=Math.exp(-(((v-at)/34)**2))*k*.8;if(a>.03){c.globalAlpha=a;c.drawImage(i,DW,v,DW,step,x,y+v*s,DW*s,step*s);}}}
+ c.restore();if(signs)runes(c,p,k,stamp,true);
+}
+// Runes go slowly around the dome: the far ones behind the lair, the near ones before it.
+const RUNES=[[[0,-1,0,1],[0,-1,.6,-.5],[0,-.3,.6,.2]],[[0,-1,0,1],[-.6,-.6,0,0],[.6,-.6,0,0]],[[-.5,-1,-.5,1],[.5,-1,.5,1],[-.5,-.4,.5,.4]],[[0,-1,0,1],[0,-1,.6,-.4],[.6,-.4,0,.1],[0,.1,.6,1]],[[-.5,.8,0,-.9],[0,-.9,.5,.8],[-.5,-.3,.5,-.3]],[[0,-1,0,1],[-.6,.4,.6,-.4],[-.6,-.4,.6,.4]]],AROUND=12;
+export const runeAt=(n,stamp)=>(n/AROUND+stamp/64000)%1*2*Math.PI;
+function runes(c,p,k,stamp,front){
+ const r=roundOf(p)*.99*k,up=tallHome(p.level)*.3+24;c.save();c.globalCompositeOperation="lighter";c.lineCap="round";
+ for(let n=0;n<AROUND;n++){
+  const a=runeAt(n,stamp),v=Math.sin(a);if(v>=0!==front)continue;
+  const x=p.x+Math.cos(a)*r*.96,y=p.y+6-up+v*r*FLAT,w=8*Math.max(.18,Math.abs(v)),h=9;
+  c.beginPath();for(const [x0,y0,x1,y1] of RUNES[n%6]){c.moveTo(x+x0*w,y+y0*h);c.lineTo(x+x1*w,y+y1*h);}
+  const bright=(front?.55:.22)*(.8+.2*Math.sin(stamp/700+n*2));
+  for(const [s,o,color] of [[7,.28,"#4d8dff"],[2,1,"#cfe6ff"]]){c.globalAlpha=bright*o*k;c.lineWidth=s;c.strokeStyle=color;c.stroke();}
+ }
+ c.restore();
+}
+// While the squads fight before the gate the lair glows red, sparks fly from the walls and smoke rises.
+export function drawAlarm(c,i,p,stamp,calm){
+ const t=calm?.6:.5+.5*Math.sin(stamp/260),R=wideHome(p.level)*.95,g=c.createRadialGradient(p.x,p.y,10,p.x,p.y,R);c.save();
+ g.addColorStop(0,"#ff2a16");g.addColorStop(.55,"#ff2a1660");g.addColorStop(1,"#ff2a1600");c.globalCompositeOperation="lighter";c.globalAlpha=.22+.3*t;c.fillStyle=g;c.translate(0,p.y*.42);c.scale(1,.58);c.fillRect(p.x-R,p.y-R,2*R,2*R);c.restore();
+}
+export function drawSiege(c,i,p,stamp,calm){
+ const at=calm?0:stamp,spots=BLAZE[lookOf(p.level)].slice(0,3).map(([x,y])=>spotOf(p.level,[x,y]));c.save();
+ if(i?.naturalWidth)spots.forEach(([x,y],n)=>{for(let k=0;k<3;k++){const u=(at/4600+k/3+n*.21)%1,r=30+70*u;c.globalAlpha=Math.min(1,u*5)*(1-u)*.6;c.drawImage(i,FRAMES*FW,0,FH,FH,p.x+x-r/2+u*26,p.y+y-r/2-u*100,r,r);}});
+ c.globalCompositeOperation="lighter";c.fillStyle="#ffb35c";if(!calm)for(let n=0;n<18;n++){const q=spots[n%spots.length],u=(at/1300+n*.373)%1;c.globalAlpha=1-u;c.fillRect(p.x+q[0]+Math.cos(n*2.4)*44*u,p.y+q[1]-Math.sin(n*1.7)*20*u-26*u+60*u*u,1.8,1.8);}
  c.restore();
 }
