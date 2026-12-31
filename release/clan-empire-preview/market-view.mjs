@@ -1,3 +1,4 @@
+import {wolfName} from "./map-world.mjs";
 import {MARKET,TRADE_IDS,cartOf,netOf,priceRange,roadMs} from "./market-world.mjs";
 import {confirmPay,openDialog,serviceWords} from "./services.mjs";
 import {duration} from "./lair-view.mjs";
@@ -113,7 +114,7 @@ export function renderMarket(kit,root,{snapshot,state,now,language,onBuy:act,onM
   if(!lots.length)add("p",w.none,"",box);
   for(const l of lots){
    const road=duration(roadMs(l.home,home),t),poor=snapshot.wallet.gold<l.price;
-   const r=row(l.item,called(l),[l.price+sign,w.from+" "+l.name+" · "+w.road+" "+road]);
+   const r=row(l.item,called(l),[l.price+sign,w.from+" "+wolfName(l.name)+" · "+w.road+" "+road]);
    press(poor?w.gold:w.buy,()=>confirmPay(doc,{title:called(l),lines:[w.price+": "+l.price+sign+" · "+w.yours+": "+snapshot.wallet.gold+sign,w.arrives+" "+road,w.paid],price:0,crystals:0,language,freeAction:w.buy+" · "+l.price+sign,run:()=>void run("market-buy:"+l.id+":"+l.price)}),r,{key:"lot:"+l.id,disabled:poor||spent});
   }
  }else if(view.tab==="sell"){
@@ -127,7 +128,7 @@ export function renderMarket(kit,root,{snapshot,state,now,language,onBuy:act,onM
  }else{
   if(!p.mine.length&&!p.coming.length)add("p",w.nothing,"",box);
   for(const l of p.coming){
-   const left=l.arrives-now,r=row(l.item,"🛒 "+called(l),[w.from+" "+l.name,left>0?w.comes+" "+duration(left,t):"✓ "+w.here]);
+   const left=l.arrives-now,r=row(l.item,"🛒 "+called(l),[w.from+" "+wolfName(l.name),left>0?w.comes+" "+duration(left,t):"✓ "+w.here]);
    if(left<=0)press(w.take,()=>void run("market-take:"+l.id),r,{key:"take:"+l.id}).className="market-take";
    else{const bar=add("progress",undefined,"",r);bar.max=Math.max(1,l.arrives-l.start);bar.value=Math.max(0,now-l.start);bar.setAttribute("aria-hidden","true");}
   }

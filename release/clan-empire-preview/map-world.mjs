@@ -208,3 +208,9 @@ export const isBoss=b=>{
  return b!==null&&typeof b==="object"&&[b.n,b.from,b.until,b.next,b.damage,b.stage,b.hunters,b.tries,b.mine].every(ok)&&b.stage<=5&&typeof b.dead==="boolean"&&
   Array.isArray(b.top)&&b.top.every(t=>typeof t?.name==="string"&&ok(t.dmg))&&(b.reward===null||[b.reward?.n,b.reward?.stage,b.reward?.own].every(ok)&&b.reward.stage<=5);
 };
+
+// "NPC " is reserved by the server. Keep raw names for identity, alarms and battle matching.
+export const worldWolf=name=>typeof name==="string"&&name.startsWith("NPC ");
+export const wolfName=name=>worldWolf(name)?name.slice(4):name;
+const worldLabels={ru:"Персонаж мира",uk:"Персонаж світу",en:"World character",fr:"Personnage du monde",ar:"شخصية من عالم اللعبة",zh:"世界角色"};
+export const worldLabel=language=>worldLabels[language]??worldLabels.ru;

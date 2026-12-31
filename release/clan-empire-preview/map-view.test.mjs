@@ -63,3 +63,20 @@ test("no inner function hides an option of its own module",async()=>{
  const dir=new URL("./",import.meta.url);
  for(const f of (await readdir(dir)).filter(f=>f.endsWith(".mjs")&&!f.includes(".test.")))assert.deepEqual(hidden(await readFile(new URL(f,dir),"utf8")),[],f);
 });
+
+import {worldWolf,wolfName,worldLabel} from "./map-world.mjs";
+import {pickPlayers} from "./players-world.mjs";
+test("world wolves keep distinct identities and lose the reserved prefix only on screen",()=>{
+ const wolf={key:"wolf",name:"NPC Рагнар"},human={key:"player",name:"Рагнар",online:true};
+ const page=[wolf,human];
+ assert.deepEqual(pickPlayers(page,"server","рагнар"),page);
+ assert.deepEqual(pickPlayers(page,"online"),[human]);
+ assert.deepEqual(page.map(p=>wolfName(p.name)),["Рагнар","Рагнар"]);
+ assert.deepEqual(page.map(p=>worldWolf(p.name)),[true,false]);
+ for(const name of ["Ann NPC Raven","NPCat","npc wolf",undefined])assert.equal(wolfName(name),name);
+ assert.equal(worldLabel("ru"),"Персонаж мира");
+ const languages=["ru","uk","en","fr","ar","zh"];
+ assert.equal(new Set(languages.map(worldLabel)).size,6);
+ for(const l of languages)assert.equal(threatText({...wolf,there:720000},0,l),threatText({...human,there:720000},0,l));
+ assert.equal(wolf.name,"NPC Рагнар");
+});

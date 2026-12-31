@@ -1,3 +1,4 @@
+import {wolfName} from "./map-world.mjs";
 import {GUARD,MIN_MARCH,STRIKE,strikeWalk} from "./map-world.mjs";
 import {duration} from "./lair-view.mjs";
 // A squad in the lair of a clanmate: the card of that lair, the line above the
@@ -18,17 +19,17 @@ const words={
 };
 const say=language=>words[language]??words.ru;
 export const guardRefusal=(why,language)=>why==="guard:clan_full"?say(language).full:say(language).refused;
-export const guardReport=(r,language)=>{const w=say(language);return "🤝 "+w.came+": "+r.name+(r.wounded?". "+w.hurt+": "+r.wounded:"")+".";};
+export const guardReport=(r,language)=>{const w=say(language);return "🤝 "+w.came+": "+wolfName(r.name)+(r.wounded?". "+w.hurt+": "+r.wounded:"")+".";};
 export const helpNote=(n,language)=>n?" · 🤝 "+say(language).helped+": "+n:"";
 export function guardTrip(g,now,language,t){
- const w=say(language),left=at=>duration(Math.max(1000,at-now),t),name="🤝 "+g.name+": ";
+ const w=say(language),left=at=>duration(Math.max(1000,at-now),t),name="🤝 "+wolfName(g.name)+": ";
  if(g.end!==undefined)return g.end<=now?{done:true,text:w.home}:{done:false,text:name+w.back+" "+left(g.end)};
  return {done:false,text:name+(g.there>now?w.going+" "+left(g.there):w.stands)};
 }
 export function guardList({add,guards,now,language,t}){
  if(!guards?.length)return;
  const w=say(language),box=add("p","","world-facts");add("b","🤝 "+w.own+":","",box);
- for(const g of guards)add("span",g.name+" · 🐺 "+g.n+(g.there>now?" · "+w.arrives+" "+duration(g.there-now,t):""),"world-log-line",box);
+ for(const g of guards)add("span",wolfName(g.name)+" · 🐺 "+g.n+(g.there>now?" · "+w.arrives+" "+duration(g.there-now,t):""),"world-log-line",box);
 }
 // Below the name of a clanmate. Returns what must follow the clock.
 export function guardCard({add,button,sliders,language,t,now,busy,cell,level,own,home,army,run,open,recall}){

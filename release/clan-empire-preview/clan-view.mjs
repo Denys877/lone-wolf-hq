@@ -1,3 +1,4 @@
+import {wolfName} from "./map-world.mjs";
 import {confirmPay,serviceWords} from "./services.mjs";
 import {foldCard} from "./fold.mjs";
 import {CLAN,CLAN_LEVELS,GIVE,clanPerks,clanSize,chatPath,cleanClanName,isClanName,mayManage} from "./clan-world.mjs";
@@ -123,7 +124,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   // Steps that cannot be undone ask twice.
   const twice=(id,text,go,to)=>{const b=add("button",sure===id?t.sure:text,"clan-danger",to);b.type="button";b.disabled=off;b.onclick=()=>{if(sure===id){b.disabled=true;go();}else{sure=id;draw(true);}};return b;};
   const card=(title,cls="",key="")=>{const n=add("section",undefined,"clan-card "+cls);if(title)foldCard(n,add("h3",title,"",n),"clan-"+key,true);return n;};
-  const sign=(to,c,more)=>{const row=add("div",undefined,"clan-sign",to);row.append(crestNode(doc,c.crest));const text=add("p",undefined,"",row);add("b",c.name,"",text);add("span",more,"",text);if(c.leader)add("span","👑 "+t.role.leader+": "+c.leader,"",text);if(c.by)add("span","✉️ "+t.calls+": "+c.by.name+" · "+t.role[c.by.role],"",text);return row;};
+  const sign=(to,c,more)=>{const row=add("div",undefined,"clan-sign",to);row.append(crestNode(doc,c.crest));const text=add("p",undefined,"",row);add("b",c.name,"",text);add("span",more,"",text);if(c.leader)add("span","👑 "+t.role.leader+": "+c.leader,"",text);if(c.by)add("span","✉️ "+t.calls+": "+wolfName(c.by.name)+" · "+t.role[c.by.role],"",text);return row;};
   const field=(label,to,props)=>{const box=add("label",label,"clan-field",to),input=add("input",undefined,"",box);Object.assign(input,props);return input;};
   const trouble=clanError(why,language),told=trouble?"":said?.command==="clan-move"?"🎁 "+t.moved:teamText(said,language);
   if(told){const p=add("p",told,"clan-note");p.setAttribute("role","status");}
@@ -170,13 +171,13 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   const m=page.mine,boss=mayManage(m.role,"take"),top=card("","clan-top");
   top.append(crestNode(doc,m.crest));const title=add("div",undefined,"",top);
   add("h3",m.name,"",title);add("p",t.level+" "+m.level+" · "+t.size+": "+m.members.length+" / "+clanSize(m.level)+" · ","",title).append(add("span",t.role[m.role],"title-face",title));
-  const chief=m.members.find(w=>w.role==="leader");if(chief&&!chief.me)add("p","👑 "+t.role.leader+": "+chief.name,"clan-label",title);
-  const hand=w=>confirmPay(doc,{title:t.hand,lines:[t.handAsk(w.name),t.handBack],price:0,crystals:0,language,freeAction:t.hand,run:()=>{if(!blocked())void run("clan-lead:"+w.key);}});
+  const chief=m.members.find(w=>w.role==="leader");if(chief&&!chief.me)add("p","👑 "+t.role.leader+": "+wolfName(chief.name),"clan-label",title);
+  const hand=w=>confirmPay(doc,{title:t.hand,lines:[t.handAsk(wolfName(w.name)),t.handBack],price:0,crystals:0,language,freeAction:t.hand,run:()=>{if(!blocked())void run("clan-lead:"+w.key);}});
   if(snapshot.lair.perks?.move){const box=card("🎁 "+t.move,"clan-hot","move");add("p",t.moveWhy,"clan-label",box);button(t.get,()=>void run("clan-move"),box,{cls:"clan-main"});}
   if(m.link)button(t.chat,()=>{draw(true);openLink("https://t.me/"+m.link);},root,{disabled:false});
   if(m.asks.length){
    const box=card(t.asks+": "+m.asks.length,"clan-hot","asks");
-   for(const w of m.asks){add("p",w.name+" · "+t.level+" "+w.level,"",box);const row=add("div",undefined,"clan-row",box);button(t.take,()=>void run("clan-take:"+w.key),row,{cls:"clan-main"});button(t.refuse,()=>void run("clan-refuse:"+w.key),row);}
+   for(const w of m.asks){add("p",wolfName(w.name)+" · "+t.level+" "+w.level,"",box);const row=add("div",undefined,"clan-row",box);button(t.take,()=>void run("clan-take:"+w.key),row,{cls:"clan-main"});button(t.refuse,()=>void run("clan-refuse:"+w.key),row);}
   }
   renderTeam({m,card,add,button,language,run:command=>void run(command)});
   const safe=card(t.treasury,"","treasury");
@@ -202,7 +203,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   }
   const pack=card(t.wolves,"","wolves");
   for(const w of m.members){
-   const acts=w.me?[]:["raise","lower","lead","kick"].filter(a=>mayManage(m.role,a,w.role)),text=(w.role==="leader"?"👑 ":w.role==="officer"?"⭐ ":"")+w.name+(w.me?" ("+t.you+")":"")+" · "+t.level+" "+w.level,sum=t.role[w.role]+" · "+t.paid+": 💰 "+w.gold+" 🪵 "+w.wood;
+   const acts=w.me?[]:["raise","lower","lead","kick"].filter(a=>mayManage(m.role,a,w.role)),text=(w.role==="leader"?"👑 ":w.role==="officer"?"⭐ ":"")+wolfName(w.name)+(w.me?" ("+t.you+")":"")+" · "+t.level+" "+w.level,sum=t.role[w.role]+" · "+t.paid+": 💰 "+w.gold+" 🪵 "+w.wood;
    const line=add(acts.length?"button":"div",undefined,"clan-wolf",pack);add("b",text,"",line);add("span",sum,"",line);
    if(!acts.length)continue;
    line.type="button";line.setAttribute("aria-expanded",String(picked===w.key));line.onclick=()=>{picked=picked===w.key?"":w.key;sure="";draw(true);};
@@ -212,7 +213,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   }
   if(boss){
    if(m.invited.length)add("p",t.invited,"clan-label",pack);
-   for(const w of m.invited){const row=add("div",undefined,"clan-sign",pack);add("p",w.name+" · "+t.level+" "+w.level,"",row);button(t.cancel,()=>void run("clan-refuse:"+w.key),row);}
+   for(const w of m.invited){const row=add("div",undefined,"clan-sign",pack);add("p",wolfName(w.name)+" · "+t.level+" "+w.level,"",row);button(t.cancel,()=>void run("clan-refuse:"+w.key),row);}
    add("p",t.how,"clan-label",pack);
   }
   if(m.role==="leader"){
@@ -224,7 +225,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   }
   if(m.role==="leader"&&m.members.length>1){
    const box=card(t.hand,"","hand"),list=add("select",undefined,"",add("label",t.heir,"clan-field",box)),rest=m.members.filter(w=>!w.me);
-   for(const w of rest){const o=add("option",w.name+" · "+t.role[w.role]+" · "+t.level+" "+w.level,"",list);o.value=w.key;}
+   for(const w of rest){const o=add("option",wolfName(w.name)+" · "+t.role[w.role]+" · "+t.level+" "+w.level,"",list);o.value=w.key;}
    if(rest.some(w=>w.key===form.heir))list.value=form.heir;
    list.disabled=off;list.onchange=()=>{form.heir=list.value;};
    const go=button(t.hand,()=>{go.disabled=false;const w=rest.find(w=>w.key===list.value);if(w)hand(w);},box);

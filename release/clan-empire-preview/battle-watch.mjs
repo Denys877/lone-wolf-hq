@@ -1,3 +1,4 @@
+import {wolfName} from "./map-world.mjs";
 import {STRIKE} from "./map-world.mjs";
 import {crestNode} from "./clan-view.mjs";
 import {FORMS} from "./appearance.mjs";
@@ -54,7 +55,7 @@ export function createBattles(){
    const id="palace."+e.at+"."+e.name,old=was?was.owner:e.won?null:h.owner,crest=name=>x.players.find(p=>p.clan?.name===name)?.clan.crest??(h.owner?.name===name?h.owner.crest:h.coming.find(s=>s.clan?.name===name)?.clan.crest);
    const party=h.log.filter(o=>e.at-o.at<30000).slice(0,3),mine=party.some(o=>o.name===x.name),many=was?.squads.length?sum(was.squads.map(s=>s.n)):0;
    if(!all.has(id))add({id,palace:true,at:e.at,x:palace.x,y:castle.y1,start:was||x.now-e.at<12000?x.now:e.at,dur:lengthOf({palace:true}),level:10,won:e.won,mine:mine||!!old?.mine||party.some(o=>o.clan===x.clan),
-    atk:{name:party.map(o=>o.name).join(", "),clan:e.clan,crest:crest(e.clan),crests:party.map(o=>crest(o.clan)),me:mine,kinds:kindsOf(null,7),banner:true},
+    atk:{name:party.map(o=>wolfName(o.name)).join(", "),clan:e.clan,crest:crest(e.clan),crests:party.map(o=>crest(o.clan)),me:mine,kinds:kindsOf(null,7),banner:true},
     def:{name:old?.name??null,crest:old?.crest,me:false,kinds:["shield","spear","sword","shield","spear","bow","bow","bow","bow"],...(many?{n:many}:{})},before:old,after:h.owner});
   }
   if(!e||x.now>=e.at)keep={at:e?.at,name:e?.name,owner:h.owner,squads:h.squads};
@@ -102,7 +103,7 @@ export function sideRow({doc,add,to,label,s,w,snapshot}){
  const row=add("div",undefined,"fight-side",to),face=add("span",undefined,"fight-face",row);
  if(s.me&&snapshot){const body=snapshot.character,gear=snapshot.inventory?.items?.find(i=>i.equipped&&i.templateId.startsWith("armor_")),[x,y]=portrait({form:body.form,...(gear?{armor:gear.templateId.split("_")[1]}:{})}),img=add("span",undefined,"pl-wolf",add("span",undefined,"pl-face",face));img.style.backgroundPosition=x*20+"% "+y*100/(FORMS.length-1)+"%";}
  if(s.crest)face.append(crestNode(doc,s.crest));else if(!s.me)add("span","🐺","",face);
- const text=add("div",undefined,"",row);add("span",label,"fight-role",text);add("b",(s.name??w.guards)+(s.clan&&s.clan!==s.name?" · "+s.clan:""),"",text);if(s.n)add("span","🐺 "+s.n,"fight-role",text);
+ const text=add("div",undefined,"",row);add("span",label,"fight-role",text);add("b",(wolfName(s.name)??w.guards)+(s.clan&&s.clan!==s.name?" · "+s.clan:""),"",text);if(s.n)add("span","🐺 "+s.n,"fight-role",text);
 }
 export function battleCard({doc,add,button,language,f,now,snapshot,watch,fold,place,report}){
  const w=battleWords(language);add("h2","⚔️ "+(f.palace?w.palace:w.title));const vs=add("div",undefined,"fight-sides");
@@ -122,7 +123,7 @@ export function createWatchBar({doc,root,zoom,skip,exit,report,sound}){
   render(f,now,language){
    box.hidden=!f;if(!f){last=head="";return;}
    const w=battleWords(language),s=phaseOf({...f,dur:f.end},now),text=s.over?resultOf(f,w):w.stages[s.stage],key=[f.id,language].join("|"),state=[text,s.stage,s.over,f.won,sound.on()].join("|");
-   if(key!==head){head=key;last="";vs.replaceChildren();for(const [i,o] of [f.atk,f.def].entries()){if(i)make("span","fight-mark",vs).textContent="⚔️";const q=make("div","",vs);if(o.crest)q.append(crestNode(doc,o.crest));const b=make("b","",q);b.textContent=(o.name??w.guards)+(o.n?" · 🐺 "+o.n:"");}box.setAttribute("aria-label",w.title);less.setAttribute("aria-label",w.away);more.setAttribute("aria-label",w.near);mute.setAttribute("aria-label",w.sound);jump.textContent=w.skip;see.textContent=w.report;out.textContent=w.exit;}
+   if(key!==head){head=key;last="";vs.replaceChildren();for(const [i,o] of [f.atk,f.def].entries()){if(i)make("span","fight-mark",vs).textContent="⚔️";const q=make("div","",vs);if(o.crest)q.append(crestNode(doc,o.crest));const b=make("b","",q);b.textContent=(wolfName(o.name)??w.guards)+(o.n?" · 🐺 "+o.n:"");}box.setAttribute("aria-label",w.title);less.setAttribute("aria-label",w.away);more.setAttribute("aria-label",w.near);mute.setAttribute("aria-label",w.sound);jump.textContent=w.skip;see.textContent=w.report;out.textContent=w.exit;}
    if(state===last)return;last=state;mark.textContent=text;dots.forEach((d,i)=>d.classList.toggle("on",i<=s.stage));mute.textContent=sound.on()?"🔊":"🔇";mute.setAttribute("aria-pressed",String(sound.on()));jump.hidden=s.over||f.won===null;see.hidden=!s.over||f.won===null||!f.mine;
   },
   close(){box.remove();}

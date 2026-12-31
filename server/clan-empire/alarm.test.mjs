@@ -60,3 +60,10 @@ test("the whole clan hears of the enemy at the palace and of the end of the batt
  assert.equal(claims,1);assert.deepEqual(sent.map(x=>x[0]).sort(),["11","33","44"]);assert.match(sent.find(x=>x[0]==="33")[2],/устоял.*2/);assert.match(sent.find(x=>x[0]==="44")[2],/Штурм/);
  for(const l of BELLS){const all=[siegeText(l,"C","N",60000),...[[true,A],[true,B],[false,A],[false,B]].map(([won,clan])=>hallText(l,{...e,won},clan))];assert.equal(new Set(all).size,5);assert.ok(all.every(t=>!t.includes("undefined")&&!t.includes("${")));}
 });
+
+test("bot messages show the public name of a world wolf",()=>{
+ for(const lang of ["ru","uk","en","fr","zh","ar"]){
+  const messages=n=>[comingText(lang,n,30000),resultText(lang,n,true),resultText(lang,n,false),siegeText(lang,"Стая",n,30000)];
+  assert.deepEqual(messages("NPC Рагнар"),messages("Рагнар"));
+ }
+});

@@ -1,7 +1,7 @@
 import {applyStrikes,strikeRows} from "./lair/strikes.mjs";
 import {cleanLair} from "./lair/rules.mjs";
 import {fortWorld,heraldsOf,newsOf,settleForts} from "./lair/forts.mjs";
-import {STRIKE} from "../../release/clan-empire-preview/map-world.mjs";
+import {STRIKE,wolfName} from "../../release/clan-empire-preview/map-world.mjs";
 // Messages of the bot about raids, only for players who asked for them (see "bell:" in lair/service.mjs).
 // A message never delays or undoes an order, and nothing about a player is written to the journal.
 const MINUTE=60000,LATE=30*MINUTE;
@@ -22,14 +22,14 @@ const palace={
  ar:{come:(c,n,t)=>`⚔️ ${c} تزحف نحو قصر عشيرتك! يقودها ${n}، وتصل الفرقة بعد ${t}. أرسل المدد!`,took:n=>`🏆 نصر! استولى ${n} على القصر، وهو الآن لعشيرتك!`,gone:(n,c)=>`🔥 ضاع القصر. طرد ${n} من عشيرة ${c} المدافعين.`,held:(n,c,i)=>`🛡 صمد القصر! صُدّ ${n} من عشيرة ${c}. الفرق في الداخل: ${i}.`,failed:n=>`💢 صُدّ الهجوم على القصر. تراجع ${n}.`,see:"تقرير المعركة: الخريطة ← القصر ← «آخر المعارك»."}
 };
 const lasts=(ms,t)=>{const all=Math.max(1,Math.ceil(ms/MINUTE)),h=Math.floor(all/60),m=all%60;return [h?h+" "+t.h:"",m?m+" "+t.m:""].filter(Boolean).join(" ");};
-export const comingText=(language,name,ms)=>{const t=words[language]??words.ru;return t.come(name,lasts(ms,t));};
-export const resultText=(language,name,won)=>(words[language]??words.ru)[won?"lost":"held"](name);
+export const comingText=(language,name,ms)=>{const t=words[language]??words.ru;return t.come(wolfName(name),lasts(ms,t));};
+export const resultText=(language,name,won)=>(words[language]??words.ru)[won?"lost":"held"](wolfName(name));
 const hall=language=>palace[language]??palace.ru;
-export const siegeText=(language,clan,name,ms)=>hall(language).come(clan,name,lasts(ms,words[language]??words.ru));
+export const siegeText=(language,clan,name,ms)=>hall(language).come(clan,wolfName(name),lasts(ms,words[language]??words.ru));
 // e: a battle of the palace as the server keeps it; clan: whose wolf reads this.
 export function hallText(language,e,clan){
  const t=hall(language),mine=clan===e.c;
- return (mine?e.won?t.took(e.name):t.failed(e.name):e.won?t.gone(e.name,e.clan):t.held(e.name,e.clan,e.left))+"\n📜 "+t.see;
+ return (mine?e.won?t.took(wolfName(e.name)):t.failed(wolfName(e.name)):e.won?t.gone(wolfName(e.name),e.clan):t.held(wolfName(e.name),e.clan,e.left))+"\n📜 "+t.see;
 }
 // One message to the private chat of the player. A refusal (the bot is stopped) is final;
 // silence, 429 and 5xx are asked again.
