@@ -22,7 +22,7 @@ import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose
 import {PRICES,MOVE_CALM,GOODS,SPEED,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
 import {MARKET,cartOf,netOf,parseMarket,roadMs} from "../../../release/clan-empire-preview/market-world.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
-import {BELLS,ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,buildMs,canTakeMove,giveAway,nextCost,buildBlock,speedCost} from "./rules.mjs";
+import {setLock,BELLS,ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,buildMs,canTakeMove,giveAway,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
@@ -33,7 +33,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "guard:CELL:SCOUTS.GUARDS.FANGS" | "guard-back" | "guard-home" (a squad in the lair of a clanmate) |
 // "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-part:SCOUTS.GUARDS.FANGS" | "fort-home" | "fort-prize" (the palace) |
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
-// "bell:LANGUAGE" | "bell:off" (messages of the bot about raids) | "herald:LANGUAGE" | "herald:off" (about the palace of the clan) |
+// "lock:EIGHT SIGNS:on" | "lock:EIGHT SIGNS:off" (a thing of the backpack) | "bell:LANGUAGE" | "bell:off" (messages of the bot about raids) | "herald:LANGUAGE" | "herald:off" (about the palace of the clan) |
 // "traps:FROM:TO" (traps of the palisade) |
 // "dust-day" | "dust:BUILDING.LEVEL|train|heal:SIZE" (moon dust) |
 // "market-..." (see market-world.mjs) |
@@ -52,7 +52,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const buy=parseBuy(String(command));
   const trade=parseMarket(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!trade||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="bell:off"||action==="bell"&&BELLS.includes(id)&&command==="bell:"+id||action==="herald"&&(id==="off"||BELLS.includes(id))&&command==="herald:"+id||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isHasteOrder(String(command))||isGiftOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
+  const known=!!clan||!!trade||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="bell:off"||action==="lock"&&/^[0-9a-f]{8}$/.test(id??"")&&["on","off"].includes(level)&&command===`lock:${id}:${level}`||action==="bell"&&BELLS.includes(id)&&command==="bell:"+id||action==="herald"&&(id==="off"||BELLS.includes(id))&&command==="herald:"+id||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isHasteOrder(String(command))||isGiftOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="fort-part"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="fort-part:"+id||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
@@ -106,6 +106,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     await tx.saveForts({forts:fortRows(setHerald(world,id)),income:payments(income)});
     return finish({...s,herald:id},{herald:id});
    }
+   // A thing under lock cannot be sold until its owner opens it.
+   if(action==="lock"){const next=setLock(s,id,level==="on");if(!next)unavailable();return finish(next,{lock:id,on:level==="on"});}
    if(action==="bell"){const {bell:_,...rest}=s;return finish(id==="off"?rest:{...rest,bell:{l:id,to:identity.subject}},{bell:id});}
    // Everything is checked before the first payment.
    const pay=async({gold,wood,materials})=>{

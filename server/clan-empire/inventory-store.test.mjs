@@ -99,3 +99,15 @@ test("sale only credits a bag item at a quarter of catalog price, rounded down",
  assert.deepEqual(result.items.map(i=>i.id),["old"]);
  assert.deepEqual(sales,[["owner","new"]]);
 });
+
+test("a thing under lock is not sold, whatever the phone asks",async()=>{
+ const {driver}=fixture(),id="0000000a-0000-4000-8000-000000000001";let locks="0000000a",sales=0;
+ const store=createInventoryStore({transaction:fn=>driver.transaction(query=>fn(async(sql,args)=>{
+  if(sql===S.sell){sales++;return [{credit:"87"}];}
+  const rows=await query(sql,args);
+  if(sql===S.account)return rows.map(r=>({...r,lair_state:{locks}}));
+  return sql===S.items?rows.map(r=>r.id==="new"?{...r,id}:r):rows;
+ }))},()=>10);
+ await assert.rejects(store.change(identity,id,"sell"),/unknown_item/);assert.equal(sales,0);
+ locks="0000000b";await store.change(identity,id,"sell");assert.equal(sales,1);
+});

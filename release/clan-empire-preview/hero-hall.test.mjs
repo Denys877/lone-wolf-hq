@@ -7,7 +7,7 @@ import {ITEM_CATALOG} from "../../server/clan-empire/item-catalog.mjs";
 const read=name=>readFile(new URL(name,import.meta.url),"utf8");
 test("the hall speaks every language of the game",()=>{
  const all=["ru","uk","en","fr","zh","ar"].map(hallWords);
- for(const w of all){assert.equal(w.length,TABS.length+2);assert.ok(w.every(x=>typeof x==="string"&&x));}
+ for(const w of all){assert.equal(w.length,TABS.length+5);assert.ok(w.every(x=>typeof x==="string"&&x));}
  assert.equal(new Set(all.map(w=>w.join())).size,6);
 });
 test("the power of the hall is the sum the server sent",()=>{

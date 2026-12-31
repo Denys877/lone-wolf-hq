@@ -79,6 +79,13 @@ export function newLair(now){
 }
 export const BELLS=Object.freeze(["ru","uk","en","fr","zh","ar"]);
 // null means "not founded yet". Damaged state is refused, never replaced.
+export const locksOf=s=>typeof s?.locks==="string"?s.locks.match(/.{8}/g)??[]:[];
+export const MAX_LOCKS=29;
+export function setLock(s,key,on){
+ const {locks:_,...rest}=s,list=locksOf(s).filter(k=>k!==key);
+ if(on)list.push(key);
+ return list.length>MAX_LOCKS?null:list.length?{...rest,locks:list.join("")}:rest;
+}
 export function cleanLair(raw){
  if(raw===null||raw===undefined||plain(raw)&&!Object.keys(raw).length)return null;
  const barracks=raw.levels?.barracks??0,wall=raw.levels?.wall??0,market=raw.levels?.market??0,level=(n,id)=>Number.isInteger(n)&&n>=1&&n<=(id==="den"?DEN_LEVEL:MAX_LEVEL);
@@ -88,6 +95,8 @@ export function cleanLair(raw){
  // How many times energy was bought, and on which day.
  if(raw.vigor!==undefined&&(!plain(raw.vigor)||![raw.vigor.d,raw.vigor.n].every(whole)))throw Error("invalid_lair_state");
  if(raw.clanLevel!==undefined&&!whole(raw.clanLevel)||raw.gave!==undefined&&(!plain(raw.gave)||![raw.gave.d,raw.gave.n].every(whole))||raw.clanMove!==undefined&&raw.clanMove!==true||raw.marketDue!==undefined&&!whole(raw.marketDue))throw Error("invalid_lair_state");
+ // Things under lock: eight signs of each number, one after another.
+ if(raw.locks!==undefined&&(typeof raw.locks!=="string"||!/^([0-9a-f]{8}){1,29}$/.test(raw.locks)))throw Error("invalid_lair_state");
  // Messages of the bot about raids: the language and the private chat of the owner.
  if(raw.bell!==undefined&&(!plain(raw.bell)||!BELLS.includes(raw.bell.l)||!/^[1-9][0-9]{0,15}$/.test(raw.bell.to??"")))throw Error("invalid_lair_state");
  cleanPaths(raw.paths);cleanDust(raw.dust);cleanHaste(raw.haste);cleanGifts(raw.gifts);
@@ -145,7 +154,7 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,guards,
   return {id,level:s.levels[id],effect:effect(s.levels[id]),block:buildBlock(s,id,heroLevel),
    next:c?{to:s.levels[id]+1,gold:c.gold,wood:c.wood,materials:{...c.materials},ms:buildMs(s,c.ms),hero:c.hero??0,effect:effect(s.levels[id]+1),...(c.den?{den:c.den}:{})}:null};
  };
- return {founded:true,bell:s.bell?.l??"",...(clans?{herald:s.herald==="off"||BELLS.includes(s.herald)?s.herald:""}:{}),...(clans?{clans:true}:{}),...(s.palace?{palace:true}:{}),...(clans&&s.clanLevel!==undefined?{perks:{...clanPerks(s.clanLevel),given:Math.min(GIVE.sum,givenToday(s,now)),...(canTakeMove(s)?{move:true}:{})}}:{}),prices:{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM,goods:GOODS,speed:SPEED,restore:restorePrices(s.vigor,now)},wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
+ return {founded:true,locks:locksOf(s),bell:s.bell?.l??"",...(clans?{herald:s.herald==="off"||BELLS.includes(s.herald)?s.herald:""}:{}),...(clans?{clans:true}:{}),...(s.palace?{palace:true}:{}),...(clans&&s.clanLevel!==undefined?{perks:{...clanPerks(s.clanLevel),given:Math.min(GIVE.sum,givenToday(s,now)),...(canTakeMove(s)?{move:true}:{})}}:{}),prices:{clan:PRICES.clan,move:PRICES.move,calm:MOVE_CALM,goods:GOODS,speed:SPEED,restore:restorePrices(s.vigor,now)},wood:s.wood,cap:WOOD_CAP[s.levels.store-1],rate:WOOD_RATE[s.levels.sawmill-1],
   rest:{percent:REST_PERCENT[s.levels.den-1],energy:REST_ENERGY,readyAt:s.restAt},
   build:s.build?{id:s.build.id,to:s.build.to,start:s.build.start,end:s.build.end,crystalMs:CRYSTAL_MS}:null,
   ...(s.second?{second:{id:s.second.id,to:s.second.to,start:s.second.start,end:s.second.end,crystalMs:CRYSTAL_MS}}:{}),dust:dustView(s,now),haste:hasteView(s,now),gifts:giftsView(s,now),

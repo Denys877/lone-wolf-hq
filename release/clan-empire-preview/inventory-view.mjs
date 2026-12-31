@@ -1,6 +1,7 @@
 import {isOpen,remember} from "./fold.mjs";
 import {itemName} from "./item-names.mjs";
 import {itemArtwork} from "./item-artwork.mjs";
+import {ITEM_CATALOG} from "./demo-rules/item-catalog.mjs";
 import {combatStatsRows} from "./combat-stats-view.mjs";
 const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
 const words={
@@ -41,33 +42,85 @@ export function sectionDisclosure(root,key,title,container=root,open=false){
  return body;
 }
 export function usesSectionDisclosures(root){return root.ownerDocument?.body?.classList?.contains("closed-alpha")===true;}
-export function filterBag(items,slot="all",rarity="all"){return items.filter(i=>!i.equipped&&(slot==="all"||i.slot===slot)&&(rarity==="all"||i.rarity===rarity));}
-export function renderInventory(root,{inventory,language="ru",busy=false,onChange,onSell,salePrice,resources,collapsible=usesSectionDisclosures(root)}){
- const w=words[language]??words.ru;
+const fold=text=>text.toLocaleLowerCase().replaceAll("ё","е");
+export function filterBag(items,slot="all",rarity="all",text="",language="ru"){
+ const asked=fold(text.trim());
+ return items.filter(i=>!i.equipped&&(slot==="all"||i.slot===slot)&&(rarity==="all"||i.rarity===rarity)&&(!asked||fold([itemName(i.templateId,language)??"",(words[language]??words.ru)[slots.indexOf(i.slot)]].join(" ")).includes(asked)));
+}
+// What a thing gives now, with its upgrades: the same sum the forge of the server makes.
+const catalog=new Map(ITEM_CATALOG.map(i=>[i.id,i]));
+export function itemBonuses(item){
+ if(item?.bonuses)return item.bonuses;
+ const base=catalog.get(item?.templateId)?.bonuses;
+ return base?Object.fromEntries(Object.entries(base).map(([k,v])=>[k,v+(item.upgrade??0)*Math.max(1,Math.floor(v/5))])):{};
+}
+export const itemPower=item=>Object.values(itemBonuses(item)).reduce((a,n)=>a+n,0);
+export const SORTS=Object.freeze(["new","rarity","rank","power"]);
+export function sortBag(items,by="new",fresh=new Set()){
+ const rare=i=>rarities.indexOf(i.rarity),rank=i=>i.upgrade??0;
+ const first={new:i=>fresh.has(i.id)?1:0,rarity:rare,rank,power:itemPower}[by]??rare;
+ return [...items].sort((a,b)=>first(b)-first(a)||rare(b)-rare(a)||rank(b)-rank(a)||slots.indexOf(a.slot)-slots.indexOf(b.slot)||(a.id<b.id?-1:1));
+}
+// A lock is the first eight signs of the number of a thing, kept with the lair on the server.
+export const lockKey=id=>String(id).slice(0,8).toLowerCase();
+export const isLocked=(item,locks)=>Array.isArray(locks)&&locks.includes(lockKey(item.id));
+// Things this phone has already shown. On the first visit everything counts as known.
+const known=new Map();
+const seenKey=owner=>"clan-empire:seen:"+owner;
+function seenOf(doc,owner,items){
+ if(!known.has(owner)){
+  let list=null;try{list=JSON.parse(doc.defaultView.localStorage.getItem(seenKey(owner)));}catch{/* a private window */}
+  known.set(owner,new Set(Array.isArray(list)?list:items.map(i=>lockKey(i.id))));
+  if(!Array.isArray(list))keepSeen(doc,owner,items);
+ }
+ return known.get(owner);
+}
+function keepSeen(doc,owner,items){try{const set=known.get(owner);doc.defaultView.localStorage.setItem(seenKey(owner),JSON.stringify(items.map(i=>lockKey(i.id)).filter(k=>set.has(k))));}catch{/* a private window */}}
+export function freshItems(doc,owner,items){
+ if(!owner)return new Set();
+ const set=seenOf(doc,owner,items);return new Set(items.filter(i=>!i.equipped&&!set.has(lockKey(i.id))).map(i=>i.id));
+}
+const bagWords={
+ ru:["Все","Тип предмета","Редкость","Нет подходящих предметов","Найти по названию","Порядок","Новые","Редкость","Улучшение","Сила","Новое","Под замком"],
+ uk:["Усі","Тип предмета","Рідкість","Немає відповідних предметів","Знайти за назвою","Порядок","Нові","Рідкість","Покращення","Сила","Нове","Під замком"],
+ en:["All","Item type","Rarity","No matching items","Find by name","Order","New","Rarity","Upgrade","Power","New","Locked"],
+ ar:["الكل","نوع الغرض","الندرة","لا توجد أغراض مناسبة","ابحث بالاسم","الترتيب","الجديد","الندرة","الترقية","القوة","جديد","مقفل"],
+ zh:["全部","物品类型","稀有度","没有符合的物品","按名称查找","排序","新物品","稀有度","强化等级","战力","新","已锁定"],
+ fr:["Tout","Type d’objet","Rareté","Aucun objet trouvé","Chercher par nom","Ordre","Nouveaux","Rareté","Amélioration","Puissance","Nouveau","Verrouillé"]
+};
+// The card of one thing comes with the first tap on it.
+let card=null;
+export function renderInventory(root,{inventory,language="ru",busy=false,onChange,onSell,salePrice,resources,level,owner,locks,onLock,onTry,collapsible=usesSectionDisclosures(root)}){
+ const w=words[language]??words.ru,t=bagWords[language]??bagWords.ru;
  const doc=root.ownerDocument;
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ // A redraw in the middle of a word leaves the finger in the same place.
+ const typing=doc.activeElement,caret=typing?.classList?.contains("bag-search")&&root.contains(typing)?typing.selectionStart:null;
  root.replaceChildren();
- if(!inventory){if(!collapsible)root.append(el("h2","inventory-title",w[9]));return;}
+ if(!inventory){card?.close();if(!collapsible)root.append(el("h2","inventory-title",w[9]));return;}
  const gearRoot=collapsible?sectionDisclosure(root,"inventory",w[9]):root;
  if(!collapsible)root.append(el("h2","inventory-title",w[9]));
+ const worn=slot=>inventory.items.find(i=>i.equipped&&i.slot===slot),fresh=freshItems(doc,owner,inventory.items);
+ const context={inventory,language,busy,onChange,onSell,salePrice,level,locks,onLock,onTry,replace:slot=>find(slot)};
+ async function open(item){
+  if(fresh.delete(item.id)){known.get(owner).add(lockKey(item.id));keepSeen(doc,owner,inventory.items);drawBag();}
+  if(!card)try{card=(await import("./item-card.mjs")).mountItemCard(doc);card.update(context);}catch{return;}
+  card.open(item.id);
+ }
  const cell=(item,slot)=>{
- const n=el("div","inventory-cell");
- n.append(el("span","inventory-slot",slot?w[slots.indexOf(slot)]:""));if(!item)n.classList?.add("cell-empty");
- if(item){
- n.dataset.rarity=item.rarity;
- n.append(el("span","inventory-rarity",w[17+rarities.indexOf(item.rarity)]));
- const description=itemDescription(item,language);if(description)n.append(itemArtwork(doc,item.templateId,description),el("span","inventory-item-description",description));
- if(!item.equipped&&item.bonuses&&inventory.items.filter(i=>i.equipped&&i.slot===item.slot).every(i=>i.bonuses)){const delta=equipmentDelta(item,inventory.items.find(i=>i.equipped&&i.slot===item.slot));if(delta){const comparison=el("div","inventory-comparison");comparison.append(el("span","",({ru:"При замене",uk:"При заміні",en:"On equip",ar:"بعد الارتداء",zh:"装备后",fr:"Une fois équipé"})[language]??"On equip"));Object.entries(delta).forEach(([k,v],i)=>{if(v!==0)comparison.append(el("span",v>0?"delta-positive":"delta-negative",w[13+i]+": "+(v>0?"+":"")+v));});if(Object.values(delta).every(v=>v===0))comparison.append(el("span","",({ru:"Без изменений",uk:"Без змін",en:"No change",ar:"بلا تغيير",zh:"没有变化",fr:"Aucun changement"})[language]??"No change"));n.append(comparison);}}
- const button=el("button","inventory-action",item.equipped?w[12]:w[11]);button.type="button";button.disabled=busy||typeof onChange!=="function";
- button.addEventListener("click",()=>onChange?.(item.id,item.equipped?"unequip":"equip"));n.append(button);
- if(!item.equipped&&typeof onSell==="function"&&typeof salePrice==="function"){
-  n.append(saleButton(doc,item,language,salePrice(item.templateId),busy,onSell,"inventory-action"));
- }
- }
- return n;
+  const n=el(item?"button":"div","inventory-cell"+(item?" bag-tile":" cell-empty"));
+  if(slot)n.append(el("span","inventory-slot",w[slots.indexOf(slot)]));
+  if(!item)return n;
+  n.type="button";n.dataset.rarity=item.rarity;n.dataset.item=item.id;
+  const now=worn(item.slot),better=!item.equipped&&itemPower(item)>(now?itemPower(now):0)&&!(ITEM_LEVELS[item.rarity]>level),locked=isLocked(item,locks),isNew=fresh.has(item.id);
+  n.setAttribute("aria-label",[itemDescription(item,language),...(isNew?[t[10]]:[]),...(locked?[t[11]]:[])].join(" · "));
+  n.append(itemArtwork(doc,item.templateId,""));
+  for(const [cls,text] of [["slot-level",ITEM_LEVELS[item.rarity]],["slot-rank",item.upgrade>0?"+"+item.upgrade:""],["tile-better",better?"▲":""],["tile-lock",locked?"🔒":""],["tile-new",isNew?t[10]:""]])if(text)n.append(el("b",cls,text));
+  n.onclick=()=>void open(item);
+  return n;
  };
  const gear=el("div","inventory-gear");
- for(const slot of slots)gear.append(cell(inventory.items.find(i=>i.equipped&&i.slot===slot),slot));
+ for(const slot of slots)gear.append(cell(worn(slot),slot));
  gearRoot.append(gear);
  const bag=inventory.items.filter(i=>!i.equipped);
  const bagTitle=w[10]+" "+bag.length+"/20";
@@ -75,34 +128,31 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  if(!collapsible)root.append(el("h3","inventory-title",bagTitle));
  resources?.(bagRoot);
  const grid=el("div","inventory-bag");
- const filter=filters.get(root)??{slot:"all",rarity:"all"};filters.set(root,filter);
- const t=({ru:["Все","Тип предмета","Редкость","Нет подходящих предметов"],uk:["Усі","Тип предмета","Рідкість","Немає відповідних предметів"],en:["All","Item type","Rarity","No matching items"],ar:["الكل","نوع الغرض","الندرة","لا توجد أغراض مناسبة"],zh:["全部","物品类型","稀有度","没有符合的物品"],fr:["Tout","Type d’objet","Rareté","Aucun objet trouvé"]})[language]??["All","Item type","Rarity","No matching items"];
+ const filter=filters.get(root)??{slot:"all",rarity:"all",sort:"new",text:""};filters.set(root,filter);
  const controls=el("div","inventory-filters");
  const count=el("p","inventory-filter-count");
- function drawBag(){const visible=filterBag(inventory.items,filter.slot,filter.rarity);const all=filter.slot==="all"&&filter.rarity==="all";grid.replaceChildren();for(let i=0;i<(all?20:visible.length);i++)grid.append(cell(visible[i],visible[i]?.slot));if(!all&&!visible.length)grid.append(el("p","",t[3]));count.textContent=visible.length+" / "+bag.length;count.hidden=all;}
- for(const [key,options,offset,label] of [["slot",slots,0,t[1]],["rarity",rarities,17,t[2]]]){const wrapper=el("label","",label),select=el("select","");for(const [i,value] of ["all",...options].entries()){const option=el("option","",i===0?t[0]:w[offset+i-1]);option.value=value;select.append(option);}select.value=filter[key];select.onchange=()=>{filter[key]=select.value;drawBag();};wrapper.append(select);controls.append(wrapper);}
+ function drawBag(){const visible=sortBag(filterBag(inventory.items,filter.slot,filter.rarity,filter.text,language),filter.sort,fresh);const all=filter.slot==="all"&&filter.rarity==="all"&&!filter.text.trim();grid.replaceChildren();for(let i=0;i<(all?20:visible.length);i++)grid.append(cell(visible[i]));if(!all&&!visible.length)grid.append(el("p","",t[3]));count.textContent=visible.length+" / "+bag.length;count.hidden=all;}
+ const search=el("input","bag-search");search.type="search";search.placeholder=t[4];search.setAttribute("aria-label",t[4]);search.maxLength=40;search.value=filter.text;search.oninput=()=>{filter.text=search.value;drawBag();};
+ search.onkeydown=e=>{if(e.key==="Enter")search.blur();};
+ const picks={};
+ for(const [key,options,names,label] of [["slot",["all",...slots],[t[0],...w.slice(0,9)],t[1]],["rarity",["all",...rarities],[t[0],...w.slice(17,22)],t[2]],["sort",SORTS,t.slice(6,10),t[5]]]){const wrapper=el("label","",label),select=picks[key]=el("select","");options.forEach((value,i)=>{const option=el("option","",names[i]);option.value=value;select.append(option);});select.value=filter[key];select.onchange=()=>{filter[key]=select.value;drawBag();};wrapper.append(select);controls.append(wrapper);}
+ controls.prepend(search);
  if(typeof salePrice==="function"&&bag.some(item=>salePrice(item.templateId)===null)){
   bagRoot.append(el("p","sale-notice",saleLabels(language)[3]));
  }
  controls.hidden=!bag.length;bagRoot.append(controls,count,grid);drawBag();
- const layout=collapsible&&doc.getElementById?.("equipment-layout");
- if(layout)renderWolfSlots(layout,inventory,language,(slot,index,item)=>{
+ if(caret!==null&&!controls.hidden){search.focus({preventScroll:true});try{search.setSelectionRange(caret,caret);}catch{/* the end of the line */}}
+ // Everything in the backpack for one place on the wolf.
+ function find(slot){
   doc.querySelector?.(".hall-tabs button:nth-child(2)")?.click();
-  const section=(item?gearRoot:bagRoot).parentElement;
-  section.open=true;
-  if(!item){
-   filter.slot=slot;
-   filter.rarity="all";
-   const [type,rarity]=controls.querySelectorAll("select");
-   type.value=slot;
-   rarity.value="all";
-   drawBag();
-  }
-  const target=item?gear.children[index]:bag.length?controls:grid;
-  target.tabIndex=-1;
-  target.focus({preventScroll:true});
-  target.scrollIntoView({block:"center"});
- });
+  if(collapsible)bagRoot.parentElement.open=true;
+  Object.assign(filter,{slot,rarity:"all",text:""});picks.slot.value=slot;picks.rarity.value="all";search.value="";drawBag();
+  const target=bag.length?controls:grid;
+  target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:"center"});
+ }
+ const layout=collapsible&&doc.getElementById?.("equipment-layout");
+ if(layout)renderWolfSlots(layout,inventory,language,(slot,index,item)=>item?void open(item):find(slot));
+ card?.update(context);
  const stats=el("div","inventory-bonuses");
  ["strength","defense","endurance"].forEach((key,i)=>stats.append(el("p","inventory-stat",w[13+i]+": +"+inventory.bonuses[key])));
  gearRoot.append(stats);
@@ -117,6 +167,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  gearRoot.append(panel);
  }
 }
+export const inventoryWords=language=>words[language]??words.ru;
 
 // Outline glyphs for the nine equipment positions, in slots order.
 const gearPaths=[

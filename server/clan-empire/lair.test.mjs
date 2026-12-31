@@ -109,3 +109,18 @@ test("rest heals once per cooldown and never during a hunt",async()=>{
  w.state={...w.state,energy:91,energyAt:w.now};assert.deepEqual((({healed,energy})=>[healed,energy])(await w.act("rest")),[0,9]);
  assert.equal(w.state.energy,100);assert.equal(w.state.energyAt,w.now);
 });
+
+test("a thing goes under lock and back, and the lock survives other commands",async()=>{
+ const w=world(),n=k=>k.toString(16).padStart(8,"0");
+ await assert.rejects(w.act("lock:0000000a:on"),/lair_unavailable/);
+ await w.act("found");
+ assert.deepEqual(await w.act("lock:0000000a:on"),{command:"lock:0000000a:on",lock:"0000000a",on:true});
+ await w.act("lock:0000000a:on");await w.act("lock:0000000b:on");
+ assert.deepEqual(validateLair(lairView(cleanLair(w.lair),T,1)).locks,["0000000a","0000000b"]);
+ await w.act("lock:0000000a:off");assert.equal(w.lair.locks,"0000000b");
+ await w.act("lock:0000000b:off");assert.equal(w.lair.locks,undefined);
+ for(let i=0;i<29;i++)await w.act("lock:"+n(i)+":on");
+ await assert.rejects(w.act("lock:"+n(99)+":on"),/lair_unavailable/);assert.equal(w.lair.locks.length,232);
+ for(const bad of ["lock:","lock:0000000a","lock:0000000A:on","lock:0000000a:yes","lock:0000000a:on:1","lock:abc:on"])await assert.rejects(w.act(bad),/invalid_request/);
+ for(const bad of ["","0000000","0000000g",["0000000a"],"0".repeat(240)])assert.throws(()=>cleanLair({...newLair(T),locks:bad}),/invalid_lair_state/);
+});

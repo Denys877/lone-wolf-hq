@@ -326,14 +326,14 @@ def check_alpha(browser, atomic=False):
     page.get_by_text("Round 1", exact=False).wait_for()
     assert page.locator(".wallet-gold dd").inner_text() == "55"
     assert page.locator("#meter-energy").evaluate("bar=>bar.value") == 75
-    assert page.evaluate("ids.length===3 && new Set(ids).size===3 && localStorage.length===0")
+    assert page.evaluate("ids.length===3 && new Set(ids).size===3 && Object.keys(localStorage).filter(k=>!k.startsWith('clan-empire:seen:')).length===0")
     # First a successful training whose follow-up wallet read is throttled.
     page.evaluate("route=>window.limitNext=route", 'snapshot/read-v2' if atomic == 2 else ('snapshot/read' if atomic else 'wallet/read'))
     page.get_by_text("Training · 5 energy", exact=True).click()
     page.get_by_text("Done. Refresh the game.", exact=False).wait_for()
     refresh = page.get_by_text("Refresh the game", exact=True)
     assert refresh.is_disabled()
-    assert page.evaluate("localStorage.length===0 && ids.length===4")
+    assert page.evaluate("Object.keys(localStorage).filter(k=>!k.startsWith('clan-empire:seen:')).length===0 && ids.length===4")
     before = page.evaluate("paths.length")
     page.evaluate("dispatchEvent(new Event('online'))")
     page.wait_for_function("!document.querySelector('#action-panel button').disabled")
@@ -345,15 +345,15 @@ def check_alpha(browser, atomic=False):
     page.evaluate("window.limitNext='training/resolve'")
     page.get_by_text("Training · 5 energy", exact=True).click()
     page.get_by_text("Too fast. Wait", exact=False).wait_for()
-    assert page.evaluate("localStorage.length===1 && ids.length===5")
+    assert page.evaluate("Object.keys(localStorage).filter(k=>!k.startsWith('clan-empire:seen:')).length===1 && ids.length===5")
     refresh.click()
     page.get_by_text("Try again", exact=True).click()
     page.wait_for_function("document.querySelector('#meter-energy')?.value===65")
     # Snapshot rendering precedes asynchronous journal clearing (Web Locks).
     # Wait for the settled receipt, then check the exact retry count and UUID.
     page.get_by_text("Training complete ·", exact=False).wait_for()
-    page.wait_for_function("localStorage.length===0")
-    assert page.evaluate("({count:ids.length,same:ids[4]===ids[5],journal:localStorage.length})") == {"count": 6, "same": True, "journal": 0}
+    page.wait_for_function("Object.keys(localStorage).filter(k=>!k.startsWith('clan-empire:seen:')).length===0")
+    assert page.evaluate("({count:ids.length,same:ids[4]===ids[5],journal:Object.keys(localStorage).filter(k=>!k.startsWith('clan-empire:seen:')).length})") == {"count": 6, "same": True, "journal": 0}
     if atomic:
         expected = 'snapshot/read-v2' if atomic == 2 else 'snapshot/read'
         assert page.evaluate("route=>paths.includes(route) && !paths.includes('wallet/read') && !paths.includes('inventory/list') && !paths.includes(route==='snapshot/read-v2'?'snapshot/read':'snapshot/read-v2')", expected)
@@ -435,8 +435,10 @@ def check_closed_alpha_layout(browser):
                               "rarity":"rgb(50, 150, 93)","firstEnabled":True,"secondDisabled":True}, (width,lang,result)
             page.locator(".shop-buy").first.click()
             assert page.evaluate("purchases") == ["helmet_common"]
-            page.locator(".inventory-bag .inventory-action").first.click()
-            assert page.evaluate("equips") == [["fixture-0", "equip"]]
+            page.locator(".inventory-bag .bag-tile").first.click()
+            page.locator(".item-card [data-act=wear]").click()
+            assert page.locator(".item-card").count() == 0
+            assert page.evaluate("equips") == [["fixture-4", "equip"]]
             shop_header.click()
             bag_header.click()
             assert page.evaluate(states)==[["inventory",False],["backpack",False],["shop",False]]

@@ -1,6 +1,6 @@
 import {itemName} from "./item-names.mjs";
 import {itemArtwork} from "./item-artwork.mjs";
-import {saleLabels,saleButton,itemDescription,equipmentDelta,sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
+import {isLocked,saleLabels,saleButton,itemDescription,equipmentDelta,sectionDisclosure,usesSectionDisclosures} from "./inventory-view.mjs";
 const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
 const rarities=["common","uncommon","rare","epic","legendary"];
 const words={
@@ -19,7 +19,7 @@ export function shopAvailability(item,{level,gold,bagCount}){
  return "available";
 }
 // Isolated preview renderer; server remains authoritative.
-export function renderShop(root,{catalog=[],equippedItems=[],level,gold,bagCount,language="ru",category="all",busy=false,pending=null,onCategory,onPurchase,onSell,owned,collapsible=usesSectionDisclosures(root)}){
+export function renderShop(root,{catalog=[],equippedItems=[],locks,level,gold,bagCount,language="ru",category="all",busy=false,pending=null,onCategory,onPurchase,onSell,owned,collapsible=usesSectionDisclosures(root)}){
  const w=words[language]??words.ru,doc=root.ownerDocument;
  const el=(tag,cls,value)=>{const n=doc.createElement(tag);n.className=cls;if(value!==undefined)n.textContent=value;return n;};
  root.replaceChildren();
@@ -36,7 +36,7 @@ export function renderShop(root,{catalog=[],equippedItems=[],level,gold,bagCount
   }
   content.append(tabs);
   if(selling){
-   const bag=equippedItems.filter(i=>!i.equipped);
+   const bag=equippedItems.filter(i=>!i.equipped&&!isLocked(i,locks));
    if(!bag.length){content.append(el("p","sale-notice",labels[4]));return;}
    const price=item=>catalog.find(row=>row.templateId===item.templateId)?.saleGold;
    if(bag.some(i=>!price(i)))content.append(el("p","sale-notice",labels[3]));

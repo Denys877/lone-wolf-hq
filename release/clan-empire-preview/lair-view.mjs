@@ -51,6 +51,7 @@ export function validateLair(l){
  need(plain(l)&&typeof l.founded==="boolean");
  if(!l.founded)return freeze(l);
  need(l.herald===undefined||["","off","ru","uk","en","fr","zh","ar"].includes(l.herald));
+ need(l.locks===undefined||Array.isArray(l.locks)&&l.locks.length<=29&&l.locks.every(k=>/^[0-9a-f]{8}$/.test(k)));
  need(l.bell===undefined||["","ru","uk","en","fr","zh","ar"].includes(l.bell));
  need([l.wood,l.cap,l.rate,l.rest?.percent,l.rest?.readyAt].every(int)&&l.rate>0&&Array.isArray(l.buildings)&&l.buildings.length===ids.length);
  for(const b of [l.build,l.second??null])need(b===null||plain(b)&&all.includes(b.id)&&level(b.to,b.id)&&int(b.start)&&int(b.end)&&b.end>=b.start&&(b.crystalMs===undefined||int(b.crystalMs)&&b.crystalMs>0));

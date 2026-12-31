@@ -7,7 +7,7 @@ export function renderServerShop(root,{snapshot,catalog,session,state,language="
  if(!snapshot||!Array.isArray(catalog)){root.hidden=true;root.replaceChildren();return;}
  root.hidden=false;
  const items=snapshot.inventory.items;
- renderShop(root,{catalog,equippedItems:items,level:snapshot.character.level,gold:snapshot.wallet.gold,bagCount:items.filter(i=>!i.equipped).length,language,category,
+ renderShop(root,{catalog,equippedItems:items,locks:snapshot.lair?.locks,level:snapshot.character.level,gold:snapshot.wallet.gold,bagCount:items.filter(i=>!i.equipped).length,language,category,
  busy:state.busy||!!state.pending||state.refreshRequired,onCategory,
  onSell:async id=>{try{await session.changeEquipment(id,"sell");}catch(e){onError(e);}},
  owned:id=>ownedLine(items,id,language),

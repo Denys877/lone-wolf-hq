@@ -17,6 +17,7 @@ import {bossActions} from "./boss-actions.mjs";
 import {getText,loadText} from "./wilds/text.mjs";
 import {createV04Session} from "./v04-session.mjs";
 import {renderServerCharacter} from "./server-character-view.mjs";
+import {ITEM_LEVELS} from "./inventory-view.mjs";
 import {renderServerInventory} from "./server-inventory-view.mjs";
 import {renderV04ActionPanel} from "./v04-action-panel.mjs";
 import {CHEST,HASTE_SIGN,WEEK,dustText} from "./dust-world.mjs";
@@ -110,9 +111,23 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  const openHall=()=>{
   if(hallWanted||closed||doc.body.dataset.view!=="hero")return;
   hallWanted=true;
-  import("./hero-hall.mjs").then(({mountHall})=>{if(closed)return;hall=mountHall({doc,layout:doc.getElementById("equipment-layout"),panel:doc.getElementById("character-panel")});hall.render({snapshot,language});}).catch(()=>{hallWanted=false;});
+  import("./hero-hall.mjs").then(({mountHall})=>{if(closed)return;hall=mountHall({doc,layout:doc.getElementById("equipment-layout"),panel:doc.getElementById("character-panel")});drawHall();}).catch(()=>{hallWanted=false;});
  };
- doc.addEventListener?.("clan-view",openHall);
+ // A thing on the wolf without wearing it: only the picture changes, nothing is sent.
+ let trial=null;
+ const dressed=()=>{
+  const items=snapshot?.inventory?.items,one=trial&&items?.find(i=>i.id===trial);
+  if(!one||one.equipped){trial=null;return snapshot;}
+  return {...snapshot,inventory:{...snapshot.inventory,items:[...items.filter(i=>i.id!==one.id&&!(i.equipped&&i.slot===one.slot)),{...one,equipped:true}]}};
+ };
+ const drawHall=()=>{
+  const look=dressed(),one=trial&&snapshot.inventory.items.find(i=>i.id===trial);
+  renderServerCharacter(doc,look,language,!state?.error&&!state?.refreshRequired);
+  hall?.render({snapshot:look,language,trial:one?{item:one,wear:ITEM_LEVELS[one.rarity]<=snapshot.character.level&&!state.busy&&!state.pending&&!state.refreshRequired?()=>{session.changeEquipment(one.id,"equip").catch(report);}:null,end:()=>{trial=null;drawHall();}}:null});
+ };
+ const tryOn=item=>{trial=item.id;if(doc.body.dataset.view!=="hero")showView(doc,"hero");drawHall();doc.defaultView.scrollTo?.(0,0);doc.querySelector(".hall-trial")?.scrollIntoView({block:"nearest"});};
+ const onView=()=>{if(trial&&doc.body.dataset.view!=="hero"){trial=null;drawHall();}openHall();};
+ doc.addEventListener?.("clan-view",onView);
  const home=mountHome({doc,readFire:entry.v04?.fire,act:command=>session.execute("hunt",command).catch(report)});
  // A refused clan command or invitation reward changes nothing, so the game stays on the screen:
  // fresh data are read at once and the window only tells the reason.
@@ -121,6 +136,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   const why=state.error;
   if(command.startsWith("pack-")&&["reward_limit","lair_unavailable"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("path")&&why==="lair_unavailable"&&!closed&&!state.pending){await session.refresh();return why;}
+  if(command.startsWith("lock:")&&why==="lair_unavailable"&&!closed&&!state.pending){await session.refresh();return why;}
   if(/^(settle|march:)/.test(command)&&["place_taken","district_full"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(/^(buy|haste|chest|week):/.test(command)&&["lair_unavailable","already_full","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("market-")&&["lot_gone","trade_limit","lair_unavailable","insufficient_gold","insufficient_materials"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
@@ -205,13 +221,13 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   renderQuestBoard(questRoot,snapshot?.quests,language,snapshot?.wilds?.quests===true?{run:claimQuest,dust:!!(snapshot?.lair?.founded&&snapshot.lair.dust),fighting:!!(display.result?.ongoing||display.result?.scouting),
    disabled:!!(display.busy||display.pending||display.refreshRequired)}:null);
   // Not yet here is not the same as failed.
-  renderServerCharacter(doc,snapshot,language,!display.error&&!display.refreshRequired);
   renderHeroServices(doc.getElementById("hero-services"),{snapshot,state:display,language,run:heroOrder});
-  hall?.render({snapshot,language});
+  drawHall();
   renderPaths(doc.getElementById("wolf-paths"),{snapshot,state:display,language,now:clock(),act:order,onError:report});
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,now:clock(),
    busy:!snapshot||display.busy||!!display.pending||display.refreshRequired,
    onChange:(id,action)=>session.changeEquipment(id,action).catch(report),
+   onLock:command=>order(command).catch(report),...(home?{onTry:tryOn}:{}),
    onPotion:(id,action)=>session.execute("potion",id,action),onError:report,result:display.result,
    ...(home?{onEat:id=>session.execute("hunt","wild:flame:e"+id)}:{}),potionBusy:!!(display.result?.ongoing||snapshot?.wilds?.run)
   });
@@ -297,6 +313,6 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   loaded:()=>!!snapshot,
   setOnline:count=>home?.setOnline(count),
   setLanguage(value){if(!["ru","uk","en","fr","zh","ar"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;clearInterval(energyTimer);clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();hall?.close();doc.removeEventListener?.("clan-view",openHall);clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;clearInterval(energyTimer);clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();hall?.close();doc.removeEventListener?.("clan-view",onView);clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }

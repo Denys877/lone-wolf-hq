@@ -1,15 +1,16 @@
+import {itemName} from "./item-names.mjs";
 import {wolfLayers,portraitWolf} from "./wolf-gear.mjs";
 // The hall of the leader: the hero screen with the wolf alive on its pedestal. The
 // pictures stay the ones of the portrait; the graphics chip bends each of them a little,
 // so the chest breathes, the head turns, the cloak and the sword arm move on their own.
 // Without that chip, or for those who asked for calm, the same wolf simply stands there.
 const words={
- ru:["Вожак","Экипировка","Характеристики","Общая сила","Сила экипировки"],
- uk:["Ватажок","Спорядження","Характеристики","Загальна сила","Сила спорядження"],
- en:["Leader","Equipment","Stats","Total power","Equipment power"],
- ar:["القائد","العتاد","الصفات","القوة الكلية","قوة العتاد"],
- zh:["首领","装备","属性","总战力","装备战力"],
- fr:["Chef","Équipement","Attributs","Puissance totale","Puissance d’équipement"]
+ ru:["Вожак","Экипировка","Характеристики","Общая сила","Сила экипировки","Примерка","Надеть","Закончить"],
+ uk:["Ватажок","Спорядження","Характеристики","Загальна сила","Сила спорядження","Примірка","Одягнути","Закінчити"],
+ en:["Leader","Equipment","Stats","Total power","Equipment power","Trying on","Equip","Finish"],
+ ar:["القائد","العتاد","الصفات","القوة الكلية","قوة العتاد","تجربة","ارتداء","إنهاء"],
+ zh:["首领","装备","属性","总战力","装备战力","试穿","装备","结束"],
+ fr:["Chef","Équipement","Attributs","Puissance totale","Puissance d’équipement","Essai","Équiper","Terminer"]
 };
 export const TABS=Object.freeze(["leader","gear","stats"]);
 export const hallWords=language=>words[language]??words.ru;
@@ -98,8 +99,8 @@ function painter(canvas,win){
 }
 // open(): whether the hero screen is the one on show. Everything is let go when it is not.
 export function mountHall({doc,layout,panel}){
- const win=doc.defaultView,stage=doc.createElement("div"),tabs=doc.createElement("div"),power=doc.createElement("div");
- stage.className="hall-stage";stage.setAttribute("aria-hidden","true");tabs.className="hall-tabs";power.className="hall-power";
+ const win=doc.defaultView,stage=doc.createElement("div"),tabs=doc.createElement("div"),power=doc.createElement("div"),strip=doc.createElement("div");
+ stage.className="hall-stage";stage.setAttribute("aria-hidden","true");tabs.className="hall-tabs";power.className="hall-power";strip.className="hall-trial";strip.hidden=true;layout.append(strip);
  layout.prepend(stage);layout.after(tabs);panel.querySelector("#level")?.after(power);doc.body.dataset.hall??="leader";
  const buttons=TABS.map(id=>{const b=doc.createElement("button");b.type="button";b.onclick=()=>show(id);tabs.append(b);return b;});
  const calm=win.matchMedia?.("(prefers-reduced-motion:reduce)");
@@ -151,15 +152,20 @@ export function mountHall({doc,layout,panel}){
  doc.addEventListener("clan-view",sync);win.addEventListener("resize",resize);
  return Object.freeze({
   show,
-  render({snapshot,language}){
+  render({snapshot,language,trial=null}){
    const w=hallWords(language),c=snapshot?.character,inventory=snapshot?.inventory;
    buttons.forEach((b,i)=>{b.textContent=w[i];});
+   strip.hidden=!trial;strip.replaceChildren();
+   if(trial){
+    const name=doc.createElement("span");name.textContent=w[5]+": "+itemName(trial.item.templateId,language);strip.append(name);
+    for(const [text,run] of [[w[6],trial.wear],[w[7],trial.end]])if(run){const b=doc.createElement("button");b.type="button";b.textContent=text;b.onclick=run;strip.append(b);}
+   }
    if(!c||!inventory){look=null;power.replaceChildren();sync();return;}
    const {all,gear}=hallPower(inventory);
    power.replaceChildren(...[[w[3],all],[w[4],gear]].map(([name,n])=>{const box=doc.createElement("div"),a=doc.createElement("span"),b=doc.createElement("b");box.className="stat";a.textContent=name;b.textContent=String(n);box.append(a,b);return box;}));
    const layers=wolfLayers(inventory.items).filter(l=>l.name);
    look={form:c.form,layers,key:c.form+":"+layers.map(l=>l.name).join()};sync();
   },
-  close(){closed=true;stop();doc.removeEventListener("clan-view",sync);win.removeEventListener("resize",resize);stage.remove();tabs.remove();power.remove();delete doc.body.dataset.hall;}
+  close(){closed=true;stop();doc.removeEventListener("clan-view",sync);win.removeEventListener("resize",resize);stage.remove();strip.remove();tabs.remove();power.remove();delete doc.body.dataset.hall;}
  });
 }

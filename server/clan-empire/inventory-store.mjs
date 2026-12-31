@@ -1,5 +1,6 @@
 import {saleGold} from "./shop-catalog.mjs";
 import {recordAchievementEvent} from "./achievement-store.mjs";
+import {locksOf} from "./lair/rules.mjs";
 import {forgeBonuses} from "./forge.mjs";
 import {combatStats} from "./combat-stats.mjs";
 import {int,rules} from "./db-rules.mjs";
@@ -45,7 +46,7 @@ export function createInventoryStore(driver,resolveLevel,{includeStats=false,ena
  if(action==="sell"){
   const item=items.find(i=>i.id===itemId);
   const price=saleGold(item?.templateId);
-  if(!price||item.equipped)throw Error("unknown_item");
+  if(!price||item.equipped||locksOf(character.lair_state).includes(itemId.slice(0,8).toLowerCase()))throw Error("unknown_item");
   const sold=await query(INVENTORY_SQL.sell,[account,itemId]);
   if(sold.length!==1||Number(sold[0].credit)!==price)throw Error("sale_conflict");
   const remaining=items.filter(i=>i!==item),bonuses=calculate(remaining,catalog,level);
