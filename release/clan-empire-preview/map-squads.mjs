@@ -4,7 +4,7 @@ import {along} from "./map-ground.mjs";
 // pack.webp: the leader and a spearman, each from the front and from behind, in six steps.
 const PW=110,PH=147,FX=50,FY=134,TALL=.7,GAP=38;
 // In front of the place they stand side by side and look around.
-const STAND=[[2,36],[-42,20],[44,22]],EASE=90;
+const STAND=[[16,72],[-56,56],[58,58]],EASE=90;
 // Up to three wolves walk one behind another, so the group bends along its road. On the way home
 // each waits until the leader has passed. Everything follows from k, the share of the road behind them.
 export function packOf(r,k,back,n){

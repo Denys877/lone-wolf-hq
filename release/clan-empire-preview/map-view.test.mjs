@@ -17,7 +17,7 @@ test("a squad walks out, stays for the work and walks home",()=>{
  assert.deepEqual([50,200,350].map(now=>progress(m,now).back),[false,false,true]);
 });
 test("every place has its picture, and a page without the map markup keeps working",async()=>{
- for(const k of new Set([...Object.keys(KINDS),"peaks","peaks-near","bridges","shore","land-pebbles","den0","den1","den2","den3","boss","palace-keep","palace-cloth","ground","up0","up1","down0","down1","clash","dome","blaze"]))await access(new URL("./assets/map/"+k+".webp",import.meta.url));
+ for(const k of new Set(["places","places-1","places-2","places-3","places-4","peaks","peaks-near","bridges","shore","land-pebbles","den0","den1","den2","den3","boss","palace-keep","palace-cloth","ground","up0","up1","down0","down1","clash","dome","blaze"]))await access(new URL("./assets/map/"+k+".webp",import.meta.url));
  assert.equal(mountMap({doc:{getElementById:()=>null},read(){},act(){},open(){}}),null);
 });
 test("a warning names the raider in every language, and the camp marks it",()=>{
