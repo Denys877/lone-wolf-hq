@@ -321,3 +321,13 @@ function setupFeedback(toggle){
  },true);
 }
 if(typeof document!=="undefined"&&document.getElementById("effects"))setupFeedback(document.getElementById("effects"));
+
+// The sounds of the fights on the map can be turned off alone.
+function setupWarSound(toggle){
+ const lang=document.getElementById("lang"),key="clan-empire.battle-sound";
+ const translate=()=>{document.getElementById("war-sound-label").textContent=({ru:"Звуки сражения",uk:"Звуки битви",en:"Battle sounds",ar:"أصوات المعركة",zh:"战斗音效",fr:"Sons de bataille"})[lang.value]||"Battle sounds";};
+ translate();lang.addEventListener("change",translate);
+ try{toggle.checked=localStorage.getItem(key)!=="off";}catch{}
+ toggle.addEventListener("change",()=>{try{localStorage.setItem(key,toggle.checked?"on":"off");}catch{}});
+}
+if(typeof document!=="undefined"&&document.getElementById("war-sound"))setupWarSound(document.getElementById("war-sound"));

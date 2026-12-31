@@ -5,7 +5,7 @@ import {gzipSync} from "node:zlib";
 import {liveModules,read,root} from "./live-files.mjs";
 // The image checker and the optimizer: budgets in kilobytes. A budget is only
 // raised on purpose: 380 for the marching wolves (368 measured): three figures from two sides in eight steps, twice as sharp as the 96 before, a banner and a sack; with the map only. Explained in .claude/agents/clan-images.md, clan-speed.md.
-const budget={"splash/hero":200,"splash/":48,"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/march":380,"map/ground":270,"map/land-":200,"map/palace-vista":280,"map/palace-yard":330,"map/palace-keep":180,"map/palace-guard":112,"map/palace-cloth":20,"map/homes-":150,"map/homes":175,"map/places-4":450,"map/places-":380,"map/places":210,"map/peaks-near":610,"map/peaks":345,"map/bridges":220,"map/shore":70,"map/pack":96,"map/forest":184,"map/":64,"hall/ground":310,"hall/wall":100,"hall/market":64,"hall/":60,"hunt/":25,"battle/place/":88,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
+const budget={"splash/hero":200,"splash/":48,"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/march":380,"map/battle":420,"map/ground":270,"map/land-":200,"map/palace-vista":280,"map/palace-yard":330,"map/palace-keep":180,"map/palace-guard":112,"map/palace-cloth":20,"map/homes-":150,"map/homes":175,"map/places-4":450,"map/places-":380,"map/places":210,"map/peaks-near":610,"map/peaks":345,"map/bridges":220,"map/shore":70,"map/pack":96,"map/forest":184,"map/":64,"hall/ground":310,"hall/wall":100,"hall/market":64,"hall/":60,"hunt/":25,"battle/place/":88,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
 const pictures=(await readdir(new URL("assets/",root),{recursive:true})).filter(f=>/\.(webp|png|jpe?g)$/.test(f)).sort();
 test("every picture is a WebP within its budget",async()=>{
  const wrong=[];
@@ -32,7 +32,8 @@ test("the code of the game stays light",async()=>{
  // 130 with the switch of the messages about raids.
  // 131 with the roads and the card of a squad on the map, fetched with the map only.
  // 133 with the panel of an attack and the plates that give way to each other, fetched with the map only.
- assert.ok(modules.length<=133,"modules: "+modules.length);
+ // 135 with the fights on the map: the scene and the watching with its report, fetched with the map only.
+ assert.ok(modules.length<=135,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
@@ -75,5 +76,7 @@ test("the code of the game stays light",async()=>{
  // 669 with the messages of the bot about raids (667 measured): the switch, the question and the help in six languages.
  // 679 with the marches of the squads (677 measured): the ranks and their work, the coloured roads, the card and the camera of a squad, words and help in six languages.
  // 686 with the panel of an attack, the defense card, the wedge and the plates (684 measured), words and help in six languages.
- assert.ok(total<=686,"compressed KB: "+total);
+ // 712 with the fights on the map (710 measured): the scene, the fighters, arrows and sparks 11, the panel, the watching and the report 8,
+ // the sounds, the shield that throws back and the help in six languages the rest; all but the help comes with the map only.
+ assert.ok(total<=712,"compressed KB: "+total);
 });

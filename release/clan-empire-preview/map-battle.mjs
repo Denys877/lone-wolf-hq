@@ -16,25 +16,12 @@ export function shieldOf(p,list,now){
 const W=164,H=176,UNIT=.72,BEAT=1700;
 // A tree in front of the fight is seen through for that minute.
 export const hides=(n,p)=>p.fight&&Math.abs(p.x-n.x)<180&&n.y>p.y+40&&n.y<p.y+300;
-const PAIRS=[{x:-102,y:68,a:2,d:6,o:.1},{x:2,y:112,a:0,d:4,o:.55},{x:106,y:72,a:2,d:4,o:.8}];
 // 0 at rest, -1 swung back, 1 in full strike.
 export function blow(f){return f<.28?-Math.sin(f/.28*Math.PI/2):f<.36?-1+2*(f-.28)/.08:f<.5?1:f<.7?1-(f-.5)/.2:0;}
 function fighter(c,i,k,x,y,s,flip,lean){
  c.save();c.translate(x,y);if(flip)c.scale(-1,1);c.rotate(lean);
  c.fillStyle="#0006";c.beginPath();c.ellipse(0,-1,21,7,0,0,7);c.fill();
  c.drawImage(i,k*W,0,W,H,-W/2*s,-(H-4)*s,W*s,H*s);c.restore();
-}
-export function drawClash(c,i,p,stamp,calm){
- if(!i?.naturalWidth)return;
- for(const q of PAIRS){
-  const f=calm?.4:(stamp/BEAT+q.o)%1,one=blow(f*2%1),mine=f<.5,a=mine?one:0,d=mine?0:one,hit=Math.max(0,one),x=p.x+q.x,y=p.y+q.y,bob=calm?0:Math.sin(stamp/170+q.o*9);
-  const ax=x-20+a*15-(mine?0:hit*5),ay=y+7-a*4+(mine?0:hit*3),dx=x+25-d*15+(mine?hit*5:0),dy=y-8+d*4-(mine?hit*3:0);
-  fighter(c,i,q.d+(d<-.15?1:0),dx,dy+bob*.6,UNIT,true,d*.1);
-  fighter(c,i,q.a+(a>.1?1:0),ax,ay-bob*.6,UNIT,false,a*.1);
-  if(calm)continue;
-  const e=(f*2%1-.36)/.3;if(e<0||e>1)continue;
-  flash(c,x,y,e,q.o,stamp);
- }
 }
 // The swords meet: a flash, sparks and dust under the feet.
 function flash(c,x,y,e,o,stamp){
@@ -124,4 +111,18 @@ export function drawSiege(c,i,p,stamp,calm){
  if(i?.naturalWidth)spots.forEach(([x,y],n)=>{for(let k=0;k<3;k++){const u=(at/4600+k/3+n*.21)%1,r=30+70*u;c.globalAlpha=Math.min(1,u*5)*(1-u)*.6;c.drawImage(i,FRAMES*FW,0,FH,FH,p.x+x-r/2+u*26,p.y+y-r/2-u*100,r,r);}});
  c.globalCompositeOperation="lighter";c.fillStyle="#ffb35c";if(!calm)for(let n=0;n<18;n++){const q=spots[n%spots.length],u=(at/1300+n*.373)%1;c.globalAlpha=1-u;c.fillRect(p.x+q[0]+Math.cos(n*2.4)*44*u,p.y+q[1]-Math.sin(n*1.7)*20*u-26*u+60*u*u,1.8,1.8);}
  c.restore();
+}
+// The server has refused an attack because of the shield: a blue wave runs over the glass from the
+// place of the blow, the runes flare and sparks fly back. k from 0 to 1.
+export function drawReflect(c,i,p,k,stamp,few){
+ if(k<=0||k>=1)return;
+ const r=roundOf(p),top=riseOf(p)*r*FOOT/DR*.86,a=Math.min(1,k*12)*(1-k)**.7,hx=p.x+r*.18,hy=p.y-top*.16;c.save();
+ // Only over the glass of the dome.
+ c.beginPath();c.ellipse(p.x,p.y+6,r,top,0,Math.PI,2*Math.PI);c.ellipse(p.x,p.y+6,r,r*FLAT,0,0,Math.PI);c.save();c.clip();c.globalCompositeOperation="lighter";
+ const g=c.createRadialGradient(hx,hy,0,hx,hy,r*1.1);g.addColorStop(0,"#bfe0ff");g.addColorStop(.4,"#4d8dff66");g.addColorStop(1,"#2a5cff00");c.globalAlpha=a*.55;c.fillStyle=g;c.fillRect(p.x-r,p.y-top,2*r,top+r);
+ for(let n=0;n<(few?2:4);n++){const u=k*1.5-n*.13;if(u<=0||u>=1.2)continue;const R=r*2.2*u;for(const [w,o,color] of [[16,.25,"#4d8dff"],[4,.9,"#d8ebff"]]){c.globalAlpha=a*o*(1-n*.2);c.lineWidth=w;c.strokeStyle=color;c.beginPath();c.ellipse(hx,hy,R,R*.9,0,0,7);c.stroke();}}
+ c.restore();c.globalCompositeOperation="lighter";
+ const f=c.createRadialGradient(hx,hy,0,hx,hy,46*(1+k));f.addColorStop(0,"#fff");f.addColorStop(.3,"#9cc8ff");f.addColorStop(1,"#4d8dff00");c.globalAlpha=Math.max(0,1-k*3.2);c.fillStyle=f;c.fillRect(hx-90,hy-90,180,180);
+ c.strokeStyle="#d8ebff";c.lineWidth=1.6;c.lineCap="round";c.globalAlpha=a;c.beginPath();for(let n=0;n<(few?6:16);n++){const w=n*2.399,v=60+(n*37%50),d=v*Math.min(1,k*2.2),x=hx+Math.cos(w)*d,y=hy+Math.sin(w)*d*.7+k*k*60;c.moveTo(x,y);c.lineTo(x+Math.cos(w)*8*(1-k),y+Math.sin(w)*6*(1-k));}c.stroke();
+ c.restore();for(let n=0;n<3;n++)if(a>.25*n)runes(c,p,1,stamp,true);
 }

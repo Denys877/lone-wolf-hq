@@ -78,7 +78,7 @@ test("the camp knows of an attack and an unread report before the map is there",
  createReports(p.win).mark(50);assert.equal(door.news({map:{log:[{in:true,at:50}]}},1e6,"ru").raided,false);assert.equal(door.news(undefined,0,"ru").raided,false);
 });
 test("the drawing files send no commands, and the map draws in 2D unless told otherwise",async()=>{
- for(const f of ["map-gl.mjs","map-squads.mjs","map-march.mjs","map-alarm.mjs","map-tags.mjs","map-weather.mjs"]){const text=await read(f);assert.doesNotMatch(text,/\bfetch\(|\bact\(|\border\(|setInterval|requestAnimationFrame/,f);}
+ for(const f of ["map-gl.mjs","map-fight.mjs","battle-watch.mjs","map-squads.mjs","map-march.mjs","map-alarm.mjs","map-tags.mjs","map-weather.mjs"]){const text=await read(f);assert.doesNotMatch(text,/\bfetch\(|\bact\(|\border\(|setInterval|requestAnimationFrame/,f);}
  const {createMarks}=await import("./map-guide.mjs"),kept=new Map(),win={localStorage:{getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v)}};
  assert.equal(createMarks(win).render(),"");kept.set("clan-empire:map-render",'"webgl"');assert.equal(createMarks(win).render(),"webgl");
  assert.doesNotMatch(await read("server-game-view.mjs"),/from "\.\/map-view\.mjs"/);

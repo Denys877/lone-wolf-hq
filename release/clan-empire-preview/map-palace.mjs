@@ -5,9 +5,10 @@ import {drawMist} from "./map-weather.mjs";
 // Keep the map footprint and gate fixed. Art coordinates are independent of world units.
 const W=castle.x1-castle.x0,H=W*933/1261,X=castle.x0,Y=castle.y1-H*.99;
 export const picture=Object.freeze({x:X,y:Y,w:W,h:H,tip:{x:X+W*.503,y:Y+H*.009},px:945/W});
-export function drawFlag(c,x,y,h,color,crest,stamp){
- const w=h*.98,t=h*.52,top=y-h*.96,wave=u=>Math.sin(u*7.2-stamp/310)*h*.045*Math.min(1,u*2.2)+u*u*h*.05;
- c.save();c.lineCap="round";c.strokeStyle="#1a1210";c.lineWidth=h*.05;c.beginPath();c.moveTo(x,y);c.lineTo(x,top-h*.03);c.stroke();c.strokeStyle="#c9974a";c.lineWidth=h*.022;c.stroke();
+// up: 1 at the top of the pole, 0 lowered to its foot.
+export function drawFlag(c,x,y,h,color,crest,stamp,up=1){
+ const w=h*.98,t=h*.52,high=y-h*.96,top=high+(1-up)*h*.5,wave=u=>Math.sin(u*7.2-stamp/310)*h*.045*Math.min(1,u*2.2)+u*u*h*.05;
+ c.save();c.lineCap="round";c.strokeStyle="#1a1210";c.lineWidth=h*.05;c.beginPath();c.moveTo(x,y);c.lineTo(x,high-h*.03);c.stroke();c.strokeStyle="#c9974a";c.lineWidth=h*.022;c.stroke();c.fillStyle="#e2b04a";c.beginPath();c.arc(x,high-h*.05,h*.04,0,7);c.fill();if(up<=0){c.restore();return;}c.globalAlpha=Math.min(1,up*3);
  const edge=(dy,back)=>{for(let i=0;i<=20;i++){const u=(back?20-i:i)/20;c.lineTo(x+u*w,top+wave(u)+dy);}};
  c.beginPath();edge(0);c.lineTo(x+w*.84,top+t/2+wave(.84));edge(t,true);c.closePath();c.fillStyle=color;c.fill();c.save();c.clip();
  // Folds run through the cloth: lit where it turns to the light, dark behind.
@@ -15,7 +16,7 @@ export function drawFlag(c,x,y,h,color,crest,stamp){
  c.fillStyle=f;c.fillRect(x,top-h*.2,w,t+h*.4);
  const g=c.createLinearGradient(0,top,0,top+t);g.addColorStop(0,"#ffffff12");g.addColorStop(1,"#0a061066");c.fillStyle=g;c.fillRect(x,top-h*.2,w,t+h*.4);
  c.restore();c.strokeStyle="#d9b061";c.lineWidth=h*.018;c.stroke();if(crest)crest(x+w*.42,top+t*.14+wave(.42),t*.7);
- c.fillStyle="#e2b04a";c.beginPath();c.arc(x,top-h*.05,h*.04,0,7);c.fill();c.restore();
+ c.restore();
 }
 
 function cloth(c,x,y,width,height,color,time,crest){
@@ -126,9 +127,10 @@ export function createPalace({doc,load}){
    const worn=whole(linen)?color??null:null;if(!copies.length||dyed!==worn)dress(worn);
    c.drawImage(copies[px*2<picture.px?px*4<picture.px?2:1:0],X,Y,W,H);return true;
   },
-  flag(c,color,crest,stamp){
-   if(crest)cloth(c,X+W*.502,Y+H*.426,W*.09,H*.25,color,stamp/1000,crest);
-   drawFlag(c,picture.tip.x,picture.tip.y,112,color,crest,stamp);
+  // up: how far the banners are raised, while the palace passes from clan to clan.
+  flag(c,color,crest,stamp,up=1){
+   if(crest&&up>.02){c.save();if(up<1){c.beginPath();c.rect(X+W*.4,Y+H*.42,W*.2,H*.27*up);c.clip();}cloth(c,X+W*.502,Y+H*.426,W*.09,H*.25,color,stamp/1000,crest);c.restore();}
+   drawFlag(c,picture.tip.x,picture.tip.y,112,color,crest,stamp,up);
   }
  };
 }

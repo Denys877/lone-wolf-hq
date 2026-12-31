@@ -116,7 +116,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(/^(settle|march:)/.test(command)&&["place_taken","district_full"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(/^(buy|haste|chest|week):/.test(command)&&["lair_unavailable","already_full","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("market-")&&["lot_gone","trade_limit","lair_unavailable","insufficient_gold","insufficient_materials"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
-  if(command.startsWith("move:")&&["lair_unavailable","cell_taken","insufficient_crystals"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
+  if((command.startsWith("strike:")&&why==="lair_unavailable"||command.startsWith("move:")&&["lair_unavailable","cell_taken","insufficient_crystals"].includes(why))&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("fort-")&&["lair_unavailable","insufficient_energy"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(command.startsWith("guard")&&["lair_unavailable","clan_full"].includes(why)&&!closed&&!state.pending){await session.refresh();return why;}
   if(closed||!command.startsWith("clan-")||state.pending||!clanError(why,language))return null;

@@ -38,6 +38,16 @@ const sounds={
  heal:t=>[523,659,784].forEach((f,i)=>tone(t+i*.08,{from:f,length:.4,peak:.08})),
  aim:t=>tone(t,{from:620,to:930,length:.25,peak:.07}),
  win:t=>[196,247,294,392].forEach((f,i)=>tone(t+i*.13,{from:f,length:.8,peak:.11,type:"triangle"})),
+ // The fights on the map: many hands at once, so every blow is quieter than in a duel.
+ horn:t=>{for(const [d,f,l] of [[0,147,.5],[.5,196,1.1]])for(const [k,p] of [[1,.12],[2,.05],[1.5,.03]])tone(t+d,{from:f*k*.97,to:f*k,length:l,peak:p,type:"sawtooth",shake:4});},
+ steps:t=>{for(let i=0;i<5;i++){const d=i*.055+Math.random()*.03;hiss(t+d,{from:420,to:130,length:.09,peak:.07,q:.8});tone(t+d,{from:82,to:48,length:.08,peak:.07});}},
+ cry:t=>{for(const [d,f] of [[0,150],[.05,190],[.09,235]]){tone(t+d,{from:f,to:f*1.5,length:.7,peak:.05,type:"sawtooth",shake:9});hiss(t+d,{from:f*4,to:f*6,length:.7,peak:.05,q:3});}},
+ shot:t=>{tone(t,{from:210,to:110,length:.07,peak:.08,type:"triangle"});hiss(t+.03,{from:3800,to:1300,length:.42,peak:.06,q:4});},
+ steel:t=>{const k=.85+Math.random()*.4;for(const [f,p] of [[1720,.05],[2610,.04],[4150,.025]])tone(t,{from:f*k,to:f*k*.98,length:.3,peak:p});hiss(t,{from:5200,to:2200,length:.05,peak:.1});},
+ shield:t=>{tone(t,{from:210,to:95,length:.16,peak:.2,type:"triangle"});hiss(t,{from:1500,to:380,length:.1,peak:.15,q:.8});tone(t,{from:910,to:880,length:.22,peak:.03});},
+ rubble:t=>{hiss(t,{from:900,to:120,length:.4,peak:.17,q:.5});tone(t,{from:88,to:36,length:.28,peak:.2});for(let i=0;i<4;i++)hiss(t+.14+i*.09+Math.random()*.04,{from:1700,to:600,length:.05,peak:.06,q:2});},
+ crackle:t=>{for(let i=0;i<7;i++)hiss(t+Math.random()*.85,{from:2600+Math.random()*2400,to:900,length:.03,peak:.045,q:1.5});hiss(t,{from:260,to:190,length:.9,peak:.03,q:.6});},
+ triumph:t=>{for(let n=0;n<3;n++)for(const f of [130,165,196])tone(t+n*.42,{from:f,to:f*1.35,length:.34,peak:.05,type:"sawtooth",shake:7});for(let n=0;n<3;n++)hiss(t+n*.42,{from:700,to:1100,length:.32,peak:.07,q:2});},
  loss:t=>[220,185,147].forEach((f,i)=>tone(t+i*.24,{from:f,to:f*.97,length:.8,peak:.1,type:"triangle"}))
 };
 // A phone lets the sound out only after a touch, so every touch wakes it.
@@ -45,3 +55,6 @@ export function wake(){try{start();}catch{/* No sound is no reason to stop. */}}
 export function play(name){
  try{if(Object.hasOwn(sounds,name)&&start())sounds[name](ctx.currentTime+.005);}catch{/* The embedded browser may refuse audio. */}
 }
+// The fights of the map have a switch of their own.
+const own="clan-empire.battle-sound";
+export const warSound={on(){try{return localStorage.getItem(own)!=="off";}catch{return true;}},set(on){try{localStorage.setItem(own,on?"on":"off");}catch{/* Only for this visit then. */}const box=globalThis.document?.getElementById("war-sound");if(box)box.checked=on;}};
