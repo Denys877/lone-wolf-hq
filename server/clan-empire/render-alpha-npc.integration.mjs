@@ -107,7 +107,7 @@ try{
  await act(s,man,"bell:ru");await sql.unsafe("update clan_empire.npc_profiles set lease=null,lease_until=null");
  assert.deepEqual((await hunt("ragnar")).slice(-1),["strike"],JSON.stringify((await w.logs("ragnar")).slice(-8)));
  const hit=await w.wolf("ragnar"),strike=hit.state.army.strike;assert.equal(strike.v,man.id);assert.ok(strike.there-Date.now()>=10*60000-5000);assert.equal((await sql.unsafe("select count(*)::int as n from clan_empire.npc_attack_limits where real"))[0].n,1);
- await new Promise(r=>setTimeout(r,1500));assert.ok(w.bells.some(x=>x[0]==="84001"&&x[2].includes("NPC Рагнар")),JSON.stringify(w.bells));
+ await new Promise(r=>setTimeout(r,1500));assert.ok(w.bells.some(x=>x[0]==="84001"&&x[2].includes("Рагнар Завоеватель")&&!x[2].includes("NPC")),JSON.stringify(w.bells));
  const alarm=await s.call(man.token,"snapshot/read-v2");assert.equal(alarm.lair.map.threats[0].name,"NPC Рагнар Завоеватель");
  // 15: while one is on the road nobody else goes there; 16: and nobody goes twice a day.
  assert.equal(await claim("fenrir",man.id),"together");
