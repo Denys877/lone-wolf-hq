@@ -37,6 +37,7 @@ async function verifySession(proof){
  if(!active.has(proof))throw Error("invalid_credentials");
  return {provider:"telegram",subject};
 }
+const quick=createForgeService({verifySession,store:createForgeStore(driver)});
 const handle=createCharacterApi({
  service:{get:async()=>null,register:async()=>null},allowedOrigins:[origin],rateLimit:async()=>true,
  inventoryService:createInventoryService({verifySession,store:createInventoryStore(driver,()=>assert.fail("missing stored rules"),{includeStats:true,enableForge:true})}),
@@ -45,7 +46,13 @@ const handle=createCharacterApi({
  huntService:createHuntService({verifySession,store:createHuntStore(driver,{random:()=>0}),enableLoot:true,enableRewards:true}),
  shopService:createSessionShop({sessions:{verify:verifySession},query:async(statement,params)=>({rows:await sql.unsafe(statement,params)})}),
  craftingService:createCraftingService({verifySession,store:createCraftingStore(driver),newItemId:randomUUID}),
- forgeService:createForgeService({verifySession,store:createForgeStore(driver)}),
+ // This base has no anvil of the alpha: the order of the screen goes to the quick upgrade of the
+ // same receipts. The anvil itself is checked by render-alpha-forge.integration.mjs.
+ forgeWorkService:async({proof,action,itemId,requestId})=>{
+  assert.equal(action,"upgrade:0");
+  const r=await quick({proof,itemId,requestId});
+  return {itemId:r.itemId,action,upgrade:r.upgrade,until:0,goldPaid:r.goldPaid,materials:{}};
+ },
  potionService:createPotionService({verifySession,store:createPotionStore(driver)}),
  bossService:createBossService({verifySession,store:createBossStore(driver)})
 });
@@ -109,7 +116,7 @@ try{
  await recover("training");
  await recover("hunt","forest_beast");
  const purchase=await recover("purchase","weapon_common");
- await recover("forge",purchase.itemId);
+ await recover("forge","upgrade:0@"+purchase.itemId);
  await recover("potion","health","buy");
  await recover("craft","weapon_common");
  await recover("boss","forest_guardian");
