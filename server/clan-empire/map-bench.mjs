@@ -40,7 +40,7 @@ const crest={n:Number(arg("palace",0)),battle:!!Number(arg("battle",0))};
 function forts(){
  const now=Date.now(),army=(k,c,h,start,there)=>({k,c,n:k==="me"?"Wolf":k,h,u:{scout:3,guard:4,fang:3},a:k==="me"?Number(arg("strength",60)):60,d:80,start,there,r:Number(arg("roll",7)),f:0});
  return {me:"me",clan:"ours",forts:[1,2,3,4].map(id=>({id,state:id>1?{}:{palace:true,clan:crest.n?"held":null,since:now-5*36e5,paid:now,truce:0,tired:0,squads:crest.n?[army("k0","held",others[0]?.home??home,now-9e6,now-8e6)]:[],
-  coming:mates.siege?[army("me","ours",home,mates.siege.start,mates.siege.there)]:scene==="crowd"?others.slice(1,5).map((o,i)=>army(o.key,i%2?"held":"ours",o.home,now-(4+i)*MIN,now+(1+i)*MIN)):[],gone:[],log:crest.battle?[{at:now-30000,name:"Wolf1",clan:"Red Fang",won:true}]:[]}})),
+  coming:mates.siege?[army("me","ours",home,mates.siege.start,mates.siege.there),...(mates.more??[]).map((m,i)=>({...army("me","ours",home,m.start,m.there),w:i+1}))]:scene==="crowd"?others.slice(1,5).map((o,i)=>army(o.key,i%2?"held":"ours",o.home,now-(4+i)*MIN,now+(1+i)*MIN)):[],gone:[],log:crest.battle?[{at:now-30000,name:"Wolf1",clan:"Red Fang",won:true}]:[]}})),
   clans:[{id:"held",name:arg("clan","Red Fang"),crest:crest.n||1},{id:"ours",name:"Grey Moon",crest:2}],members:[...others.slice(0,5).map((o,i)=>({k:o.key,c:i%2?"ours":"held",n:o.name})),{k:"me",c:"ours",n:"Wolf"}]};
 }
 // Banners of the clans; a scene may fill them in.

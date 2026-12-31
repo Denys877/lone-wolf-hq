@@ -1,7 +1,8 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {comingText,createAlarm,createPost,resultText} from "./alarm.mjs";
+import {hallText,siegeText,comingText,createAlarm,createPost,resultText} from "./alarm.mjs";
 import {newLair,cleanLair,lairView,BELLS} from "./lair/rules.mjs";
 import {emptyArmy} from "./lair/army.mjs";import {newHome} from "./lair/map.mjs";
+import {fortWorld,newsOf,settleForts} from "./lair/forts.mjs";
 import {createLairService} from "./lair/service.mjs";import {DEFAULT_RULES} from "./rules.mjs";
 import {STRIKE,canLive,SIZE} from "../../release/clan-empire-preview/map-world.mjs";
 const T=1800000000000,key="11111111-1111-4111-8111-111111111111",id="22222222-2222-4222-8222-222222222222";
@@ -45,4 +46,17 @@ test("the result comes after the battle, once, also when the server has slept",a
  const fresh=()=>createAlarm({post:async(...a)=>{sent.push(a);},look(){},clock:()=>T});
  fresh().seen(world(there+70000,{},9999));assert.match(sent[1][2],/отбило/);
  fresh().seen(world(there+3000000));fresh().seen(world(there+70000,{map:{...lair(1).map,struck:there}}));fresh().seen(null);assert.equal(sent.length,2,"too old, already seen by the player, no world");
+});
+test("the whole clan hears of the enemy at the palace and of the end of the battle, each in the own words and once",async()=>{
+ const A="a1",B="b1",now=T,sent=[],timers=[],rows=[["p1","11",A],["p2","22",A],["p3","33",A],["q1","44",B],["z","55",null]].map(([key,subject,clan])=>({key,subject,clan}));
+ const e={at:T-60000,name:"Тіто",clan:"Moon",won:false,c:B,o:A,foe:"Legion",n:30,a:200,duels:[{name:"W",n:9,d:50,won:false}],left:2,hurt:10,dead:5};
+ const raw=told=>({me:null,clan:null,forts:[1,2,3,4].map(id=>({id,state:id>1?{}:{palace:true,clan:A,since:1,paid:T,truce:0,tired:0,squads:[{k:"p1",c:A,n:"W",h:cells[0],u:{scout:0,guard:9,fang:0},a:9,d:50,start:1,there:2,r:5,f:0}],coming:[],gone:[],log:[e],heralds:{p1:"uk",p2:"off"},...(told?{told}:{})}})),
+  clans:[{id:A,name:"Legion",crest:1},{id:B,name:"Moon",crest:2}],members:rows.filter(r=>r.clan).map(r=>({k:r.key,c:r.clan,n:r.key}))});
+ let row=raw(),claims=0;const claim=async()=>{claims++;const w=settleForts(fortWorld(row),now).world,got=newsOf(w,now,1800000);if(got)row={...row,forts:row.forts.map(f=>f.id===1?{id:1,state:{...f.state,told:e.at}}:f)};return got;};
+ const alarm=createAlarm({post:async(...a)=>{sent.push(a);},look:async()=>{},claim,pause:async()=>{},clock:()=>T,after:(f,ms)=>timers.push(ms)});
+ const news={palace:A,foe:"Moon",name:"Тіто",there:T+12*60000,now};alarm.siege(news,{rows,forts:settleForts(fortWorld(row),now).world},"proof","44");alarm.siege(news,{rows,forts:settleForts(fortWorld(row),now).world},"proof","44");
+ await new Promise(r=>setTimeout(r,5));assert.deepEqual(sent.map(x=>[x[0],x[1]]),[["11","uk"],["33","ru"]]);assert.match(sent[0][2],/Moon.*Тіто.*12 хв/);assert.equal(timers[0],12*60000+3000);sent.length=0;
+ const map=()=>({now,players:rows,forts:row});await Promise.all([alarm.hall(map(),"proof"),alarm.hall(map(),"proof")]);await alarm.hall(map(),"proof");
+ assert.equal(claims,1);assert.deepEqual(sent.map(x=>x[0]).sort(),["11","33","44"]);assert.match(sent.find(x=>x[0]==="33")[2],/устоял.*2/);assert.match(sent.find(x=>x[0]==="44")[2],/Штурм/);
+ for(const l of BELLS){const all=[siegeText(l,"C","N",60000),...[[true,A],[true,B],[false,A],[false,B]].map(([won,clan])=>hallText(l,{...e,won},clan))];assert.equal(new Set(all).size,5);assert.ok(all.every(t=>!t.includes("undefined")&&!t.includes("${")));}
 });

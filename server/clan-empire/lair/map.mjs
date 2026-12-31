@@ -59,7 +59,7 @@ export function createDistrictMemory({query,burns=()=>0,ttl=4000,pause=1000,cloc
  const kept=new Map(),owed=new Map();
  const answer=(w,now)=>({...w.world,now:w.world.raw.now+Math.max(0,now-w.at)});
  async function load(proof,subject,district){
-  const from=clock(),result=await query(DISTRICT_SQL,[createHash("sha256").update(proof).digest("hex"),subject,district]);
+  const from=clock(),result=await query(DISTRICT_SQL,[createHash("sha256").update(proof).digest("hex"),subject,district],proof);
   if(result?.rows?.length!==1)throw Error("invalid_database_response");
   if(result.rows[0].world===null)throw Error("invalid_credentials");
   const fresh={world:digest(result.rows[0].world,burns),from,at:clock()};

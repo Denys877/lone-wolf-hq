@@ -13,6 +13,7 @@ import {createDistrictMemory,createMapService} from "./lair/map.mjs";
 import {FIRST} from "../../release/clan-empire-preview/district-world.mjs";
 import {burnsUntil} from "./lair/strikes.mjs";
 import {createAlarm} from "./alarm.mjs";
+import {fortWorld,newsOf,payments,saved as fortRows,settleForts} from "./lair/forts.mjs";
 import {createFireService} from "./lair/fire.mjs";
 import {createClanService} from "./lair/clan.mjs";
 import {createMarketService} from "./lair/market.mjs";
@@ -78,11 +79,16 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   return action("inventory",proof,(verifySession,driver)=>createInventoryService({verifySession,enableSale,store:createInventoryStore(driver,()=>{throw Error("missing_rules");},{includeStats:true,enableForge:true,enableAchievements:true,enableChronicle:true})})[method](proof,...args));
  };
  const shop=(method,proof,...args)=>action("shop",proof,(verify,driver,query)=>createSessionShop({sessions:{verify},query})[method](proof,...args));
- const alarm=post?createAlarm({post,look:(proof,subject)=>{districts.stale(proof);return districts.read(proof,subject,FIRST);}}):null;
- const districts=createDistrictMemory({burns:burnsUntil,query:async(s,p)=>{const r=await roleQuery("clan_empire_snapshot_v2_runtime",s,p);if(alarm)alarm.seen(r?.rows?.[0]?.world);return r;}});
+ const alarm=post?createAlarm({post,look:(proof,subject)=>{districts.stale(proof);return districts.read(proof,subject,FIRST);},claim:async(proof,late)=>await fortsAvailable()?action("hunt",proof,async(verify,d)=>createHuntStore(d,{persistLairs:true,persistForts:true}).transaction(await verify(proof),async tx=>{
+  await tx.lockCharacter();
+  const now=await tx.serverTime(),{world,income}=settleForts(fortWorld(await tx.readForts(true)),now),got=newsOf(world,now,30*60000);
+  if(got)await tx.saveForts({forts:fortRows(got.world),income:payments(income)});
+  return got;
+ })):null}):null;
+ const districts=createDistrictMemory({burns:burnsUntil,query:async(s,p,proof)=>{const r=await roleQuery("clan_empire_snapshot_v2_runtime",s,p),world=r?.rows?.[0]?.world;if(alarm){alarm.seen(world);void alarm.hall(world,proof);}return r;}});
  // The name of the attacker is on the map; the answer to the attacker does not wait for the message.
  async function ring(news,proof){
-  try{const {subject}=await sessions.verify(proof);districts.stale(proof);const w=await districts.read(proof,subject,FIRST),me=w.rows.find(r=>r.subject===subject);if(me)alarm.coming(news,String(me.name),proof,subject);}
+  try{const {subject}=await sessions.verify(proof);districts.stale(proof);const w=await districts.read(proof,subject,FIRST),me=w.rows.find(r=>r.subject===subject);if(news.palace)alarm.siege(news,{rows:w.rows,forts:settleForts(fortWorld(w.raw.forts),w.raw.now).world},proof,subject);else if(me)alarm.coming(news,String(me.name),proof,subject);}
   catch{console.error("BELL_FAILED");}
  }
  return createCharacterApi({service,presenceService:extended===true?presence.ping:undefined,playersService:ready("list"),friendService:ready("friend"),yardService:ready("yard"),

@@ -98,7 +98,7 @@ export function createBattles(){
 }
 export const resultOf=(f,w)=>f.won===null?w.wait:f.palace||!f.mine?f.won?w.broke:w.stood:f.atk.me?f.won?w.won:w.lost:f.won?w.fell:w.held;
 // One side: the crest of the clan or the face of the own wolf, the name, and how many when it is known.
-function sideRow({doc,add,to,label,s,w,snapshot}){
+export function sideRow({doc,add,to,label,s,w,snapshot}){
  const row=add("div",undefined,"fight-side",to),face=add("span",undefined,"fight-face",row);
  if(s.me&&snapshot){const body=snapshot.character,gear=snapshot.inventory?.items?.find(i=>i.equipped&&i.templateId.startsWith("armor_")),[x,y]=portrait({form:body.form,...(gear?{armor:gear.templateId.split("_")[1]}:{})}),img=add("span",undefined,"pl-wolf",add("span",undefined,"pl-face",face));img.style.backgroundPosition=x*20+"% "+y*100/(FORMS.length-1)+"%";}
  if(s.crest)face.append(crestNode(doc,s.crest));else if(!s.me)add("span","🐺","",face);
@@ -123,7 +123,7 @@ export function createWatchBar({doc,root,zoom,skip,exit,report,sound}){
    box.hidden=!f;if(!f){last=head="";return;}
    const w=battleWords(language),s=phaseOf({...f,dur:f.end},now),text=s.over?resultOf(f,w):w.stages[s.stage],key=[f.id,language].join("|"),state=[text,s.stage,s.over,f.won,sound.on()].join("|");
    if(key!==head){head=key;last="";vs.replaceChildren();for(const [i,o] of [f.atk,f.def].entries()){if(i)make("span","fight-mark",vs).textContent="⚔️";const q=make("div","",vs);if(o.crest)q.append(crestNode(doc,o.crest));const b=make("b","",q);b.textContent=(o.name??w.guards)+(o.n?" · 🐺 "+o.n:"");}box.setAttribute("aria-label",w.title);less.setAttribute("aria-label",w.away);more.setAttribute("aria-label",w.near);mute.setAttribute("aria-label",w.sound);jump.textContent=w.skip;see.textContent=w.report;out.textContent=w.exit;}
-   if(state===last)return;last=state;mark.textContent=text;dots.forEach((d,i)=>d.classList.toggle("on",i<=s.stage));mute.textContent=sound.on()?"🔊":"🔇";mute.setAttribute("aria-pressed",String(sound.on()));jump.hidden=s.over||f.won===null;see.hidden=!s.over||f.won===null||!f.mine||!!f.palace;
+   if(state===last)return;last=state;mark.textContent=text;dots.forEach((d,i)=>d.classList.toggle("on",i<=s.stage));mute.textContent=sound.on()?"🔊":"🔇";mute.setAttribute("aria-pressed",String(sound.on()));jump.hidden=s.over||f.won===null;see.hidden=!s.over||f.won===null||!f.mine;
   },
   close(){box.remove();}
  };

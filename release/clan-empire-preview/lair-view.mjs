@@ -36,7 +36,7 @@ function army(a){
  if(a.boss!==undefined)need(plain(a.boss)&&[a.boss.n,a.boss.dmg,a.boss.start,a.boss.there,a.boss.leave,a.boss.end].every(int));
  if(a.ward!==undefined)need(Array.isArray(a.ward)&&a.ward.every(h=>plain(h)&&Array.isArray(h.units)&&h.units.length===units.length&&[...h.units,h.from,h.until].every(int)&&h.until>=h.from));
  if(a.bonus.carry!==undefined)need(int(a.bonus.carry));
- if(a.fort!==undefined)need(plain(a.fort)&&!!fortOf(a.fort.f)&&[a.fort.n,a.fort.start,a.fort.there].every(int)&&(a.fort.units===undefined||Array.isArray(a.fort.units)&&a.fort.units.length===units.length&&a.fort.units.every(int)));
+ for(const k of [...(a.fort===undefined?[]:[a.fort]),...(a.more??[])])need(plain(k)&&!!fortOf(k.f)&&[k.n,k.start,k.there,k.w??0].every(int)&&(k.units===undefined||Array.isArray(k.units)&&k.units.length===units.length&&k.units.every(int)));
  if(a.parts!==undefined)need(Array.isArray(a.parts)&&a.parts.every(k=>plain(k)&&[k.n,k.start,k.end].every(int)&&k.end>=k.start));
  if(a.guard!==undefined)need(plain(a.guard)&&isCell(a.guard.home)&&typeof a.guard.name==="string"&&[a.guard.n,a.guard.start,a.guard.there,a.guard.end??0].every(int));
  need(a.raid===null||plain(a.raid)&&raids.includes(a.raid.id)&&[a.raid.n,a.raid.chance,a.raid.start,a.raid.end].every(int)&&a.raid.end>=a.raid.start&&(a.raid.lead===undefined||leaders.includes(a.raid.lead)));
@@ -50,6 +50,7 @@ function strikes(m){
 export function validateLair(l){
  need(plain(l)&&typeof l.founded==="boolean");
  if(!l.founded)return freeze(l);
+ need(l.herald===undefined||["","off","ru","uk","en","fr","zh","ar"].includes(l.herald));
  need(l.bell===undefined||["","ru","uk","en","fr","zh","ar"].includes(l.bell));
  need([l.wood,l.cap,l.rate,l.rest?.percent,l.rest?.readyAt].every(int)&&l.rate>0&&Array.isArray(l.buildings)&&l.buildings.length===ids.length);
  for(const b of [l.build,l.second??null])need(b===null||plain(b)&&all.includes(b.id)&&level(b.to,b.id)&&int(b.start)&&int(b.end)&&b.end>=b.start&&(b.crystalMs===undefined||int(b.crystalMs)&&b.crystalMs>0));

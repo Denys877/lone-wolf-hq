@@ -93,10 +93,12 @@ const pairOf=(f,m,t)=>{const x=(t-.4*f.dur)/BEAT+hash(m.i,7);return {n:Math.floo
 // Everything one man does at the moment t: where he stands, which picture he shows, what his blow meets.
 export function manAt(f,S,m,t){
  const D=f.dur,E=f.end??D,over=t>=E,won=f.won,late=m.o*350,front=m.foe!==null,centre=f.x+(f.side??0)*132;
- const end=!over||m.wall?null:m.side?won===true?[E+60+late,E+1700+late,m.home]:[E+3700,E+5300,m.home]:won===true?[E+3800+late,E+TAIL-100,m.from]:[E+100+late,E+2700+late,m.from];
+ const end=!over||m.wall?null:m.side?won===true?[E+60+late,E+1700+late,m.home]:[E+3700,E+5300,m.home]:won===true?f.palace?[E+2300+late,E+4300+late,{x:S.gate.x+(m.o-.5)*50,y:S.gate.y-76}]:[E+3800+late,E+TAIL-100,m.from]:[E+100+late,E+2700+late,m.from];
  const p=placeAt(m,t,end),q={x:p.x,y:p.y,go:p.go,dx:p.dx,dy:p.dy,frame:0,lean:0,flip:m.side===1,alpha:1,hit:null,cut:null};
  if(m.kind==="bow"||m.walls&&!front)q.flip=m.side?p.x>centre-(m.wall?0:1):p.x>centre+8;
  if(m.side&&!m.wall)q.alpha=over?won===true?1-soft((t-E-1300-late)/500):1-soft((t-E-5000)/500):soft(t/(.05*D));
+ // Those who have taken the palace walk in through its gate.
+ if(!m.side&&f.palace&&over&&won===true)q.alpha=1-soft((t-E-3850-late)/450);
  if(m.wall)q.alpha=over?won===true?1-soft((t-E-200-late)/600):1-soft((t-E-5000)/500):soft(t/600);
  if(p.go){
   // The last steps of a charge are made with the weapon raised.
@@ -106,7 +108,7 @@ export function manAt(f,S,m,t){
  }
  if(m.kind==="banner")return q;
  if(over){
-  const cheer=won===null?false:m.side?won===false&&t>E+300+late&&t<E+3700:won===true&&t<E+3800;
+  const cheer=won===null?false:m.side?won===false&&t>E+300+late&&t<E+3700:won===true&&t<E+(f.palace?2300:3800);
   if(cheer&&(m.kind==="lead"||((t-E)/640+m.o)%1<.66)){q.frame=RAISED[m.kind];q.y-=3*Math.abs(Math.sin((t-E)/170+m.o*5));}
   return q;
  }

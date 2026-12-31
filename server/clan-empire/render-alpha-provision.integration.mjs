@@ -769,14 +769,24 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  for(const x of [account.account_id,otherAccount,thirdAccount])await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{army,units}','{\"scout\":0,\"guard\":0,\"fang\":300}') where account_id=$1",[x]);
  const goId=randomUUID(),sent=await Promise.all([a.v04.lair("fort-send:1:0.0.150",goId),b.v04.lair("fort-send:1:0.0.150",goId)]);assert.deepEqual(sent[0],sent[1]);
  await Promise.all([third.v04.lair("fort-send:1:0.0.100",randomUUID())]);await unthrottle();
- await assert.rejects(a.v04.lair("fort-send:1:0.0.3",randomUUID()),/lair_unavailable/);await assert.rejects(a.v04.lair("fort-home",randomUUID()),/lair_unavailable/);
+ await assert.rejects(a.v04.lair("fort-send:1:0.0.151",randomUUID()),/lair_unavailable/);await assert.rejects(a.v04.lair("fort-home",randomUUID()),/lair_unavailable/);
  assert.deepEqual((await rows()).map(r=>(r.state.coming??[]).length),[2,0,0,0]);await forgotten();const way=await forts(other);assert.equal(way.moving.length,2);assert.equal(way.me,null);
  // Three hours pass: dice that win are put into the saved squads.
  const past=async(ms,win)=>{for(const r of await rows()){if(!r.state.coming)continue;const back=l=>l.map(x=>({...x,...(x.start!==undefined?{start:x.start-ms,there:x.there-ms,...(win?{r:3}:{})}:{at:x.at-ms})}));
   await owner.unsafe("update clan_empire.forts set state=$2::text::jsonb where id=$1",[r.id,JSON.stringify({...r.state,since:Math.max(0,r.state.since-ms),paid:Math.max(0,r.state.paid-ms),truce:Math.max(0,r.state.truce-ms),coming:back(r.state.coming),squads:back(r.state.squads),gone:back(r.state.gone)})]);}};
- await past(3*3600000+600000,true);await forgotten();const seen=await forts(a),same=await forts(other);
+ await past(3*3600000+600000,true);await forgotten();rung.length=0;await owner.unsafe("update clan_empire.forts set state=state-'told' where id=1");const seen=await forts(a),same=await forts(other);
+ for(let i=0;i<40&&rung.length<2;i++)await new Promise(r=>setTimeout(r,50));
  assert.deepEqual(seen.list.map(f=>f.owner?.name??null),["Ночная стая"]);assert.deepEqual(same.list.map(f=>f.squads.length),seen.list.map(f=>f.squads.length));assert.equal(seen.list[0].squads.length,2);assert.equal(seen.me.phase,"in");
  for(const x of [account.account_id,thirdAccount,otherAccount,ours,theirs])assert.ok(!JSON.stringify(seen).includes(x));
+ // The bot tells the whole clan of the taken palace, once, however many read the map; the report is for the clans that fought.
+ {const e=seen.list[0].log[0];assert.equal(e.report.side,"atk");assert.equal(e.report.duels[0].won,true);assert.equal(same.list[0].log[0].report,undefined);
+  if(Date.now()-e.at<1700000){assert.equal(new Set(rung.map(m=>m[0])).size,2);assert.equal(rung.length,2);}
+  else{assert.deepEqual(rung,[],"too old to tell");await owner.unsafe("update clan_empire.forts set state=state||$1::text::jsonb where id=1",[JSON.stringify({log:[{at:Date.now()-60000,name:"W",clan:"Ночная стая",won:true,c:ours,o:null,foe:null,n:9,a:9,duels:[{d:9,won:true}],left:1}]})]);await forgotten();await forts(a);await forts(third);for(let i=0;i<40&&rung.length<2;i++)await new Promise(r=>setTimeout(r,50));await forgotten();await forts(a);await new Promise(r=>setTimeout(r,200));
+   assert.equal(rung.length,2);assert.equal(new Set(rung.map(m=>m[0])).size,2);assert.ok(rung.every(m=>m[2].includes("🏆")));assert.ok((await rows())[0].state.told>0);}
+ }
+ // A second squad of the same wolf follows the first and comes home with it.
+ await unthrottle();const extra=randomUUID(),more=await Promise.all([a.v04.lair("fort-send:1:0.0.50",extra),b.v04.lair("fort-send:1:0.0.50",extra)]);assert.deepEqual(more[0],more[1]);assert.equal((await a.readSnapshot()).lair.army.more.length,1);await past(3*3600000+600000,true);await forgotten();assert.deepEqual((await forts(a)).mine.map(m=>m.phase),["in","in"]);
+ assert.equal((await a.v04.lair("herald:uk",randomUUID())).herald,"uk");assert.equal((await a.readSnapshot()).lair.herald,"uk");await unthrottle();
  // The prize: two devices, one payment; the other clan gets nothing; a second try is refused.
  {await unthrottle();assert.ok(seen.prize>Date.now());assert.equal(same.prize,undefined);const was=(await a.readSnapshot()).wallet,prizeId=randomUUID(),two=await Promise.all([a.v04.lair("fort-prize",prizeId),b.v04.lair("fort-prize",prizeId)]);assert.deepEqual(two[0],two[1]);await unthrottle();
   for(const e of [a,b,other])await assert.rejects(e.v04.lair("fort-prize",randomUUID()),/lair_unavailable/);const then=await a.readSnapshot();assert.deepEqual([then.wallet.gold-was.gold,then.wallet.crystals-was.crystals,then.lair.palace],[1000,15,true]);
@@ -796,7 +806,7 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  assert.deepEqual(await bank(),{level:2,gold:25000,wood:7000});await clan(a,"grow:3");assert.deepEqual(await bank(),{level:3,gold:5000,wood:1000});assert.equal((await page(a)).mine.level,3);await unthrottle();
  }
  await owner.unsafe("update clan_empire.forts set state='{}'");await owner.unsafe("update clan_empire.clans set gold=100,wood=50 where id=$1",[ours]);await unthrottle();
- console.log("PASS palace: hidden before, one squad and one battle for every device, a truce for the other clan, treasury paid once, everybody home, tables out of reach.");
+ console.log("PASS palace: hidden before, one battle for every device, a second squad, one message to each of the clan, a truce for the other clan, treasury paid once, everybody home, tables out of reach.");
  }
  // The fire: real events with their own dates, once across devices, for the pack only.
  {

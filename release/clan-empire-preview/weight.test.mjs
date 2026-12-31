@@ -33,7 +33,8 @@ test("the code of the game stays light",async()=>{
  // 131 with the roads and the card of a squad on the map, fetched with the map only.
  // 133 with the panel of an attack and the plates that give way to each other, fetched with the map only.
  // 135 with the fights on the map: the scene and the watching with its report, fetched with the map only.
- assert.ok(modules.length<=135,"modules: "+modules.length);
+ // 136 with the report of the palace and the triumph of those who took it, fetched with the map only.
+ assert.ok(modules.length<=136,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
@@ -78,5 +79,7 @@ test("the code of the game stays light",async()=>{
  // 686 with the panel of an attack, the defense card, the wedge and the plates (684 measured), words and help in six languages.
  // 712 with the fights on the map (710 measured): the scene, the fighters, arrows and sparks 11, the panel, the watching and the report 8,
  // the sounds, the shield that throws back and the help in six languages the rest; all but the help comes with the map only.
- assert.ok(total<=712,"compressed KB: "+total);
+ // 720 with the news of the palace (717 measured): several squads of one wolf, the report of all duels, the triumph with its music (the file itself is
+ // fetched after a victory only), the switch of the messages and the help in six languages.
+ assert.ok(total<=720,"compressed KB: "+total);
 });

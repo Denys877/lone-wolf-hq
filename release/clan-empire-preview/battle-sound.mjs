@@ -55,6 +55,8 @@ export function wake(){try{start();}catch{/* No sound is no reason to stop. */}}
 export function play(name){
  try{if(Object.hasOwn(sounds,name)&&start())sounds[name](ctx.currentTime+.005);}catch{/* The embedded browser may refuse audio. */}
 }
+// The audio of the page for a longer piece, or null when sounds are off.
+export const audio=()=>start();
 // The fights of the map have a switch of their own.
 const own="clan-empire.battle-sound";
 export const warSound={on(){try{return localStorage.getItem(own)!=="off";}catch{return true;}},set(on){try{localStorage.setItem(own,on?"on":"off");}catch{/* Only for this visit then. */}const box=globalThis.document?.getElementById("war-sound");if(box)box.checked=on;}};

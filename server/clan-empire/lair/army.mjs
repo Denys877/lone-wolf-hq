@@ -38,6 +38,10 @@ export const isGuard=k=>plain(k)&&/^[0-9a-f]{8}$/.test(k.id)&&typeof k.v==="stri
 // A part of the squad called home from the palace: the healthy walk in at end, the wounded lie down then.
 export const MAX_PARTS=5;
 const isPart=k=>plain(k)&&isSquad(k.units)&&isSquad(k.hurt)&&total(k.units)+total(k.hurt)>0&&[k.start,k.end,k.until].every(whole)&&k.start<=k.end&&k.end<=k.until;
+const isPost=k=>plain(k)&&[1,2,3,4].includes(k.f)&&isSquad(k.units)&&whole(k.start)&&whole(k.there)&&k.there>=k.start&&[0,1,2].includes(k.w??0);
+// The squads sent to the palace: the first in "fort", the others in "more".
+export const postsOf=a=>a.fort?[a.fort,...(a.more??[])]:[];
+export const withPosts=({more:_,...a},list)=>({...a,fort:list[0]??null,...(list.length>1?{more:list.slice(1)}:{})});
 export function cleanArmy(a){
  if(a===undefined)return emptyArmy();
  const leaders=cleanLeaders(a?.leaders);
@@ -47,7 +51,7 @@ export function cleanArmy(a){
   a.strike!==undefined&&a.strike!==null&&!isStrike(a.strike)||
   a.guard!==undefined&&a.guard!==null&&!isGuard(a.guard)||
   a.boss!==undefined&&a.boss!==null&&!isHunt(a.boss)||
-  a.fort!==undefined&&a.fort!==null&&(!plain(a.fort)||![1,2,3,4].includes(a.fort.f)||!isSquad(a.fort.units)||!whole(a.fort.start)||!whole(a.fort.there)||a.fort.there<a.fort.start)||
+  a.fort!==undefined&&a.fort!==null&&!isPost(a.fort)||a.more!==undefined&&(!a.fort||!Array.isArray(a.more)||a.more.length>2||!a.more.every(isPost))||
   a.parts!==undefined&&(!Array.isArray(a.parts)||a.parts.length>MAX_PARTS||!a.parts.every(isPart))||
   a.train!==null&&(!plain(a.train)||!UNITS.includes(a.train.unit)||!whole(a.train.n)||!span(a.train))||
   a.raid!==null&&(!plain(a.raid)||!Object.hasOwn(RAIDS,a.raid.id)||!isSquad(a.raid.units)||!span(a.raid)||!whole(a.raid.chance)||a.raid.chance>95||
@@ -69,7 +73,8 @@ export function addHurt(hurt,entry){
  if(hurt.length<8)return [...hurt,entry];
  const [a,b,...rest]=hurt;return [{units:join(a.units,b.units),from:Math.min(a.from??a.until,b.from??b.until),until:Math.max(a.until,b.until)},...rest,entry];
 }
-export const headcount=a=>total(a.units)+(a.train?.n??0)+(a.raid?total(a.raid.units):0)+(a.march?total(a.march.units):0)+(a.strike?total(a.strike.units):0)+(a.boss?total(a.boss.units):0)+(a.fort?total(a.fort.units):0)+(a.guard?total(a.guard.units):0)+(a.parts??[]).reduce((n,k)=>n+total(k.units)+total(k.hurt),0)+a.hurt.reduce((n,h)=>n+total(h.units),0);
+const postView=k=>({f:k.f,...(k.w?{w:k.w}:{}),n:total(k.units),units:UNITS.map(id=>k.units[id]),start:k.start,there:k.there});
+export const headcount=a=>total(a.units)+(a.train?.n??0)+(a.raid?total(a.raid.units):0)+(a.march?total(a.march.units):0)+(a.strike?total(a.strike.units):0)+(a.boss?total(a.boss.units):0)+postsOf(a).reduce((n,k)=>n+total(k.units),0)+(a.guard?total(a.guard.units):0)+(a.parts??[]).reduce((n,k)=>n+total(k.units)+total(k.hurt),0)+a.hurt.reduce((n,h)=>n+total(h.units),0);
 export const capacity=(level,bonus)=>level?CAPACITY[level]+bonus.places:0;
 export function squadPower(units,bonus){
  const sum=key=>UNITS.reduce((n,id)=>n+units[id]*UNIT[id][key],0);
@@ -113,7 +118,7 @@ export function armyView(a,level,lead,teach,stats,wins){
   ...(a.march?{march:{p:a.march.p,n:total(a.march.units),units:UNITS.map(id=>a.march.units[id]),chance:a.march.chance,start:a.march.start,there:a.march.there,leave:a.march.leave,end:a.march.end}}:{}),
   ...(a.strike?{strike:{home:a.strike.home,name:a.strike.name,n:total(a.strike.units),units:UNITS.map(id=>a.strike.units[id]),start:a.strike.start,there:a.strike.there,leave:a.strike.leave,end:a.strike.end}}:{}),
   ...(a.boss?{boss:{n:total(a.boss.units),units:UNITS.map(id=>a.boss.units[id]),dmg:a.boss.dmg,start:a.boss.start,there:a.boss.there,leave:a.boss.leave,end:a.boss.end}}:{}),
-  ...(a.fort?{fort:{f:a.fort.f,n:total(a.fort.units),units:UNITS.map(id=>a.fort.units[id]),start:a.fort.start,there:a.fort.there}}:{}),
+  ...(a.fort?{fort:postView(a.fort),...(a.more?.length?{more:a.more.map(postView)}:{})}:{}),
   ...(a.parts?.length?{parts:a.parts.map(k=>({n:total(k.units)+total(k.hurt),start:k.start,end:k.end}))}:{}),
   ...(a.guard?{guard:{home:a.guard.home,name:a.guard.name,n:total(a.guard.units),units:UNITS.map(id=>a.guard.units[id]),start:a.guard.start,there:a.guard.there,...(a.guard.end===undefined?{}:{end:a.guard.end})}}:{}),
   minSquad:MIN_SQUAD,raids:Object.keys(RAIDS).map(id=>({id,...raidOffer(id,a.units,bonus),

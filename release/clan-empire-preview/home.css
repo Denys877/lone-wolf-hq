@@ -253,7 +253,7 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .fight-facts{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:0 0 8px;font-size:.875rem}
 .fight-facts div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #3b3549}
 .fight-facts dt{color:#b9b09b}
-.fight-facts dd{margin:0;color:#fff0c9;font-weight:700}
+.fight-facts dd{margin:0;font-size:.875rem;color:#fff0c9;font-weight:700}
 .world-card .world-log-see{display:inline-block;width:auto;min-height:44px;margin:0;padding:4px 8px;border:0;border-image:none;background:none;color:#e5c582;font-size:.75rem;text-decoration:underline}
 .world-log .world-bell{border-color:#c0392f;background:linear-gradient(#3a1414f2,#1a0b0df2);color:#ffe3d8}
 .world-watching>:is(.world-log,.world-aside,.world-home){display:none}
@@ -440,3 +440,22 @@ body[data-view=hunt] #action-panel>.hunt-story{margin:0;padding:0;border:0;borde
 .palace-wide{padding:0;background:#080913;border:1px solid #967346;border-radius:12px;width:min(96vw,135dvh);max-width:96vw;overflow:hidden}
 .palace-wide::backdrop{background:#05040aed}
 .palace-wide button{width:44px;height:44px;cursor:pointer}
+.fight-steps-list{display:grid;gap:4px;margin:4px 0 8px;padding:0;list-style:none;counter-reset:duel}
+.fight-steps-list li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 8px;padding:8px;border:1px solid #6a5330;border-radius:8px;background:linear-gradient(#1c1418,#100c12);font-size:.875rem;counter-increment:duel}
+.fight-steps-list li:before{content:counter(duel);grid-row:1/3;color:#e5c582;font-weight:700}
+.fight-steps-list li.stood{border-color:#3f5a86}
+.fight-steps-list b{overflow:hidden;color:#f3e6c8;text-overflow:ellipsis}
+.fight-steps-list .fight-role{grid-column:2}
+.fight-steps-list .fight-end{grid-area:1/3/3/4;color:#f3e6c8;font-size:.75rem;text-align:end}
+.world-triumph{position:absolute;z-index:4;inset:0;display:grid;align-items:end;justify-items:center;padding:12px;background:radial-gradient(circle at 50% 38%,#ffcf6a2e,#0000 48%),linear-gradient(#0000 55%,#0a0608d9);animation:triumph-in .5s ease-out}
+.triumph-plaque{display:grid;justify-items:center;gap:4px;width:100%;max-width:400px;padding:12px 16px;border:1px solid #b98a3e;border-radius:12px;background:linear-gradient(#2a1a14f2,#0f0b10f5);box-shadow:inset 0 0 0 2px #0a0608,inset 0 0 24px #ffb84a33,0 8px 24px #000c;color:#f3e6c8;text-align:center}
+.triumph-plaque .clan-crest{width:64px;height:64px;margin-top:-48px;filter:drop-shadow(0 4px 8px #000)}
+.triumph-plaque h2{margin:0;color:#ffd98a;font-size:2rem;line-height:1.2;letter-spacing:.08em;text-shadow:0 0 16px #ffb84a99,0 2px 2px #000}
+.triumph-plaque p{margin:0}
+.triumph-clan{color:#ffe9b8;font-size:1.25rem}
+.triumph-who{color:#b9b09b;font-size:.875rem}
+.triumph-plaque .world-two{width:100%}
+.triumph-plaque button{min-height:48px;margin:0;padding:8px;border:1px solid #6a5330;border-radius:8px;background:#1b1418;color:#f3e6c8;font:inherit}
+.triumph-plaque .world-send{border-color:#c9974a;background:linear-gradient(#5a3a1c,#2c1a10);color:#ffe9b8}
+@keyframes triumph-in{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.world-triumph{animation:none}}

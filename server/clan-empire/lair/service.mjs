@@ -1,7 +1,7 @@
 import {restoreHealth} from "../health.mjs";
 import {progression,restoreEnergy} from "../rules.mjs";
 import {combatStats} from "../combat-stats.mjs";
-import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,MAX_PARTS,total,capacity,headcount,heroBonus,squadPower,raidOffer,finishRaid,addHurt,wound,joinUnits} from "./army.mjs";
+import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,MAX_PARTS,total,capacity,headcount,heroBonus,squadPower,raidOffer,finishRaid,addHurt,wound,joinUnits,postsOf,withPosts} from "./army.mjs";
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
 import {applyStrikes,settleStrikes,dismiss,guardRows,guarded,guardsAt,wounds,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
 import {WALL_PRIZE,TRAPS_PER,isTrapOrder,trapCost} from "../../../release/clan-empire-preview/wall-world.mjs";
@@ -12,7 +12,7 @@ import {forget,leading,learn,quicker} from "./paths.mjs";
 import {isPathOrder} from "../../../release/clan-empire-preview/path-world.mjs";
 import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from "./world-boss.mjs";
 import {parseClan,politeClan} from "./clan.mjs";
-import {comeHome,fortBonus,fortWorld,payments,recall,recallPart,saved as fortRows,sendTo,settleForts,prizeUntil} from "./forts.mjs";
+import {allOf,comeHome,fortBonus,setHerald,fortWorld,payments,recall,recallPart,saved as fortRows,sendTo,settleForts,prizeUntil} from "./forts.mjs";
 import {FORT,FORT_PRIZE,fortOf,fortWalk,landOf} from "../../../release/clan-empire-preview/fort-world.mjs";
 import {CIRCLE,circlePay,GIFTS,parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
 import {CLAN,CLAN_TASKS,GIVE} from "../../../release/clan-empire-preview/clan-world.mjs";
@@ -33,7 +33,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "guard:CELL:SCOUTS.GUARDS.FANGS" | "guard-back" | "guard-home" (a squad in the lair of a clanmate) |
 // "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-part:SCOUTS.GUARDS.FANGS" | "fort-home" | "fort-prize" (the palace) |
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
-// "bell:LANGUAGE" | "bell:off" (messages of the bot about raids) |
+// "bell:LANGUAGE" | "bell:off" (messages of the bot about raids) | "herald:LANGUAGE" | "herald:off" (about the palace of the clan) |
 // "traps:FROM:TO" (traps of the palisade) |
 // "dust-day" | "dust:BUILDING.LEVEL|train|heal:SIZE" (moon dust) |
 // "market-..." (see market-world.mjs) |
@@ -52,7 +52,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const buy=parseBuy(String(command));
   const trade=parseMarket(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!trade||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="bell:off"||action==="bell"&&BELLS.includes(id)&&command==="bell:"+id||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isHasteOrder(String(command))||isGiftOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
+  const known=!!clan||!!trade||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="bell:off"||action==="bell"&&BELLS.includes(id)&&command==="bell:"+id||action==="herald"&&(id==="off"||BELLS.includes(id))&&command==="herald:"+id||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isHasteOrder(String(command))||isGiftOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="fort-part"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="fort-part:"+id||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
@@ -100,6 +100,12 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    // Raids that have arrived come first: every action sees what they left.
    const raids=saved.map&&typeof tx.readStrikes==="function"?strikeRows(await tx.readStrikes()):[];
    const s=settleLair(await settleStrikes(tx,saved,raids,now),now),{rules}=character,hero=progression(character.state.totalXp,rules);
+   if(action==="herald"){
+    if(typeof tx.readForts!=="function")unavailable();
+    const {world,income}=settleForts(fortWorld(await tx.readForts(true)),now);
+    await tx.saveForts({forts:fortRows(setHerald(world,id)),income:payments(income)});
+    return finish({...s,herald:id},{herald:id});
+   }
    if(action==="bell"){const {bell:_,...rest}=s;return finish(id==="off"?rest:{...rest,bell:{l:id,to:identity.subject}},{bell:id});}
    // Everything is checked before the first payment.
    const pay=async({gold,wood,materials})=>{
@@ -341,8 +347,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    }
    if(["fort-send","fort-back","fort-part","fort-home"].includes(action)){
     if(!s.map||typeof tx.readForts!=="function")unavailable();
-    const mine=army.fort;
-    if(!mine!==(action==="fort-send"))unavailable();
+    const posts=postsOf(army);
+    if(action==="fort-send"?posts.length>=FORT.waves:!posts.length)unavailable();
     const {world,income}=settleForts(fortWorld(await tx.readForts(true)),now),keep=next=>tx.saveForts({forts:fortRows(next),income:payments(income)});
     if(action==="fort-back"){
      const out=recall(world,now);
@@ -351,27 +357,34 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      return finish(s,{end:out.end});
     }
     if(action==="fort-part"){
-     const u=Object.fromEntries(id.split(".").map((n,i)=>[UNITS[i],Number(n)])),parts=army.parts??[],out=parts.length<MAX_PARTS?recallPart(world,u,now):null;
+     const u=Object.fromEntries(id.split(".").map((n,i)=>[UNITS[i],Number(n)])),parts=army.parts??[],fits=k=>UNITS.every(x=>k.units[x]>=u[x])&&total(k.units)-total(u)>=MIN_SQUAD&&allOf(world,world.me).some(p=>p.w===(k.w??0)&&p.phase==="in"),mine=posts.find(fits),out=mine&&parts.length<MAX_PARTS?recallPart(world,u,now,mine.w??0):null;
      if(!out)unavailable();
      await keep(out.world);
-     return finish({...s,army:{...army,fort:{...mine,units:out.rest},parts:[...parts,{units:out.healthy,hurt:out.wounded,start:now,end:out.end,until:out.end+quicker(s,"herbs",leadership().heal)}]}},{end:out.end});
+     return finish({...s,army:{...withPosts(army,posts.map(k=>k===mine?{...k,units:out.rest}:k)),parts:[...parts,{units:out.healthy,hurt:out.wounded,start:now,end:out.end,until:out.end+quicker(s,"herbs",leadership().heal)}]}},{end:out.end});
     }
     if(action==="fort-home"){
-     const out=comeHome(world,mine,now);
-     if(!out)unavailable();
-     const hurt=total(out.wounded);
-     await keep(out.world);
-     return finish({...s,army:{...army,fort:null,units:joinUnits(army.units,out.healthy),hurt:hurt?addHurt(army.hurt,{units:out.wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)}):army.hurt}},{f:mine.f,why:out.why,wounded:hurt,...(out.dead?{dead:out.dead}:{})});
+     // Every squad that has reached the gate comes in at once.
+     let next=world,units=army.units,hurt=army.hurt,wounded=0,dead=0,why=null;const left=[];
+     for(const k of posts){
+      const out=comeHome(next,k,now);
+      if(!out){left.push(k);continue;}
+      const n=total(out.wounded);next=out.world;units=joinUnits(units,out.healthy);wounded+=n;dead+=out.dead??0;why??=out.why;
+      if(n)hurt=addHurt(hurt,{units:out.wounded,from:now,until:now+quicker(s,"herbs",leadership().heal)});
+     }
+     if(why===null)unavailable();
+     await keep(next);
+     return finish({...s,army:{...withPosts(army,left),units,hurt}},{f:1,why,wounded,...(dead?{dead}:{})});
     }
     const f=Number(id),units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)]));
     if(s.levels.den<FORT.den||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u]))unavailable();
-    const there=now+fortWalk(s.map.home,fortOf(f).cell),next=sendTo(world,f,{units,power:squadPower(units,await lead()),home:s.map.home,now,there,dice:Math.floor(random()*2147483646)});
+    const there=now+fortWalk(s.map.home,fortOf(f).cell),used=posts.map(k=>k.w??0),w=[0,1,2].find(n=>!used.includes(n)),target=world.forts.find(x=>x.id===f),next=sendTo(world,f,{w,used,units,power:squadPower(units,await lead()),home:s.map.home,now,there,dice:Math.floor(random()*2147483646)});
     if(!next)unavailable();
     const have=restoreEnergy(character.state,now,rules);
     if(have.energy<FORT.energy)throw Error("insufficient_energy");
     await tx.saveState({...character.state,...have,energy:have.energy-FORT.energy});
     await keep(next);
-    return finish({...s,army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),fort:{f,units,start:now,there,...(world.forts.find(x=>x.id===f).clan===world.clan?{}:{mortal:true})}}},{end:there});
+    if(tell&&target.clan&&target.clan!==world.clan)tell({palace:target.clan,foe:world.clans.get(world.clan).name,name:world.members.get(world.me).name,there,now});
+    return finish({...s,army:{...withPosts(army,[...posts,{f,...(w?{w}:{}),units,start:now,there,...(target.clan===world.clan?{}:{mortal:true})}]),units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]]))}},{end:there});
    }
    if(["settle","move","march","collect"].includes(action)){
     if(typeof tx.lockHomes!=="function")unavailable();

@@ -2,6 +2,8 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
+import {createTriumph} from "./palace-news.mjs";
+import {firstPost,postsAt} from "./fort-view.mjs";
 import {STRIKE} from "./map-world.mjs";
 import {CELLS,STAGES,TAIL,arrowsAt,blowOf,kindsOf,lengthOf,manAt,phaseOf,soundsOf,stageFight} from "./map-fight.mjs";
 import {battleWords,createBattles,raidWon,resultOf} from "./battle-watch.mjs";
@@ -94,4 +96,21 @@ test("every part of a map card is put somewhere: a part without a place broke th
  const text=readFileSync(new URL("./map-view.mjs",import.meta.url),"utf8");
  assert.deepEqual(text.match(/[^.\w]make\("[a-z0-9]+"(,"[^"]*")?\)/g)??[],[]);
  assert.match(text,/see\(add\("span"/);
+});
+test("those who take the palace walk into its gate, and the squads of a raid still go home",()=>{
+ const base={id:"p",x:0,y:0,start:0,dur:20000,end:20000,level:10,won:true,palace:true,atk:{kinds:["sword","spear","shield","sword"],banner:true},def:{kinds:["shield","bow"]}},S=stageFight(base);
+ for(const m of S.men.filter(m=>!m.side)){const q=manAt(base,S,m,20000+4800);assert.ok(q.alpha<.05&&Math.hypot(q.x-S.gate.x,q.y-S.gate.y)<100);}
+ const raid={...base,palace:false,level:5},R=stageFight(raid);assert.ok(R.men.filter(m=>!m.side).every(m=>manAt(raid,R,m,24800).alpha===1));
+});
+test("the triumph is due once for every taken palace, for the clan that holds it",()=>{
+ const T=1800000000000,entry={at:T,name:"W",clan:"Grey",won:true,report:{side:"atk"}},fort={owner:{name:"Grey",mine:true},log:[entry]},kept={};
+ const win={localStorage:{getItem:k=>kept[k]??null,setItem:(k,v)=>{kept[k]=v;}}},t=()=>createTriumph({doc:{},root:null,win,report(){}});
+ assert.equal(t().due(fort,T+5000),entry);assert.equal(t().due({...fort,owner:{name:"Grey"}},T+5000),null);assert.equal(t().due({...fort,owner:null},T+5000),null);
+ assert.equal(t().due({...fort,log:[{...entry,won:false}]},T+5000),null);assert.equal(t().due({...fort,log:[{...entry,report:{side:"def"}}]},T+5000),null);assert.equal(t().due(fort,T+25*3600000),null);
+ kept["clan-empire.palace-victory"]=String(T);assert.equal(t().due(fort,T+5000),null);
+});
+test("the line about the palace speaks of the squad that waits at the gate first",()=>{
+ const own=[{f:1,n:9,start:1,there:50},{f:1,w:1,n:5,start:1,there:90},{f:1,w:2,n:4,start:1,there:40}],mine=[{w:0,phase:"in",at:50},{w:1,phase:"going",at:90},{w:2,phase:"back",at:60}];
+ const all=postsAt(own,{mine});assert.equal(firstPost(all,70).own.w,2);assert.equal(firstPost(all,55).own.w,1);assert.equal(firstPost(all,55).me.phase,"going");assert.equal(firstPost([],1),null);
+ assert.equal(postsAt([own[0]],{me:{f:1,phase:"in",at:50}})[0].me.phase,"in");
 });

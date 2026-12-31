@@ -6,7 +6,7 @@ import {emptyArmy,headcount} from "./lair/army.mjs";
 import {NO_FORTS,districtRows,districtTx,freeCells,memoryOf} from "./district-fixture.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {createMapService} from "./lair/map.mjs";
-import {clanForts,fortWorld,fortsView,guardsOf,settleForts} from "./lair/forts.mjs";
+import {heraldsOf,newsOf,clanForts,fortWorld,fortsView,guardsOf,settleForts} from "./lair/forts.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
 import {FORT,FORTS,FORT_PRIZE,fortWalk,isForts,landOf} from "../../release/clan-empire-preview/fort-world.mjs";
@@ -167,4 +167,42 @@ test("part of the squad goes home, the rest hold the palace, and nobody is lost 
  // Only five groups may be on the road, then the rest are called home as before.
  for(let i=0;i<5;i++)await a.act("fort-part:0.1.0");await assert.rejects(a.act("fort-part:0.1.0"),/lair_unavailable/);
  const back=await a.act("fort-back");assert.equal(a.view().list[0].owner,null);w.now=back.end;await a.act("fort-home");assert.equal(headcount(a.lair.army),40);assert.equal(a.lair.army.parts,undefined);
+});
+test("up to three squads of one wolf help the palace, fight one by one and come home by themselves",async()=>{
+ const w=world([A,B]),[a,b]=w.players;w.roll=winning(5);
+ const walk=()=>a.lair.army.fort.there-a.lair.army.fort.start;
+ await a.act("fort-send:1:0.10.10");a.arrive();assert.equal(a.energy,80);
+ const first=await a.act("fort-send:1:0.5.0");assert.equal(a.lair.army.more.length,1);assert.deepEqual(a.view().mine.map(x=>[x.w,x.phase]),[[0,"in"],[1,"going"]]);
+ await a.act("fort-send:1:0.0.5");await assert.rejects(a.act("fort-send:1:0.5.0"),/lair_unavailable/,"three at most");assert.equal(a.energy,40);assert.equal(headcount(a.lair.army),40);
+ w.now=first.end;let v=a.view().list[0];assert.deepEqual(v.squads.map(s=>[s.n,s.me]),[[20,true],[5,true],[5,true]]);assert.ok(isForts(a.view()));
+ const shown=validateLair(lairView(a.lair,w.now,1,undefined,undefined,{map:true,clans:true})).army;assert.deepEqual([shown.fort.n,...shown.more.map(k=>[k.w,k.n])],[20,[1,5],[2,5]]);
+ // A part leaves the first squad that can spare it; all are called home together.
+ await a.act("fort-part:0.3.0");assert.equal(a.lair.army.fort.units.guard,7);
+ const back=await a.act("fort-back");assert.equal(a.view().list[0].owner,null);await assert.rejects(a.act("fort-home"),/lair_unavailable/);
+ // While those walk home there is no place for a fourth, but when they are back all are counted.
+ await assert.rejects(a.act("fort-send:1:0.3.0"),/lair_unavailable/);w.now=back.end;await a.act("fort-home");
+ assert.equal(headcount(a.lair.army),40);assert.equal(a.lair.army.fort,null);assert.equal(a.lair.army.more,undefined);assert.equal(a.view().mine,undefined);assert.ok(walk);
+});
+test("a new squad sets out while the beaten one is still walking home, and each keeps its own wounds",async()=>{
+ const w=world([A,B]),[a,b]=w.players;w.roll=losing;await a.act("fort-send:1:0.10.0");a.arrive();assert.equal(a.view().mine[0].why,"lost");
+ w.roll=winning(5);await a.act("fort-send:1:0.10.10");assert.deepEqual(a.view().mine.map(x=>[x.w,x.phase]),[[0,"back"],[1,"going"]]);
+ w.now=a.lair.army.more[0].there;assert.equal(a.view().list[0].owner.mine,true);
+ const home=await a.act("fort-home");assert.deepEqual([home.why,home.wounded>0,home.dead>0],["lost",true,true]);
+ assert.equal(a.lair.army.fort.w,1);assert.equal(a.lair.army.more,undefined);assert.equal(headcount(a.lair.army),40-home.dead);assert.equal(a.view().me.phase,"in");assert.ok(b);
+ const id=randomUUID(),sent=await a.act("fort-send:1:0.3.0",id);assert.deepEqual(await a.act("fort-send:1:0.3.0",id),sent);assert.equal(a.lair.army.more[0].w,undefined);
+});
+test("the report tells both clans who fought, in what order and what it cost",async()=>{
+ const w=world([A,A,B,null]),[a,a2,b,c]=w.players;w.roll=winning(5);await a.act("fort-send:1:"+all);a.arrive();
+ let r=a.view().list[0].log[0].report;assert.deepEqual([r.side,r.foe,r.n,r.duels.length,r.duels[0].d,r.duels[0].won],["atk",null,40,1,FORT.guards,true]);
+ await a2.act("fort-send:1:0.3.0");a2.arrive();w.now=a.view().list[0].truce;w.roll=losing;await b.act("fort-send:1:"+all);b.arrive();
+ r=b.view().list[0].log[0].report;assert.equal(r.side,"atk");assert.equal(r.foe,"Серые");assert.deepEqual(r.duels.map(d=>[d.name,d.won]),[["W0",false]]);assert.ok(r.hurt>0&&r.dead===Math.floor(r.hurt/2)||r.dead>0);
+ assert.equal(a.view().list[0].log[0].report.side,"def");assert.equal(a.view().list[0].log[0].report.left,2);assert.equal(c.view().list[0].log[0].report,undefined);assert.ok(isForts(b.view())&&isForts(c.view()));
+ const text=JSON.stringify([a.view(),b.view()]);for(const p of w.players)assert.ok(!text.includes(p.key));for(const id of [A,B])assert.ok(!text.includes(id));
+ const home=b.view().me.at;w.now=home;const out=await b.act("fort-home");assert.deepEqual([out.wounded+(out.dead??0)>=r.hurt,out.dead],[true,r.dead]);
+});
+test("the clans hear of a battle once, and whoever has said no hears nothing",async()=>{
+ const w=world([A,A,B]),[a,a2,b]=w.players;await a.act("herald:uk");await a2.act("herald:off");assert.equal(a.lair.herald,"uk");
+ assert.equal(lairView(a.lair,w.now,1,undefined,undefined,{map:true,clans:true}).herald,"uk");await assert.rejects(a.act("herald:xx"),/invalid_request/);
+ const now=()=>settleForts(fortWorld(w.raw(a)),w.now).world;assert.deepEqual(heraldsOf(now(),A),[{k:a.key,l:"uk"}]);assert.deepEqual(heraldsOf(now(),B),[{k:b.key,l:"ru"}]);
+ w.roll=winning(5);await a.act("fort-send:1:"+all);a.arrive();const got=newsOf(now(),w.now,HOUR/2);assert.equal(got.news.length,1);assert.equal(newsOf(got.world,w.now,HOUR/2),null);assert.equal(newsOf(now(),w.now+HOUR,HOUR/2),null);
 });

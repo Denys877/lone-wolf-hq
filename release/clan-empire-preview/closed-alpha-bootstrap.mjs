@@ -256,11 +256,12 @@ function setupMusic(toggle){
  track.volume=0.32;
  track.src=new URL("./campfire.mp3",import.meta.url).href;
  const key="clan-empire.music";
- let enabled=false;
+ let enabled=false,fanfare=false;
  try{enabled=localStorage.getItem(key)==="on";}catch{}
  toggle.checked=enabled;
+ document.addEventListener("clan-fanfare",e=>{fanfare=e.detail===true;sync();});
  function sync(){
-  if(!enabled||document.hidden){track.pause();return;}
+  if(!enabled||fanfare||document.hidden){track.pause();return;}
   track.play().catch(error=>{
    if(error.name!=="AbortError")toggle.checked=false;
   });
