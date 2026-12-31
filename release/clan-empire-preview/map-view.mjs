@@ -164,7 +164,7 @@ export function progress(m,now){
  if(now<m.leave)return {k:1,back:false,busy:true};
  return {k:Math.max(0,1-(now-m.leave)/Math.max(1,m.end-m.leave)),back:true};
 }
-export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=createReports(doc.defaultView)}){
+export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>{},reports=createReports(doc.defaultView)}){
  const root=doc.getElementById("world");
  if(!root||typeof read!=="function")return null;
  const win=doc.defaultView,make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
@@ -198,7 +198,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
  let sharp=marks.light()?1.5:2,slow=0,everybody=0,homes=[],loaded=null,glide=null,wish=0,view=null,w=0,h=0,dpr=1,frame=0,last=0,dirty=true,picked=null,chosen={},drawn="",update=()=>{},timer=0,land=null,lairs=null,sites=null,forest=null,hills=null,castle=null,army=null;
  const img={},shade={},rims=new Map(),routes=new Map(),halo={};
  // The fights of the moment, the one somebody watches, and a shield that has just thrown an attack back.
- const battles=createBattles();let fights=null,live=[],watched=null,fly=null,heard=0,answered=0,reflect=null;
+ const battles=createBattles();let fights=null,live=[],watched=null,fly=null,heard=0,answered=0,logged=0,reflect=null;
  const shown=()=>!closed&&!root.hidden&&doc.body?.dataset?.view==="map";
  const own=()=>snapshot?.lair?.map??null,march=()=>snapshot?.lair?.army?.march??null,strike=()=>snapshot?.lair?.army?.strike??null,squad=()=>snapshot?.lair?.army?.boss??null,post=()=>snapshot?.lair?.army?.guard??null;
  const denLevel=()=>snapshot?.lair?.buildings?.find(b=>b.id==="den")?.level??1;
@@ -224,6 +224,9 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
  // Who fights now. The server is asked again as soon as it can know how a fight in sight has ended.
  function muster(now){
   live=snapshot&&world?battles.update({...army0(),now,read:answered,players:players(),clan:(world.players.find(p=>p.me)?.clan??world.clan)?.name,log:own()?.log??[],forts:world.forts}):[];
+  // The numbers of a fight for the own lair stand in its log, which is read again when the fight has begun.
+  const due=live.find(f=>f.def.me&&!f.again&&now>f.at+1500&&!(own()?.log??[]).some(e=>e.in&&e.at===f.at));
+  if(due&&Date.now()-logged>8000){logged=Date.now();fresh();}
   // The same when a squad has just come to the palace.
   const gate1=(world?.forts?.list?.[0]?.coming??[]).some(s=>s.there<now&&answered<s.there+6000);
   if((gate1||live.some(f=>f.won===null&&!f.again&&answered<f.at+6000))&&Date.now()-asked>3500)void load();
