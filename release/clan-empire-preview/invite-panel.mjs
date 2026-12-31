@@ -1,3 +1,4 @@
+import {wolfName} from "./map-world.mjs";
 import {foldCard} from "./fold.mjs";
 import {lootText} from "./army-view.mjs";
 import {CIRCLE,GIFTS,LIMIT,REWARDS,circleDue,circlePay,dueOf,giftsOf,hasReward,left} from "./invite-world.mjs";
@@ -77,12 +78,12 @@ export function mountInvites({doc,read,answer,act,onError=()=>{},onNews=()=>{}})
    foldCard(box,add("h3",t.ask,"",box),"pack-ask",true);
    if(sure){
     const w=page.ask.wolves.find(x=>x.key===sure);
-    add("p",(w?t.sure+": "+w.name+" · "+t.level+" "+w.level+".":t.sureNobody)+" "+t.final,"",box);
+    add("p",(w?t.sure+": "+wolfName(w.name)+" · "+t.level+" "+w.level+".":t.sureNobody)+" "+t.final,"",box);
     press(t.yes,()=>void reply(w?w.key:"none"),"clan-main");press(t.no,()=>{sure="";draw();});
    }else{
     add("p",t.askHow,"",box);
     const field=add("label",t.choose,"clan-field",box),select=add("select",undefined,"",field);add("option","—","",select).value="";
-    for(const w of page.ask.wolves)add("option",w.name+" · "+t.level+" "+w.level,"",select).value=w.key;
+    for(const w of page.ask.wolves)add("option",wolfName(w.name)+" · "+t.level+" "+w.level,"",select).value=w.key;
     select.value=page.ask.wolves.some(w=>w.key===picked)?picked:"";
     const go=press(t.pick,()=>{sure=select.value;draw();},"clan-main");go.disabled=!select.value;
     select.onchange=()=>{picked=select.value;go.disabled=!picked;};
@@ -92,7 +93,7 @@ export function mountInvites({doc,read,answer,act,onError=()=>{},onNews=()=>{}})
   }
   const g=page.gift;
   if(g&&g.paid.length<2){
-   const box=add("section",undefined,"clan-card clan-hot");foldCard(box,add("h3",t.gift,"",box),"pack-gift",true);add("p",t.from+": "+g.name,"",box);
+   const box=add("section",undefined,"clan-card clan-hot");foldCard(box,add("h3",t.gift,"",box),"pack-gift",true);add("p",t.from+": "+wolfName(g.name),"",box);
    const open=giftsOf(g);
    for(const [n,label] of [[1,t.first],[5,t.fifth]]){
     if(open.includes(n))claim("pack-gift:"+n,label,GIFTS[n],box);
@@ -115,7 +116,7 @@ export function mountInvites({doc,read,answer,act,onError=()=>{},onNews=()=>{}})
   if(!left(page)&&page.friends.some(f=>dueOf(f).length))add("p",page.total>=LIMIT.total?t.full:t.limit,"clan-note",box);
   for(const f of page.friends){
    const row=add("div",undefined,"clan-sign",box),text=add("p",undefined,"",row),due=dueOf(f),next=[5,15].find(n=>f.level<n);
-   add("b",f.name+" · "+t.level+" "+f.level,"",text);add("span",next?t.wait+" "+next:due.length?"🎁":"✓ "+t.done,"",text);
+   add("b",wolfName(f.name)+" · "+t.level+" "+f.level,"",text);add("span",next?t.wait+" "+next:due.length?"🎁":"✓ "+t.done,"",text);
    if(left(page))for(const n of due)claim("pack-reward:"+f.key+":"+n,t.level+" "+n,REWARDS[n],box);
   }
  }
