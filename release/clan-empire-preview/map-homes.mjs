@@ -1,6 +1,5 @@
 import {castShadow,createPieces} from "./map-land.mjs";
 import {crestColor,paintCrest} from "./clan-view.mjs";
-import {drawWolf} from "./map-squads.mjs";
 import {LOOKS} from "./map-world.mjs";
 // The lairs of the map: six looks from tents to an imperial fortress, chosen by the level of the lair.
 // Made by docs/clan-empire/homes.mjs. homes.webp shows all of them from afar and holds the live cloth,
@@ -25,6 +24,7 @@ export function createHomes({doc,load}){
  const near=n=>{if(pic[n]===undefined){pic[n]=null;load("homes-"+n,i=>{pic[n]=i;});}return pic[n];};
  const cut=createPieces(doc,18),put=(c,i,q,k,two=1)=>c.drawImage(cut(i,q),q[4]*k,q[5]*k,q[2]*k*two,q[3]*k*two);
  const canvas=(w,h)=>{const o=doc.createElement("canvas");o.width=w;o.height=h;return o;};
+ const spots=new Map(),soft=color=>{let o=spots.get(color);if(!o){o=canvas(48,48);const g=o.getContext("2d"),r=g.createRadialGradient(24,24,1,24,24,24);r.addColorStop(0,color);r.addColorStop(1,color+"00");g.fillStyle=r;g.fillRect(0,0,48,48);spots.set(color,o);}return o;};
  // The cloth of a clan: its colour and its crest under the folds of the grey pattern. Once for every clan.
  function cloth(crest){
   const key=crest??0;let o=dyed.get(key);if(o)return o;
@@ -54,10 +54,12 @@ export function createHomes({doc,load}){
    c.globalAlpha=burn;c.drawImage(o,q[4]*k,q[5]*k,q[2]*k,q[3]*k);c.globalAlpha=1;
   }else if(big){
    // Torches, hearths and windows: a layer of light that breathes.
-   c.globalCompositeOperation="lighter";c.globalAlpha=live?.84+.1*Math.sin(t*2.3+seed)+.06*Math.sin(t*7.1+seed*3):.9;put(c,big,CELLS[n].glow,u/NEAR,2);
+   c.globalCompositeOperation="lighter";c.globalAlpha=live?.72+.13*Math.sin(t*2.3+seed)+.08*Math.sin(t*7.1+seed*3)+.07*Math.sin(t*13.7+seed*5):.9;put(c,big,CELLS[n].glow,u/NEAR,2);
+   // Every window and hearth has a flicker of its own on top of the common one.
+   if(live&&!few)for(const [i,[x,y]] of (m.fire??[]).entries()){const r=20+5*Math.sin(t*5.3+i*2.1+seed);c.globalAlpha=.16+.12*Math.sin(t*8.9+i*3.7+seed)*Math.sin(t*3.1+i);c.drawImage(soft("#ffb35c"),x*u-r,y*u-r,2*r,2*r);}
    if(live&&!few)for(const [i,[x,y]] of (m.fire??[]).entries()){const f=(t/1.7+i*.41+seed*.1)%1;c.globalAlpha=(1-f)*.8;c.fillStyle="#ffb35c";c.fillRect(x*u+Math.sin(f*7+i)*3,y*u-6-f*20,1.5,1.5);}
    c.globalCompositeOperation="source-over";c.globalAlpha=1;
-   if(live&&!few)for(const [i,[x,y]] of (m.smoke??[]).entries())for(let j=0;j<4;j++){const f=(t/5.5+j/4+i*.3)%1;c.globalAlpha=(1-f)*Math.min(1,f*6)*.24;c.fillStyle="#cfccc6";c.beginPath();c.arc(x*u+f*20+Math.sin(f*5+i)*3,y*u-f*42,3+f*10,0,7);c.fill();}
+   if(live&&!few)for(const [i,[x,y]] of (m.smoke??[]).entries())for(let j=0;j<6;j++){const f=(t/6.5+j/6+i*.3)%1,r=6+f*20;c.globalAlpha=(1-f)*Math.min(1,f*6)*.42;c.drawImage(soft("#d6d2cc"),x*u+f*30+Math.sin(f*5+i+t*.4)*4-r,y*u-f*62-r,2*r,2*r);}
    c.globalAlpha=1;
   }
   if(sharp>.3){
@@ -67,12 +69,12 @@ export function createHomes({doc,load}){
   }
   c.restore();
  }
- // Wolves at the gate from the second look on; from the fifth one a patrol walks along the walls.
+ // Wolves at every gate, one before a small camp; from the fifth look on a patrol walks along the walls.
  function guards(c,p,pack,{stamp,live,few}){
-  const n=lookOf(p.level);if(n<2)return;
-  const one=(x,y,dx,dy,i,still)=>{c.save();c.translate(p.x+x,p.y+y);c.scale(.56,.56);drawWolf(c,pack,{x:0,y:0,dx,dy,i,still},stamp,still);c.restore();};
-  const x=n<4?34:40;one(-x,34,1,.5,1,true);one(x,34,-1,.5,1,true);
-  if(n>4&&live&&!few)for(let i=0;i<n-4;i++){const T=15000,f=(stamp/T+i*.5+p.home*.137)%1,go=f<.5?f*2:2-f*2,way=f<.5?1:-1;one((go-.5)*216,50+i*3,way,.5,i,false);}
+  const n=lookOf(p.level);
+  const one=(x,y,dx,dy,i,still)=>{c.save();c.translate(p.x+x,p.y+y);c.scale(.54,.54);pack.draw(c,{x:0,y:0,dx,dy,i,still},stamp,{still,few,calm:!live});c.restore();};
+  const x=n<2?46:n<4?38:46;one(-x,36,1,.5,2,true);if(n>1)one(x,36,-1,.5,3,true);
+  if(n>4&&live&&!few)for(let i=0;i<n-4;i++){const T=15000,f=(stamp/T+i*.5+p.home*.137)%1,go=f<.5?f*2:2-f*2,way=f<.5?1:-1;one((go-.5)*216,52+i*3,way,.5,i*2,false);}
  }
  return {draw,shadow,guards,ready:()=>!!pic[0],near:()=>pic.filter((i,n)=>n&&i).length};
 }

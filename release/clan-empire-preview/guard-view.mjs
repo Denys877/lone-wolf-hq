@@ -31,13 +31,13 @@ export function guardList({add,guards,now,language,t}){
  for(const g of guards)add("span",g.name+" · 🐺 "+g.n+(g.there>now?" · "+w.arrives+" "+duration(g.there-now,t):""),"world-log-line",box);
 }
 // Below the name of a clanmate. Returns what must follow the clock.
-export function guardCard({add,button,sliders,language,t,now,busy,cell,level,own,home,army,run,open}){
+export function guardCard({add,button,sliders,language,t,now,busy,cell,level,own,home,army,run,open,recall}){
  const w=say(language);
  add("h3","🤝 "+w.title);
  if(own){
   const line=add("p",guardTrip(own,now,language,t).text);
   if(own.home!==cell)add("p",w.busy+".","world-facts");
-  if(own.end===undefined)button(w.call,()=>run("guard-back"),busy);
+  if(own.end===undefined){const b=button(w.call,()=>{b.disabled=false;recall(()=>run("guard-back"));},busy);}
   return time=>{line.textContent=guardTrip(own,time,language,t).text;};
  }
  if(level<STRIKE.den){add("p",w.young,"world-facts");return ()=>{};}

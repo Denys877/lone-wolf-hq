@@ -211,8 +211,10 @@ export function drawFlow(c,a,stamp,z,busy=false){
  c.lineWidth=1.3;for(const [x,y,r,v] of rings){c.strokeStyle="rgba(206,240,230,"+(.3*v).toFixed(3)+")";c.beginPath();c.ellipse(x,y,r,r*.5,0,0,7);c.stroke();}
  c.restore();return true;
 }
-// Rings around the feet of a wolf that wades through a river.
+// How deep a wolf stands in the water here: 0 on the ground and on a bridge.
+export function wadeAt(q){const d=depthAt(q.x,q.y);return d<3||waters().bridges.some(b=>Math.hypot(b.x-q.x,b.y-q.y)<b.half)?0:Math.min(30,4+d*.5);}
+// Rings and drops around the feet of a wolf that wades through a river.
 export function drawWade(c,q,stamp){
- if(depthAt(q.x,q.y)<3||waters().bridges.some(b=>Math.hypot(b.x-q.x,b.y-q.y)<b.half))return;
- const t=stamp/700+q.x*.01;c.lineWidth=1.6;for(let k=0;k<2;k++){const f=(t+k*.5)%1;c.strokeStyle="rgba(222,242,236,"+(.5*(1-f)).toFixed(3)+")";c.beginPath();c.ellipse(q.x,q.y-2,9+15*f,4+6*f,0,0,7);c.stroke();}
+ const t=stamp/700+q.x*.01;c.lineWidth=1.6;for(let k=0;k<2;k++){const f=(t+k*.5)%1;c.strokeStyle="rgba(222,242,236,"+(.5*(1-f)).toFixed(3)+")";c.beginPath();c.ellipse(q.x,q.y-2,12+20*f,5+8*f,0,0,7);c.stroke();}
+ if(!q.still){c.fillStyle="#e6f6f2";for(let n=0;n<8;n++){const f=(stamp/520+n*.29+q.x*.01)%1,s=n%2?1:-1;c.globalAlpha=.85*(1-f);c.fillRect(q.x+s*(5+(n%4)*3+f*15),q.y-4-Math.sin(f*Math.PI)*(9+n%3*5),2.2,2.2);}c.globalAlpha=1;}
 }

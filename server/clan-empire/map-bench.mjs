@@ -18,9 +18,12 @@ const spots=MW.placesAt?MW.placesAt(origin):[],closest=kind=>spots.filter(p=>!ki
 const mine=closest("mine")[0],others=[];
 if(scene==="crowd"){
  const h=MW.at(home),cells=[];for(let y=-9;y<=9;y+=3)for(let x=-6;x<=6;x+=3){const X=h.x+x,Y=h.y+y;if(X<1||Y<1||X>=MW.SIZE-1||Y>=MW.SIZE-1)continue;const c=Y*MW.SIZE+X;if((x||y)&&MW.canLive(c)&&!MW.tooClose(c,[home,...cells]))cells.push(c);}
- cells.slice(0,22).forEach((c,i)=>others.push({key:"k"+i,name:"Wolf"+i,home:c,den:1+i%10}));
+ // --marches N: exactly so many squads on the road at the same moment.
+ const want=Number(arg("marches",0));if(want){for(let y=-10;y<=10;y+=2)for(let x=-7;x<=7;x+=2){const X=h.x+x,Y=h.y+y,c=Y*MW.SIZE+X;if(X>0&&Y>0&&X<MW.SIZE-1&&Y<MW.SIZE-1&&cells.length<want&&(x||y)&&MW.canLive(c)&&!MW.tooClose(c,[home,...cells]))cells.push(c);}}
+ cells.slice(0,want||22).forEach((c,i)=>others.push({key:"k"+i,name:"Wolf"+i,home:c,den:1+i%10}));
  others.forEach((o,i)=>{
-  if(i%5===4){const v=others[(i+1)%others.length];o.strike={v:v.key,home:v.home,start:origin-10*MIN,there:origin-1000,leave:origin+30*MIN,end:origin+60*MIN};}
+  if(want&&i%2){const v=others[(i+1)%others.length],k=(i*.37)%1;o.strike={v:v.key,home:v.home,start:origin-k*60*MIN,there:origin+(1-k)*60*MIN,leave:origin+(1-k)*60*MIN+MIN,end:origin+121*MIN};}
+  else if(i%5===4){const v=others[(i+1)%others.length];o.strike={v:v.key,home:v.home,start:origin-10*MIN,there:origin-1000,leave:origin+30*MIN,end:origin+60*MIN};}
   else{const p=closest()[i%Math.min(24,spots.length)],back=i%3===2;o.march={p:p.id,start:origin-(back?40:10)*MIN,there:back?origin-20*MIN:origin+30*MIN,leave:back?origin-10*MIN:origin+50*MIN,end:origin+90*MIN};}
   if(i%4===0)o.shield=origin+99*MIN;if(i%6===1)o.fire=origin+99*MIN;
  });
@@ -37,13 +40,15 @@ const crest={n:Number(arg("palace",0)),battle:!!Number(arg("battle",0))};
 function forts(){
  const now=Date.now(),army=(k,c,h,start,there)=>({k,c,n:k,h,u:{scout:3,guard:4,fang:3},a:60,d:80,start,there,r:7,f:0});
  return {me:"me",clan:"ours",forts:[1,2,3,4].map(id=>({id,state:id>1?{}:{palace:true,clan:crest.n?"held":null,since:now-5*36e5,paid:now,truce:0,tired:0,squads:crest.n?[army("k0","held",others[0]?.home??home,now-9e6,now-8e6)]:[],
-  coming:scene==="crowd"?others.slice(1,5).map((o,i)=>army(o.key,i%2?"held":"ours",o.home,now-(4+i)*MIN,now+(1+i)*MIN)):[],gone:[],log:crest.battle?[{at:now-30000,name:"Wolf1",clan:"Red Fang",won:true}]:[]}})),
+  coming:mates.siege?[army("me","ours",home,mates.siege.start,mates.siege.there)]:scene==="crowd"?others.slice(1,5).map((o,i)=>army(o.key,i%2?"held":"ours",o.home,now-(4+i)*MIN,now+(1+i)*MIN)):[],gone:[],log:crest.battle?[{at:now-30000,name:"Wolf1",clan:"Red Fang",won:true}]:[]}})),
   clans:[{id:"held",name:arg("clan","Red Fang"),crest:crest.n||1},{id:"ours",name:"Grey Moon",crest:2}],members:[...others.slice(0,5).map((o,i)=>({k:o.key,c:i%2?"ours":"held",n:o.name})),{k:"me",c:"ours",n:"Wolf"}]};
 }
+// Banners of the clans; a scene may fill them in.
+const mates={me:null,clans:{}};
 const requests={},refused=[];let acts=[];
 const tx={lockCharacter:async()=>({rules:DEFAULT_RULES,state:{energy,energyAt:Date.now(),health:240,healthAt:Date.now(),totalXp:10500}}),serverTime:()=>Date.now(),readReceipt:()=>null,insertReceipt:()=>{},saveState:()=>{},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),readLair:async()=>structuredClone(lair),saveLair:async v=>{lair=structuredClone(v);},readStrikes:async()=>[],readStock:async()=>({}),creditGold:async()=>{},gainMaterial:async()=>{},debitGold:async()=>{},debitCrystals:async()=>{},takePlace:async()=>true,lockWorld:async()=>[],lockHomes:async()=>others.map(o=>o.home),countHomes:async()=>({here:1,all:1})};
 const act=createLairService({random:()=>.42,verifySession:async()=>({provider:"telegram",subject:"1"}),store:{transaction:(_,f)=>f(tx)}});
-const world=createMapService({verifySession:async()=>({provider:"telegram",subject:"1"}),memory:memoryOf(()=>({now:Date.now(),players:[...others.map(o=>({...o,subject:o.key,build:null,struck:null,squad:null,boss:null,clan:null,role:null,march:o.march??null,strike:o.strike??null,shield:o.shield??null,fire:o.fire??0})),{key:"me",subject:"1",name:"Wolf",den:3,build:null,home,shield:null,struck:null,fire:0,march:lair.army.march,strike:null,squad:null,boss:null,clan:null,role:null}],clans:{},taken:[],forts:forts()}))});
+const world=createMapService({verifySession:async()=>({provider:"telegram",subject:"1"}),memory:memoryOf(()=>({now:Date.now(),players:[...others.map(o=>({...o,subject:o.key,build:null,struck:null,squad:null,boss:null,clan:o.clan??null,role:null,march:o.march??null,strike:o.strike??null,shield:o.shield??null,fire:o.fire??0})),{key:"me",subject:"1",name:"Wolf",den:3,build:null,home,shield:null,struck:null,fire:0,march:lair.army.march,strike:null,squad:null,boss:null,clan:mates.me??null,role:mates.me?"member":null}],clans:mates.clans,taken:[],forts:forts()}))});
 function snapshot(){
  const now=Date.now(),D=864e5,day=Math.floor(now/D),week=day-((day+3)%7),p=progression(10500);
  const character={gameId:"11111111-1111-4111-8111-111111111111",form:"black",nickname:"Wolf",appearanceStage:[1,11,21,31,41,51,61,71,81,91,100].filter(x=>x<=p.level).length,level:p.level,energy,maxEnergy:100,health:Math.min(200,p.stats.health),maxHealth:p.stats.health,totalXp:10500,xpIntoLevel:p.xpIntoLevel,xpToNext:p.xpToNext,strength:p.stats.strength,defense:p.stats.defense,endurance:p.stats.endurance,serverTime:now,...(({nextEnergyInMs,fullEnergyInMs})=>({nextEnergyInMs,fullEnergyInMs}))(energyClock({energy,energyAt:now-60000},now,energyRules(DEFAULT_RULES,{levels:{den:3}})))};
@@ -95,7 +100,7 @@ export async function visit({calm=false,size={width,height},webgl=true,use=mode,
 }
 export const openMap=async page=>{const a=Date.now();await page.evaluate(()=>{window.__paints.length=0;document.querySelector("#home-dock button").click();});await page.waitForFunction(()=>window.__paints.length>0,null,{timeout:60000,polling:16});const first=Date.now()-a;return first;};
 export const settled=async page=>{await page.waitForTimeout(1200);await page.waitForFunction(()=>{const n=window.__land.slice(-6);return n.length>5&&Math.max(...n)<4;},null,{timeout:20000,polling:200}).catch(()=>{});};
-export const world0={crest,home,mine,others,acts,requests,refused,G,MW,setOffline:v=>{offline=v;},lair:()=>lair,origin:O};
+export const world0={mates,crest,home,mine,others,acts,requests,refused,G,MW,setOffline:v=>{offline=v;},lair:()=>lair,origin:O};
 const pick=(l,p)=>l.length?[...l].sort((a,b)=>a-b)[Math.min(l.length-1,Math.floor(l.length*p))]:0,r1=n=>Math.round(n*10)/10;
 // The same road for the camera every time: circles under a finger, and the zoom goes in and out.
 export const drive=(page,ms)=>page.evaluate(ms=>new Promise(done=>{

@@ -110,12 +110,12 @@ export function armyView(a,level,lead,teach,stats,wins){
   // The infirmary: who gets up when. Squads hurt before it opened have no beginning.
   ward:[...a.hurt].sort((x,y)=>x.until-y.until).map(h=>({units:UNITS.map(id=>h.units[id]),from:Math.min(h.until,h.from??h.until-HEAL),until:h.until})),
   raid:a.raid?{id:a.raid.id,n:total(a.raid.units),chance:a.raid.chance,start:a.raid.start,end:a.raid.end,...(a.raid.lead?{lead:a.raid.lead}:{})}:null,
-  ...(a.march?{march:{p:a.march.p,n:total(a.march.units),chance:a.march.chance,start:a.march.start,there:a.march.there,leave:a.march.leave,end:a.march.end}}:{}),
-  ...(a.strike?{strike:{home:a.strike.home,name:a.strike.name,n:total(a.strike.units),start:a.strike.start,there:a.strike.there,leave:a.strike.leave,end:a.strike.end}}:{}),
-  ...(a.boss?{boss:{n:total(a.boss.units),dmg:a.boss.dmg,start:a.boss.start,there:a.boss.there,leave:a.boss.leave,end:a.boss.end}}:{}),
+  ...(a.march?{march:{p:a.march.p,n:total(a.march.units),units:UNITS.map(id=>a.march.units[id]),chance:a.march.chance,start:a.march.start,there:a.march.there,leave:a.march.leave,end:a.march.end}}:{}),
+  ...(a.strike?{strike:{home:a.strike.home,name:a.strike.name,n:total(a.strike.units),units:UNITS.map(id=>a.strike.units[id]),start:a.strike.start,there:a.strike.there,leave:a.strike.leave,end:a.strike.end}}:{}),
+  ...(a.boss?{boss:{n:total(a.boss.units),units:UNITS.map(id=>a.boss.units[id]),dmg:a.boss.dmg,start:a.boss.start,there:a.boss.there,leave:a.boss.leave,end:a.boss.end}}:{}),
   ...(a.fort?{fort:{f:a.fort.f,n:total(a.fort.units),units:UNITS.map(id=>a.fort.units[id]),start:a.fort.start,there:a.fort.there}}:{}),
   ...(a.parts?.length?{parts:a.parts.map(k=>({n:total(k.units)+total(k.hurt),start:k.start,end:k.end}))}:{}),
-  ...(a.guard?{guard:{home:a.guard.home,name:a.guard.name,n:total(a.guard.units),start:a.guard.start,there:a.guard.there,...(a.guard.end===undefined?{}:{end:a.guard.end})}}:{}),
+  ...(a.guard?{guard:{home:a.guard.home,name:a.guard.name,n:total(a.guard.units),units:UNITS.map(id=>a.guard.units[id]),start:a.guard.start,there:a.guard.there,...(a.guard.end===undefined?{}:{end:a.guard.end})}}:{}),
   minSquad:MIN_SQUAD,raids:Object.keys(RAIDS).map(id=>({id,...raidOffer(id,a.units,bonus),
    led:Object.fromEntries(Object.keys(a.leaders).map(k=>{const o=raidOffer(id,a.units,bonus,leadership(k,a.leaders[k]));return [k,{ms:o.ms,chance:o.chance}];}))})),
   leaders:leadersView(a.leaders,level,wins)};

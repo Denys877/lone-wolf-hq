@@ -83,7 +83,7 @@ export function fortTrip(own,me,now,language,t){
  return {done:false,text:name+(phase==="going"&&at>now?w.going+" "+left(at):w.stands)};
 }
 // Everything below the name of a stronghold. Returns what must follow the clock.
-export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,forts,paid,own,home,army,den,energy,clan,run,open}){
+export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,forts,paid,own,home,army,den,energy,clan,run,open,recall}){
  const w=fortWords(language),left=(at,time)=>duration(Math.max(1000,at-time),t),ticks=[];
  const timed=(cls,text)=>{const p=add("p","",cls);ticks.push(time=>{p.textContent=text(time);});};
  add("h2","🏰 "+w.names[f.id-1]);
@@ -109,7 +109,7 @@ export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,fort
     openLeave(doc,units,{language,title:w.part,least:MIN_MARCH,leave:order=>run("fort-part:"+order),
      note:count=>all-units.reduce((n,u)=>n+count(u.id),0)<MIN_MARCH?w.least+": "+MIN_MARCH+".":w.keep+" "+Math.floor(power*sum(u=>u.ready-count(u.id))/sum(u=>u.ready))+". "+w.back[0].toUpperCase()+w.back.slice(1)+" "+duration(own.there-own.start,t)+"."});
    },busy);
-   button(w.call,()=>run("fort-back"),busy);
+   const b=button(w.call,()=>{b.disabled=false;recall(()=>run("fort-back"));},busy);
   }
  }
  else if(!clan?.role){add("p",w.noClan);button(w.openClan,()=>open("clan"));}

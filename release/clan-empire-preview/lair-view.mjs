@@ -30,6 +30,7 @@ function army(a){
   [c.xp,c.level,c.nextXp,c.effect,c.best,c.gold,c.wood,c.barracks].every(int)&&goods(c.materials)&&[null,"hired","barracks","boss"].includes(c.block)&&(c.boss===null||typeof c.boss==="string"))&&
   a.raids.every(r=>plain(r.led)&&Object.entries(r.led).every(([id,o])=>leaders.includes(id)&&plain(o)&&int(o.ms)&&int(o.chance)&&o.chance<=100)));
  need(a.train===null||plain(a.train)&&units.includes(a.train.unit)&&[a.train.n,a.train.start,a.train.end].every(int)&&a.train.end>=a.train.start);
+ for(const k of [a.march,a.strike,a.boss,a.guard])if(k?.units!==undefined)need(Array.isArray(k.units)&&k.units.length===3&&k.units.every(int));
  if(a.march!==undefined)need(plain(a.march)&&pointOf(a.march.p)&&[a.march.n,a.march.chance,a.march.start,a.march.there,a.march.leave,a.march.end].every(int));
  if(a.strike!==undefined)need(plain(a.strike)&&typeof a.strike.name==="string"&&isCell(a.strike.home)&&[a.strike.n,a.strike.start,a.strike.there,a.strike.leave,a.strike.end].every(int));
  if(a.boss!==undefined)need(plain(a.boss)&&[a.boss.n,a.boss.dmg,a.boss.start,a.boss.there,a.boss.leave,a.boss.end].every(int));

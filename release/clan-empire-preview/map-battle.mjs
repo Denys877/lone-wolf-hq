@@ -13,10 +13,10 @@ export function shieldOf(p,list,now){
  return {until,since};
 }
 // clash.webp: attackers from behind, defenders from the front, each with the sword low and raised.
-const W=164,H=176,UNIT=.52,BEAT=1700;
+const W=164,H=176,UNIT=.72,BEAT=1700;
 // A tree in front of the fight is seen through for that minute.
 export const hides=(n,p)=>p.fight&&Math.abs(p.x-n.x)<180&&n.y>p.y+40&&n.y<p.y+300;
-const PAIRS=[{x:-88,y:66,a:2,d:6,o:.1},{x:2,y:96,a:0,d:4,o:.55},{x:92,y:68,a:2,d:4,o:.8}];
+const PAIRS=[{x:-102,y:68,a:2,d:6,o:.1},{x:2,y:112,a:0,d:4,o:.55},{x:106,y:72,a:2,d:4,o:.8}];
 // 0 at rest, -1 swung back, 1 in full strike.
 export function blow(f){return f<.28?-Math.sin(f/.28*Math.PI/2):f<.36?-1+2*(f-.28)/.08:f<.5?1:f<.7?1-(f-.5)/.2:0;}
 function fighter(c,i,k,x,y,s,flip,lean){
@@ -28,20 +28,30 @@ export function drawClash(c,i,p,stamp,calm){
  if(!i?.naturalWidth)return;
  for(const q of PAIRS){
   const f=calm?.4:(stamp/BEAT+q.o)%1,one=blow(f*2%1),mine=f<.5,a=mine?one:0,d=mine?0:one,hit=Math.max(0,one),x=p.x+q.x,y=p.y+q.y,bob=calm?0:Math.sin(stamp/170+q.o*9);
-  const ax=x-15+a*11-(mine?0:hit*5),ay=y+7-a*4+(mine?0:hit*3),dx=x+19-d*11+(mine?hit*5:0),dy=y-8+d*4-(mine?hit*3:0);
+  const ax=x-20+a*15-(mine?0:hit*5),ay=y+7-a*4+(mine?0:hit*3),dx=x+25-d*15+(mine?hit*5:0),dy=y-8+d*4-(mine?hit*3:0);
   fighter(c,i,q.d+(d<-.15?1:0),dx,dy+bob*.6,UNIT,true,d*.1);
   fighter(c,i,q.a+(a>.1?1:0),ax,ay-bob*.6,UNIT,false,a*.1);
   if(calm)continue;
   const e=(f*2%1-.36)/.3;if(e<0||e>1)continue;
-  // The swords meet: a flash, sparks and dust under the feet.
-  const sx=x+3,sy=y-40;c.save();c.globalAlpha=(1-e)*.22;c.fillStyle="#b7a184";
+  flash(c,x,y,e,q.o,stamp);
+ }
+}
+// The swords meet: a flash, sparks and dust under the feet.
+function flash(c,x,y,e,o,stamp){
+  const sx=x+3,sy=y-54;c.save();c.globalAlpha=(1-e)*.22;c.fillStyle="#b7a184";
   for(let n=0;n<4;n++){c.beginPath();c.ellipse(x+(n-1.5)*11*(1+e*.5),y+2-e*7,5+e*8,3+e*4,0,0,7);c.fill();}
   c.globalCompositeOperation="lighter";c.globalAlpha=1-e;
   const r=7+e*13,g=c.createRadialGradient(sx,sy,0,sx,sy,r);g.addColorStop(0,"#fff3c8");g.addColorStop(.3,"#ffb04a99");g.addColorStop(1,"#ff7a2000");c.fillStyle=g;c.fillRect(sx-r,sy-r,2*r,2*r);
   c.strokeStyle="#ffe2a0";c.lineWidth=1.4;c.lineCap="round";c.beginPath();
-  for(let n=0;n<9;n++){const w=n*2.4+q.o*20+Math.floor(stamp/BEAT*2+q.o*2),l=5+(n*7%5)*3.4,k=l*e+3,u=Math.cos(w),v=Math.sin(w);c.moveTo(sx+u*k,sy+v*k+e*e*9);c.lineTo(sx+u*(k+4*(1-e)),sy+v*(k+4*(1-e))+e*e*9);}
+  for(let n=0;n<9;n++){const w=n*2.4+o*20+Math.floor(stamp/BEAT*2+o*2),l=5+(n*7%5)*3.4,k=l*e+3,u=Math.cos(w),v=Math.sin(w);c.moveTo(sx+u*k,sy+v*k+e*e*9);c.lineTo(sx+u*(k+4*(1-e)),sy+v*(k+4*(1-e))+e*e*9);}
   c.stroke();c.restore();
- }
+}
+// A squad in a fight at a place or with the boss: the wolves strike up the hill, one after another.
+export function drawAssault(c,i,q,stamp,calm){
+ if(!i?.naturalWidth)return;
+ const o=q.i*.37%1,f=calm?.1:(stamp/(BEAT*.8)+o)%1,a=calm?0:blow(f),flip=q.dx<0,s=flip?-1:1;
+ fighter(c,i,(q.i%2?2:0)+(a>.1?1:0),q.x+s*a*11,q.y-a*6,UNIT,flip,a*.1);
+ const e=(f-.36)/.3;if(!calm&&e>=0&&e<=1)flash(c,q.x+s*26,q.y-8,e,o,stamp);
 }
 // blaze.webp: ten moments of a flame and a puff of smoke. A robbed lair burns for an hour;
 // where the flames stand on every look of a lair: x, y of its scene and the scale.

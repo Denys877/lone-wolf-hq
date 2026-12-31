@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {read} from "./live-files.mjs";
 import {along,route} from "./map-ground.mjs";
 import {progress} from "./map-view.mjs";
-import {packOf,veils} from "./map-squads.mjs";
+import {packOf,showing,veils,workOf} from "./map-squads.mjs";
+import {ROADS,aidTrip,marchWords} from "./map-march.mjs";
 import {mistIn} from "./map-weather.mjs";
 import {createFloor,createShelf} from "./map-gl.mjs";
 import {createReports,mountWorld,parts} from "./map-door.mjs";
@@ -15,8 +16,9 @@ test("the wolves walk where the server puts the squad and turn round for the way
  // Coming back to the page later gives the same place as watching all the time.
  const late=progress(m,3500);assert.deepEqual(packOf(r,late.k,late.back,3),packOf(r,progress(m,3500).k,true,3));
 });
-test("a squad is one to three wolves, none jumps, and at work they stand",()=>{
- const r=road();assert.deepEqual([0,1,2,3,40].map(n=>packOf(r,.5,false,n).length),[1,1,2,3,3]);
+test("a squad is one to nine wolves, none jumps, and at work they stand",()=>{
+ const r=road();assert.deepEqual([0,1,2,3,5,40].map(n=>packOf(r,.5,false,n).length),[1,1,2,3,5,9]);
+ assert.deepEqual([1,2,3,4,10,11,25,26,50,51,100,101,900].map(showing),[1,2,3,3,3,4,4,5,5,7,7,9,9]);
  assert.ok(packOf(r,1,false,3).every(q=>q.still));assert.equal(packOf(r,.5,false,3).some(q=>q.still),false);
  const step=2/r.length;
  for(const back of [false,true]){let last=null;for(let k=0;k<=1;k+=step){const now=packOf(r,back?1-k:k,back,3);if(last)now.forEach((q,i)=>assert.ok(far(q,last[i])<14,`wolf ${i} at ${k} jumps ${far(q,last[i])}`));last=now;}}
@@ -74,7 +76,7 @@ test("the camp knows of an attack and an unread report before the map is there",
  createReports(p.win).mark(50);assert.equal(door.news({map:{log:[{in:true,at:50}]}},1e6,"ru").raided,false);assert.equal(door.news(undefined,0,"ru").raided,false);
 });
 test("the drawing files send no commands, and the map draws in 2D unless told otherwise",async()=>{
- for(const f of ["map-gl.mjs","map-squads.mjs","map-weather.mjs"]){const text=await read(f);assert.doesNotMatch(text,/\bfetch\(|\bact\(|\border\(|setInterval|requestAnimationFrame/,f);}
+ for(const f of ["map-gl.mjs","map-squads.mjs","map-march.mjs","map-weather.mjs"]){const text=await read(f);assert.doesNotMatch(text,/\bfetch\(|\bact\(|\border\(|setInterval|requestAnimationFrame/,f);}
  const {createMarks}=await import("./map-guide.mjs"),kept=new Map(),win={localStorage:{getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v)}};
  assert.equal(createMarks(win).render(),"");kept.set("clan-empire:map-render",'"webgl"');assert.equal(createMarks(win).render(),"webgl");
  assert.doesNotMatch(await read("server-game-view.mjs"),/from "\.\/map-view\.mjs"/);
@@ -87,4 +89,23 @@ test("everything only the map needs is asked for at once",async()=>{
  };
  const start=await walk("closed-alpha-bootstrap.mjs",new Set()),map=await walk("map-view.mjs",new Set());
  assert.deepEqual(parts.map(p=>p.slice(2)).concat("map-view.mjs").sort(),[...map].filter(n=>!start.has(n)).sort());
+});
+test("on the spot the first two keep watch and the others carry sacks away from the place",()=>{
+ const seen=new Set();for(let t=0;t<8000;t+=250)for(const q of workOf([0,0],5,t,false)){assert.ok(Math.hypot(q.x,q.y)<200);if(q.i<2)assert.ok(q.still);else{seen.add(!!q.sack);assert.equal(!!q.sack,q.dy>0);}}
+ assert.deepEqual([...seen].sort(),[false,true]);assert.ok(workOf([0,0],5,900,true).every(q=>q.still));
+});
+test("a reinforcement called home turns round where it is",()=>{
+ const T=1000,out=aidTrip({start:0,there:T});assert.deepEqual([progress(out,400).k,!!progress(out,400).back,!!progress(out,1200).busy],[.4,false,true]);
+ // Called at 300 it is home at 600; called from its post at 5000 it needs the whole road.
+ for(const [g,now,k] of [[{start:0,there:T,end:600},300,.3],[{start:0,there:T,end:600},450,.15],[{start:0,there:T,end:6000},5500,.5]]){const p=progress(aidTrip(g),now);assert.ok(p.back);assert.ok(Math.abs(p.k-k)<1e-9,JSON.stringify([g,now,p]));}
+});
+test("every kind of trip has its own colour and its words in six languages",()=>{
+ assert.equal(new Set(["take","raid","aid","fort","back"].map(k=>ROADS[k])).size,5);
+ const keys=Object.keys(marchWords("ru"));for(const l of ["uk","en","fr","zh","ar"]){assert.deepEqual(Object.keys(marchWords(l)),keys,l);assert.ok(Object.values(marchWords(l)).every(Boolean));}
+});
+test("a recall is asked about first, and a trip the rules do not let back has no button",async()=>{
+ const card=await read("map-march.mjs"),map=await read("map-view.mjs");
+ assert.match(card,/trip\.recall\?button\(w\.call,\(\)=>\{end\.disabled=false;confirmPay\(/);
+ assert.deepEqual([...map.matchAll(/recall:"([a-z-]+)"/g)].map(m=>m[1]),["guard-back"]);
+ for(const f of ["guard-view.mjs","fort-view.mjs"])assert.match(await read(f),/recall\(\(\)=>run\("(guard|fort)-back"\)\)/,f);
 });
