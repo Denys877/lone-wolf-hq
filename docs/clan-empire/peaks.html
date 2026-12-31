@@ -1,0 +1,25 @@
+<body><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type="module">
+import * as T from "three";import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+// Mountains of the map: scanned boulders grow into rocks and peaks; snow, moss and the meadow lie on them by the slope.
+const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
+const kept={},tex={},tl=new T.TextureLoader();
+window.start=async names=>{for(const n of names){if(kept[n])continue;const g=(await new GLTFLoader().loadAsync("/m/"+n+"/"+n+".gltf")).scene,b=new T.Box3().setFromObject(g),c=b.getCenter(new T.Vector3()),z=b.getSize(new T.Vector3()),k=1/Math.max(z.x,z.y,z.z);const w=new T.Group();g.position.set(-c.x*k,-c.y*k,-c.z*k);g.scale.multiplyScalar(k);w.add(g);kept[n]=w;}
+ for(const n of ["snow_02_d","leafy_grass_d","mossy_rock_d"]){if(tex[n])continue;const t=await tl.loadAsync("/tx/"+n+".img");t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;tex[n]=t;}};
+// parts: [model, x, y, z, sx, sy, sz, turn, lean]
+window.shot=(k,px=1000)=>{
+ const s=new T.Scene(),all=new T.Group();s.add(all);
+ for(const [m,x,y,z,a,b,c,t=0,l=0] of k.parts){const q=kept[m].clone(),o=new T.Group();q.rotation.set(l,t,l*.6);const i=new T.Group();i.add(q);i.scale.set(a,b,c);o.add(i);o.position.set(x,y,z);all.add(o);}
+ all.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material=o.material.clone();m.roughness=1;m.metalness=0;m.metalnessMap=m.roughnessMap=null;m.normalScale?.multiplyScalar(1.5);m.side=T.DoubleSide;
+  m.onBeforeCompile=h=>{Object.assign(h.uniforms,{tS:{value:tex.snow_02_d},tG:{value:tex.leafy_grass_d},tM:{value:tex.mossy_rock_d}});
+   h.vertexShader="varying vec3 vP;\n"+h.vertexShader.replace("#include <project_vertex>","#include <project_vertex>\nvP=(modelMatrix*vec4(transformed,1.)).xyz;");
+   h.fragmentShader="varying vec3 vP;uniform sampler2D tS,tG,tM;\n"+h.fragmentShader.replace("#include <lights_physical_fragment>",`
+    vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);float up=wn.y,d=texture2D(tM,vP.xz*2.1).g*.5+texture2D(tM,(vP.xy+vP.zz)*4.7).g*.5;
+    vec3 rock=diffuseColor.rgb;float gl=dot(rock,vec3(.3,.59,.11));gl=pow(clamp(gl*${(k.gain??1.5).toFixed(2)},0.,1.),1.25)*.62+.035;rock=mix(vec3(gl),rock,.10)*vec3(${k.tint??".93,.98,1.07"});rock*=.55+.9*smoothstep(.0,.55,vP.y+.25);
+    float gm=smoothstep(.58,.86,up+(d-.35)*.7-max(0.,vP.y-${(k.green??.25).toFixed(2)})*1.6);vec3 grass=texture2D(tG,vP.xz*2.6+vP.yy*.7).rgb;
+    vec3 c=mix(rock,grass*vec3(.34,.50,.20),gm*.92);
+    float sn=smoothstep(${(k.snow??9)-.16},${(k.snow??9)+.04},vP.y+(d-.35)*.22)*smoothstep(.02,.30,up+(d-.35)*.35);c=mix(c,mix(vec3(.82,.88,.97),texture2D(tS,vP.xz*2.).rgb,.3),sn);
+    c=mix(c,grass*vec3(.29,.41,.18),smoothstep(.10,.0,vP.y+(d-.35)*.12));diffuseColor.rgb=c;
+    #include <lights_physical_fragment>`).replace("#include <dithering_fragment>",`#include <dithering_fragment>\nif(vP.y<-.03)discard;`);};});
+ const L=new T.DirectionalLight("#ffe9c8",4.6);L.position.set(-2.4,2.5,1.9);L.castShadow=true;L.shadow.mapSize.set(4096,4096);Object.assign(L.shadow.camera,{left:-1.7,right:1.7,top:1.7,bottom:-1.7,near:.1,far:9});L.shadow.bias=-.001;L.shadow.normalBias=.008;L.shadow.radius=2.5;s.add(L);
+ s.add(new T.HemisphereLight("#9fb6dc","#26251a",1.5));
+ r.setSize(px,px*.9,false);const e=30*Math.PI/180,cam=new T.OrthographicCamera(-1.1,1.1,.99,-.99,-20,20);cam.position.set(0,Math.sin(e)*5+.42,Math.cos(e)*5);cam.lookAt(0,.42,0);cam.updateProjectionMatrix();r.render(s,cam);return r.domElement.toDataURL();};window.ok=1;</script>

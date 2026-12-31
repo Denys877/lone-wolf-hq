@@ -1,0 +1,4 @@
+const {chromium}=require('playwright'),fs=require('fs'),s=require('./srv.cjs'),K=JSON.parse(fs.readFileSync('bridges.json'));s.listen(0,async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});fs.mkdirSync('br',{recursive:true});
+const p=await b.newPage();p.setDefaultTimeout(0);p.on('pageerror',e=>console.log(e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,300));});await p.goto(`http://127.0.0.1:${s.address().port}/bridges.html`);await p.waitForFunction('window.ok');
+for(const n of process.argv.slice(2)){const t=Date.now();const l=await p.evaluate(()=>start().then(()=>0));const d=await p.evaluate(o=>shot(o),K[n]);fs.writeFileSync('br/'+n+'.png',Buffer.from(d.split(',')[1],'base64'));console.log(n,Date.now()-t,JSON.stringify(l).slice(0,220));}
+await b.close();process.exit(0);});

@@ -1,0 +1,35 @@
+<body><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type="module">
+import * as T from "three";import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+// Bridges of the map: an arch of stone and a small one of wood, each laid in four directions.
+const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
+const tex={},tl=new T.TextureLoader();let lamp;
+window.start=async()=>{for(const n of ["medieval_blocks_06_d","weathered_planks_d","grey_stone_path_d","mossy_rock_d"]){const t=await tl.loadAsync("/tx/"+n+".img");t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;tex[n]=t;}
+ lamp=(await new GLTFLoader().loadAsync("/m/wooden_lantern_01/wooden_lantern_01.gltf")).scene;const b=new T.Box3().setFromObject(lamp),z=b.getSize(new T.Vector3()),k=1/z.y;lamp.scale.multiplyScalar(k);lamp.position.y=-b.min.y*k;};
+// Stone and wood are laid by the shape of the bridge itself, whatever way it is turned.
+const mat=(n,f,tint,moss=0,turn=false)=>{const m=new T.MeshStandardMaterial({roughness:1,color:tint});m.onBeforeCompile=h=>{Object.assign(h.uniforms,{tA:{value:tex[n]},tM:{value:tex.mossy_rock_d}});
+ h.vertexShader="varying vec3 vP,vN;\n"+h.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvP=position;vN=normal;");
+ h.fragmentShader="varying vec3 vP,vN;uniform sampler2D tA,tM;\n"+h.fragmentShader.replace("#include <map_fragment>",`vec3 w=pow(abs(normalize(vN)),vec3(6.));w/=w.x+w.y+w.z;vec3 p=vP*${f.toFixed(2)};vec3 t=texture2D(tA,p.zy).rgb*w.x+texture2D(tA,${turn?"p.zx":"p.xz"}).rgb*w.y+texture2D(tA,p.xy).rgb*w.z;float d=texture2D(tM,vP.xy*2.+vP.zz).g;
+ t=mix(vec3(dot(t,vec3(.3,.59,.11))),t,.4);t=pow(t,vec3(1.1))*1.9;t=mix(t,vec3(.10,.15,.05),smoothstep(.45,.8,d+.35-vP.y*1.1+max(0.,normalize(vN).y)*.12)*${moss.toFixed(2)});diffuseColor.rgb*=t*mix(.45,1.,smoothstep(-.12,.28,vP.y));`);};return m;};
+function stone(L){const g=new T.Group(),A=mat("medieval_blocks_06_d",1.1,"#dfe6f2",.7),D=mat("grey_stone_path_d",1.3,"#d3d2cc",.3),W=.36,R=.30,n=48;const top=x=>.10+R*Math.pow(Math.cos(x/L*Math.PI),1)*1;
+ const add=(o)=>{o.castShadow=o.receiveShadow=true;g.add(o);return o;};
+ const s=new T.Shape(),holes=[[-L*.315,L*.075,.15],[0,L*.19,.29],[L*.315,L*.075,.15]];s.moveTo(-L/2,-.12);s.lineTo(-L/2,top(-L/2));for(let i=1;i<=n;i++){const x=-L/2+L*i/n;s.lineTo(x,top(x));}s.lineTo(L/2,-.12);
+ // One wide arch between two small ones, open right through.
+ for(const [c,w,h] of holes.reverse())for(let i=0;i<=24;i++){const a=Math.PI*i/24;s.lineTo(c+Math.cos(a)*w,i%24?-.02+Math.sin(a)*h:-.12);}
+ const body=new T.ExtrudeGeometry(s,{depth:2*W,bevelEnabled:false});body.translate(0,0,-W);add(new T.Mesh(body,A));
+ const strip=(z,d,lo,hi,m,ends=0)=>{const q=new T.Shape(),e=L/2-ends;q.moveTo(-e,top(-e)+lo);for(let i=0;i<=n;i++){const x=-e+2*e*i/n;q.lineTo(x,top(x)+lo);}for(let i=n;i>=0;i--){const x=-e+2*e*i/n;q.lineTo(x,top(x)+hi);}const G=new T.ExtrudeGeometry(q,{depth:d,bevelEnabled:false});G.translate(0,0,z);add(new T.Mesh(G,m));};
+ strip(-W+.05,2*W-.1,0,.015,D);for(const z of [-W-.02,W-.06]){strip(z,.08,0,.13,A);strip(z-.015,.11,.13,.165,A);}
+ // Rings of the arches stand out of the wall.
+ for(const [c,w,h] of holes)for(const z of [W,-W]){const c2=new T.CatmullRomCurve3(Array.from({length:17},(_,i)=>{const a=Math.PI*i/16;return new T.Vector3(c+Math.cos(a)*(w+.025),-.02+Math.sin(a)*(h+.025),z);}));add(new T.Mesh(new T.TubeGeometry(c2,40,.03,5),A));}
+ for(const x of [-L/2+.04,L/2-.04])for(const z of [-W,W]){const b=add(new T.Mesh(new T.BoxGeometry(.17,.5,.17),A));b.position.set(x,.21,z);const c=add(new T.Mesh(new T.CylinderGeometry(.06,.15,.09,4),A));c.rotation.y=Math.PI/4;c.position.set(x,.5,z);const l=lamp.clone();l.scale.multiplyScalar(.2);const u=new T.Group();u.add(l);u.position.set(x,.54,z);l.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.add(u);const e=new T.Mesh(new T.SphereGeometry(.036,10,8),new T.MeshBasicMaterial({color:"#ffc25a"}));e.position.set(x,.63,z);g.add(e);}
+ return g;}
+function wood(L){const g=new T.Group(),A=mat("weathered_planks_d",1.6,"#f0d2a8",.25),B=mat("weathered_planks_d",2.2,"#d0a67c",.35),W=.24,top=x=>.10+.13*Math.cos(x/L*Math.PI);
+ const add=o=>{o.castShadow=o.receiveShadow=true;g.add(o);return o;},n=Math.round(L/.085);
+ for(let i=0;i<n;i++){const x=-L/2+L*(i+.5)/n,b=add(new T.Mesh(new T.BoxGeometry(L/n*.86,.035,2*W+.05*Math.sin(i*7.3)),A));b.position.set(x,top(x)+.012*Math.sin(i*3.1),.02*Math.sin(i*5.7));b.rotation.z=-Math.atan(.13*Math.PI/L*Math.sin(x/L*Math.PI));b.rotation.y=.05*Math.sin(i*4.3);}
+ const bar=(a,b,w)=>{const v=new T.Vector3().subVectors(b,a),o=add(new T.Mesh(new T.CylinderGeometry(w,w*1.1,v.length(),7),B));o.position.copy(a).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());};
+ const V=(x,y,z)=>new T.Vector3(x,y,z),k=4;for(const z of [-W+.02,W-.02]){for(let i=0;i<k;i++){const a=-L/2+L*i/k,b=-L/2+L*(i+1)/k;bar(V(a,top(a)+.2,z),V(b,top(b)+.2,z),.018);bar(V(a,top(a)+.1,z),V(b,top(b)+.1,z),.012);bar(V(a,top(a)-.05,z*.8),V(b,top(b)-.05,z*.8),.028);}
+  for(let i=0;i<=k;i++){const x=-L/2+L*i/k;bar(V(x,-.12,z*1.05),V(x,top(x)+.24,z),.026);}}
+ for(const [x,z] of [[-L/2,W-.02],[L/2,-W+.02]]){bar(V(x,.1,z),V(x,.62,z),.024);const l=lamp.clone();l.scale.multiplyScalar(.17);const u=new T.Group();u.add(l);u.position.set(x,.6,z);g.add(u);const e=new T.Mesh(new T.SphereGeometry(.03,10,8),new T.MeshBasicMaterial({color:"#ffc25a"}));e.position.set(x,.68,z);g.add(e);}
+ return g;}
+window.shot=({kind,q,len},px=900)=>{const e=35*Math.PI/180,f=q*Math.PI/4,X=Math.cos(f),Z=Math.sin(f)/Math.sin(e),L=len*Math.hypot(X,Z),g=(kind==="stone"?stone:wood)(L);g.rotation.y=-Math.atan2(Z,X);
+ const s=new T.Scene();s.add(g);const fl=new T.Mesh(new T.PlaneGeometry(6,6),new T.ShadowMaterial({opacity:.5,color:'#04090c'}));fl.rotation.x=-Math.PI/2;fl.position.y=-.1;fl.receiveShadow=true;s.add(fl);const S=new T.DirectionalLight("#ffe9c8",4.4);S.position.set(-2.4,2.6,1.9);S.castShadow=true;S.shadow.mapSize.set(4096,4096);Object.assign(S.shadow.camera,{left:-2.5,right:2.5,top:2.5,bottom:-2.5,near:.1,far:9});S.shadow.bias=-.001;S.shadow.normalBias=.012;s.add(S,new T.HemisphereLight("#a9bfe4","#33301f",1.7));
+ r.setSize(px,px,false);const c=new T.OrthographicCamera(-1.5,1.5,1.7,-1.3,-20,20);c.position.set(0,Math.sin(e)*5,Math.cos(e)*5);c.lookAt(0,0,0);r.render(s,c);return r.domElement.toDataURL();};window.ok=1;</script>

@@ -1,10 +1,11 @@
 import {CELL,natureOf,sectorsIn,size} from "./map-ground.mjs";
 import {GREEN,RED,SIZE} from "./map-world.mjs";
+import {lanes,sound} from "./map-water.mjs";
 // The face of the land: grass, moss, bare soil and forest litter that grow into each
 // other. It is painted in square pieces, each one once, and a phone keeps only the
 // pieces it needs. Nothing here decides anything in the game.
 export const PIECE=576,TILE=384,LEVELS=Object.freeze([3,1.5,.75,.375,.1875]),SPARE=8,BUDGET=4,STRIP=PIECE/4;
-const GRID=128,LAYERS=["land-grass","land-moss","land-soil","land-litter"],ATLAS=96,BUSH=[[825,376,115,108],[942,390,128,94]];
+const GRID=128,LAYERS=["land-grass","land-moss","land-soil","land-litter","land-pebbles"],ATLAS=96,BUSH=[[825,376,115,108],[942,390,128,94]];
 // The coarsest level that still looks sharp when one unit of land takes s pixels.
 export function levelFor(s){let k=0;while(k<LEVELS.length-1&&LEVELS[k+1]>=s*.72)k++;return k;}
 export const spanOf=k=>PIECE/LEVELS[k];
@@ -40,8 +41,8 @@ export function trail(x,y){
 }
 // What covers one point: shares of moss, soil and litter over the grass. The height of
 // each picture (0..1) lets leaves and pebbles stick out at the border.
-export function cover(x,y,wood,stone,h){
- const edge=Math.min(x,y,SIZE*CELL-x,SIZE*CELL-y)/CELL,dry=step(GREEN-3,GREEN+4,edge)*.04+step(RED-3,RED+4,edge)*.04,path=trail(x,y)*(1-wood*.75);
+export function cover(x,y,wood,stone,h,lane=0){
+ const edge=Math.min(x,y,SIZE*CELL-x,SIZE*CELL-y)/CELL,dry=step(GREEN-3,GREEN+4,edge)*.04+step(RED-3,RED+4,edge)*.04,path=Math.max(lane,trail(x,y)*(1-wood*.75));
  const wide=soft(x/430,y/430),patch=soft(x/210+90,y/210+40),fine=noise(x/17,y/17)-.5;
  return {path,
   moss:step(.5,.64,patch+wood*.2+stone*.24-dry+(h.moss-.5)*.4+fine*.24+(noise(x/6,y/6)-.5)*.14)*(1-path),
@@ -62,7 +63,19 @@ export function growth(x0,y0,x1,y1,few=1){
  }
  return list.sort((a,b)=>a.y-b.y);
 }
-export function createLand({doc,load,wake}){
+// Stones and tufts along the water: thick at the bank, none in the open land.
+export function shore(x0,y0,x1,y1,deep){
+ const G=15,list=[];
+ for(let j=Math.floor(y0/G);j<=Math.floor(y1/G);j++)for(let i=Math.floor(x0/G);i<=Math.floor(x1/G);i++){
+  const r=n=>table[(j*11+n*53+29&255)*T+(i*17+n*89+j*23&255)],x=(i+r(1))*G,y=(j+r(2))*G,f=deep(x,y);if(f<-34||f>9)continue;
+  // Groups of stones reach into the shallow water, reeds and grass keep to the wet bank.
+  const rock=noise(x/46+210,y/46)>.5,stone=rock&&f>-15;
+  if(stone?r(0)>.42:f>-3||r(0)>(rock?.2:.62)*(1-Math.abs(f+13)/24))continue;
+  list.push({x,y,stone,n:Math.floor(r(4)*8),s:stone?8+22*r(5)**2.2:17+21*r(5)**1.4,flip:!stone&&r(6)>.5});
+ }
+ return list.sort((a,b)=>a.y-b.y);
+}
+export function createLand({doc,load,wake,mirror}){
  const make=(a,b=a)=>{const o=doc.createElement("canvas");o.width=a;o.height=b;return o;},pic={},high={},sheets=new Map(),kept=new Map();
  let left=LAYERS.length+2,turn=0,job=null,work=null,mask=null;
  for(const name of [...LAYERS,"growth","forest"])pic[name]=load(name,()=>{left--;if(!left)wake();});
@@ -84,7 +97,10 @@ export function createLand({doc,load,wake}){
  // A piece grows in small steps, so the finger never waits for the land.
  function* grow(k,X,Y){
   const D=LEVELS[k],W=spanOf(k),x0=X*W,y0=Y*W,o=make(PIECE),g=o.getContext("2d",{alpha:false}),n=GRID+2,d=W/GRID,{wood,stone:hard}=feel(x0-d/2,y0-d/2,d,n,k>2?40:0);
-  yield;for(const name of LAYERS)if(!high[name]){heights(name);yield;}for(const name of LAYERS)if(!sheets.has(name+k)){sheet(name,k);yield;}
+  yield;const flood=yield* sound(x0-d/2,y0-d/2,d,n);yield;const lane=lanes(x0-d/2,y0-d/2,d,n);yield;
+  // The same depths for a point between two others.
+  const deep=(x,y)=>{if(!flood)return -60;const u=Math.min(n-1.01,Math.max(0,(x-x0)/d+.5)),v=Math.min(n-1.01,Math.max(0,(y-y0)/d+.5)),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,q=j*n+i;return (flood[q]*(1-a)+flood[q+1]*a)*(1-b)+(flood[q+n]*(1-a)+flood[q+n+1]*a)*b;};
+  for(const name of LAYERS)if(!high[name]){heights(name);yield;}for(const name of LAYERS)if(!sheets.has(name+k)){sheet(name,k);yield;}
   work??=make(PIECE,STRIP);mask??=make(n);const wg=work.getContext("2d"),mg=mask.getContext("2d",{willReadFrequently:true});
   // The pattern starts at the corner of the world, whatever the piece.
   const lay=(to,name,turned)=>{
@@ -93,13 +109,23 @@ export function createLand({doc,load,wake}){
    else{const a=mod(x0),b=mod(y0);to.translate(-a,-b);to.fillStyle=sheet(name,k).fill;to.fillRect(a,b,PIECE,PIECE);}
    to.restore();
   };
-  const H=Object.fromEntries(LAYERS.map(l=>[l,heights(l)])),shares={turned:new Uint8ClampedArray(n*n),moss:new Uint8ClampedArray(n*n),soil:new Uint8ClampedArray(n*n),litter:new Uint8ClampedArray(n*n)},tone=mg.createImageData(n,n),per=GRID/TILE;
+  const H=Object.fromEntries(LAYERS.map(l=>[l,heights(l)])),shares={turned:new Uint8ClampedArray(n*n),moss:new Uint8ClampedArray(n*n),soil:new Uint8ClampedArray(n*n),litter:new Uint8ClampedArray(n*n),pebbles:new Uint8ClampedArray(n*n)},lake=flood&&mg.createImageData(n,n),tone=mg.createImageData(n,n),per=GRID/TILE;
   yield;
   for(let j=0;j<n;j++){if(j%8===7)yield;for(let i=0;i<n;i++){
    const x=x0+(i-.5)*d,y=y0+(j-.5)*d,q=j*n+i,u=(Math.floor(y*per)&GRID-1)*GRID+(Math.floor(x*per)&GRID-1);
-   const c=cover(x,y,wood[q],hard[q],{moss:H["land-moss"][u],soil:H["land-soil"][u],litter:H["land-litter"][u]});
+   const c=cover(x,y,wood[q],hard[q],{moss:H["land-moss"][u],soil:H["land-soil"][u],litter:H["land-litter"][u]},lane?lane[q]:0);
    shares.moss[q]=c.moss*235;shares.soil[q]=c.soil*245;shares.litter[q]=c.litter*250;
    shares.turned[q]=255*step(.42,.58,noise(x/150+60,y/150+20)+(H["land-grass"][u]-.5)*.2);
+   if(flood&&flood[q]>-40){
+    const f=flood[q],w=q*4,L=lake.data;shares.pebbles[q]=255*step(-25,-7,f+(H["land-pebbles"][u]-.5)*22+(noise(x/21,y/21+90)-.5)*16);
+    // The bank under the far shore is steep and dark, the near one runs flat into the water.
+    const up=j>1?flood[q-2*n]:f,down=j<n-2?flood[q+2*n]:f,steep=Math.max(-1,Math.min(1,(down-up)/(4*d)));
+    if(f<=0){const v=step(-13,-1,f);L[w]=9;L[w+1]=12;L[w+2]=9;L[w+3]=v*(steep>0?70+120*steep:40);}
+    else{
+     const t=step(1,30,f),m=(noise(x/38+3,y/24)-.5)*.22+(k<2?(step(.62,.9,1-Math.abs(noise(x/15+noise(x/40,y/40)*3,y/6.5)*2-1))*.27+(noise(x/5,y/3)-.5)*.2)*step(2,14,f):0),g=1-Math.max(0,steep)*.62*(1-step(4,20,f))+m,rim=(1-step(1.5,5.5,Math.abs(f-3)))*step(.42,.6,noise(x/19,y/19+60));
+     L[w]=(50-36*t)*g+rim*90;L[w+1]=(92-42*t)*g+rim*84;L[w+2]=(76-30*t)*g+rim*78;L[w+3]=(.5+.44*t)*255*step(0,2.4,f);
+    }
+   }
    // Wide, quiet light and shade hide what is left of the repeating.
    const m=soft(x/640+17,y/640+71)-.5,s=noise(x/95+5,y/95+9)-.5,light=m*1.5+s*.6,p=q*4;
    // Under the trees it is dark, the open land has spots of dry grass.
@@ -109,16 +135,28 @@ export function createLand({doc,load,wake}){
   // One pixel of the mask more on every side keeps the borders of the pieces unseen.
   const rim=PIECE/GRID,spread=(to,from)=>{to.imageSmoothingEnabled=true;to.drawImage(from,-rim,-rim,PIECE+2*rim,PIECE+2*rim);};
   lay(g,"land-grass",false);
-  for(const [name,share,turned] of [["land-grass","turned",true],["land-moss","moss"],["land-soil","soil"],["land-litter","litter"]]){
+  for(const [name,share,turned] of [["land-grass","turned",true],["land-moss","moss"],["land-soil","soil"],["land-litter","litter"],["land-pebbles","pebbles"]]){
    const a=shares[share];let any=false;const im=mg.createImageData(n,n);for(let i=0;i<a.length;i++)if(a[i]){im.data[i*4+3]=a[i];any=true;}
    if(!any)continue;
    mg.putImageData(im,0,0);
    for(let top=0;top<PIECE;top+=STRIP){wg.setTransform(1,0,0,1,0,-top);wg.globalCompositeOperation="copy";lay(wg,name,turned);wg.globalCompositeOperation="destination-in";spread(wg,mask);g.drawImage(work,0,top);yield;}
   }
   mg.putImageData(tone,0,0);spread(g,mask);yield;
+  if(flood){
+   mg.putImageData(lake,0,0);spread(g,mask);yield;
+   // Trees and mountains of the far shore are seen once more in the water, upside down.
+   if(mirror&&k<4){
+    for(let i=0;i<n*n;i++)lake.data[i*4+3]=flood[i]>0?150*step(1,12,flood[i]):0;mg.putImageData(lake,0,0);const list=mirror({x0,y0,x1:x0+W,y1:y0+W},deep);yield;
+    if(list.length)for(let top=0;top<PIECE;top+=STRIP){
+     wg.globalCompositeOperation="source-over";wg.setTransform(1,0,0,1,0,0);wg.clearRect(0,0,PIECE,STRIP);wg.setTransform(D,0,0,D,-x0*D,-y0*D-top);const a=y0+top/D;for(const [low,high,f] of list)if(high>a&&low<a+STRIP/D)f(wg,D);
+     wg.setTransform(1,0,0,1,0,-top);wg.globalCompositeOperation="destination-in";spread(wg,mask);g.drawImage(work,0,top);yield;
+    }
+   }
+  }
   if(k<4){
    const M=40;g.setTransform(D,0,0,D,-x0*D,-y0*D);g.imageSmoothingQuality="high";
-   for(const t of growth(x0-M,y0-M,x0+W+M,y0+W+M,k===3?.5:1)){
+   const banks=flood&&k<3?shore(x0-M,y0-M,x0+W+M,y0+W+M,deep):[];
+   for(const t of [...growth(x0-M,y0-M,x0+W+M,y0+W+M,k===3?.5:1).filter(t=>deep(t.x,t.y)<(t.stone?4:-7)),...banks]){
     const way=trail(t.x,t.y);if(way>.35&&!t.stone)continue;
     // Low bushes on the edge of the woods lead from the trees to the open land.
     const v=grove(t.x,t.y);if(!t.stone&&t.n<4&&t.s>18&&v>-.4&&v<.4&&noise(t.x/60+70,t.y/60)>.52){const [a,b,p,q]=BUSH[t.n&1],e=t.s*1.15;g.globalAlpha=.3;g.fillStyle="#050a08";g.beginPath();g.ellipse(t.x+e*.22,t.y-e*.1,e*.62,e*.2,0,0,7);g.fill();g.globalAlpha=1;g.drawImage(pic.forest,a,b,p,q,t.x-e*p/q/2,t.y-e*.94,e*p/q,e);continue;}

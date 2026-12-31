@@ -5,7 +5,7 @@ import {gzipSync} from "node:zlib";
 import {liveModules,read,root} from "./live-files.mjs";
 // The image checker and the optimizer: budgets in kilobytes. A budget is only
 // raised on purpose: 96 for the wolves of a squad, four walks of six steps in one picture. Explained in .claude/agents/clan-images.md, clan-speed.md.
-const budget={"splash/hero":200,"splash/":48,"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/ground":270,"map/land-":200,"map/palace-vista":280,"map/palace-yard":330,"map/palace-keep":180,"map/palace-guard":112,"map/palace-cloth":20,"map/pack":96,"map/forest":184,"map/":64,"hall/ground":310,"hall/wall":100,"hall/market":64,"hall/":60,"hunt/":25,"battle/place/":88,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
+const budget={"splash/hero":200,"splash/":48,"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/ground":270,"map/land-":200,"map/palace-vista":280,"map/palace-yard":330,"map/palace-keep":180,"map/palace-guard":112,"map/palace-cloth":20,"map/peaks":190,"map/bridges":120,"map/pack":96,"map/forest":184,"map/":64,"hall/ground":310,"hall/wall":100,"hall/market":64,"hall/":60,"hunt/":25,"battle/place/":88,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
 const pictures=(await readdir(new URL("assets/",root),{recursive:true})).filter(f=>/\.(webp|png|jpe?g)$/.test(f)).sort();
 test("every picture is a WebP within its budget",async()=>{
  const wrong=[];
@@ -26,7 +26,8 @@ test("the code of the game stays light",async()=>{
  // 123 with the living map: its door, the squads, the weather and the WebGL experiment. The start itself
  // became lighter, 107 files instead of 115: the map comes when the camp already stands.
  // 124 with the woods of the map: one file instead of a longer map-land.mjs, which the tests read without a picture.
- assert.ok(modules.length<=124,"modules: "+modules.length);
+ // 127 with the relief of the map: the water, the mountains with their bridges, and the places of both, which a script writes.
+ assert.ok(modules.length<=127,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
@@ -62,5 +63,6 @@ test("the code of the game stays light",async()=>{
  // 612 with the living map (608 measured). None of it, nor the rest of the map, is fetched before the camp.
  // 615 with the guards, the lanterns, the statues, the mist and the name plate of the palace (613.6 measured); they come with the map only.
  // 619 with the new woods, the paths, the wind and the birds of the map (617.4 measured); they too come with the map only.
- assert.ok(total<=619,"compressed KB: "+total);
+ // 642 with rivers, lakes, mountains, waterfalls and bridges (640.2 measured, 14 of them are places written down); with the map only.
+ assert.ok(total<=642,"compressed KB: "+total);
 });
