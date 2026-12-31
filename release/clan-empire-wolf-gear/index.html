@@ -1,0 +1,43 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clan Empire · Зал Вожака</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:16px;max-width:970px;background:#100f15;color:#edd9ba;font:17px Georgia;text-align:center}h1{font-size:26px;margin:12px auto}button,select{background:#24212f;border:1px solid #625268;color:inherit;padding:9px;margin:3px;border-radius:6px;cursor:pointer;font:15px Georgia}button:hover,select:focus{border-color:#e5b977}section,main{display:flex;justify-content:center;flex-wrap:wrap}figure{margin:8px 0;width:48%}canvas{width:100%;height:auto;background:radial-gradient(#393343,#16151e 75%);border-radius:8px}article{display:flex;align-items:center;text-align:left;width:300px}article img{width:45px;height:45px;object-fit:contain}article span{flex:1}article select{width:156px}label{display:inline-block;padding:8px}figcaption{padding:7px}output{color:#ffac99}
+</style>
+<h1>Зал Вожака · Clan Empire</h1><nav></nav>
+<section><figure><canvas id="hall" width="512" height="828"></canvas><figcaption>Зал</figcaption></figure>
+<figure><canvas id="camp" width="720" height="1164"></canvas><figcaption>Лагерь</figcaption></figure></section>
+<label><input id="head" type="checkbox">Головной убор в лагере</label>
+<label><input id="side" type="checkbox" checked>Щит у бревна</label>
+<main></main><output></output>
+<script type="module">
+import {slots,layers,suit} from './layers.mjs';
+const m=await (await fetch('./manifest.json')).json(),$=q=>document.querySelector(q);
+let items=suit('fenrir'),version=0;
+const names=['Броня','Шлем','Перчатки','Сапоги','Оружие','Щит','Амулет','Кольцо','Артефакт'];
+function button(title,fn){const b=document.createElement('button');b.textContent=title;b.onclick=()=>{items=fn();draw()};$('nav').append(b)}
+for(const s of m.sets)button(s.name,()=>suit(s.id));
+button('Смешать',()=>Object.fromEntries(slots.map((k,j)=>[k,m.sets[j%6].id])));
+button('Снять всё',()=>({}));
+const controls=slots.map((k,j)=>{
+ const row=document.createElement('article');
+ row.innerHTML='<img alt=""><span>'+names[j]+'</span><select aria-label="'+names[j]+'"><option value="">Снято</option></select>';
+ const el=row.lastChild;
+ for(const s of m.sets)el.add(new Option(s.name,s.id));
+ el.onchange=()=>{items[k]=el.value;draw()};
+ $('main').append(row);
+ return ()=>{el.value=items[k]||'';const path=m.sets.find(s=>s.id===items[k])?.icons[k];if(path)row.firstChild.src=path;else row.firstChild.removeAttribute('src')}
+});
+async function draw(){
+ const n=++version;
+ controls.forEach(f=>f());
+ for(const pose of ['hall','camp']){
+ const c=$('#'+pose).getContext('2d'),parts=layers(m,pose,items,{campHelmet:$('#head').checked,campShield:$('#side').checked});
+ const imgs=await Promise.all(parts.map(async o=>{const a=new Image();a.src=o.path;await a.decode();return a}));
+ if(n!==version)return;
+ c.clearRect(0,0,c.canvas.width,c.canvas.height);
+ parts.forEach((o,j)=>c.drawImage(imgs[j],o.x,o.y+(pose==='hall'?60:145)));
+ }
+}
+window.onunhandledrejection=e=>$('output').textContent=String(e.reason);
+$('#head').onchange=$('#side').onchange=draw;draw();
+</script></html>

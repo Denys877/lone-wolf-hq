@@ -1,0 +1,1351 @@
+{
+  "form": "marked",
+  "hall": [
+    512,
+    768
+  ],
+  "camp": [
+    720,
+    960
+  ],
+  "sets": [
+    {
+      "id": "fenrir",
+      "name": "Клыки Фенрира",
+      "source": "epic",
+      "hall": {
+        "armor": {
+          "path": "fenrir/hall/armor.webp",
+          "x": 76,
+          "y": 4,
+          "width": 374,
+          "height": 745
+        },
+        "armor-h": {
+          "path": "fenrir/hall/armor-h.webp",
+          "x": 76,
+          "y": 77,
+          "width": 374,
+          "height": 672
+        },
+        "weapon": {
+          "path": "fenrir/hall/weapon.webp",
+          "x": 6,
+          "y": 287,
+          "width": 159,
+          "height": 445
+        },
+        "amulet": {
+          "path": "fenrir/hall/amulet.webp",
+          "x": 265,
+          "y": 135,
+          "width": 55,
+          "height": 99
+        },
+        "boots": {
+          "path": "fenrir/hall/boots.webp",
+          "x": 100,
+          "y": 483,
+          "width": 292,
+          "height": 274
+        },
+        "gloves": {
+          "path": "fenrir/hall/gloves.webp",
+          "x": 83,
+          "y": 252,
+          "width": 320,
+          "height": 203
+        },
+        "weapon-g": {
+          "path": "fenrir/hall/weapon-g.webp",
+          "x": 6,
+          "y": 328,
+          "width": 159,
+          "height": 398
+        },
+        "helmet": {
+          "path": "fenrir/hall/helmet.webp",
+          "x": 189,
+          "y": 0,
+          "width": 131,
+          "height": 160
+        },
+        "shield": {
+          "path": "fenrir/hall/shield.webp",
+          "x": 290,
+          "y": 201,
+          "width": 197,
+          "height": 303
+        },
+        "shoulder": {
+          "path": "fenrir/hall/shoulder.webp",
+          "x": 59,
+          "y": 104,
+          "width": 181,
+          "height": 137
+        }
+      },
+      "camp": {
+        "armor": {
+          "path": "fenrir/camp/armor.webp",
+          "x": 30,
+          "y": 36,
+          "width": 631,
+          "height": 896
+        },
+        "armor-b": {
+          "path": "fenrir/camp/armor-b.webp",
+          "x": 30,
+          "y": 36,
+          "width": 628,
+          "height": 870
+        },
+        "armor-g": {
+          "path": "fenrir/camp/armor-g.webp",
+          "x": 30,
+          "y": 36,
+          "width": 631,
+          "height": 896
+        },
+        "armor-bg": {
+          "path": "fenrir/camp/armor-bg.webp",
+          "x": 30,
+          "y": 36,
+          "width": 628,
+          "height": 870
+        },
+        "armor-h": {
+          "path": "fenrir/camp/armor-h.webp",
+          "x": 30,
+          "y": 36,
+          "width": 631,
+          "height": 896
+        },
+        "armor-bh": {
+          "path": "fenrir/camp/armor-bh.webp",
+          "x": 30,
+          "y": 36,
+          "width": 628,
+          "height": 870
+        },
+        "amulet": {
+          "path": "fenrir/camp/amulet.webp",
+          "x": 347,
+          "y": 267,
+          "width": 82,
+          "height": 91
+        },
+        "boots": {
+          "path": "fenrir/camp/boots.webp",
+          "x": 210,
+          "y": 646,
+          "width": 417,
+          "height": 289
+        },
+        "gloves": {
+          "path": "fenrir/camp/gloves.webp",
+          "x": 162,
+          "y": 422,
+          "width": 420,
+          "height": 227
+        },
+        "gloves-h": {
+          "path": "fenrir/camp/gloves-h.webp",
+          "x": 150,
+          "y": 248,
+          "width": 431,
+          "height": 392
+        },
+        "weapon": {
+          "path": "fenrir/camp/weapon.webp",
+          "x": 317,
+          "y": 393,
+          "width": 131,
+          "height": 544
+        },
+        "top": {
+          "path": "fenrir/camp/top.webp",
+          "x": 113,
+          "y": 57,
+          "width": 393,
+          "height": 266
+        },
+        "lap": {
+          "path": "fenrir/camp/lap.webp",
+          "x": 151,
+          "y": 388,
+          "width": 299,
+          "height": 495
+        },
+        "lap-g": {
+          "path": "fenrir/camp/lap-g.webp",
+          "x": 151,
+          "y": 388,
+          "width": 299,
+          "height": 495
+        },
+        "log": {
+          "path": "fenrir/camp/log.webp",
+          "x": 27,
+          "y": 661,
+          "width": 656,
+          "height": 238
+        },
+        "helmet": {
+          "path": "fenrir/camp/helmet.webp",
+          "x": 262,
+          "y": 34,
+          "width": 202,
+          "height": 234
+        },
+        "shield": {
+          "path": "fenrir/camp/shield.webp",
+          "x": 6,
+          "y": 572,
+          "width": 197,
+          "height": 303
+        },
+        "shoulder": {
+          "path": "fenrir/camp/shoulder.webp",
+          "x": 91,
+          "y": 183,
+          "width": 195,
+          "height": 169
+        }
+      },
+      "icons": {
+        "shield": "fenrir/icons/shield.webp",
+        "helmet": "fenrir/icons/helmet.webp",
+        "armor": "fenrir/icons/armor.webp",
+        "weapon": "fenrir/icons/weapon.webp",
+        "gloves": "fenrir/icons/gloves.webp",
+        "boots": "fenrir/icons/boots.webp",
+        "ring": "fenrir/icons/ring.webp",
+        "artifact": "fenrir/icons/artifact.webp",
+        "amulet": "fenrir/icons/amulet.webp"
+      }
+    },
+    {
+      "id": "north",
+      "name": "Северный Страж",
+      "source": "rare",
+      "hall": {
+        "armor": {
+          "path": "north/hall/armor.webp",
+          "x": 88,
+          "y": 3,
+          "width": 359,
+          "height": 746
+        },
+        "armor-h": {
+          "path": "north/hall/armor-h.webp",
+          "x": 88,
+          "y": 77,
+          "width": 359,
+          "height": 672
+        },
+        "weapon": {
+          "path": "north/hall/weapon.webp",
+          "x": 3,
+          "y": 287,
+          "width": 160,
+          "height": 444
+        },
+        "amulet": {
+          "path": "north/hall/amulet.webp",
+          "x": 267,
+          "y": 135,
+          "width": 55,
+          "height": 99
+        },
+        "boots": {
+          "path": "north/hall/boots.webp",
+          "x": 100,
+          "y": 484,
+          "width": 292,
+          "height": 273
+        },
+        "gloves": {
+          "path": "north/hall/gloves.webp",
+          "x": 83,
+          "y": 252,
+          "width": 320,
+          "height": 203
+        },
+        "weapon-g": {
+          "path": "north/hall/weapon-g.webp",
+          "x": 3,
+          "y": 328,
+          "width": 160,
+          "height": 398
+        },
+        "helmet": {
+          "path": "north/hall/helmet.webp",
+          "x": 191,
+          "y": 0,
+          "width": 127,
+          "height": 158
+        },
+        "shield": {
+          "path": "north/hall/shield.webp",
+          "x": 297,
+          "y": 181,
+          "width": 182,
+          "height": 342
+        },
+        "shoulder": {
+          "path": "north/hall/shoulder.webp",
+          "x": 69,
+          "y": 103,
+          "width": 181,
+          "height": 132
+        },
+        "trim": {
+          "path": "north/hall/trim.webp",
+          "x": 314,
+          "y": 120,
+          "width": 87,
+          "height": 83
+        }
+      },
+      "camp": {
+        "armor": {
+          "path": "north/camp/armor.webp",
+          "x": 24,
+          "y": 36,
+          "width": 637,
+          "height": 896
+        },
+        "armor-b": {
+          "path": "north/camp/armor-b.webp",
+          "x": 24,
+          "y": 36,
+          "width": 590,
+          "height": 862
+        },
+        "armor-g": {
+          "path": "north/camp/armor-g.webp",
+          "x": 24,
+          "y": 36,
+          "width": 637,
+          "height": 896
+        },
+        "armor-bg": {
+          "path": "north/camp/armor-bg.webp",
+          "x": 24,
+          "y": 36,
+          "width": 590,
+          "height": 862
+        },
+        "armor-h": {
+          "path": "north/camp/armor-h.webp",
+          "x": 24,
+          "y": 37,
+          "width": 637,
+          "height": 895
+        },
+        "armor-bh": {
+          "path": "north/camp/armor-bh.webp",
+          "x": 24,
+          "y": 37,
+          "width": 586,
+          "height": 861
+        },
+        "amulet": {
+          "path": "north/camp/amulet.webp",
+          "x": 351,
+          "y": 267,
+          "width": 75,
+          "height": 92
+        },
+        "boots": {
+          "path": "north/camp/boots.webp",
+          "x": 210,
+          "y": 646,
+          "width": 417,
+          "height": 289
+        },
+        "gloves": {
+          "path": "north/camp/gloves.webp",
+          "x": 167,
+          "y": 421,
+          "width": 417,
+          "height": 225
+        },
+        "gloves-h": {
+          "path": "north/camp/gloves-h.webp",
+          "x": 148,
+          "y": 248,
+          "width": 433,
+          "height": 393
+        },
+        "weapon": {
+          "path": "north/camp/weapon.webp",
+          "x": 317,
+          "y": 392,
+          "width": 128,
+          "height": 547
+        },
+        "top": {
+          "path": "north/camp/top.webp",
+          "x": 113,
+          "y": 51,
+          "width": 393,
+          "height": 272
+        },
+        "lap": {
+          "path": "north/camp/lap.webp",
+          "x": 151,
+          "y": 388,
+          "width": 299,
+          "height": 486
+        },
+        "lap-g": {
+          "path": "north/camp/lap-g.webp",
+          "x": 151,
+          "y": 388,
+          "width": 299,
+          "height": 486
+        },
+        "log": {
+          "path": "north/camp/log.webp",
+          "x": 27,
+          "y": 661,
+          "width": 656,
+          "height": 238
+        },
+        "helmet": {
+          "path": "north/camp/helmet.webp",
+          "x": 266,
+          "y": 38,
+          "width": 195,
+          "height": 222
+        },
+        "shield": {
+          "path": "north/camp/shield.webp",
+          "x": 6,
+          "y": 533,
+          "width": 182,
+          "height": 342
+        },
+        "shoulder": {
+          "path": "north/camp/shoulder.webp",
+          "x": 91,
+          "y": 183,
+          "width": 211,
+          "height": 187
+        },
+        "trim": {
+          "path": "north/camp/trim.webp",
+          "x": 408,
+          "y": 202,
+          "width": 104,
+          "height": 113
+        }
+      },
+      "icons": {
+        "shield": "north/icons/shield.webp",
+        "helmet": "north/icons/helmet.webp",
+        "armor": "north/icons/armor.webp",
+        "weapon": "north/icons/weapon.webp",
+        "gloves": "north/icons/gloves.webp",
+        "boots": "north/icons/boots.webp",
+        "ring": "north/icons/ring.webp",
+        "artifact": "north/icons/artifact.webp",
+        "amulet": "north/icons/amulet.webp"
+      }
+    },
+    {
+      "id": "hunter",
+      "name": "Лунный Охотник",
+      "source": "uncommon",
+      "hall": {
+        "armor": {
+          "path": "hunter/hall/armor.webp",
+          "x": 88,
+          "y": 6,
+          "width": 366,
+          "height": 743
+        },
+        "armor-h": {
+          "path": "hunter/hall/armor-h.webp",
+          "x": 88,
+          "y": 77,
+          "width": 366,
+          "height": 672
+        },
+        "weapon": {
+          "path": "hunter/hall/weapon.webp",
+          "x": 1,
+          "y": 287,
+          "width": 162,
+          "height": 443
+        },
+        "amulet": {
+          "path": "hunter/hall/amulet.webp",
+          "x": 269,
+          "y": 135,
+          "width": 50,
+          "height": 100
+        },
+        "boots": {
+          "path": "hunter/hall/boots.webp",
+          "x": 100,
+          "y": 487,
+          "width": 292,
+          "height": 270
+        },
+        "gloves": {
+          "path": "hunter/hall/gloves.webp",
+          "x": 83,
+          "y": 252,
+          "width": 320,
+          "height": 203
+        },
+        "weapon-g": {
+          "path": "hunter/hall/weapon-g.webp",
+          "x": 1,
+          "y": 328,
+          "width": 162,
+          "height": 397
+        },
+        "helmet": {
+          "path": "hunter/hall/helmet.webp",
+          "x": 166,
+          "y": -31,
+          "width": 176,
+          "height": 192
+        },
+        "shield": {
+          "path": "hunter/hall/shield.webp",
+          "x": 306,
+          "y": 269,
+          "width": 165,
+          "height": 167
+        },
+        "bow": {
+          "path": "hunter/hall/bow.webp",
+          "x": 55,
+          "y": 17,
+          "width": 166,
+          "height": 282
+        }
+      },
+      "camp": {
+        "armor": {
+          "path": "hunter/camp/armor.webp",
+          "x": 21,
+          "y": 35,
+          "width": 640,
+          "height": 897
+        },
+        "armor-b": {
+          "path": "hunter/camp/armor-b.webp",
+          "x": 21,
+          "y": 35,
+          "width": 592,
+          "height": 833
+        },
+        "armor-g": {
+          "path": "hunter/camp/armor-g.webp",
+          "x": 21,
+          "y": 35,
+          "width": 640,
+          "height": 897
+        },
+        "armor-bg": {
+          "path": "hunter/camp/armor-bg.webp",
+          "x": 21,
+          "y": 35,
+          "width": 592,
+          "height": 833
+        },
+        "armor-h": {
+          "path": "hunter/camp/armor-h.webp",
+          "x": 21,
+          "y": 36,
+          "width": 640,
+          "height": 896
+        },
+        "armor-bh": {
+          "path": "hunter/camp/armor-bh.webp",
+          "x": 21,
+          "y": 35,
+          "width": 589,
+          "height": 833
+        },
+        "amulet": {
+          "path": "hunter/camp/amulet.webp",
+          "x": 355,
+          "y": 267,
+          "width": 71,
+          "height": 94
+        },
+        "boots": {
+          "path": "hunter/camp/boots.webp",
+          "x": 210,
+          "y": 646,
+          "width": 417,
+          "height": 289
+        },
+        "gloves": {
+          "path": "hunter/camp/gloves.webp",
+          "x": 159,
+          "y": 422,
+          "width": 426,
+          "height": 220
+        },
+        "gloves-h": {
+          "path": "hunter/camp/gloves-h.webp",
+          "x": 149,
+          "y": 248,
+          "width": 431,
+          "height": 391
+        },
+        "weapon": {
+          "path": "hunter/camp/weapon.webp",
+          "x": 317,
+          "y": 393,
+          "width": 127,
+          "height": 545
+        },
+        "top": {
+          "path": "hunter/camp/top.webp",
+          "x": 115,
+          "y": 51,
+          "width": 387,
+          "height": 275
+        },
+        "lap": {
+          "path": "hunter/camp/lap.webp",
+          "x": 151,
+          "y": 388,
+          "width": 299,
+          "height": 488
+        },
+        "lap-g": {
+          "path": "hunter/camp/lap-g.webp",
+          "x": 151,
+          "y": 388,
+          "width": 299,
+          "height": 488
+        },
+        "log": {
+          "path": "hunter/camp/log.webp",
+          "x": 27,
+          "y": 661,
+          "width": 656,
+          "height": 238
+        },
+        "helmet": {
+          "path": "hunter/camp/helmet.webp",
+          "x": 242,
+          "y": 0,
+          "width": 300,
+          "height": 320
+        },
+        "shield": {
+          "path": "hunter/camp/shield.webp",
+          "x": 6,
+          "y": 708,
+          "width": 165,
+          "height": 167
+        },
+        "bow": {
+          "path": "hunter/camp/bow.webp",
+          "x": 35,
+          "y": 92,
+          "width": 245,
+          "height": 368
+        },
+        "lining": {
+          "path": "hunter/camp/lining.webp",
+          "x": 317,
+          "y": 91,
+          "width": 175,
+          "height": 154
+        }
+      },
+      "icons": {
+        "shield": "hunter/icons/shield.webp",
+        "helmet": "hunter/icons/helmet.webp",
+        "armor": "hunter/icons/armor.webp",
+        "weapon": "hunter/icons/weapon.webp",
+        "gloves": "hunter/icons/gloves.webp",
+        "boots": "hunter/icons/boots.webp",
+        "ring": "hunter/icons/ring.webp",
+        "artifact": "hunter/icons/artifact.webp",
+        "amulet": "hunter/icons/amulet.webp"
+      }
+    },
+    {
+      "id": "eclipse",
+      "name": "Тень Затмения",
+      "source": "epic",
+      "hall": {
+        "armor": {
+          "path": "eclipse/hall/armor.webp",
+          "x": 76,
+          "y": 4,
+          "width": 374,
+          "height": 745
+        },
+        "armor-h": {
+          "path": "eclipse/hall/armor-h.webp",
+          "x": 76,
+          "y": 77,
+          "width": 374,
+          "height": 672
+        },
+        "weapon": {
+          "path": "eclipse/hall/weapon.webp",
+          "x": 6,
+          "y": 287,
+          "width": 159,
+          "height": 445
+        },
+        "amulet": {
+          "path": "eclipse/hall/amulet.webp",
+          "x": 265,
+          "y": 135,
+          "width": 55,
+          "height": 99
+        },
+        "boots": {
+          "path": "eclipse/hall/boots.webp",
+          "x": 100,
+          "y": 483,
+          "width": 292,
+          "height": 274
+        },
+        "gloves": {
+          "path": "eclipse/hall/gloves.webp",
+          "x": 83,
+          "y": 252,
+          "width": 320,
+          "height": 203
+        },
+        "weapon-g": {
+          "path": "eclipse/hall/weapon-g.webp",
+          "x": 6,
+          "y": 328,
+          "width": 159,
+          "height": 398
+        },
+        "helmet": {
+          "path": "eclipse/hall/helmet.webp",
+          "x": 172,
+          "y": -17,
+          "width": 166,
+          "height": 193
+        },
+        "shield": {
+          "path": "eclipse/hall/shield.webp",
+          "x": 301,
+          "y": 204,
+          "width": 174,
+          "height": 297
+        },
+        "shoulder": {
+          "path": "eclipse/hall/shoulder.webp",
+          "x": 54,
+          "y": 95,
+          "width": 181,
+          "height": 148
+        }
+      },
+      "camp": {
+        "armor": {
+          "path": "eclipse/camp/armor.webp",
+          "x": 30,
+          "y": 36,
+          "width": 631,
+          "height": 896
+        },
+        "armor-b": {
+          "path": "eclipse/camp/armor-b.webp",
+          "x": 30,
+          "y": 36,
+          "width": 628,
+          "height": 870
+        },
+        "armor-g": {
+          "path": "eclipse/camp/armor-g.webp",
+          "x": 30,
+          "y": 36,
+          "width": 631,
+          "height": 896
+        },
+        "armor-bg": {
+          "path": "eclipse/camp/armor-bg.webp",
+          "x": 30,
+          "y": 36,
+          "width": 628,
+          "height": 870
+        },
+        "armor-h": {
+          "path": "eclipse/camp/armor-h.webp",
+          "x": 30,
+          "y": 36,
+          "width": 631,
+          "height": 896
+        },
+        "armor-bh": {
+          "path": "eclipse/camp/armor-bh.webp",
+          "x": 30,
+          "y": 36,
+          "width": 628,
+          "height": 870
+        },
+        "amulet": {
+          "path": "eclipse/camp/amulet.webp",
+          "x": 347,
+          "y": 267,
+          "width": 82,
+          "height": 91
+        },
+        "boots": {
+          "path": "eclipse/camp/boots.webp",
+          "x": 210,
+          "y": 646,
+          "width": 417,
+          "height": 289
+        },
+        "gloves": {
+          "path": "eclipse/camp/gloves.webp",
+          "x": 162,
+          "y": 422,
+          "width": 420,
+          "height": 227
+        },
+        "gloves-h": {
+          "path": "eclipse/camp/gloves-h.webp",
+          "x": 150,
+          "y": 248,
+          "width": 431,
+          "height": 392
+        },
+        "weapon": {
+          "path": "eclipse/camp/weapon.webp",
+          "x": 317,
+          "y": 393,
+          "width": 131,
+          "height": 544
+        },
+        "top": {
+          "path": "eclipse/camp/top.webp",
+          "x": 113,
+          "y": 57,
+          "width": 393,
+          "height": 266
+        },
+        "lap": {
+          "path": "eclipse/camp/lap.webp",
+          "x": 151,
+          "y": 388,
+          "width": 299,
+          "height": 495
+        },
+        "lap-g": {
+          "path": "eclipse/camp/lap-g.webp",
+          "x": 151,
+          "y": 388,
+          "width": 299,
+          "height": 495
+        },
+        "log": {
+          "path": "eclipse/camp/log.webp",
+          "x": 27,
+          "y": 661,
+          "width": 656,
+          "height": 238
+        },
+        "helmet": {
+          "path": "eclipse/camp/helmet.webp",
+          "x": 245,
+          "y": 15,
+          "width": 300,
+          "height": 320
+        },
+        "shield": {
+          "path": "eclipse/camp/shield.webp",
+          "x": 6,
+          "y": 578,
+          "width": 174,
+          "height": 297
+        },
+        "shoulder": {
+          "path": "eclipse/camp/shoulder.webp",
+          "x": 88,
+          "y": 179,
+          "width": 187,
+          "height": 172
+        },
+        "lining": {
+          "path": "eclipse/camp/lining.webp",
+          "x": 317,
+          "y": 91,
+          "width": 175,
+          "height": 154
+        }
+      },
+      "icons": {
+        "shield": "eclipse/icons/shield.webp",
+        "helmet": "eclipse/icons/helmet.webp",
+        "armor": "eclipse/icons/armor.webp",
+        "weapon": "eclipse/icons/weapon.webp",
+        "gloves": "eclipse/icons/gloves.webp",
+        "boots": "eclipse/icons/boots.webp",
+        "ring": "eclipse/icons/ring.webp",
+        "artifact": "eclipse/icons/artifact.webp",
+        "amulet": "eclipse/icons/amulet.webp"
+      }
+    },
+    {
+      "id": "sovereign",
+      "name": "Владыка Стаи",
+      "source": "legendary",
+      "hall": {
+        "armor": {
+          "path": "sovereign/hall/armor.webp",
+          "x": 85,
+          "y": 6,
+          "width": 357,
+          "height": 743
+        },
+        "armor-h": {
+          "path": "sovereign/hall/armor-h.webp",
+          "x": 85,
+          "y": 77,
+          "width": 357,
+          "height": 672
+        },
+        "weapon": {
+          "path": "sovereign/hall/weapon.webp",
+          "x": 4,
+          "y": 287,
+          "width": 162,
+          "height": 444
+        },
+        "amulet": {
+          "path": "sovereign/hall/amulet.webp",
+          "x": 268,
+          "y": 135,
+          "width": 56,
+          "height": 99
+        },
+        "boots": {
+          "path": "sovereign/hall/boots.webp",
+          "x": 100,
+          "y": 482,
+          "width": 292,
+          "height": 275
+        },
+        "gloves": {
+          "path": "sovereign/hall/gloves.webp",
+          "x": 83,
+          "y": 252,
+          "width": 320,
+          "height": 203
+        },
+        "weapon-g": {
+          "path": "sovereign/hall/weapon-g.webp",
+          "x": 4,
+          "y": 328,
+          "width": 162,
+          "height": 398
+        },
+        "helmet": {
+          "path": "sovereign/hall/helmet.webp",
+          "x": 217,
+          "y": 18,
+          "width": 91,
+          "height": 40
+        },
+        "shield": {
+          "path": "sovereign/hall/shield.webp",
+          "x": 292,
+          "y": 210,
+          "width": 193,
+          "height": 285
+        },
+        "shoulder": {
+          "path": "sovereign/hall/shoulder.webp",
+          "x": 93,
+          "y": 112,
+          "width": 151,
+          "height": 134
+        }
+      },
+      "camp": {
+        "armor": {
+          "path": "sovereign/camp/armor.webp",
+          "x": 26,
+          "y": 40,
+          "width": 635,
+          "height": 892
+        },
+        "armor-b": {
+          "path": "sovereign/camp/armor-b.webp",
+          "x": 26,
+          "y": 40,
+          "width": 585,
+          "height": 865
+        },
+        "armor-g": {
+          "path": "sovereign/camp/armor-g.webp",
+          "x": 26,
+          "y": 40,
+          "width": 635,
+          "height": 892
+        },
+        "armor-bg": {
+          "path": "sovereign/camp/armor-bg.webp",
+          "x": 26,
+          "y": 40,
+          "width": 585,
+          "height": 865
+        },
+        "armor-h": {
+          "path": "sovereign/camp/armor-h.webp",
+          "x": 26,
+          "y": 40,
+          "width": 635,
+          "height": 892
+        },
+        "armor-bh": {
+          "path": "sovereign/camp/armor-bh.webp",
+          "x": 26,
+          "y": 39,
+          "width": 582,
+          "height": 866
+        },
+        "amulet": {
+          "path": "sovereign/camp/amulet.webp",
+          "x": 353,
+          "y": 266,
+          "width": 74,
+          "height": 93
+        },
+        "boots": {
+          "path": "sovereign/camp/boots.webp",
+          "x": 210,
+          "y": 646,
+          "width": 417,
+          "height": 289
+        },
+        "gloves": {
+          "path": "sovereign/camp/gloves.webp",
+          "x": 167,
+          "y": 422,
+          "width": 417,
+          "height": 224
+        },
+        "gloves-h": {
+          "path": "sovereign/camp/gloves-h.webp",
+          "x": 150,
+          "y": 248,
+          "width": 430,
+          "height": 392
+        },
+        "weapon": {
+          "path": "sovereign/camp/weapon.webp",
+          "x": 313,
+          "y": 392,
+          "width": 137,
+          "height": 546
+        },
+        "top": {
+          "path": "sovereign/camp/top.webp",
+          "x": 121,
+          "y": 55,
+          "width": 384,
+          "height": 272
+        },
+        "lap": {
+          "path": "sovereign/camp/lap.webp",
+          "x": 151,
+          "y": 388,
+          "width": 299,
+          "height": 492
+        },
+        "lap-g": {
+          "path": "sovereign/camp/lap-g.webp",
+          "x": 151,
+          "y": 388,
+          "width": 299,
+          "height": 492
+        },
+        "log": {
+          "path": "sovereign/camp/log.webp",
+          "x": 27,
+          "y": 661,
+          "width": 656,
+          "height": 238
+        },
+        "helmet": {
+          "path": "sovereign/camp/helmet.webp",
+          "x": 308,
+          "y": 96,
+          "width": 131,
+          "height": 55
+        },
+        "shield": {
+          "path": "sovereign/camp/shield.webp",
+          "x": 6,
+          "y": 590,
+          "width": 193,
+          "height": 285
+        },
+        "shoulder": {
+          "path": "sovereign/camp/shoulder.webp",
+          "x": 115,
+          "y": 198,
+          "width": 161,
+          "height": 155
+        }
+      },
+      "icons": {
+        "shield": "sovereign/icons/shield.webp",
+        "helmet": "sovereign/icons/helmet.webp",
+        "armor": "sovereign/icons/armor.webp",
+        "weapon": "sovereign/icons/weapon.webp",
+        "gloves": "sovereign/icons/gloves.webp",
+        "boots": "sovereign/icons/boots.webp",
+        "ring": "sovereign/icons/ring.webp",
+        "artifact": "sovereign/icons/artifact.webp",
+        "amulet": "sovereign/icons/amulet.webp"
+      }
+    },
+    {
+      "id": "emperor",
+      "name": "Император Волков",
+      "source": "legendary",
+      "hall": {
+        "armor": {
+          "path": "emperor/hall/armor.webp",
+          "x": 85,
+          "y": 6,
+          "width": 357,
+          "height": 743
+        },
+        "armor-h": {
+          "path": "emperor/hall/armor-h.webp",
+          "x": 85,
+          "y": 77,
+          "width": 357,
+          "height": 672
+        },
+        "weapon": {
+          "path": "emperor/hall/weapon.webp",
+          "x": 4,
+          "y": 287,
+          "width": 162,
+          "height": 444
+        },
+        "amulet": {
+          "path": "emperor/hall/amulet.webp",
+          "x": 268,
+          "y": 135,
+          "width": 56,
+          "height": 99
+        },
+        "boots": {
+          "path": "emperor/hall/boots.webp",
+          "x": 100,
+          "y": 482,
+          "width": 292,
+          "height": 275
+        },
+        "gloves": {
+          "path": "emperor/hall/gloves.webp",
+          "x": 83,
+          "y": 252,
+          "width": 320,
+          "height": 203
+        },
+        "weapon-g": {
+          "path": "emperor/hall/weapon-g.webp",
+          "x": 4,
+          "y": 328,
+          "width": 162,
+          "height": 398
+        },
+        "helmet": {
+          "path": "emperor/hall/helmet.webp",
+          "x": 213,
+          "y": -45,
+          "width": 100,
+          "height": 105
+        },
+        "shield": {
+          "path": "emperor/hall/shield.webp",
+          "x": 285,
+          "y": 198,
+          "width": 207,
+          "height": 309
+        },
+        "shoulder": {
+          "path": "emperor/hall/shoulder.webp",
+          "x": 74,
+          "y": 101,
+          "width": 154,
+          "height": 128
+        },
+        "trim": {
+          "path": "emperor/hall/trim.webp",
+          "x": 314,
+          "y": 120,
+          "width": 87,
+          "height": 83
+        }
+      },
+      "camp": {
+        "armor": {
+          "path": "emperor/camp/armor.webp",
+          "x": 26,
+          "y": 40,
+          "width": 635,
+          "height": 892
+        },
+        "armor-b": {
+          "path": "emperor/camp/armor-b.webp",
+          "x": 26,
+          "y": 40,
+          "width": 585,
+          "height": 865
+        },
+        "armor-g": {
+          "path": "emperor/camp/armor-g.webp",
+          "x": 26,
+          "y": 40,
+          "width": 635,
+          "height": 892
+        },
+        "armor-bg": {
+          "path": "emperor/camp/armor-bg.webp",
+          "x": 26,
+          "y": 40,
+          "width": 585,
+          "height": 865
+        },
+        "armor-h": {
+          "path": "emperor/camp/armor-h.webp",
+          "x": 26,
+          "y": 40,
+          "width": 635,
+          "height": 892
+        },
+        "armor-bh": {
+          "path": "emperor/camp/armor-bh.webp",
+          "x": 26,
+          "y": 39,
+          "width": 582,
+          "height": 866
+        },
+        "amulet": {
+          "path": "emperor/camp/amulet.webp",
+          "x": 353,
+          "y": 266,
+          "width": 74,
+          "height": 93
+        },
+        "boots": {
+          "path": "emperor/camp/boots.webp",
+          "x": 210,
+          "y": 646,
+          "width": 417,
+          "height": 289
+        },
+        "gloves": {
+          "path": "emperor/camp/gloves.webp",
+          "x": 167,
+          "y": 422,
+          "width": 417,
+          "height": 224
+        },
+        "gloves-h": {
+          "path": "emperor/camp/gloves-h.webp",
+          "x": 150,
+          "y": 248,
+          "width": 430,
+          "height": 392
+        },
+        "weapon": {
+          "path": "emperor/camp/weapon.webp",
+          "x": 313,
+          "y": 392,
+          "width": 137,
+          "height": 546
+        },
+        "top": {
+          "path": "emperor/camp/top.webp",
+          "x": 121,
+          "y": 55,
+          "width": 384,
+          "height": 272
+        },
+        "lap": {
+          "path": "emperor/camp/lap.webp",
+          "x": 151,
+          "y": 388,
+          "width": 299,
+          "height": 492
+        },
+        "lap-g": {
+          "path": "emperor/camp/lap-g.webp",
+          "x": 151,
+          "y": 388,
+          "width": 299,
+          "height": 492
+        },
+        "log": {
+          "path": "emperor/camp/log.webp",
+          "x": 27,
+          "y": 661,
+          "width": 656,
+          "height": 238
+        },
+        "helmet": {
+          "path": "emperor/camp/helmet.webp",
+          "x": 300,
+          "y": 4,
+          "width": 138,
+          "height": 139
+        },
+        "shield": {
+          "path": "emperor/camp/shield.webp",
+          "x": 6,
+          "y": 566,
+          "width": 207,
+          "height": 309
+        },
+        "shoulder": {
+          "path": "emperor/camp/shoulder.webp",
+          "x": 95,
+          "y": 184,
+          "width": 184,
+          "height": 165
+        },
+        "trim": {
+          "path": "emperor/camp/trim.webp",
+          "x": 408,
+          "y": 202,
+          "width": 104,
+          "height": 113
+        }
+      },
+      "icons": {
+        "shield": "emperor/icons/shield.webp",
+        "helmet": "emperor/icons/helmet.webp",
+        "armor": "emperor/icons/armor.webp",
+        "weapon": "emperor/icons/weapon.webp",
+        "gloves": "emperor/icons/gloves.webp",
+        "boots": "emperor/icons/boots.webp",
+        "ring": "emperor/icons/ring.webp",
+        "artifact": "emperor/icons/artifact.webp",
+        "amulet": "emperor/icons/amulet.webp"
+      }
+    }
+  ]
+}
