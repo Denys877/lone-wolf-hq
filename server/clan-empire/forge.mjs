@@ -1,16 +1,16 @@
 import {ITEM_CATALOG} from "./item-catalog.mjs";
 import {changeBalance} from "./economy.mjs";
-export const MAX_UPGRADE=5;
-const prices=Object.freeze({1:100,10:350,25:1200,50:4500,100:18000});
+import {statAt,stepOf,topOf} from "../../release/clan-empire-preview/forge-world.mjs";
+export const maxUpgrade=topOf;
 export function forgeCost(templateId,rank){
  const item=ITEM_CATALOG.find(i=>i.id===templateId);
- if(!item||!Number.isInteger(rank)||rank<0||rank>=MAX_UPGRADE)throw Error("upgrade_unavailable");
- return Math.ceil(prices[item.minLevel]*(rank+1)/2);
+ if(!item)throw Error("upgrade_unavailable");
+ return stepOf(item.id,rank).gold;
 }
 export function forgeBonuses(templateId,rank){
  const item=ITEM_CATALOG.find(i=>i.id===templateId);
- if(!item||!Number.isInteger(rank)||rank<0||rank>MAX_UPGRADE)throw Error("invalid_upgrade");
- return Object.fromEntries(Object.entries(item.bonuses).map(([k,v])=>[k,v+rank*Math.max(1,Math.floor(v/5))]));
+ if(!item||!Number.isInteger(rank)||rank<0||rank>topOf(item.id))throw Error("invalid_upgrade");
+ return Object.fromEntries(Object.entries(item.bonuses).map(([k,v])=>[k,statAt(v,rank)]));
 }
 // Pure rule: item and wallet must be loaded from locked owner-scoped storage.
 export function forgeUpgrade(wallet,item){

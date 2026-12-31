@@ -8,6 +8,8 @@ import {cleanLair,lairView} from "./lair/rules.mjs";
 import {LAIR_STRIKES_SQL,applyStrikes,defenseView,guardRows,guardsView,strikeRows,threatsOf} from "./lair/strikes.mjs";
 import {PRICES} from "./prices.mjs";
 import {SIPS} from "../../release/clan-empire-preview/flame.mjs";
+import {combatStats} from "./combat-stats.mjs";
+import {armyGear} from "../../release/clan-empire-preview/forge-world.mjs";
 import {QUESTS,questStatus} from "./quests.mjs";
 import {ACHIEVEMENT_IDS} from "./achievements.mjs";
 export const SNAPSHOT_V2_SQL="select clan_empire.read_atomic_snapshot_v2($1::text,$2::text) as snapshot";
@@ -45,7 +47,7 @@ function questProjection(raw,now){
   return {...status,claimed:isClaimed};
  });
 }
-export function buildAtomicSnapshotV2(raw,{wilds=false}={}){
+export function buildAtomicSnapshotV2(raw,{wilds=false,forge=false}={}){
  const base=buildAtomicSnapshot(raw);
  const daily=raw.daily;
  if(!plain(daily)||Object.keys(daily).length!==2||!Object.hasOwn(daily,"lastClaim")||
@@ -54,7 +56,7 @@ export function buildAtomicSnapshotV2(raw,{wilds=false}={}){
  if(claim!==null&&(!plain(claim)||Object.keys(claim).length!==3||
     !date(claim.day)||claim.day>daily.utcDay||!Number.isInteger(claim.step)||claim.step<1||claim.step>7||
     claim.gold!==rewards[claim.step-1]))throw Error("invalid_snapshot");
- return {...base,version:2,materials:stock(raw.materials,wilds?[...materialKeys,...wildKeys]:materialKeys,Number.MAX_SAFE_INTEGER),
+ return {...base,version:2,materials:stock(raw.materials,[...materialKeys,...(wilds?wildKeys:[]),...(forge?["shard"]:[])],Number.MAX_SAFE_INTEGER),
   potions:stock(raw.potions,potionKeys,10),
   daily:{utcDay:daily.utcDay,lastClaim:claim===null?null:{day:claim.day,step:claim.step,gold:claim.gold}},
   quests:questProjection(raw.questProgress,base.character.serverTime),achievements:ids(raw.achievements,ACHIEVEMENT_IDS)};
@@ -68,7 +70,7 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({readSips,reconcileLair,verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
+export function createSnapshotV2Service({forgeAvailable=async()=>false,readAnvil,readSips,reconcileLair,verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async function read(proof,reconciled=false){
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -78,9 +80,10 @@ export function createSnapshotV2Service({readSips,reconcileLair,verifySession,qu
   const result=await query(SNAPSHOT_V2_SQL,[hash,identity.subject]);
   if(result?.rows?.length!==1||!Object.hasOwn(result.rows[0],"snapshot"))throw Error("invalid_database_response");
   if(result.rows[0].snapshot===null)throw Error("invalid_credentials");
-  const wilds=await wildsAvailable();
+  const wilds=await wildsAvailable(),forge=!!readAnvil&&await forgeAvailable();
   let wildState,lairState;
-  let snapshot=buildAtomicSnapshotV2(result.rows[0].snapshot,{wilds});
+  let snapshot=buildAtomicSnapshotV2(result.rows[0].snapshot,{wilds,forge});
+  if(forge)snapshot={...snapshot,forge:await readAnvil(query,proof,identity.subject)};
   if(wilds){
    const state=await query(WILD_STATE_SQL,[hash,identity.subject]);
    if(state?.rows?.length!==1)throw Error("invalid_database_response");
@@ -120,7 +123,7 @@ export function createSnapshotV2Service({readSips,reconcileLair,verifySession,qu
     if(clans&&await guardsAvailable())guards=found.rows[0].strikes;
    }
    // A damaged lair must never keep a player out of the rest of the game.
-   try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at,snapshot.wallet.gold):state.rows[0].state,at,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses,{map,bosses,clans,...(raids?{threats:threatsOf(raids,at),defense:s=>defenseView(s,guardRows(guards??[]),at),...(guards?{guards:s=>guardsView(s,guardRows(guards),at)}:{})}:{})})};}
+   try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at,snapshot.wallet.gold):state.rows[0].state,at,snapshot.character.level,combatStats(snapshot.character.totalXp,armyGear(snapshot.inventory.bonuses),result.rows[0].snapshot.character.rules),snapshot.bosses,{map,bosses,clans,...(raids?{threats:threatsOf(raids,at),defense:s=>defenseView(s,guardRows(guards??[]),at),...(guards?{guards:s=>guardsView(s,guardRows(guards),at)}:{})}:{})})};}
    catch{console.error("LAIR_STATE_INVALID");}
    if(!reconciled&&reconcileLair&&snapshot.lair?.founded&&
       (lairState.welcomeDue===true||snapshot.lair.wall.level>0&&!lairState.wallPaid)){

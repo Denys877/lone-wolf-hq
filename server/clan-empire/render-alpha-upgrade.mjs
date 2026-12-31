@@ -48,7 +48,8 @@ export const MIGRATIONS=[
  {name:"guards",file:"render-alpha-guards.sql",digest:"a6f3667cdb39308316f6624cedc2ab0a96a5cef9ef2610ff608374a2da25a1da",installed:fn("save_guarded_v1(uuid,uuid,jsonb)")},
  {name:"burning",file:"render-alpha-burning.sql",digest:"e2bf8fdc6fcf824f740bb2f99d5678f7a403240b63891a692000a337bf1724e7",installed:"(select prosrc like '%{map,fire}%' from pg_catalog.pg_proc where oid=to_regprocedure('clan_empire.read_district_v1(text,text,integer)'))"},
  {name:"clan-hosts",file:"render-alpha-clan-hosts.sql",digest:"1fc05a311492d1688eb5fb1ca1b081373477908688d11c7d0509823dfc0831c5",installed:"exists(select 1 from pg_catalog.pg_attribute where attrelid='clan_empire.clan_offers'::regclass and attname='inviter' and not attisdropped)"},
- {name:"market",file:"render-alpha-market.sql",digest:"d706a21f6064a492a479bef8eb1ed5d690d67a076a943431dec6e1db7db64ca8",installed:fn("read_market_v1(text,text)")}
+ {name:"market",file:"render-alpha-market.sql",digest:"d706a21f6064a492a479bef8eb1ed5d690d67a076a943431dec6e1db7db64ca8",installed:fn("read_market_v1(text,text)")},
+ {name:"forge",file:"render-alpha-forge.sql",digest:"3ed0d585e30b1a3580965b4c603efca11db70665545241edaee4f84822152662",installed:fn("read_forge_v1(text,text)")}
 ];
 // The move writes new cells into these two columns and proves by itself that
 // nothing else in them has changed.

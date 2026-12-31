@@ -18,6 +18,7 @@ import {HUNT_SQL} from "./hunt-store.mjs";
 import {LOOT_SQL} from "./loot-store.mjs";
 import {INVENTORY_SQL} from "./inventory-store.mjs";
 import {CRAFT_SQL} from "./crafting-store.mjs";
+import {FORGE_STATE_SQL,FORGE_WORK_SQL} from "./forge-work.mjs";
 import {DAILY_SQL} from "./daily-login-store.mjs";
 import {POTION_SQL} from "./potion-store.mjs";
 import {QUEST_REWARD_SQL} from "./quest-reward.mjs";
@@ -28,14 +29,14 @@ const statements=(...groups)=>new Set(groups.flatMap(g=>Object.values(g)));
 const reads=new Map([
  ["clan_empire_runtime",new Set([READ_SQL,REGISTER_SQL,RATE_SQL,FRIEND_SQL,REFERRAL_SQL,ANSWER_SQL,...Object.values(SESSION_SQL)])],
  ["clan_empire_snapshot_runtime",new Set([SNAPSHOT_SQL])],
- ["clan_empire_snapshot_v2_runtime",new Set([SNAPSHOT_V2_SQL,HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL,DISTRICT_SQL,LAIR_STRIKES_SQL,CLAN_SQL,CLAN_WORK_SQL,MARKET_SQL,FORTS_SQL,FIRE_SQL,PLAYERS_SQL,YARD_SQL,INVITES_SQL,LEADERS_SQL,QUESTION_SQL,CIRCLES_SQL])]
+ ["clan_empire_snapshot_v2_runtime",new Set([SNAPSHOT_V2_SQL,HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL,DISTRICT_SQL,LAIR_STRIKES_SQL,CLAN_SQL,CLAN_WORK_SQL,MARKET_SQL,FORTS_SQL,FIRE_SQL,PLAYERS_SQL,YARD_SQL,INVITES_SQL,LEADERS_SQL,QUESTION_SQL,CIRCLES_SQL,FORGE_STATE_SQL])]
 ]);
 const progress={event:ACHIEVEMENT_SQL.event,existing:ACHIEVEMENT_SQL.existing,counts:ACHIEVEMENT_SQL.counts,unlock:ACHIEVEMENT_SQL.unlock};
 const chronicle={insert:CHRONICLE_SQL.insert,existing:CHRONICLE_SQL.existing};
 const actions=new Map([
  ["hunt",["ci_alpha_hunt",statements(HUNT_SQL,LOOT_SQL,progress,chronicle)]],
  ["inventory",["ci_alpha_inventory",statements(INVENTORY_SQL,progress,chronicle)]],
- ["craft",["ci_alpha_craft",statements(CRAFT_SQL,chronicle)]],
+ ["craft",["ci_alpha_craft",statements(CRAFT_SQL,FORGE_WORK_SQL,chronicle)]],
  ["daily",["ci_alpha_daily",statements(DAILY_SQL,chronicle)]],
  ["potion",["ci_alpha_potion",statements(POTION_SQL)]],
  ["training",["ci_alpha_training",statements(TRAINING_SQL,QUEST_REWARD_SQL,{unlock:ACHIEVEMENT_SQL.unlock},chronicle)]],
@@ -43,7 +44,7 @@ const actions=new Map([
 ]);
 const subjectPattern=/^[1-9][0-9]{0,15}$/;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const identitySql=new Set([HUNT_SQL.lock,INVENTORY_SQL.account,CRAFT_SQL.lock,DAILY_SQL.account,POTION_SQL.lock,POTION_SQL.sips,PURCHASE_SQL]);
+const identitySql=new Set([HUNT_SQL.lock,INVENTORY_SQL.account,CRAFT_SQL.lock,FORGE_WORK_SQL.lock,DAILY_SQL.account,POTION_SQL.lock,POTION_SQL.sips,PURCHASE_SQL]);
 const unscopedSql=new Set([HUNT_SQL.time,POTION_SQL.time,INVENTORY_SQL.rules,INVENTORY_SQL.catalog]);
 export const ALPHA_ROLE_SQL="select session_user as login,current_user as role,current_database() as db,rolsuper,rolinherit,rolcreaterole,rolcreatedb,rolreplication,rolbypassrls,rolcanlogin from pg_catalog.pg_roles where rolname=session_user";
 export const ALPHA_ACTIVE_ROLE_SQL="select current_user as role";

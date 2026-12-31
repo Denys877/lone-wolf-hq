@@ -1,6 +1,7 @@
 import {itemArtwork} from "./item-artwork.mjs";
 import {itemName} from "./item-names.mjs";
 import {ITEM_LEVELS,inventoryWords,isLocked,itemBonuses,lockKey,saleButton} from "./inventory-view.mjs";
+import {topOf} from "./forge-world.mjs";
 import {GEAR} from "./wolf-gear.mjs";
 // The card of one thing: what it gives, how it compares with the worn one, and every
 // button that may be pressed with it. It redraws itself with each answer of the server.
@@ -12,6 +13,7 @@ const words={
  zh:["需要等级","当前装备","该部位为空","试穿","锁定","解锁","已锁定，无法出售","更换","关闭"],
  fr:["Niveau requis","Porté actuellement","Emplacement libre","Essayer","Verrouiller","Déverrouiller","Verrouillé : vente impossible","Remplacer","Fermer"]
 };
+const forgeNames=language=>({ru:["Улучшить","Разобрать"],uk:["Покращити","Розібрати"],en:["Upgrade","Break down"],ar:["ترقية","تفكيك"],zh:["强化","分解"],fr:["Améliorer","Démonter"]})[language]??["Upgrade","Break down"];
 export const cardWords=language=>words[language]??words.ru;
 // One row for each number either thing has: now, and the change against the worn one.
 export function compareRows(item,worn){
@@ -24,7 +26,7 @@ export function mountItemCard(doc){
  function close(){dialog?.close();}
  function draw(){
   if(!dialog)return;
-  const {inventory,language,busy,onChange,onSell,salePrice,level,locks,onLock,onTry,replace}=context,item=inventory.items.find(i=>i.id===id);
+  const {inventory,language,busy,onChange,onSell,salePrice,level,locks,onLock,onTry,onForge,replace}=context,item=inventory.items.find(i=>i.id===id);
   if(!item){close();return;}
   const w=inventoryWords(language),t=cardWords(language),worn=inventory.items.find(i=>i.equipped&&i.slot===item.slot),need=ITEM_LEVELS[item.rarity],early=level<need,locked=isLocked(item,locks);
   const at=dialog.contains(doc.activeElement)?doc.activeElement.dataset.act:null;
@@ -46,6 +48,10 @@ export function mountItemCard(doc){
   }
   if(!item.equipped&&typeof onTry==="function"&&GEAR.includes(item.slot))button("try",t[3],()=>{close();onTry(item);});
   if(typeof onLock==="function")button("lock",locked?t[5]:t[4],()=>void onLock("lock:"+lockKey(item.id)+(locked?":off":":on")));
+  if(typeof onForge==="function"){
+   button("to-upgrade",forgeNames(language)[0],()=>{close();onForge("upgrade",item.id);},topOf(item.templateId)>(item.upgrade??0));
+   if(!item.equipped&&!locked)button("to-break",forgeNames(language)[1],()=>{close();onForge("break",item.id);});
+  }
   if(!item.equipped&&!locked&&typeof onSell==="function"&&typeof salePrice==="function"&&salePrice(item.templateId)){const b=saleButton(doc,item,language,salePrice(item.templateId),busy,async one=>{close();await onSell(one);},"card-sell");b.dataset.act="sell";actions.append(b);}
   const shut=el("button","card-close","✕");shut.type="button";shut.dataset.act="close";shut.setAttribute("aria-label",t[8]);shut.onclick=close;
   dialog.replaceChildren(shut,itemArtwork(doc,item.templateId,""),title,kind,levelLine,table,

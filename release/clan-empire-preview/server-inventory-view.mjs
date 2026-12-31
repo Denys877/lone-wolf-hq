@@ -1,11 +1,14 @@
 import {renderMealView,renderPotionView} from "./potion-view.mjs";
 import {renderResources} from "./resource-view.mjs";
+import {stepState} from "./forge-world.mjs";
 import {renderInventory} from "./inventory-view.mjs";
-export function renderServerInventory(root,snapshot,language="ru",{busy=false,onChange,catalog,onPotion,onError,potionBusy=false,onEat,onLock,onTry,result,now}={}){
+export function renderServerInventory(root,snapshot,language="ru",{busy=false,onChange,catalog,onPotion,onError,potionBusy=false,onEat,onLock,onTry,onForge,result,now}={}){
  if(!snapshot?.character||!snapshot?.inventory){root.replaceChildren();root.hidden=true;return false;}
  renderInventory(root,{inventory:snapshot.inventory,language,busy:busy||typeof onChange!=="function",onChange,
   resources:body=>renderResources(root,body,{snapshot,language,now}),
   level:snapshot.character.level,owner:snapshot.character.gameId,onTry,
+  // The forge exists only once the database can keep its work.
+  ...(snapshot.forge?{onForge,canUpgrade:item=>stepState(snapshot,item).ready===true}:{}),
   // Locks live with the lair; an older server knows nothing of them.
   ...(snapshot.lair?.locks?{locks:snapshot.lair.locks,onLock}:{}),
   salePrice:catalog?(id=>catalog.find(row=>row.templateId===id)?.saleGold??null):undefined,

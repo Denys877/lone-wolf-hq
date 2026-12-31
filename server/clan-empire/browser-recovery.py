@@ -437,7 +437,8 @@ def check_closed_alpha_layout(browser):
             assert page.evaluate("purchases") == ["helmet_common"]
             page.locator(".inventory-bag .bag-tile").first.click()
             page.locator(".item-card [data-act=wear]").click()
-            assert page.locator(".item-card").count() == 0
+            # The card leaves the page with its own "close" event, a moment after the tap.
+            page.locator(".item-card").wait_for(state="detached",timeout=2000)
             assert page.evaluate("equips") == [["fixture-4", "equip"]]
             shop_header.click()
             bag_header.click()

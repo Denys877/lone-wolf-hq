@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {resourceRows,shortCount} from "./resource-view.mjs";
 import {RESOURCE_IDS} from "./resource-art.mjs";
 import {MATERIALS} from "./materials.mjs";
-const materials={hide:3,bone:0,fang:1,ore:2,essence:0,meat:5,claw:1,trophy:0};
+const materials={hide:3,bone:0,fang:1,ore:2,essence:0,meat:5,claw:1,trophy:0,shard:0};
 const snapshot={character:{serverTime:0},materials,lair:{founded:true,wood:10,cap:40,rate:30},wilds:{flame:{food:{stock:{roast:2,stew:1}}}}};
 test("the backpack lists every resource with a picture and a place to get it, in three languages",()=>{
  for(const lang of ["ru","uk","en","fr","zh","ar"]){

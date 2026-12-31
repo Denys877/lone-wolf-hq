@@ -8,7 +8,7 @@ const out=resolve(process.argv[2]);await mkdir(out,{recursive:true});
 if((await readdir(out)).length)throw Error("output must be empty");
 const dir=join(out,"supabase/functions/clan-empire-alpha");
 const modules=["edge-alpha.mjs","runtime.mjs","postgres-driver.mjs","character-api.mjs","character-service.mjs","nickname.mjs","character-store.mjs","telegram-session.mjs","telegram-auth.mjs","rules.mjs","shop-purchase-adapter.mjs","shop-service.mjs","shop-catalog.mjs","item-catalog.mjs","inventory.mjs","snapshot-service.mjs","health.mjs","forge.mjs","economy.mjs","combat-stats.mjs","package.json","package-lock.json"];
-for(const rel of [...modules.map(x=>"server/clan-empire/"+x),"release/clan-empire-preview/appearance.mjs","release/clan-empire-preview/wolf-gear.mjs"]){
+for(const rel of [...modules.map(x=>"server/clan-empire/"+x),"release/clan-empire-preview/appearance.mjs","release/clan-empire-preview/wolf-gear.mjs","release/clan-empire-preview/forge-world.mjs"]){
  const target=join(dir,rel);await mkdir(dirname(target),{recursive:true});await copyFile(join(root,rel),target);
 }
 await copyFile(join(root,"server/clan-empire/edge-index.ts.template"),join(dir,"index.ts"));

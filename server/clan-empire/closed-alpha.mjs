@@ -24,6 +24,7 @@ import {createWildService} from "./wilds/service.mjs";
 import {createHuntStore} from "./hunt-store.mjs";
 import {FORMER_CATALOG,saleGold} from "./shop-catalog.mjs";
 import {createSessionShop} from "./shop-purchase-adapter.mjs";
+import {createForgeWork,readAnvil} from "./forge-work.mjs";
 import {createCraftingService} from "./crafting-service.mjs";
 import {createCraftingStore} from "./crafting-store.mjs";
 import {createDailyLoginService,createDailyLoginStore} from "./daily-login-store.mjs";
@@ -42,7 +43,7 @@ async function patiently(run){
 }
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,clanWorkAvailable=async()=>false,clanPerksAvailable=async()=>false,guardsAvailable=async()=>false,marketAvailable=async()=>false,fortsAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,circlesAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,yardsAvailable=async()=>false,pricesAvailable=async()=>false,post=null}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,clanWorkAvailable=async()=>false,clanPerksAvailable=async()=>false,guardsAvailable=async()=>false,marketAvailable=async()=>false,forgeAvailable=async()=>false,fortsAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,circlesAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,yardsAvailable=async()=>false,pricesAvailable=async()=>false,post=null}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
  // One adventure at a time: a wild hunt fixes health and gear until it ends.
@@ -96,7 +97,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   answerService:extended===true?async a=>{if(!await inviterAvailable())throw Error("answer_unavailable");return invites.answer(a);}:undefined,
   sessionService:{login:sessions.login,logout:async proof=>{await sessions.logout(proof);presence.leave(proof);}},allowedOrigins:[origin],rateLimit:rateLimit??createRateLimiter(runtimeQuery,rateSecret),
   snapshotService:createSnapshotService({verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_runtime",s,p)}),
-  snapshotV2Service:extended===true?createSnapshotV2Service({readSips,reconcileLair,guardsAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,heroAvailable,fireAvailable,questsAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
+  snapshotV2Service:extended===true?createSnapshotV2Service({forgeAvailable,readAnvil,readSips,reconcileLair,guardsAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,heroAvailable,fireAvailable,questsAvailable,verifySession:sessions.verify,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)}):undefined,
   inventoryService:{change:(...a)=>inventory("change",...a),list:(...a)=>inventory("list",...a)},
   shopService:{catalog:async(...a)=>{const fresh=await shop("catalog",...a),rows=await pricesAvailable()?fresh:FORMER_CATALOG;return await salesAvailable()?rows.map(r=>({...r,saleGold:saleGold(r.templateId)})):rows;},purchase:(...a)=>shop("purchase",...a)},
   // The snapshot already shows every quest, so only the reward has a route.
@@ -143,6 +144,11 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
    }finally{if(/^(settle|move|march|collect|strike|regroup|hunt|rally|trophy|fort|clan|guard|haste)/.test(a.command))districts.stale(a.proof);}
   }:undefined,
   potionService:extended===true?async a=>{const persistBattles=await battlesAvailable(),persistWilds=await wildsAvailable();return action("potion",a.proof,(verifySession,d)=>createPotionService({verifySession,store:createPotionStore(d,{persistBattles,persistWilds}),hasActiveHunt:encounter.hasActive})(a));}:undefined,
+  // One step of the forge: paid, made and written down together, once per request.
+  forgeWorkService:extended===true?async a=>{
+   if(!await forgeAvailable())throw Error("upgrade_unavailable");
+   return action("craft",a.proof,(verifySession,d)=>createForgeWork({verifySession,driver:d,enableChronicle:true})(a));
+  }:undefined,
   craftingService:a=>action("craft",a.proof,(verifySession,d)=>createCraftingService({verifySession,store:createCraftingStore(d,{enableChronicle:true}),newItemId:randomUUID})(a)),
   dailyLoginService:(proof,id)=>action("daily",proof,(verifySession,d)=>createDailyLoginService({verifySession,store:createDailyLoginStore(d,{enableChronicle:true,enableCrystals:extended===true})})(proof,id))
  });

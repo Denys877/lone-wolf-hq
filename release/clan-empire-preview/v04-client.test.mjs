@@ -6,7 +6,7 @@ const getCredentials=()=>({provider:"telegram_session",proof:"session-token"});
 const receipts={
  boss:{bossId:"forest_guardian",victory:true,xp:90,gold:45,level:5,reward:{gold:45,crystals:0},rounds:[{turn:1,dealt:100,received:0,health:100,enemyHealth:0}]},
  potion:{id:"health",action:"buy",stock:1,wallet:{gold:0,crystals:0},health:100,energy:100},
- forge:{itemId:requestId,upgrade:1,goldPaid:50,goldAfter:0},
+ forge:{itemId:requestId,action:"upgrade:0",upgrade:1,until:0,goldPaid:50,materials:{}},
  craft:{templateId:"weapon_common",item:{id:requestId,templateId:"weapon_common"},materials:{bone:0,hide:0}},
  daily:{alreadyClaimed:false,day:"2026-01-01",step:1,gold:10},
  chronicle:{items:[],nextCursor:null}
@@ -15,7 +15,7 @@ test("all six operations send only intended fields and authenticated proof",asyn
  const cases=[
  ["boss/resolve","boss",{bossId:"forest_guardian",requestId},c=>c.boss("forest_guardian",requestId)],
  ["potion/change","potion",{id:"health",action:"buy",requestId},c=>c.potion("health","buy",requestId)],
- ["forge/upgrade","forge",{itemId:requestId,requestId},c=>c.forge(requestId,requestId)],
+ ["forge/act","forge",{action:"upgrade:0",itemId:requestId,requestId},c=>c.forge("upgrade:0@"+requestId,requestId)],
  ["craft/create","craft",{templateId:"weapon_common",requestId},c=>c.craft("weapon_common",requestId)],
  ["daily/claim","daily",{requestId},c=>c.daily(requestId)],
  ["chronicle/list","chronicle",{limit:20,cursor:null},c=>c.chronicle()]
@@ -47,7 +47,7 @@ test("malformed success or foreign receipt cannot confirm an action",async()=>{
  for(const [key,args,wrong] of [
   ["boss",["blood_fang",requestId],receipts.boss],
   ["potion",["health","use",requestId],receipts.potion],
-  ["forge",["other",requestId],receipts.forge],
+  ["forge",["upgrade:0@other",requestId],receipts.forge],
   ["craft",["ring_common",requestId],receipts.craft],
   ["daily",[],{...receipts.daily,step:8}]
  ]){

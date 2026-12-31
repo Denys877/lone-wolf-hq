@@ -246,7 +246,7 @@ const strings={
  fr:{busy:"En cours…",refresh:"Actualiser le jeu",retry:"Réessayer",pending:"La dernière action n’est pas encore finie",error:"Ça n’a pas marché. Réessaie"}
 };
 // The caller supplies server-derived action descriptors, never local reward calculations.
-export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefresh=()=>session.refresh(),language="ru",onError=()=>{}}){
+export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefresh=()=>session.refresh(),language="ru",onError=()=>{},onForge}){
  const t=strings[language]??strings.ru,doc=root.ownerDocument;
  const fragment=doc.createDocumentFragment();
  function button(label,disabled,fn,parent=fragment,cls="",art=null){
@@ -310,7 +310,7 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  if(active&&!state.busy&&!state.pending&&!state.refreshRequired){
   encounterPanel(doc,fragment,active,r,language,session,onError,()=>{
    dismissed.add(r);
-   renderV04ActionPanel(root,{session,state,actions,snapshot,onRefresh,language,onError});
+   renderV04ActionPanel(root,{session,state,actions,snapshot,onRefresh,language,onError,onForge});
   },snapshot);
   root.replaceChildren(fragment);
   return;
@@ -377,7 +377,9 @@ export function renderV04ActionPanel(root,{session,state,actions,snapshot,onRefr
  if(snapshot?.wilds?.book&&groups.has("wild"))renderHunterBook(doc,sectionDisclosure(root,"book",(bookWords[language]??bookWords.ru).title,groups.get("wild")),{hunter:snapshot.wilds,bosses:snapshot.bosses,language});
  if(snapshot?.wilds?.book&&groups.has("wild"))renderLootList(doc,sectionDisclosure(root,"loot",lootWords(language).title,groups.get("wild")),{level:snapshot.character.level,language});
  const recipes=actions.filter(a=>a.kind==="craft"&&a.craft);
- if(recipes.length)renderCraftCards(groups.get("craft")??fragment,recipes,{language,made:made?r.templateId:undefined,locked:!!(state.busy||state.pending||state.refreshRequired),
+ // With the forge of the server its own page takes the place of the simple recipes.
+ if(recipes.length&&snapshot?.forge&&onForge&&groups.has("craft"))onForge(groups.get("craft"));
+ else if(recipes.length)renderCraftCards(groups.get("craft")??fragment,recipes,{language,made:made?r.templateId:undefined,locked:!!(state.busy||state.pending||state.refreshRequired),
   run:async a=>{try{await session.execute("craft",...a.args);}catch(e){onError(e);}}});
  for(const action of actions){
   if(recipes.includes(action))continue;

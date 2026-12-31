@@ -33,7 +33,7 @@ export function confirmPurchase(doc,{item,items,gold,language="ru",run}){
 // Each receipt is announced once, also when it came after a lost connection.
 const told=new WeakMap();
 export function announcePurchase(doc,{result,items,language="ru",wear}){
- if(typeof result?.itemId!=="string"||!Number.isSafeInteger(result.goldPaid))return false;
+ if(typeof result?.itemId!=="string"||!Number.isSafeInteger(result.goldPaid)||!Number.isSafeInteger(result.goldAfter))return false;
  const seen=told.get(doc)??new Set();told.set(doc,seen);
  const item=items?.find(i=>i.id===result.itemId);
  if(!item||seen.has(result.itemId))return false;

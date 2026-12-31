@@ -1,6 +1,7 @@
 import {restoreHealth} from "../health.mjs";
 import {progression,restoreEnergy} from "../rules.mjs";
 import {combatStats} from "../combat-stats.mjs";
+import {armyGear} from "../../../release/clan-empire-preview/forge-world.mjs";
 import {UNITS,UNIT,RAIDS,MIN_SQUAD,MAX_ORDER,MAX_PARTS,total,capacity,headcount,heroBonus,squadPower,raidOffer,finishRaid,addHurt,wound,joinUnits,postsOf,withPosts} from "./army.mjs";
 import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leaders.mjs";
 import {applyStrikes,settleStrikes,dismiss,guardRows,guarded,guardsAt,wounds,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
@@ -200,7 +201,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     return finish(s,{loot});
    }
    const {army}=s,barracks=s.levels.barracks;
-   const lead=async()=>leading(s,heroBonus(combatStats(character.state.totalXp,await tx.readEquipmentBonuses(),rules)));
+   const lead=async()=>leading(s,heroBonus(combatStats(character.state.totalXp,armyGear(await tx.readEquipmentBonuses()),rules)));
    if(action==="traps"){
     const from=Number(id),to=Number(level);
     if((s.traps??0)!==from||to>TRAPS_PER*s.levels.wall)unavailable();

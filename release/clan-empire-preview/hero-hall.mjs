@@ -1,4 +1,5 @@
 import {itemName} from "./item-names.mjs";
+import {glowOf} from "./forge-world.mjs";
 import {wolfLayers,portraitWolf} from "./wolf-gear.mjs";
 // The hall of the leader: the hero screen with the wolf alive on its pedestal. The
 // pictures stay the ones of the portrait; the graphics chip bends each of them a little,
@@ -42,7 +43,7 @@ void main(){vec2 q=from+p,o=vec2(0);float l=0.;
  c*=1.-.62*smoothstep(1.,.1,length((q-vec2(512.,1322.))/vec2(300.,44.)));
  gl_FragColor=vec4(c,1.);}`;
 // kind: 0 body or armour, 1 weapon, 2 gloves, 3 shield, 4 what only follows the body.
-const wolf=`precision highp float;varying vec2 p;uniform sampler2D s;uniform float t,kind,shine,lid,cloak;uniform vec4 eyes;
+const wolf=`precision highp float;varying vec2 p;uniform sampler2D s;uniform float t,kind,shine,lid,cloak;uniform vec4 eyes,aura;
 vec2 turn(vec2 v,vec2 c,float a){v-=c;return vec2(-v.y,v.x)*a;}
 void main(){vec2 d=vec2(0);
  float b=sin(t*1.45),st=sin(t*.31),ready=smoothstep(.55,1.,sin(t*.43+1.)),h=clamp((702.-p.y)/702.,0.,1.);
@@ -67,8 +68,11 @@ void main(){vec2 d=vec2(0);
  if(kind>.5||cloak>.5)c.rgb+=c.rgb*band*.75*smoothstep(.22,.6,y)*step(128.,q.y+kind*200.);
  c.rgb+=c.rgb*shine*smoothstep(.3,.65,hi-lo)*smoothstep(.45,.85,hi)*(.45+.35*sin(t*1.9));
  c.rgb*=1.02+.04*sin(t*6.3)*sin(t*4.1);
- gl_FragColor=min(c,vec4(c.a));}`;
-const kinds={armor:0,weapon:1,gloves:2,shield:3},shines={epic:.55,legendary:1};
+ // The light around a thing upgraded far: its own outline, in the colour of its rarity.
+ if(aura.a>0.){float o=0.;for(int i=0;i<8;i++){float g=float(i)*.785;vec2 v=vec2(cos(g),sin(g));o+=texture2D(s,(q+v*5.)/vec2(512.,768.)).a+.6*texture2D(s,(q+v*11.)/vec2(512.,768.)).a;}
+  c.rgb+=aura.rgb*(1.-c.a)*min(1.,o/8.)*aura.a*(.8+.2*sin(t*2.3+q.y*.02));}
+ gl_FragColor=min(c,vec4(max(c.a,0.)+aura.a*4.));}`;
+const kinds={armor:0,weapon:1,gloves:2,shield:3},shines={epic:.55,legendary:1},auras={common:[.63,.63,.63],uncommon:[.27,.71,.29],rare:[.2,.53,.91],epic:[.6,.28,.85],legendary:[.91,.67,.2]};
 function painter(canvas,win){
  const gl=canvas.getContext("webgl",{alpha:false,antialias:false,powerPreference:"low-power"});if(!gl)return null;
  const program=code=>{
@@ -94,7 +98,7 @@ function painter(canvas,win){
    const {k,x,y}=HALL.wolf,on=n=>n*f.k/w,down=n=>n*f.k/h;
    gl.enable(gl.BLEND);gl.useProgram(body.g);
    gl.uniform4f(body.at("box"),on(x-f.x),down(y-f.y),512,768);gl.uniform4f(body.at("view"),on(512*k),down(768*k),0,0);gl.uniform1f(body.at("t"),t);gl.uniform4f(body.at("eyes"),...eyes);
-   for(const l of layers){gl.uniform1f(body.at("kind"),l.kind);gl.uniform1f(body.at("shine"),l.shine);gl.uniform1f(body.at("cloak"),l.cloak);gl.uniform1f(body.at("lid"),l.face?lids(t):0);draw(l.x);}
+   for(const l of layers){gl.uniform1f(body.at("kind"),l.kind);gl.uniform1f(body.at("shine"),l.shine);gl.uniform1f(body.at("cloak"),l.cloak);gl.uniform4f(body.at("aura"),...(auras[l.rarity]??auras.common),[0,.35,.6,.9][l.glow]);gl.uniform1f(body.at("lid"),l.face?lids(t):0);draw(l.x);}
   }};
 }
 // open(): whether the hero screen is the one on show. Everything is let go when it is not.
@@ -117,7 +121,7 @@ export function mountHall({doc,layout,panel}){
    if(live!==l||l.key!==key)return;
    if(all[0])l.ground=l.paint.texture(all[0]);
    for(const o of l.layers)l.paint.drop(o.x);
-   l.layers=layers.map((n,i)=>({x:l.paint.texture(all[i+1]),kind:kinds[n.slot]??4,shine:shines[n.name.match(/_([a-z]+)/)?.[1]]??0,cloak:n.slot==="armor"&&!n.name.startsWith("body")?1:0,face:n.slot==="armor"&&!n.name.endsWith("-h")}));
+   l.layers=layers.map((n,i)=>({x:l.paint.texture(all[i+1]),kind:kinds[n.slot]??4,shine:(shines[n.name.match(/_([a-z]+)/)?.[1]]??0)+n.glow*.25,rarity:n.name.match(/_([a-z]+)/)?.[1],glow:n.glow,cloak:n.slot==="armor"&&!n.name.startsWith("body")?1:0,face:n.slot==="armor"&&!n.name.endsWith("-h")}));
    l.eyes=eyesOf(form);l.last=0;layout.dataset.alive="";if(!l.frame)step(l,win.performance.now());
   }catch{if(live===l){failed=true;stop();}}
  }
@@ -163,8 +167,8 @@ export function mountHall({doc,layout,panel}){
    if(!c||!inventory){look=null;power.replaceChildren();sync();return;}
    const {all,gear}=hallPower(inventory);
    power.replaceChildren(...[[w[3],all],[w[4],gear]].map(([name,n])=>{const box=doc.createElement("div"),a=doc.createElement("span"),b=doc.createElement("b");box.className="stat";a.textContent=name;b.textContent=String(n);box.append(a,b);return box;}));
-   const layers=wolfLayers(inventory.items).filter(l=>l.name);
-   look={form:c.form,layers,key:c.form+":"+layers.map(l=>l.name).join()};sync();
+   const layers=wolfLayers(inventory.items).filter(l=>l.name).map(l=>({...l,glow:glowOf(inventory.items.find(i=>i.equipped&&i.slot===l.slot)?.upgrade)}));
+   look={form:c.form,layers,key:c.form+":"+layers.map(l=>l.name+l.glow).join()};sync();
   },
   close(){closed=true;stop();doc.removeEventListener("clan-view",sync);win.removeEventListener("resize",resize);stage.remove();strip.remove();tabs.remove();power.remove();delete doc.body.dataset.hall;}
  });

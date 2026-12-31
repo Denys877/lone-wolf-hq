@@ -1,3 +1,4 @@
+import {isForgeReceipt} from "./forge-world.mjs";
 import {isGift} from "./dust-world.mjs";
 import {apiBase} from "./api-base.mjs";
 import {isMarketPage,parseMarket} from "./market-world.mjs";
@@ -32,7 +33,8 @@ export function createV04Client({apiOrigin,getCredentials,fetchImpl=fetch}){
  return Object.freeze({
  boss:(bossId,requestId)=>call("boss/resolve","boss",{bossId,requestId}),
  potion:(id,action,requestId)=>call("potion/change","potion",{id,action,requestId}),
- forge:(itemId,requestId)=>call("forge/upgrade","forge",{itemId,requestId}),
+ // One word for the journal: what to do and with which thing.
+ forge:(order,requestId)=>{const [action,itemId]=String(order).split("@");return call("forge/act","forge",{action,itemId,requestId});},
  craft:(templateId,requestId)=>call("craft/create","craft",{templateId,requestId}),
  lair:(command,requestId)=>call("lair/act","lair",{command,requestId}),
  quest:(questId,requestId)=>call("quests/claim","claim",{questId}),
@@ -78,8 +80,7 @@ function validReceipt(key,r,args){
    &&count(r.level)&&r.level>=1&&r.level<=100&&validBattle(r);
   case "potion":return r.id===args.id&&r.action===args.action&&count(r.stock)&&r.stock<=10
    &&count(r.wallet?.gold)&&count(r.wallet?.crystals)&&count(r.health)&&count(r.energy);
-  case "forge":return r.itemId===args.itemId&&count(r.upgrade)&&r.upgrade>=1&&r.upgrade<=5
-   &&count(r.goldPaid)&&r.goldPaid>0&&count(r.goldAfter);
+  case "forge":return isForgeReceipt(r,args);
   case "craft":return r.templateId===args.templateId&&r.item?.templateId===args.templateId
    &&typeof r.item.id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(r.item.id)&&record(r.materials)&&Object.values(r.materials).every(count);
   case "lair":return r.command===args.command&&(/^(chest|week):/.test(r.command)?Array.isArray(r.gifts)&&r.gifts.length>0&&r.gifts.every(isGift):r.command.startsWith("lock:")?r.command==="lock:"+r.lock+(r.on?":on":":off"):r.command.startsWith("bell:")?r.bell===r.command.slice(5):r.command.startsWith("herald:")?r.herald===r.command.slice(7):r.command.startsWith("haste:")?r.haste===r.command.split(":")[1]&&count(r.end):r.command.startsWith("buy:")?r.bought===r.command.slice(4).split(".")[0]&&count(r.amount)&&r.amount>0&&count(r.crystals)&&r.crystals>0:r.command==="found"?r.founded===true&&(r.welcome===undefined||r.welcome===GIFTS[1].gold):r.command.startsWith("recall:")?r.recalled===true:r.command.startsWith("market-")?isTrade(r,parseMarket(r.command)):r.command==="clan-help"?r.clan===true&&count(r.helped)&&r.helped>0:r.command.startsWith("clan-")?r.clan===true:r.command==="pack-circles"?isCirclePay(r.loot):parsePack(r.command)?samePay(r.loot,parsePack(r.command).loot):r.command==="rest"?count(r.healed)&&(r.energy===undefined||count(r.energy))&&r.healed+(r.energy??0)>0:r.command.startsWith("recruit:")?r.hired===true:r.command.startsWith("disband:")?count(r.disbanded)&&r.disbanded>0:r.command.startsWith("traps:")?count(r.traps)&&r.traps>0:r.command.startsWith("speed:")?count(r.end)&&count(r.crystals)&&r.crystals>0:r.command==="settle"||r.command.startsWith("move:")?isCell(r.home):r.command==="rally"?count(r.dmg)&&count(r.wounded):r.command.startsWith("trophy:")?count(r.stage)&&r.stage<=5&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):r.command.startsWith("path")?r.path===true:r.command.startsWith("dust")?r.dust===true:r.command==="guard-home"?count(r.wounded)&&typeof r.name==="string":r.command==="fort-prize"?r.prize===true:r.command==="fort-home"?FORT_WHY.includes(r.why)&&count(r.wounded):r.command.startsWith("spy:")?isSpy(r.spy)&&r.spy.home===Number(r.command.slice(4)):["return","collect","regroup"].includes(r.command)?typeof r.won==="boolean"&&count(r.wounded)&&count(r.loot?.gold)&&count(r.loot.wood)&&record(r.loot.materials)&&Object.values(r.loot.materials).every(count):count(r.end));

@@ -13,6 +13,7 @@ const text={
   meat:"Добывают на охоте. Нужно для еды на костре и разведчиков.",
   claw:"Дают хищники на охоте. Нужен, чтобы нанять командира.",
   trophy:"Изредка достаётся от сильных зверей. Нужен, чтобы нанять командира.",
+  shard:"Остаются от разбора вещей в кузнице. Нужны для мифических вещей, которые появятся позже.",
   wood:"Пилит лесопилка, приносит отряд. Лежит на складе. Нужно для построек и воинов.",
   food:"Готовят на костре из мяса. Возвращает энергию. Съесть можно ниже, в разделе «Готовая еда», или у костра."}},
  uk:{title:"Ресурси",hint:"Натисни на ресурс, щоб дізнатися, де його взяти.",things:"Речі",wood:"Деревина",food:"Готова їжа",of:"з",about:{
@@ -24,6 +25,7 @@ const text={
   meat:"Здобувають на полюванні. Потрібне для їжі на багатті й розвідників.",
   claw:"Дають хижаки на полюванні. Потрібен, щоб найняти командира.",
   trophy:"Зрідка дістається від сильних звірів. Потрібен, щоб найняти командира.",
+  shard:"Лишаються від розбирання речей у кузні. Потрібні для міфічних речей, які з’являться пізніше.",
   wood:"Пиляє лісопилка, приносить загін. Лежить на складі. Потрібна для будівель і воїнів.",
   food:"Готують на багатті з м’яса. Повертає енергію. З’їсти можна нижче, у розділі «Готова їжа», або біля багаття."}},
  en:{title:"Resources",hint:"Tap a resource to see where to get it.",things:"Items",wood:"Wood",food:"Ready food",of:"of",about:{
@@ -35,6 +37,7 @@ const text={
   meat:"From hunting. Used for food on the fire and for scouts.",
   claw:"From predators on a hunt. Used to hire a commander.",
   trophy:"A rare find from strong beasts. Used to hire a commander.",
+  shard:"Left from items broken down in the forge. Needed for mythic items that will come later.",
   wood:"Cut by the sawmill, brought by the squad, kept in the storehouse. Used for buildings and warriors.",
   food:"Cooked on the fire from meat. Restores energy. Eat it below, under “Ready food”, or by the fire."}},
  ar:{title:"الموارد",hint:"المس موردًا لتعرف من أين يأتي.",things:"الأغراض",wood:"خشب",food:"الطعام الجاهز",of:"/",about:{
@@ -46,6 +49,7 @@ const text={
   meat:"من الصيد. للطبخ على النار ولتجنيد المستكشفين.",
   claw:"من صيد الوحوش المفترسة. لضم القادة.",
   trophy:"تذكار نادر من الوحوش القوية. لضم القادة.",
+  shard:"تبقى من تفكيك الأغراض في ورشة الحدادة. ستلزم للأغراض الخرافية التي ستأتي لاحقًا.",
   wood:"تنتجه المنشرة وتجلبه الفرقة ويُحفظ في المستودع. للأبنية والمحاربين.",
   food:"يُطبخ من اللحم على النار ويعيد الطاقة. كُله من «الطعام الجاهز» في الأسفل أو عند النار."}},
  zh:{title:"资源",hint:"点一种资源，看看从哪里获得。",things:"物品",wood:"木材",food:"做好的食物",of:"/",about:{
@@ -57,6 +61,7 @@ const text={
   meat:"来自狩猎。用于火上做菜和招募斥候。",
   claw:"狩猎猛兽获得。用于招募指挥官。",
   trophy:"强大野兽身上的稀有收获。用于招募指挥官。",
+  shard:"在铁匠铺分解物品后留下。用于以后推出的神话装备。",
   wood:"锯木厂生产，小队带回，存在仓库。用于建筑和战士。",
   food:"用肉在火上做成，恢复体力。可在下面“做好的食物”里或火边吃。"}},
  fr:{title:"Ressources",hint:"Touche une ressource pour savoir où la trouver.",things:"Objets",wood:"Bois",food:"Plats prêts",of:"sur",about:{
@@ -68,10 +73,11 @@ const text={
   meat:"De la chasse. Pour cuisiner sur le feu et pour les pisteurs.",
   claw:"Des prédateurs à la chasse. Pour engager un commandant.",
   trophy:"Une trouvaille rare sur les bêtes fortes. Pour engager un commandant.",
+  shard:"Restent des objets démontés à la forge. Pour les objets mythiques qui viendront plus tard.",
   wood:"Coupé par la scierie, rapporté par la troupe, gardé dans l’entrepôt. Pour les bâtiments et les guerriers.",
   food:"Cuisinés sur le feu avec de la viande. Ils rendent de l’énergie. Mange-les plus bas, dans « Plats prêts », ou près du feu."}}
 };
-const order=["hide","bone","fang","claw","meat","ore","essence","trophy"];
+const order=["hide","bone","fang","claw","meat","ore","essence","trophy","shard"];
 export function resourceRows(snapshot,language="ru",now=snapshot?.character?.serverTime){
  if(!snapshot?.materials)return [];
  const t=text[language]??text.ru,rows=order.filter(id=>Number.isSafeInteger(snapshot.materials[id])).map(id=>({id,name:materialName(id,language),count:snapshot.materials[id]}));

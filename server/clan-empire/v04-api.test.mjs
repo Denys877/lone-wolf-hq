@@ -6,6 +6,7 @@ const cases=[
  ["training/resolve","trainingService","training",{proof:"session",requestId}],
  ["potion/change","potionService","potion",{proof:"session",id:"health",action:"buy",requestId}],
  ["forge/upgrade","forgeService","forge",{proof:"session",itemId:requestId,requestId}],
+ ["forge/act","forgeWorkService","forge",{proof:"session",action:"upgrade:0",itemId:requestId,requestId}],
  ["craft/create","craftingService","craft",{proof:"session",templateId:"weapon_common",requestId}],
  ["daily/claim","dailyLoginService","daily",{proof:"session"}],
  ["boss/resolve","bossService","boss",{proof:"session",bossId:"forest_guardian",requestId}],

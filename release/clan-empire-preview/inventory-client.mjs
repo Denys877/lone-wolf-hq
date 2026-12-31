@@ -13,7 +13,7 @@ export function parseInventory(data){
  ids.add(i.id);
  if(i.equipped){if(equipped.has(slot))throw Error("invalid_response");equipped.add(slot);}else if(++bag>20)throw Error("invalid_response");
  const upgrade=i.upgrade;
- if(upgrade!==undefined&&(!Number.isSafeInteger(upgrade)||upgrade<0||upgrade>5))throw Error("invalid_response");
+ if(upgrade!==undefined&&(!Number.isSafeInteger(upgrade)||upgrade<0||upgrade>15))throw Error("invalid_response");
  return Object.freeze({id:i.id,templateId:i.templateId,equipped:i.equipped,slot,rarity,...(upgrade===undefined?{}:{upgrade})});
  });
  let stats;

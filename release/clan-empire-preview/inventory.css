@@ -108,12 +108,12 @@ body[data-view=hero] .game-layout #character-panel{margin:0 calc(50% - 50vw) 12p
 #character-panel .appearance-gear img{inset:0;width:100%;height:100%}
 #equipment-layout[data-alive] .appearance-gear{opacity:0}
 #character-panel .wolf-slot{--rare:#6d6380;position:relative;width:var(--slot);height:var(--slot);min-height:0;padding:0;border:2px solid var(--rare);border-image:none;border-radius:8px;background:radial-gradient(circle at 50% 38%,#241c30e6,#0d0b12e6 78%);box-shadow:0 0 0 1px #000,0 0 12px #000a;line-height:1}
-#character-panel .wolf-slot[data-rarity]{background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rare) 42%,#15121c),#0d0b12 78%);box-shadow:0 0 0 1px #000,0 0 12px color-mix(in srgb,var(--rare) 55%,transparent),inset 0 0 12px #000a}
+#character-panel .wolf-slot[data-rarity]{background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rare) 42%,#15121c),#0d0b12 78%);box-shadow:0 0 0 1px #000,0 0 var(--halo,12px) color-mix(in srgb,var(--rare) 55%,transparent),inset 0 0 12px #000a}
 #character-panel .wolf-slot[data-rarity=common]{--rare:#a0a0a0}#character-panel .wolf-slot[data-rarity=uncommon]{--rare:#45b649}#character-panel .wolf-slot[data-rarity=rare]{--rare:#3287e8}#character-panel .wolf-slot[data-rarity=epic]{--rare:#9848d8}#character-panel .wolf-slot[data-rarity=legendary]{--rare:#e8aa32}
 #character-panel .wolf-slot::before,#character-panel .wolf-slot::after{content:"";position:absolute;left:calc(50% - 4px);width:8px;height:8px;background:var(--rare);transform:rotate(45deg);box-shadow:0 0 0 1px #000,inset 1px 1px 1px #fff8}
 #character-panel .wolf-slot::before{top:-5px}#character-panel .wolf-slot::after{bottom:-5px}
 #character-panel .wolf-slot[data-rarity=legendary]{animation:slot-glow 3.2s ease-in-out infinite alternate}
-@keyframes slot-glow{to{box-shadow:0 0 0 1px #000,0 0 20px #e8aa32b0,inset 0 0 12px #000a}}
+@keyframes slot-glow{to{box-shadow:0 0 0 1px #000,0 0 calc(var(--halo,12px) + 8px) #e8aa32b0,inset 0 0 12px #000a}}
 @media(prefers-reduced-motion:reduce){#character-panel .wolf-slot{animation:none!important}}
 #character-panel .wolf-slot .item-artwork{position:absolute;inset:3px;width:auto;max-width:none}
 #character-panel .wolf-slot[data-rarity]>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -159,9 +159,34 @@ body[data-view=hero][data-hall]:not([data-hall=gear]) #inventory-panel{display:n
 .item-card .card-worn,.item-card .card-locked{font-size:14px;color:#c3b292}
 .item-card .card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .item-card .card-actions button{margin:0;padding:8px 4px;font-size:14px;overflow-wrap:anywhere}
-.item-card .card-actions button:is([data-act=wear],[data-act=sell]){grid-column:1/-1}
-.item-card:not(#_) button:not([data-act=wear]:enabled){border-image-source:url(./assets/ui/make.webp)!important;background:none;color:#ffe4ad}
-.item-card:not(#_) button[data-act=wear]:enabled{border-image-source:url(./assets/ui/make-on.webp)!important;color:#fff0c9}
+.item-card .card-actions button:is([data-act=wear],[data-act=sell],[data-act=upgrade],[data-act=take],[data-act=apart]){grid-column:1/-1}
+.item-card:not(#_) button:not(:is([data-act=wear],[data-act=upgrade],[data-act=take]):enabled){border-image-source:url(./assets/ui/make.webp)!important;background:none;color:#ffe4ad}
+.item-card:not(#_) button:is([data-act=wear],[data-act=upgrade],[data-act=take]):enabled{border-image-source:url(./assets/ui/make-on.webp)!important;color:#fff0c9}
 .item-card:not(#_) button:disabled{opacity:.45}
 .closed-alpha #inventory-panel .inventory-bag{margin-top:12px}
 .sale-confirm.item-card .card-close{position:absolute;top:0;inset-inline-end:0;width:44px;margin:0;padding:0;z-index:1;font-size:20px}
+
+/* The forge: three pages over one stock of materials. */
+.wolf-slot .slot-ready{top:4px;inset-inline-end:4px;font-size:14px;color:#6fe08a}
+.forge-stock,.forge-price{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:8px 0}
+.forge-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;background:#0e0d11;color:#e8ecc8;font:14px/1.2 var(--text);white-space:nowrap}
+.forge-chip svg{width:20px;height:20px;flex:none}.forge-chip i{font-style:normal}.forge-chip b{font-weight:400;font-variant-numeric:tabular-nums}
+.forge-chip.forge-short{color:#f0a090}
+.craft-card .forge-price{margin:0}.craft-card .forge-chip{padding:4px;font-size:14px}
+.forge-body{display:grid;gap:12px}
+.closed-alpha #action-panel .forge-tabs button{min-width:0;min-height:48px;margin:0;padding:4px 2px;font:14px var(--text);overflow-wrap:anywhere}
+.forge-rarity{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.closed-alpha #action-panel .forge-rarity button{flex:1 1 28%;min-width:0;min-height:44px;margin:0;padding:4px;font:14px var(--text);overflow-wrap:anywhere}
+.closed-alpha #action-panel .forge-rarity button:not(#_){color:var(--rare)}
+.forge-rarity button{--rare:#c4c4c4}.forge-rarity [data-rarity=uncommon]{--rare:#6fd873}.forge-rarity [data-rarity=rare]{--rare:#7db4ff}.forge-rarity [data-rarity=epic]{--rare:#c98af5}.forge-rarity [data-rarity=legendary]{--rare:#f0bb52}
+.forge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+.closed-alpha #action-panel .forge-grid .bag-tile{min-height:0;margin:0;padding:4px;aspect-ratio:1;border:2px solid var(--rare);border-image:none;border-radius:8px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rare) 38%,#15121c),#0d0b12 80%)}
+.forge-grid .slot-level{top:4px;inset-inline-start:4px}.forge-grid .tile-lock{color:#ffe19a}
+.forge-anvil{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px 12px;align-items:center;padding:8px;border:1px solid #8a7aa8;border-radius:12px;background:#17121f}
+.forge-anvil>div:not(.item-artwork){display:grid;gap:4px;overflow-wrap:anywhere}.forge-anvil strong{color:#e5c582}.forge-anvil button{grid-column:1/-1}
+.forge-left{color:#ffe19a;font-variant-numeric:tabular-nums}
+.forge-none{margin:16px 0;text-align:center;color:#a99f8c}
+.item-card .forge-warning{color:#f0a090}
+/* The light of a thing upgraded far: from +5, +10 and +15. */
+.wolf-slot[data-glow="1"]{--halo:16px}.wolf-slot[data-glow="2"]{--halo:22px}.wolf-slot[data-glow="3"]{--halo:30px}
+.bag-tile[data-glow]:not(#_){box-shadow:0 0 8px color-mix(in srgb,var(--rare) 60%,transparent)}.bag-tile[data-glow="2"]:not(#_){box-shadow:0 0 12px var(--rare)}.bag-tile[data-glow="3"]:not(#_){box-shadow:0 0 16px var(--rare),inset 0 0 8px var(--rare)}

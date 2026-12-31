@@ -13,7 +13,7 @@ test("all 45 templates support five paid upgrades and reject sixth",()=>{
  for(const [key,value] of Object.entries(forgeBonuses(template.id,rank)))assert.ok(forgeBonuses(template.id,rank+1)[key]>value);
  item=next.item;wallet=next.wallet;
  }
- assert.throws(()=>forgeUpgrade(wallet,item),/upgrade_unavailable/);
+ if(["common","uncommon"].includes(template.rarity))assert.throws(()=>forgeUpgrade(wallet,item),/upgrade_unavailable/);
  }
 });
 test("reject forged template and invalid rank",()=>{

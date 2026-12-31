@@ -126,7 +126,21 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   hall?.render({snapshot:look,language,trial:one?{item:one,wear:ITEM_LEVELS[one.rarity]<=snapshot.character.level&&!state.busy&&!state.pending&&!state.refreshRequired?()=>{session.changeEquipment(one.id,"equip").catch(report);}:null,end:()=>{trial=null;drawHall();}}:null});
  };
  const tryOn=item=>{trial=item.id;if(doc.body.dataset.view!=="hero")showView(doc,"hero");drawHall();doc.defaultView.scrollTo?.(0,0);doc.querySelector(".hall-trial")?.scrollIntoView({block:"nearest"});};
- const onView=()=>{if(trial&&doc.body.dataset.view!=="hero"){trial=null;drawHall();}openHall();};
+ // The forge comes with the first look at it, from the camp or from the card of a thing.
+ let forge=null,forging=null;
+ const forgeLook=()=>({snapshot,language,busy:!!(state.busy||state.pending||state.refreshRequired),now:clock});
+ const loadForge=()=>forge?Promise.resolve(forge):forging??=import("./forge-view.mjs").then(({mountForge})=>forge=mountForge(doc,{redraw:draw,
+  craft:id=>session.execute("craft",id).catch(report),
+  order:async text=>{
+   try{
+    await session.execute("forge",text);const why=state.error;
+    if(!closed&&!state.pending&&["upgrade_unavailable","insufficient_gold","insufficient_materials"].includes(why)){await session.refresh();return why;}
+   }catch(e){report(e);}
+   return null;
+  }})).catch(e=>{forging=null;report(e);return null;});
+ const showForge=place=>{if(doc.body.dataset.view!=="craft")return;if(forge)forge.render(place,forgeLook());else void loadForge().then(f=>{if(f&&!closed)draw();});};
+ const openForge=(kind,id)=>void loadForge().then(f=>{if(!f||closed||!snapshot)return;f.render(null,forgeLook());f.open(kind,id);});
+ const onView=()=>{if(doc.body.dataset.view==="craft"&&snapshot?.forge)draw();if(trial&&doc.body.dataset.view!=="hero"){trial=null;drawHall();}openHall();};
  doc.addEventListener?.("clan-view",onView);
  const home=mountHome({doc,readFire:entry.v04?.fire,act:command=>session.execute("hunt",command).catch(report)});
  // A refused clan command or invitation reward changes nothing, so the game stays on the screen:
@@ -227,13 +241,15 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,now:clock(),
    busy:!snapshot||display.busy||!!display.pending||display.refreshRequired,
    onChange:(id,action)=>session.changeEquipment(id,action).catch(report),
-   onLock:command=>order(command).catch(report),...(home?{onTry:tryOn}:{}),
+   onLock:command=>order(command).catch(report),...(home?{onTry:tryOn,onForge:openForge}:{}),
    onPotion:(id,action)=>session.execute("potion",id,action),onError:report,result:display.result,
    ...(home?{onEat:id=>session.execute("hunt","wild:flame:e"+id)}:{}),potionBusy:!!(display.result?.ongoing||snapshot?.wilds?.run)
   });
   if(shopRoot)renderServerShop(shopRoot,{snapshot,catalog,session,state:display,language,category,onCategory:value=>{category=value;draw();},onHero:home?heroOrder:undefined,onMove:()=>map?.choose(),onBuy:home?order:undefined,now:clock(),onError:report});
   drawLair(display);
-  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,actions:snapshot?[...forestActions(snapshot,language),...bossActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy",ar:"تدريب · 5 طاقة",zh:"训练 · 5体力",fr:"Entraînement · 5 d’énergie"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed&&!home)]:[]});
+  renderV04ActionPanel(actionRoot,{session,state:display,onRefresh:manualRefresh,snapshot,language,onError:report,...(home?{onForge:showForge}:{}),actions:snapshot?[...forestActions(snapshot,language),...bossActions(snapshot,language),...(entry.training?[{kind:"training",args:[],label:({ru:"Тренировка · 5 энергии",uk:"Тренування · 5 енергії",en:"Training · 5 energy",ar:"تدريب · 5 طاقة",zh:"训练 · 5体力",fr:"Entraînement · 5 d’énergie"})[language],disabled:snapshot.character.energy<5}]:[]),...getActions(snapshot,language).filter(a=>a.kind!=="daily"||!calendar||!snapshot.daily||!dailyProgress(snapshot.daily).claimed&&!home)]:[]});
+  // Its card may be open while another section is on the screen.
+  if(snapshot)forge?.render(null,forgeLook());
   const raids=map?.news(snapshot?.lair,clock(),language);
   home?.render({snapshot,state:display,...raids,language,claimed:!snapshot?.daily||dailyProgress(snapshot.daily).claimed,steps:snapshot?guideSteps(snapshot):[],now:snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0,
    message:actionRoot.querySelector('[role="status"]')?.textContent??"",onRetry:()=>session.retry().catch(report),onRefresh:()=>manualRefresh().catch(report)});
@@ -268,7 +284,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   if(!live){clearInterval(lairTimer);lairTimer=null;}
  }
  function tickLair(){
-  const l=snapshot?.lair,end=[l?.build?.end,l?.second?.end,l?.army?.train?.end,l?.army?.march?.end,l?.army?.strike?.end,l?.army?.boss?.end,...(l?.army?.parts??[]).map(k=>k.end),...(l?.map?.threats??[]).map(x=>x.there),l?.army?.healAt,l?.gifts?.next].filter(n=>n&&!dueSeen.has(n)).sort((a,b)=>a-b)[0];
+  const l=snapshot?.lair,end=[l?.build?.end,l?.second?.end,l?.army?.train?.end,l?.army?.march?.end,l?.army?.strike?.end,l?.army?.boss?.end,...(l?.army?.parts??[]).map(k=>k.end),...(l?.map?.threats??[]).map(x=>x.there),snapshot?.forge?.until,l?.army?.healAt,l?.gifts?.next].filter(n=>n&&!dueSeen.has(n)).sort((a,b)=>a-b)[0];
   if(end&&end<=snapshot.character.serverTime+Date.now()-receivedAt&&!state.pending&&!state.refreshRequired&&!remaining()&&!doc.hidden){
    dueSeen.add(end);refresh().catch(report);return;
   }
@@ -313,6 +329,6 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   loaded:()=>!!snapshot,
   setOnline:count=>home?.setOnline(count),
   setLanguage(value){if(!["ru","uk","en","fr","zh","ar"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;clearInterval(energyTimer);clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();hall?.close();doc.removeEventListener?.("clan-view",onView);clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;clearInterval(energyTimer);clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();hall?.close();forge?.close();doc.removeEventListener?.("clan-view",onView);clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }

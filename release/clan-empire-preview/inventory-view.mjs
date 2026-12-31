@@ -2,6 +2,7 @@ import {isOpen,remember} from "./fold.mjs";
 import {itemName} from "./item-names.mjs";
 import {itemArtwork} from "./item-artwork.mjs";
 import {ITEM_CATALOG} from "./demo-rules/item-catalog.mjs";
+import {glowOf,statAt} from "./forge-world.mjs";
 import {combatStatsRows} from "./combat-stats-view.mjs";
 const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
 const words={
@@ -19,7 +20,7 @@ export function itemDescription(item,language="ru"){
  const w=words[language]??words.ru;
  if(!item||!slots.includes(item.slot)||!rarities.includes(item.rarity))return null;
  const name=itemName(item.templateId??item.id,language)??w[slots.indexOf(item.slot)];
- const rank=Number.isSafeInteger(item.upgrade)&&item.upgrade>0&&item.upgrade<=5?" +"+item.upgrade:"";
+ const rank=Number.isSafeInteger(item.upgrade)&&item.upgrade>0&&item.upgrade<=15?" +"+item.upgrade:"";
  const bonuses=["strength","defense","endurance"].flatMap((key,i)=>{
   const value=item.bonuses?.[key];
   return Number.isSafeInteger(value)&&value>0?[w[13+i]+": +"+value]:[];
@@ -52,7 +53,7 @@ const catalog=new Map(ITEM_CATALOG.map(i=>[i.id,i]));
 export function itemBonuses(item){
  if(item?.bonuses)return item.bonuses;
  const base=catalog.get(item?.templateId)?.bonuses;
- return base?Object.fromEntries(Object.entries(base).map(([k,v])=>[k,v+(item.upgrade??0)*Math.max(1,Math.floor(v/5))])):{};
+ return base?Object.fromEntries(Object.entries(base).map(([k,v])=>[k,statAt(v,item.upgrade??0)])):{};
 }
 export const itemPower=item=>Object.values(itemBonuses(item)).reduce((a,n)=>a+n,0);
 export const SORTS=Object.freeze(["new","rarity","rank","power"]);
@@ -90,7 +91,7 @@ const bagWords={
 };
 // The card of one thing comes with the first tap on it.
 let card=null;
-export function renderInventory(root,{inventory,language="ru",busy=false,onChange,onSell,salePrice,resources,level,owner,locks,onLock,onTry,collapsible=usesSectionDisclosures(root)}){
+export function renderInventory(root,{inventory,language="ru",busy=false,onChange,onSell,salePrice,resources,level,owner,locks,onLock,onTry,onForge,canUpgrade,collapsible=usesSectionDisclosures(root)}){
  const w=words[language]??words.ru,t=bagWords[language]??bagWords.ru;
  const doc=root.ownerDocument;
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -101,7 +102,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  const gearRoot=collapsible?sectionDisclosure(root,"inventory",w[9]):root;
  if(!collapsible)root.append(el("h2","inventory-title",w[9]));
  const worn=slot=>inventory.items.find(i=>i.equipped&&i.slot===slot),fresh=freshItems(doc,owner,inventory.items);
- const context={inventory,language,busy,onChange,onSell,salePrice,level,locks,onLock,onTry,replace:slot=>find(slot)};
+ const context={inventory,language,busy,onChange,onSell,salePrice,level,locks,onLock,onTry,onForge,replace:slot=>find(slot)};
  async function open(item){
   if(fresh.delete(item.id)){known.get(owner).add(lockKey(item.id));keepSeen(doc,owner,inventory.items);drawBag();}
   if(!card)try{card=(await import("./item-card.mjs")).mountItemCard(doc);card.update(context);}catch{return;}
@@ -111,7 +112,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
   const n=el(item?"button":"div","inventory-cell"+(item?" bag-tile":" cell-empty"));
   if(slot)n.append(el("span","inventory-slot",w[slots.indexOf(slot)]));
   if(!item)return n;
-  n.type="button";n.dataset.rarity=item.rarity;n.dataset.item=item.id;
+  n.type="button";n.dataset.rarity=item.rarity;n.dataset.item=item.id;if(glowOf(item.upgrade))n.dataset.glow=glowOf(item.upgrade);
   const now=worn(item.slot),better=!item.equipped&&itemPower(item)>(now?itemPower(now):0)&&!(ITEM_LEVELS[item.rarity]>level),locked=isLocked(item,locks),isNew=fresh.has(item.id);
   n.setAttribute("aria-label",[itemDescription(item,language),...(isNew?[t[10]]:[]),...(locked?[t[11]]:[])].join(" · "));
   n.append(itemArtwork(doc,item.templateId,""));
@@ -151,7 +152,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
   target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:"center"});
  }
  const layout=collapsible&&doc.getElementById?.("equipment-layout");
- if(layout)renderWolfSlots(layout,inventory,language,(slot,index,item)=>item?void open(item):find(slot));
+ if(layout)renderWolfSlots(layout,inventory,language,canUpgrade,(slot,index,item)=>item?void open(item):find(slot));
  card?.update(context);
  const stats=el("div","inventory-bonuses");
  ["strength","defense","endurance"].forEach((key,i)=>stats.append(el("p","inventory-stat",w[13+i]+": +"+inventory.bonuses[key])));
@@ -181,7 +182,7 @@ const gearPaths=[
  "M9 8a7 7 0 1 0 6 0M6 5l3-3h6l3 3-6 6zM7 5h10",
  "M12 1l4 7 6 4-6 4-4 7-4-7-6-4 6-4zM12 7l3 5-3 5-3-5z"
 ];
-function renderWolfSlots(layout,inventory,language,activate){
+function renderWolfSlots(layout,inventory,language,canUpgrade,activate){
  const doc=layout.ownerDocument,w=words[language]??words.ru;
  const ns="http://www.w3.org/2000/svg";
  layout.querySelectorAll(".wolf-slot").forEach(node=>node.remove());
@@ -205,9 +206,9 @@ function renderWolfSlots(layout,inventory,language,activate){
    const art=itemArtwork(doc,item.templateId,"");
    const image=art.querySelector("img");
    if(image)image.loading="eager";
-   button.append(art);
+   button.append(art);if(glowOf(item.upgrade))button.dataset.glow=glowOf(item.upgrade);
    const rank=Number.isSafeInteger(item.upgrade)&&item.upgrade>0?"+"+item.upgrade:"";
-   for(const [cls,text] of [["slot-level",ITEM_LEVELS[item.rarity]],["slot-rank",rank]])if(text){const mark=doc.createElement("b");mark.className=cls;mark.textContent=text;button.append(mark);}
+   for(const [cls,text] of [["slot-level",ITEM_LEVELS[item.rarity]],["slot-rank",rank],["slot-ready",canUpgrade?.(item)?"⬆":""]])if(text){const mark=doc.createElement("b");mark.className=cls;mark.textContent=text;button.append(mark);}
   }
   button.append(label);
   button.onclick=()=>activate(slot,i,item);
