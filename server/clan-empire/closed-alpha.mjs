@@ -10,7 +10,9 @@ import {createEncounters} from "./hunt-encounter.mjs";
 import {createHuntService} from "./hunt-service.mjs";
 import {createLairService,payLairRewards} from "./lair/service.mjs";
 import {createDistrictMemory,createMapService} from "./lair/map.mjs";
+import {FIRST} from "../../release/clan-empire-preview/district-world.mjs";
 import {burnsUntil} from "./lair/strikes.mjs";
+import {createAlarm} from "./alarm.mjs";
 import {createFireService} from "./lair/fire.mjs";
 import {createClanService} from "./lair/clan.mjs";
 import {createMarketService} from "./lair/market.mjs";
@@ -39,7 +41,7 @@ async function patiently(run){
 }
 // Private Postgres adapter. Caller supplies isolated role-bound transaction drivers.
 // No listener, default database, credentials, or fallback to an owner connection.
-export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,clanWorkAvailable=async()=>false,clanPerksAvailable=async()=>false,guardsAvailable=async()=>false,marketAvailable=async()=>false,fortsAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,circlesAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,yardsAvailable=async()=>false,pricesAvailable=async()=>false}={}){
+export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecret,roleQuery,transaction,random=()=>randomInt(2**32)/2**32,extended=false,rateLimit,invite=null,salesAvailable=async()=>false,battlesAvailable=async()=>false,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,clanWorkAvailable=async()=>false,clanPerksAvailable=async()=>false,guardsAvailable=async()=>false,marketAvailable=async()=>false,fortsAvailable=async()=>false,playersAvailable=async()=>false,invitesAvailable=async()=>false,inviterAvailable=async()=>false,circlesAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,yardsAvailable=async()=>false,pricesAvailable=async()=>false,post=null}={}){
  if(enabled!==true||typeof allowSubject!=="function"||typeof transaction!=="function"||typeof roleQuery!=="function"||!botToken?.trim())throw Error("alpha_disabled");
  const encounter=createEncounters(random);
  // One adventure at a time: a wild hunt fixes health and gear until it ends.
@@ -76,7 +78,13 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   return action("inventory",proof,(verifySession,driver)=>createInventoryService({verifySession,enableSale,store:createInventoryStore(driver,()=>{throw Error("missing_rules");},{includeStats:true,enableForge:true,enableAchievements:true,enableChronicle:true})})[method](proof,...args));
  };
  const shop=(method,proof,...args)=>action("shop",proof,(verify,driver,query)=>createSessionShop({sessions:{verify},query})[method](proof,...args));
- const districts=createDistrictMemory({burns:burnsUntil,query:(s,p)=>roleQuery("clan_empire_snapshot_v2_runtime",s,p)});
+ const alarm=post?createAlarm({post,look:(proof,subject)=>{districts.stale(proof);return districts.read(proof,subject,FIRST);}}):null;
+ const districts=createDistrictMemory({burns:burnsUntil,query:async(s,p)=>{const r=await roleQuery("clan_empire_snapshot_v2_runtime",s,p);if(alarm)alarm.seen(r?.rows?.[0]?.world);return r;}});
+ // The name of the attacker is on the map; the answer to the attacker does not wait for the message.
+ async function ring(news,proof){
+  try{const {subject}=await sessions.verify(proof);districts.stale(proof);const w=await districts.read(proof,subject,FIRST),me=w.rows.find(r=>r.subject===subject);if(me)alarm.coming(news,String(me.name),proof,subject);}
+  catch{console.error("BELL_FAILED");}
+ }
  return createCharacterApi({service,presenceService:extended===true?presence.ping:undefined,playersService:ready("list"),friendService:ready("friend"),yardService:ready("yard"),
   inviteService:extended===true?async a=>{if(!await invitesAvailable())throw Error("invites_unavailable");return invites.read(a);}:undefined,
   answerService:extended===true?async a=>{if(!await inviterAvailable())throw Error("answer_unavailable");return invites.answer(a);}:undefined,
@@ -119,9 +127,12 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   lairService:extended===true?async a=>{
    if(!await lairsAvailable())throw Error("lair_unavailable");
    const persistMap=await mapAvailable(),persistStrikes=persistMap&&await strikesAvailable(),persistBoss=persistMap&&await worldBossAvailable(),persistClans=await clansAvailable(),persistClanWork=persistClans&&await clanWorkAvailable(),persistClanPerks=persistClans&&await clanPerksAvailable(),persistGuards=persistClans&&persistStrikes&&await guardsAvailable(),persistForts=persistClans&&persistMap&&await fortsAvailable(),persistMarket=persistMap&&await marketAvailable(),persistInvites=await invitesAvailable(),persistCircles=persistInvites&&await circlesAvailable();
-   try{return await patiently(()=>action("hunt",a.proof,(verifySession,d)=>createLairService({verifySession,random,
+   let news=null;
+   try{const done=await patiently(()=>{news=null;return action("hunt",a.proof,(verifySession,d)=>createLairService({verifySession,random,tell:alarm?n=>{news=n;}:null,
     classicActive:(subject,now,tx)=>encounter.hasActive(subject,now,id=>tx.readReceipt(id),tx.readBattle),
-    store:createHuntStore(d,{enableForge:true,persistBattles:true,persistWilds:true,persistLairs:true,persistMap,persistStrikes,persistBoss,persistClans,persistClanWork,persistClanPerks,persistGuards,persistForts,persistMarket,persistInvites,persistCircles})})(a)));
+    store:createHuntStore(d,{enableForge:true,persistBattles:true,persistWilds:true,persistLairs:true,persistMap,persistStrikes,persistBoss,persistClans,persistClanWork,persistClanPerks,persistGuards,persistForts,persistMarket,persistInvites,persistCircles})})(a));});
+    if(news)void ring(news,a.proof);
+    return done;
    // A refusal such as a taken place also means the shown map is old.
    }finally{if(/^(settle|move|march|collect|strike|regroup|hunt|rally|trophy|fort|clan|guard|haste)/.test(a.command))districts.stale(a.proof);}
   }:undefined,

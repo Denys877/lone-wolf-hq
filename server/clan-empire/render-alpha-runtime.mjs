@@ -9,6 +9,7 @@ import {createHash} from "node:crypto";
 import {validateRenderService,RENDER_ORIGIN,RENDER_DB_HOST} from "./render-alpha-install.mjs";
 import {DATABASE,LOGIN} from "./render-alpha-provision.mjs";
 import {createRenderAlphaDriver,ALPHA_ROLE_SQL} from "./closed-alpha-driver.mjs";
+import {createPost} from "./alarm.mjs";
 import {createClosedAlpha} from "./closed-alpha.mjs";
 import {createRenderAlphaServer} from "./render-alpha.mjs";
 import {verifyTelegramInitData} from "./telegram-auth.mjs";
@@ -470,7 +471,7 @@ async function run(){
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
   const access=createAccess({listed:c.launch.allowSubject,blocked:c.blocked,invite:c.invite,limit:MAX_TESTERS,roleQuery:driver.roleQuery,
    countPlayers:async()=>(await sql.unsafe(PLAYERS_SQL))[0]?.players});
-  const handle=createClosedAlpha({circlesAvailable,clanWorkAvailable,clanPerksAvailable,guardsAvailable,marketAvailable,fortsAvailable,fireAvailable,questsAvailable,yardsAvailable,pricesAvailable,enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,playersAvailable,invitesAvailable,inviterAvailable,heroAvailable,extended:true});
+  const handle=createClosedAlpha({circlesAvailable,clanWorkAvailable,clanPerksAvailable,guardsAvailable,marketAvailable,fortsAvailable,fireAvailable,questsAvailable,yardsAvailable,pricesAvailable,post:createPost({botToken:c.botToken,url:RENDER_ORIGIN+"/clan-empire-test/"}),enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,playersAvailable,invitesAvailable,inviterAvailable,heroAvailable,extended:true});
   const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,admit:access.admit,roleQuery:driver.roleQuery,refer:createReferral({roleQuery:driver.roleQuery,available:invitesAvailable})});
   const server=createRenderAlphaServer({enabled:true,origin:c.launch.origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
   await new Promise((ok,fail)=>{server.once("error",fail);server.listen(c.port,"0.0.0.0",ok);});

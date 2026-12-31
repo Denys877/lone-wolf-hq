@@ -150,7 +150,7 @@ body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
 :root{--view:var(--tg-viewport-stable-height,100vh)}
 @supports (height:1dvh){:root{--view:min(var(--tg-viewport-stable-height,100dvh),100dvh)}}
 #game-fullscreen{font:inherit;background:#18151c;color:#e5c582;border:1px solid #5d5472;border-radius:8px;min-height:44px;padding:8px 12px}
-#game-fullscreen[hidden]{display:none}
+#game-fullscreen[hidden],.closed-alpha header #alarm-row[hidden]{display:none}
 .game-fullscreen .closed-alpha main{
  padding-top:calc(10px + max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + max(44px,var(--tg-content-safe-area-inset-top,0px)));
  padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px));

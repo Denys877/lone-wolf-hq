@@ -29,7 +29,8 @@ test("the code of the game stays light",async()=>{
  // 127 with the relief of the map: the water, the mountains with their bridges, and the places of both, which a script writes.
  // 128 with the places of the map: a file of their own, fetched with the map.
  // 129 with the lairs of the map: six looks of a lair, fetched with the map only.
- assert.ok(modules.length<=129,"modules: "+modules.length);
+ // 130 with the switch of the messages about raids.
+ assert.ok(modules.length<=130,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
@@ -69,5 +70,6 @@ test("the code of the game stays light",async()=>{
  // 652 with water painted pixel by pixel, waves, islands and shores (650.0 measured); with the map only. Before: 642 with rivers, lakes, mountains, waterfalls and bridges (640.2 measured, 14 of them are places written down); with the map only.
  // 666 with the lairs of the map (664.4 measured): six looks and where their pieces lie, live cloth, runes, the alarm, the land under the small map, the switch
  // of light graphics and the help about it. Only the help and the names are fetched before the map.
- assert.ok(total<=666,"compressed KB: "+total);
+ // 669 with the messages of the bot about raids (667 measured): the switch, the question and the help in six languages.
+ assert.ok(total<=669,"compressed KB: "+total);
 });

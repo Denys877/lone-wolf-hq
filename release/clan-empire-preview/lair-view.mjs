@@ -48,6 +48,7 @@ function strikes(m){
 export function validateLair(l){
  need(plain(l)&&typeof l.founded==="boolean");
  if(!l.founded)return freeze(l);
+ need(l.bell===undefined||["","ru","uk","en","fr","zh","ar"].includes(l.bell));
  need([l.wood,l.cap,l.rate,l.rest?.percent,l.rest?.readyAt].every(int)&&l.rate>0&&Array.isArray(l.buildings)&&l.buildings.length===ids.length);
  for(const b of [l.build,l.second??null])need(b===null||plain(b)&&all.includes(b.id)&&level(b.to,b.id)&&int(b.start)&&int(b.end)&&b.end>=b.start&&(b.crystalMs===undefined||int(b.crystalMs)&&b.crystalMs>0));
  if(l.dust!==undefined)need(isDust(l.dust)&&typeof l.dust.day==="boolean"&&int(l.dust.left));

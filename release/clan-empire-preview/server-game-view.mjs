@@ -1,3 +1,4 @@
+import {mountAlarm} from "./alarm-view.mjs";
 import {localReset} from "./local-time.mjs";
 import {watchProgress} from "./watch-progress.mjs";
 import {renderServerShop} from "./server-shop-view.mjs";
@@ -141,6 +142,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  }}):null;
  const players=home?mountPlayers({doc,read:entry.v04?.players,friend:entry.v04?.friend,yard:entry.v04?.yard,onError:report,open:id=>showView(doc,id),look:p=>map?.look(p),onReady:on=>home.setPlayers(on)}):null;
  const invites=home?mountInvites({doc,read:entry.v04?.invites,answer:entry.v04?.inviter,act:order,onError:report,onNews:news=>home.setPack(news)}):null;
+ const alarm=home?mountAlarm({doc,act:order,onError:report}):null;
  const clan=home?mountClan({doc,read:entry.v04?.clan,act:order,onError:report,onNews:news=>home.setClan(news),openLink}):null;
  let energyTimer=null,retryEnergyAt=0;
  function tickEnergy(){
@@ -210,6 +212,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   const raids=map?.news(snapshot?.lair,clock(),language);
   home?.render({snapshot,state:display,...raids,language,claimed:!snapshot?.daily||dailyProgress(snapshot.daily).claimed,steps:snapshot?guideSteps(snapshot):[],now:snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0,
    message:actionRoot.querySelector('[role="status"]')?.textContent??"",onRetry:()=>session.retry().catch(report),onRefresh:()=>manualRefresh().catch(report)});
+  alarm?.render({snapshot,state:display,language});
   clan?.render({snapshot,state:display,language});
   players?.render({snapshot,language});
   invites?.render({snapshot,state:display,language});

@@ -22,7 +22,7 @@ import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose
 import {PRICES,MOVE_CALM,GOODS,SPEED,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
 import {MARKET,cartOf,netOf,parseMarket,roadMs} from "../../../release/clan-empire-preview/market-world.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
-import {ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,buildMs,canTakeMove,giveAway,nextCost,buildBlock,speedCost} from "./rules.mjs";
+import {BELLS,ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,buildMs,canTakeMove,giveAway,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
@@ -33,6 +33,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "guard:CELL:SCOUTS.GUARDS.FANGS" | "guard-back" | "guard-home" (a squad in the lair of a clanmate) |
 // "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-part:SCOUTS.GUARDS.FANGS" | "fort-home" | "fort-prize" (the palace) |
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
+// "bell:LANGUAGE" | "bell:off" (messages of the bot about raids) |
 // "traps:FROM:TO" (traps of the palisade) |
 // "dust-day" | "dust:BUILDING.LEVEL|train|heal:SIZE" (moon dust) |
 // "market-..." (see market-world.mjs) |
@@ -42,7 +43,7 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "buy:WHAT.PACKS:CRYSTALS" (health, energy and resources for crystals) |
 // "settle" | "move:CELL" (the free one) | "move:CELL:CRYSTALS" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
-export function createLairService({verifySession,store,random,classicActive=async()=>false}){
+export function createLairService({verifySession,store,random,classicActive=async()=>false,tell=null}){
  if(typeof verifySession!=="function"||typeof store?.transaction!=="function"||typeof random!=="function")throw Error("invalid_configuration");
  return async function lair({proof,requestId,command}){
   const [action,id,level]=String(command).split(":");
@@ -51,7 +52,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const buy=parseBuy(String(command));
   const trade=parseMarket(String(command));
   const build=action==="build",speed=action==="speed";
-  const known=!!clan||!!trade||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isHasteOrder(String(command))||isGiftOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
+  const known=!!clan||!!trade||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="bell:off"||action==="bell"&&BELLS.includes(id)&&command==="bell:"+id||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isHasteOrder(String(command))||isGiftOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="fort-part"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="fort-part:"+id||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
@@ -99,6 +100,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    // Raids that have arrived come first: every action sees what they left.
    const raids=saved.map&&typeof tx.readStrikes==="function"?strikeRows(await tx.readStrikes()):[];
    const s=settleLair(await settleStrikes(tx,saved,raids,now),now),{rules}=character,hero=progression(character.state.totalXp,rules);
+   if(action==="bell"){const {bell:_,...rest}=s;return finish(id==="off"?rest:{...rest,bell:{l:id,to:identity.subject}},{bell:id});}
    // Everything is checked before the first payment.
    const pay=async({gold,wood,materials})=>{
     const stock=await tx.readStock();
@@ -293,6 +295,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     await tx.saveState({...character.state,...have,energy:have.energy-STRIKE.energy});
     const {attack,carry}=squadPower(units,await lead());
     const there=now+strikeWalk(map.home,cell),leave=there+STRIKE.fight,end=leave+there-now;
+    // The neighbour hears of it once this order is saved, if they asked for it.
+    if(tell){let bell=null;try{bell=cleanLair((await tx.lockRival(target.key))?.state)?.bell;}catch(e){if(e?.message!=="invalid_lair_state")throw e;}if(bell)tell({key:target.key,to:bell.to,language:bell.l,there,now});}
     // Whoever goes to war gives up their own shield.
     return finish({...s,map:{...map,shield:0},
      army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),

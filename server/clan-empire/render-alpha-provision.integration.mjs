@@ -104,9 +104,9 @@ try{
  await assert.rejects(audit(runtime,{requireTls:false}),/runtime_audit_failed/);
  await owner.unsafe('drop table public."Members"');
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
- let saleReady=false;
+ let saleReady=false;const rung=[];
  const gateway=async()=>{
- const handle=createClosedAlpha({enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime),worldBossAvailable:createWorldBossProbe(runtime),clansAvailable:createClanProbe(runtime),clanWorkAvailable:createClanWorkProbe(runtime),clanPerksAvailable:createClanPerkProbe(runtime),guardsAvailable:createGuardProbe(runtime),fortsAvailable:createFortProbe(runtime),playersAvailable:createPlayerProbe(runtime),invitesAvailable:createInviteProbe(runtime),inviterAvailable:createInviterProbe(runtime),circlesAvailable:createCircleProbe(runtime),heroAvailable:createHeroProbe(runtime),fireAvailable:createFireProbe(runtime),questsAvailable:createQuestProbe(runtime),yardsAvailable:createYardProbe(runtime),pricesAvailable:createPriceProbe(runtime),invite:inviteCode("ci-secret"),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
+ const handle=createClosedAlpha({post:async(...m)=>{rung.push(m);},enabled:true,botToken:token,origin,...driver,salesAvailable:async()=>saleReady,battlesAvailable:createBattleProbe(runtime),bossesAvailable:createBossProbe(runtime),wildsAvailable:createWildProbe(runtime),lairsAvailable:createLairProbe(runtime),mapAvailable:createMapProbe(runtime),strikesAvailable:createStrikeProbe(runtime),worldBossAvailable:createWorldBossProbe(runtime),clansAvailable:createClanProbe(runtime),clanWorkAvailable:createClanWorkProbe(runtime),clanPerksAvailable:createClanPerkProbe(runtime),guardsAvailable:createGuardProbe(runtime),fortsAvailable:createFortProbe(runtime),playersAvailable:createPlayerProbe(runtime),invitesAvailable:createInviteProbe(runtime),inviterAvailable:createInviterProbe(runtime),circlesAvailable:createCircleProbe(runtime),heroAvailable:createHeroProbe(runtime),fireAvailable:createFireProbe(runtime),questsAvailable:createQuestProbe(runtime),yardsAvailable:createYardProbe(runtime),pricesAvailable:createPriceProbe(runtime),invite:inviteCode("ci-secret"),extended:true,random:()=>0,rateSecret:randomUUID(),allowSubject:s=>allowedIds.includes(s)});
  const ingress=createRenderAlphaIngress({handle,origin,botToken:token,allowSubject:s=>allowedIds.includes(s),roleQuery:driver.roleQuery,refer:createReferral({roleQuery:driver.roleQuery,available:createInviteProbe(runtime)})});
  const next=createRenderAlphaServer({enabled:true,origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
  next.listen(0,"127.0.0.1");await once(next,"listening");
@@ -604,13 +604,19 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  const intrude=()=>asHunter(account.account_id,"select clan_empire.save_rival_v1($1::uuid,$2::uuid,'{}'::jsonb)",[account.account_id,otherAccount]);
  await assert.rejects(intrude(),{code:"42501"});
  const spied=(await a.v04.lair("spy:"+ho,randomUUID())).spy;assert.deepEqual(spied.units,[0,3,30]);
+ // The neighbour has asked the bot for messages, in French.
+ const ringing=async n=>{for(let i=0;i<60&&rung.length<n;i++)await new Promise(r=>setTimeout(r,100));};
+ assert.equal((await other.v04.lair("bell:fr",randomUUID())).bell,"fr");assert.equal((await other.readSnapshot()).lair.bell,"fr");assert.deepEqual(rung,[]);
  const strikeId=randomUUID(),order=`strike:${ho}:0.0.30`;
  const started=await Promise.all([a.v04.lair(order,strikeId),b.v04.lair(order,strikeId)]);assert.deepEqual(started[0],started[1]);
+ await ringing(1);assert.equal(rung.length,1);assert.deepEqual(rung[0].slice(0,2),[allowedIds[1],"fr"]);assert.ok(rung[0][2].includes(initial.character.nickname));assert.ok(!JSON.stringify(started[0]).includes(allowedIds[1]));
  await assert.rejects(intrude(),{code:"42501"});await assert.rejects(a.v04.lair("regroup",randomUUID()),/lair_unavailable/);
  const warned=(await other.readSnapshot()).lair.map;assert.equal(warned.threats.length,1);assert.equal(warned.threats[0].name,initial.character.nickname);
  assert.equal((await mapOf(other)).players.find(p=>p.me).busy,true);assert.ok(!JSON.stringify(await mapOf(other)).includes(account.account_id));
  // Arrival and return a moment ago; one certain victory.
- await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(lair_state,'{army,strike,start}','1'),'{army,strike,there}',to_jsonb($2::bigint)),'{army,strike,leave}',to_jsonb($2::bigint)),'{army,strike,end}',to_jsonb($2::bigint)),'{army,strike,roll}','0') where account_id=$1",[account.account_id,Date.now()-1000]);
+ await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(lair_state,'{army,strike,start}','1'),'{army,strike,there}',to_jsonb($2::bigint)),'{army,strike,leave}',to_jsonb($2::bigint)),'{army,strike,end}',to_jsonb($2::bigint)),'{army,strike,roll}','0') where account_id=$1",[account.account_id,Date.now()-70000]);
+ for(let i=0;i<9&&rung.length<2;i++){await mapOf(other);await new Promise(r=>setTimeout(r,700));}
+ assert.equal(rung.length,2);assert.match(rung[1][2],/pillé/);
  // The store keeps a quarter of its room safe, so the neighbour needs more gold than that.
  await owner.unsafe("insert into clan_empire.wallets(account_id,gold,crystals) values($1,5000,0) on conflict(account_id) do update set gold=wallets.gold+5000",[otherAccount]);
  const richest=(await owner.unsafe("select gold from clan_empire.wallets where account_id=$1",[otherAccount]))[0].gold;
@@ -624,7 +630,7 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  assert.equal(ha,await homeOf(a));await assert.rejects(intrude(),{code:"42501"});
  await owner.unsafe("update clan_empire.characters set lair_state=null where account_id=$1",[otherAccount]);
  await unthrottle();
- console.log("PASS raids migration: rows unchanged, hidden before, one battle for both sides, nobody else's lair within reach, shield afterwards, runtime audit.");
+ console.log("PASS raids migration: rows unchanged, hidden before, one battle for both sides, nobody else's lair within reach, shield afterwards, the bot warns the neighbour once and tells the result once, runtime audit.");
  // World boss: the clock decides whether it is awake, so both cases are checked.
  await other.v04.lair("found",randomUUID());await other.v04.lair("settle",randomUUID());
  for(const x of [account.account_id,otherAccount])await owner.unsafe("update clan_empire.characters set energy=100,lair_state=jsonb_set(jsonb_set(lair_state,'{levels,barracks}','5'),'{army}','{\"units\":{\"scout\":0,\"guard\":3,\"fang\":30},\"train\":null,\"raid\":null,\"hurt\":[],\"leaders\":{}}') where account_id=$1",[x]);
