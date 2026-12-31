@@ -223,6 +223,573 @@
         "ring": "fenrir/icons/ring.webp",
         "artifact": "fenrir/icons/artifact.webp",
         "amulet": "fenrir/icons/amulet.webp"
+      },
+      "gameId": "fenrir",
+      "forms": {
+        "black": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/black/armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/black/armor_fenrir-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/black/weapon_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_fenrir-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/black/gloves_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/black/boots_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/black/amulet_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/black-armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/black-armor_fenrir-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/black-armor_fenrir-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/black-armor_fenrir-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/black-armor_fenrir-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/black-armor_fenrir-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/black-gloves_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/black-gloves_fenrir-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/black-boots_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/black-amulet_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/black-lap-armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/black-lap-armor_fenrir-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/black-log-armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/black-top-armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "fenrir/camp/shield.webp",
+              "x": 6,
+              "y": 572,
+              "width": 197,
+              "height": 303
+            },
+            "helmet": {
+              "path": "fenrir/camp/helmet.webp",
+              "x": 262,
+              "y": 34,
+              "width": 202,
+              "height": 234
+            }
+          }
+        },
+        "silver": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/silver/armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/silver/armor_fenrir-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/silver/weapon_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_fenrir-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/silver/gloves_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/silver/boots_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/silver/amulet_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/silver-armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/silver-armor_fenrir-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/silver-armor_fenrir-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/silver-armor_fenrir-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/silver-armor_fenrir-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/silver-armor_fenrir-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/silver-gloves_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/silver-gloves_fenrir-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/silver-boots_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/silver-amulet_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/silver-lap-armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/silver-lap-armor_fenrir-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/silver-log-armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/silver-top-armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "fenrir/camp/shield.webp",
+              "x": 6,
+              "y": 572,
+              "width": 197,
+              "height": 303
+            },
+            "helmet": {
+              "path": "fenrir/camp/helmet.webp",
+              "x": 274,
+              "y": 30,
+              "width": 202,
+              "height": 234
+            }
+          }
+        },
+        "shadow": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/shadow/armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/shadow/armor_fenrir-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/shadow/weapon_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_fenrir-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/silver/gloves_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/silver/boots_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/silver/amulet_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/shadow-armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/shadow-armor_fenrir-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/shadow-armor_fenrir-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/shadow-armor_fenrir-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/shadow-armor_fenrir-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/shadow-armor_fenrir-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/silver-gloves_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/silver-gloves_fenrir-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/shadow-boots_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/silver-amulet_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/silver-lap-armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/silver-lap-armor_fenrir-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/silver-log-armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/shadow-top-armor_fenrir.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "fenrir/camp/shield.webp",
+              "x": 6,
+              "y": 572,
+              "width": 197,
+              "height": 303
+            },
+            "helmet": {
+              "path": "fenrir/camp/helmet.webp",
+              "x": 274,
+              "y": 30,
+              "width": 202,
+              "height": 234
+            }
+          }
+        }
       }
     },
     {
@@ -453,6 +1020,573 @@
         "ring": "north/icons/ring.webp",
         "artifact": "north/icons/artifact.webp",
         "amulet": "north/icons/amulet.webp"
+      },
+      "gameId": "north",
+      "forms": {
+        "black": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/black/armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/black/armor_north-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/black/weapon_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_north-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/black/gloves_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/black/boots_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/black/amulet_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/black-armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/black-armor_north-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/black-armor_north-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/black-armor_north-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/black-armor_north-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/black-armor_north-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/black-gloves_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/black-gloves_north-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/black-boots_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/black-amulet_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/black-lap-armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/black-lap-armor_north-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/black-log-armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/black-top-armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "north/camp/shield.webp",
+              "x": 6,
+              "y": 533,
+              "width": 182,
+              "height": 342
+            },
+            "helmet": {
+              "path": "north/camp/helmet.webp",
+              "x": 266,
+              "y": 38,
+              "width": 195,
+              "height": 222
+            }
+          }
+        },
+        "silver": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/silver/armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/silver/armor_north-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/silver/weapon_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_north-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/silver/gloves_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/silver/boots_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/silver/amulet_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/silver-armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/silver-armor_north-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/silver-armor_north-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/silver-armor_north-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/silver-armor_north-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/silver-armor_north-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/silver-gloves_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/silver-gloves_north-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/silver-boots_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/silver-amulet_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/silver-lap-armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/silver-lap-armor_north-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/silver-log-armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/silver-top-armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "north/camp/shield.webp",
+              "x": 6,
+              "y": 533,
+              "width": 182,
+              "height": 342
+            },
+            "helmet": {
+              "path": "north/camp/helmet.webp",
+              "x": 278,
+              "y": 35,
+              "width": 195,
+              "height": 222
+            }
+          }
+        },
+        "shadow": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/shadow/armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/shadow/armor_north-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/shadow/weapon_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_north-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/silver/gloves_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/silver/boots_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/silver/amulet_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/shadow-armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/shadow-armor_north-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/shadow-armor_north-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/shadow-armor_north-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/shadow-armor_north-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/shadow-armor_north-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/silver-gloves_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/silver-gloves_north-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/shadow-boots_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/silver-amulet_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/silver-lap-armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/silver-lap-armor_north-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/silver-log-armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/shadow-top-armor_north.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "north/camp/shield.webp",
+              "x": 6,
+              "y": 533,
+              "width": 182,
+              "height": 342
+            },
+            "helmet": {
+              "path": "north/camp/helmet.webp",
+              "x": 278,
+              "y": 35,
+              "width": 195,
+              "height": 222
+            }
+          }
+        }
       }
     },
     {
@@ -639,8 +1773,8 @@
         },
         "helmet": {
           "path": "hunter/camp/helmet.webp",
-          "x": 242,
-          "y": 0,
+          "x": 206,
+          "y": 7,
           "width": 300,
           "height": 320
         },
@@ -660,8 +1794,8 @@
         },
         "lining": {
           "path": "hunter/camp/lining.webp",
-          "x": 317,
-          "y": 91,
+          "x": 302,
+          "y": 90,
           "width": 175,
           "height": 154
         }
@@ -676,6 +1810,594 @@
         "ring": "hunter/icons/ring.webp",
         "artifact": "hunter/icons/artifact.webp",
         "amulet": "hunter/icons/amulet.webp"
+      },
+      "gameId": "moon",
+      "forms": {
+        "black": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/black/armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/black/armor_moon-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/black/weapon_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_moon-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/black/gloves_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/black/boots_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/black/amulet_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_moon.webp",
+              "x": 0,
+              "y": -60,
+              "width": 512,
+              "height": 828
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/black-armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/black-armor_moon-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/black-armor_moon-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/black-armor_moon-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/black-armor_moon-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/black-armor_moon-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/black-gloves_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/black-gloves_moon-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/black-boots_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/black-amulet_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/black-lap-armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/black-lap-armor_moon-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/black-log-armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/black-top-armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "hunter/camp/shield.webp",
+              "x": 6,
+              "y": 708,
+              "width": 165,
+              "height": 167
+            },
+            "helmet": {
+              "path": "hunter/camp/helmet.webp",
+              "x": 206,
+              "y": 7,
+              "width": 300,
+              "height": 320
+            },
+            "lining": {
+              "path": "hunter/camp/lining.webp",
+              "x": 302,
+              "y": 90,
+              "width": 175,
+              "height": 154
+            }
+          }
+        },
+        "silver": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/silver/armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/silver/armor_moon-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/silver/weapon_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_moon-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/silver/gloves_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/silver/boots_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/silver/amulet_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_moon.webp",
+              "x": 0,
+              "y": -60,
+              "width": 512,
+              "height": 828
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/silver-armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/silver-armor_moon-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/silver-armor_moon-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/silver-armor_moon-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/silver-armor_moon-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/silver-armor_moon-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/silver-gloves_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/silver-gloves_moon-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/silver-boots_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/silver-amulet_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/silver-lap-armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/silver-lap-armor_moon-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/silver-log-armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/silver-top-armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "hunter/camp/shield.webp",
+              "x": 6,
+              "y": 708,
+              "width": 165,
+              "height": 167
+            },
+            "helmet": {
+              "path": "hunter/camp/helmet.webp",
+              "x": 206,
+              "y": 7,
+              "width": 300,
+              "height": 320
+            },
+            "lining": {
+              "path": "hunter/camp/lining.webp",
+              "x": 302,
+              "y": 90,
+              "width": 175,
+              "height": 154
+            }
+          }
+        },
+        "shadow": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/shadow/armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/shadow/armor_moon-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/shadow/weapon_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_moon-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/silver/gloves_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/silver/boots_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/silver/amulet_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_moon.webp",
+              "x": 0,
+              "y": -60,
+              "width": 512,
+              "height": 828
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/shadow-armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/shadow-armor_moon-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/shadow-armor_moon-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/shadow-armor_moon-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/shadow-armor_moon-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/shadow-armor_moon-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/silver-gloves_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/silver-gloves_moon-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/shadow-boots_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/silver-amulet_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/silver-lap-armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/silver-lap-armor_moon-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/silver-log-armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/shadow-top-armor_moon.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "hunter/camp/shield.webp",
+              "x": 6,
+              "y": 708,
+              "width": 165,
+              "height": 167
+            },
+            "helmet": {
+              "path": "hunter/camp/helmet.webp",
+              "x": 206,
+              "y": 7,
+              "width": 300,
+              "height": 320
+            },
+            "lining": {
+              "path": "hunter/camp/lining.webp",
+              "x": 302,
+              "y": 90,
+              "width": 175,
+              "height": 154
+            }
+          }
+        }
       }
     },
     {
@@ -862,8 +2584,8 @@
         },
         "helmet": {
           "path": "eclipse/camp/helmet.webp",
-          "x": 245,
-          "y": 15,
+          "x": 210,
+          "y": 13,
           "width": 300,
           "height": 320
         },
@@ -883,8 +2605,8 @@
         },
         "lining": {
           "path": "eclipse/camp/lining.webp",
-          "x": 317,
-          "y": 91,
+          "x": 302,
+          "y": 90,
           "width": 175,
           "height": 154
         }
@@ -899,6 +2621,594 @@
         "ring": "eclipse/icons/ring.webp",
         "artifact": "eclipse/icons/artifact.webp",
         "amulet": "eclipse/icons/amulet.webp"
+      },
+      "gameId": "shade",
+      "forms": {
+        "black": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/black/armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/black/armor_shade-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/black/weapon_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_shade-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/black/gloves_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/black/boots_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/black/amulet_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_shade.webp",
+              "x": 0,
+              "y": -60,
+              "width": 512,
+              "height": 828
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/black-armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/black-armor_shade-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/black-armor_shade-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/black-armor_shade-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/black-armor_shade-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/black-armor_shade-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/black-gloves_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/black-gloves_shade-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/black-boots_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/black-amulet_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/black-lap-armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/black-lap-armor_shade-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/black-log-armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/black-top-armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "eclipse/camp/shield.webp",
+              "x": 6,
+              "y": 578,
+              "width": 174,
+              "height": 297
+            },
+            "helmet": {
+              "path": "eclipse/camp/helmet.webp",
+              "x": 210,
+              "y": 13,
+              "width": 300,
+              "height": 320
+            },
+            "lining": {
+              "path": "eclipse/camp/lining.webp",
+              "x": 302,
+              "y": 90,
+              "width": 175,
+              "height": 154
+            }
+          }
+        },
+        "silver": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/silver/armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/silver/armor_shade-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/silver/weapon_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_shade-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/silver/gloves_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/silver/boots_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/silver/amulet_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_shade.webp",
+              "x": 0,
+              "y": -60,
+              "width": 512,
+              "height": 828
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/silver-armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/silver-armor_shade-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/silver-armor_shade-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/silver-armor_shade-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/silver-armor_shade-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/silver-armor_shade-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/silver-gloves_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/silver-gloves_shade-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/silver-boots_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/silver-amulet_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/silver-lap-armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/silver-lap-armor_shade-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/silver-log-armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/silver-top-armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "eclipse/camp/shield.webp",
+              "x": 6,
+              "y": 578,
+              "width": 174,
+              "height": 297
+            },
+            "helmet": {
+              "path": "eclipse/camp/helmet.webp",
+              "x": 210,
+              "y": 13,
+              "width": 300,
+              "height": 320
+            },
+            "lining": {
+              "path": "eclipse/camp/lining.webp",
+              "x": 302,
+              "y": 90,
+              "width": 175,
+              "height": 154
+            }
+          }
+        },
+        "shadow": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/shadow/armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/shadow/armor_shade-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/shadow/weapon_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_shade-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/silver/gloves_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/silver/boots_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/silver/amulet_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_shade.webp",
+              "x": 0,
+              "y": -60,
+              "width": 512,
+              "height": 828
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/shadow-armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/shadow-armor_shade-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/shadow-armor_shade-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/shadow-armor_shade-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/shadow-armor_shade-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/shadow-armor_shade-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/silver-gloves_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/silver-gloves_shade-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/shadow-boots_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/silver-amulet_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/silver-lap-armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/silver-lap-armor_shade-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/silver-log-armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/shadow-top-armor_shade.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "eclipse/camp/shield.webp",
+              "x": 6,
+              "y": 578,
+              "width": 174,
+              "height": 297
+            },
+            "helmet": {
+              "path": "eclipse/camp/helmet.webp",
+              "x": 210,
+              "y": 13,
+              "width": 300,
+              "height": 320
+            },
+            "lining": {
+              "path": "eclipse/camp/lining.webp",
+              "x": 302,
+              "y": 90,
+              "width": 175,
+              "height": 154
+            }
+          }
+        }
       }
     },
     {
@@ -1115,6 +3425,573 @@
         "ring": "sovereign/icons/ring.webp",
         "artifact": "sovereign/icons/artifact.webp",
         "amulet": "sovereign/icons/amulet.webp"
+      },
+      "gameId": "lord",
+      "forms": {
+        "black": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/black/armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/black/armor_lord-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/black/weapon_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_lord-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/black/gloves_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/black/boots_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/black/amulet_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/black-armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/black-armor_lord-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/black-armor_lord-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/black-armor_lord-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/black-armor_lord-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/black-armor_lord-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/black-gloves_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/black-gloves_lord-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/black-boots_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/black-amulet_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/black-lap-armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/black-lap-armor_lord-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/black-log-armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/black-top-armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "sovereign/camp/shield.webp",
+              "x": 6,
+              "y": 590,
+              "width": 193,
+              "height": 285
+            },
+            "helmet": {
+              "path": "sovereign/camp/helmet.webp",
+              "x": 308,
+              "y": 96,
+              "width": 131,
+              "height": 55
+            }
+          }
+        },
+        "silver": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/silver/armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/silver/armor_lord-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/silver/weapon_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_lord-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/silver/gloves_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/silver/boots_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/silver/amulet_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/silver-armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/silver-armor_lord-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/silver-armor_lord-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/silver-armor_lord-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/silver-armor_lord-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/silver-armor_lord-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/silver-gloves_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/silver-gloves_lord-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/silver-boots_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/silver-amulet_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/silver-lap-armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/silver-lap-armor_lord-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/silver-log-armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/silver-top-armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "sovereign/camp/shield.webp",
+              "x": 6,
+              "y": 590,
+              "width": 193,
+              "height": 285
+            },
+            "helmet": {
+              "path": "sovereign/camp/helmet.webp",
+              "x": 314,
+              "y": 92,
+              "width": 131,
+              "height": 55
+            }
+          }
+        },
+        "shadow": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/shadow/armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/shadow/armor_lord-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/shadow/weapon_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_lord-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/silver/gloves_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/silver/boots_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/silver/amulet_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/shadow-armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/shadow-armor_lord-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/shadow-armor_lord-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/shadow-armor_lord-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/shadow-armor_lord-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/shadow-armor_lord-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/silver-gloves_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/silver-gloves_lord-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/shadow-boots_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/silver-amulet_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/silver-lap-armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/silver-lap-armor_lord-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/silver-log-armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/shadow-top-armor_lord.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "sovereign/camp/shield.webp",
+              "x": 6,
+              "y": 590,
+              "width": 193,
+              "height": 285
+            },
+            "helmet": {
+              "path": "sovereign/camp/helmet.webp",
+              "x": 314,
+              "y": 92,
+              "width": 131,
+              "height": 55
+            }
+          }
+        }
       }
     },
     {
@@ -1345,7 +4222,915 @@
         "ring": "emperor/icons/ring.webp",
         "artifact": "emperor/icons/artifact.webp",
         "amulet": "emperor/icons/amulet.webp"
+      },
+      "gameId": "emperor",
+      "forms": {
+        "black": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/black/armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/black/armor_emperor-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/black/weapon_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_emperor-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/black/gloves_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/black/boots_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/black/amulet_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_emperor.webp",
+              "x": 0,
+              "y": -60,
+              "width": 512,
+              "height": 828
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/black-armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/black-armor_emperor-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/black-armor_emperor-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/black-armor_emperor-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/black-armor_emperor-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/black-armor_emperor-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/black-gloves_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/black-gloves_emperor-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/black-boots_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/black-amulet_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/black-lap-armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/black-lap-armor_emperor-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/black-log-armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/black-top-armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "emperor/camp/shield.webp",
+              "x": 6,
+              "y": 566,
+              "width": 207,
+              "height": 309
+            },
+            "helmet": {
+              "path": "emperor/camp/helmet.webp",
+              "x": 300,
+              "y": 4,
+              "width": 138,
+              "height": 139
+            }
+          }
+        },
+        "silver": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/silver/armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/silver/armor_emperor-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/silver/weapon_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_emperor-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/silver/gloves_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/silver/boots_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/silver/amulet_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_emperor.webp",
+              "x": 0,
+              "y": -60,
+              "width": 512,
+              "height": 828
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/silver-armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/silver-armor_emperor-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/silver-armor_emperor-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/silver-armor_emperor-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/silver-armor_emperor-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/silver-armor_emperor-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/silver-gloves_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/silver-gloves_emperor-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/silver-boots_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/silver-amulet_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/silver-lap-armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/silver-lap-armor_emperor-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/silver-log-armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/silver-top-armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "emperor/camp/shield.webp",
+              "x": 6,
+              "y": 566,
+              "width": 207,
+              "height": 309
+            },
+            "helmet": {
+              "path": "emperor/camp/helmet.webp",
+              "x": 307,
+              "y": 0,
+              "width": 138,
+              "height": 139
+            }
+          }
+        },
+        "shadow": {
+          "hall": {
+            "armor": {
+              "path": "forms/hall/shadow/armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "armor-h": {
+              "path": "forms/hall/shadow/armor_emperor-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon": {
+              "path": "forms/hall/shadow/weapon_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "weapon-g": {
+              "path": "forms/hall/black/weapon_emperor-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "gloves": {
+              "path": "forms/hall/silver/gloves_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "boots": {
+              "path": "forms/hall/silver/boots_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "amulet": {
+              "path": "forms/hall/silver/amulet_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            },
+            "helmet": {
+              "path": "forms/hall/black/helmet_emperor.webp",
+              "x": 0,
+              "y": -60,
+              "width": 512,
+              "height": 828
+            },
+            "shield": {
+              "path": "forms/hall/black/shield_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 512,
+              "height": 768
+            }
+          },
+          "camp": {
+            "armor": {
+              "path": "forms/camp/shadow-armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-b": {
+              "path": "forms/camp/shadow-armor_emperor-b.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-g": {
+              "path": "forms/camp/shadow-armor_emperor-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bg": {
+              "path": "forms/camp/shadow-armor_emperor-bg.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-h": {
+              "path": "forms/camp/shadow-armor_emperor-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "armor-bh": {
+              "path": "forms/camp/shadow-armor_emperor-bh.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves": {
+              "path": "forms/camp/silver-gloves_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "gloves-h": {
+              "path": "forms/camp/silver-gloves_emperor-h.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "boots": {
+              "path": "forms/camp/shadow-boots_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "amulet": {
+              "path": "forms/camp/silver-amulet_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "weapon": {
+              "path": "forms/camp/weapon_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap": {
+              "path": "forms/camp/silver-lap-armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "lap-g": {
+              "path": "forms/camp/silver-lap-armor_emperor-g.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "log": {
+              "path": "forms/camp/silver-log-armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "top": {
+              "path": "forms/camp/shadow-top-armor_emperor.webp",
+              "x": 0,
+              "y": 0,
+              "width": 720,
+              "height": 960
+            },
+            "shield": {
+              "path": "emperor/camp/shield.webp",
+              "x": 6,
+              "y": 566,
+              "width": 207,
+              "height": 309
+            },
+            "helmet": {
+              "path": "emperor/camp/helmet.webp",
+              "x": 307,
+              "y": 0,
+              "width": 138,
+              "height": 139
+            }
+          }
+        }
       }
     }
-  ]
+  ],
+  "forms": {
+    "marked": "Меченый волк",
+    "black": "Чёрный волк",
+    "silver": "Серебряная волчица",
+    "shadow": "Чёрная волчица"
+  },
+  "bases": {
+    "black": {
+      "hall": {
+        "body": {
+          "path": "forms/hall/black/body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 768
+        },
+        "body-h": {
+          "path": "forms/hall/black/body-h.webp",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 768
+        },
+        "hand": {
+          "path": "forms/hall/black/hand.webp",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 768
+        },
+        "hand-g": {
+          "path": "forms/hall/black/hand-g.webp",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 768
+        }
+      },
+      "camp": {
+        "body": {
+          "path": "forms/camp/black-body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-b": {
+          "path": "forms/camp/black-body-b.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-g": {
+          "path": "forms/camp/black-body-g.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-bg": {
+          "path": "forms/camp/black-body-bg.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-bh": {
+          "path": "forms/camp/black-body-bh.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-h": {
+          "path": "forms/camp/black-body-h.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "lap-body": {
+          "path": "forms/camp/black-lap-body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "lap-body-g": {
+          "path": "forms/camp/black-lap-body-g.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "hand": {
+          "path": "forms/camp/black-hand.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "top-body": {
+          "path": "forms/camp/black-top-body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "log-body": {
+          "path": "forms/camp/black-log-body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        }
+      }
+    },
+    "silver": {
+      "hall": {
+        "body": {
+          "path": "forms/hall/silver/body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 768
+        },
+        "body-h": {
+          "path": "forms/hall/silver/body-h.webp",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 768
+        },
+        "hand": {
+          "path": "forms/hall/silver/hand.webp",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 768
+        },
+        "hand-g": {
+          "path": "forms/hall/black/hand-g.webp",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 768
+        }
+      },
+      "camp": {
+        "body": {
+          "path": "forms/camp/silver-body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-b": {
+          "path": "forms/camp/silver-body-b.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-g": {
+          "path": "forms/camp/silver-body-g.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-bg": {
+          "path": "forms/camp/silver-body-bg.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-bh": {
+          "path": "forms/camp/silver-body-bh.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-h": {
+          "path": "forms/camp/silver-body-h.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "lap-body": {
+          "path": "forms/camp/silver-lap-body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "lap-body-g": {
+          "path": "forms/camp/silver-lap-body-g.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "hand": {
+          "path": "forms/camp/silver-hand.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "top-body": {
+          "path": "forms/camp/silver-top-body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "log-body": {
+          "path": "forms/camp/silver-log-body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        }
+      }
+    },
+    "shadow": {
+      "hall": {
+        "body": {
+          "path": "forms/hall/shadow/body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 768
+        },
+        "body-h": {
+          "path": "forms/hall/shadow/body-h.webp",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 768
+        },
+        "hand": {
+          "path": "forms/hall/shadow/hand.webp",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 768
+        },
+        "hand-g": {
+          "path": "forms/hall/black/hand-g.webp",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 768
+        }
+      },
+      "camp": {
+        "body": {
+          "path": "forms/camp/shadow-body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-b": {
+          "path": "forms/camp/shadow-body-b.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-g": {
+          "path": "forms/camp/shadow-body-g.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-bg": {
+          "path": "forms/camp/shadow-body-bg.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-bh": {
+          "path": "forms/camp/shadow-body-bh.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "body-h": {
+          "path": "forms/camp/shadow-body-h.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "lap-body": {
+          "path": "forms/camp/silver-lap-body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "lap-body-g": {
+          "path": "forms/camp/silver-lap-body-g.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "hand": {
+          "path": "forms/camp/shadow-hand.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "top-body": {
+          "path": "forms/camp/shadow-top-body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        },
+        "log-body": {
+          "path": "forms/camp/silver-log-body.webp",
+          "x": 0,
+          "y": 0,
+          "width": 720,
+          "height": 960
+        }
+      }
+    }
+  }
 }
