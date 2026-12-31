@@ -50,17 +50,32 @@ export function campStage(lair){
  return stageOf(lair?.founded?lair.buildings?.find(b=>b.id==="den")?.level??1:0);
 }
 // Fills the screen and cuts only sky first. A very wide or low screen gets the
-// whole camp with darkness on both sides instead of a slice of it.
+// whole camp with the land on both sides of it instead of a slice.
 export function campFrame(width,height){
  const s=Math.min(Math.max(width/SCENE.width,height/SCENE.height),height/SCENE.visible),extra=SCENE.height*s-height;
  return {scale:s,left:(width-SCENE.width*s)/2,top:-Math.min(extra,SCENE.top*s)};
+}
+// The land on both sides of the painting. Only a screen that has room for it asks
+// for the pictures; until both are here the edges of the painting fade out.
+export const SIDES=Object.freeze(["left","right"]);
+export function mountSides({doc,track,back}){
+ const land=SIDES.map(side=>{const n=doc.createElement("div");n.className="camp-side camp-side-"+side;back.after(n);return {side,n};});
+ let stage=null,left=0,asked=null,ready=false;
+ function draw(){
+  if(left>=96&&stage!==null&&asked!==stage){
+   const mine=asked=stage;let rest=2;
+   const got=land.map(({side,n})=>{const img=doc.createElement("img");img.alt="";img.draggable=false;img.onload=()=>{if(asked!==mine||--rest)return;for(const g of got)g.n.replaceChildren(g.img);ready=true;draw();};img.onerror=()=>{if(asked===mine)asked=null;};img.src=new URL("./assets/scenes/camp-"+mine+"-"+side+".webp",import.meta.url).href;return {n,img};});
+  }
+  track.classList.toggle("camp-narrow",left>1&&!ready);
+ }
+ return Object.freeze({at(value){stage=value;draw();},frame(f){left=f.left;draw();}});
 }
 export function mountCamp({doc,open,act=()=>{},readFire=null}){
  const root=doc.getElementById("camp");
  if(!root)return null;
  root.replaceChildren();
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
- const track=make("div","camp-track",root),back=make("div","camp-back",track),under=make("div","camp-pitground",track),pit=make("div","camp-pit",track);
+ const track=make("div","camp-track",root),back=make("div","camp-back",track),sides=mountSides({doc,track,back}),under=make("div","camp-pitground",track),pit=make("div","camp-pit",track);
  const sheet=(cls,width,height)=>{const n=make("canvas",cls,track);n.width=width;n.height=height;n.setAttribute("aria-hidden","true");return n;};
  const air=sheet("camp-wind",1024,528),flame=sheet("camp-flame",384,448),wind=mountWind({canvas:air,doc}),fire=mountFire({canvas:flame,doc}),still=make("div","camp-pitflame",track);
  const moonSpot=make("button","camp-spot",track),moonCard=make("section","world-card camp-card",root),moon=mountMoon({doc,track,card:moonCard,spot:moonSpot});
@@ -143,7 +158,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
   if(!shown())return;
   const width=root.clientWidth,f=campFrame(width,root.clientHeight),px=n=>n.toFixed(1)+"px";
   track.style.width=px(W*f.scale);track.style.height=px(H*f.scale);track.style.left=px(f.left);track.style.top=px(f.top);
-  track.classList.toggle("camp-narrow",f.left>1);moon.frame(f);
+  sides.frame(f);moon.frame(f);
  }
  const watch=doc.defaultView.ResizeObserver?new doc.defaultView.ResizeObserver(layout):null;
  let watching=false;
@@ -168,7 +183,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
    if(!on){calm();plain();fire.hide();wind.hide();moon.hide();guest.hide();hearth.hide();return;}
    // close() stops the observer, and the same camp can be shown again later.
    if(watch&&!watching){watching=true;watch.observe(root);}
-   place=campStage(snapshot.lair);clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){const stage=place;wind.picture("s",null);picture(back,scene,img=>wind.picture("s",img),()=>moon.picture(stage));}moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag);under.style.backgroundPosition=(place+1)*25+"% 0";choosePit(snapshot.wilds?.pits?.on??"common");fire.show(place);offers.show(snapshot.wilds?.flame,now,state,language,{fire:snapshot.wilds?.fire===true,meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(language);wind.show(place);
+   place=campStage(snapshot.lair);clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){const stage=place;wind.picture("s",null);picture(back,scene,img=>wind.picture("s",img),()=>moon.picture(stage));}sides.at(place);moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag);under.style.backgroundPosition=(place+1)*25+"% 0";choosePit(snapshot.wilds?.pits?.on??"common");fire.show(place);offers.show(snapshot.wilds?.flame,now,state,language,{fire:snapshot.wilds?.fire===true,meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(language);wind.show(place);
    for(const [id,n] of glows){
     if(id==="fire"){shine();continue;}
     const name=["lair","shop","craft"].includes(id)?id+"-"+place:id,box=id==="eyes"?EYES:GLOWS[name];

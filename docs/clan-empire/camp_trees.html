@@ -1,0 +1,21 @@
+<body><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type="module">
+import * as T from "three";import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.localClippingEnabled=true;r.shadowMap.type=T.PCFShadowMap;
+const kept={},isLeaf=n=>/leaf|leaves|twig|needle|branch|foliage/i.test(n);
+window.open1=async n=>{kept[n]??=(await new GLTFLoader().loadAsync("/m/"+n+"/"+n+".gltf")).scene;return kept[n].children.map(o=>[o.name,...o.children.map(m=>m.material?.name)]);};
+// One tree: the crown thickened with turned copies, lit as one round or pointed body.
+window.shot=({m,o,turns=[0],sy=1,tint="#ffffff",light=1,cone=0,cut=0,round=.6,bright=1,bare=0,wood=0},px=1300,fire=0,elev=9)=>{
+ const s=new T.Scene(),src=kept[m].children.find(c=>c.name.startsWith(o)),all=new T.Group();s.add(all);
+ turns.forEach((t,i)=>{const q=src.clone();q.position.set(0,-cut*sy,0);q.rotation.y+=t;q.scale.multiplyScalar(i?1-.07*(i%3):1);q.scale.y*=sy;all.add(q);
+  q.children.forEach(c=>{const l=isLeaf(c.material.name);if(i&&(!l||bare)||bare&&/leaves|twig/.test(c.material.name))c.visible=false;});});
+ const b=new T.Box3().setFromObject(all),z=b.getSize(new T.Vector3()),top=b.max.y;
+ all.traverse(q=>{if(!q.isMesh)return;q.castShadow=q.receiveShadow=true;const a=q.material=q.material.clone();a.metalness=0;a.roughness=1;a.metalnessMap=a.roughnessMap=null;a.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),0)];a.clipShadows=true;
+  if(isLeaf(a.name)){a.transparent=false;a.depthWrite=true;a.alphaTest=.3;a.side=T.DoubleSide;if(/branch/.test(a.name)&&/leaves|twig/.test(src.children.map(c=>c.material.name).join()))a.color.set('#8a7a66');else a.color.set(tint).multiplyScalar(bright);
+   a.onBeforeCompile=h=>{h.uniforms.uM={value:new T.Vector3(0,top*.55,0)};h.vertexShader="varying vec3 vW;\n"+h.vertexShader.replace("#include <project_vertex>","#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;");
+    h.fragmentShader="varying vec3 vW;uniform vec3 uM;\n"+h.fragmentShader.replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>\nvec3 bd=${cone?"normalize(vec3(vW.x,length(vW.xz)*.55+.02,vW.z))":"normalize(vW-uM)"};normal=normalize(mix(normal,(viewMatrix*vec4(bd,0.)).xyz,${round.toFixed(2)}));`);};}});
+ const h=Math.max(z.y,z.x,z.z);
+ const L=fire?new T.DirectionalLight("#ff8a3a",3.6*light):new T.DirectionalLight("#9dbcff",2.3*light);if(fire)L.position.set(1.5*h,.45*h,.9*h);else L.position.set(.7*h,1.5*h,.15*h);
+ L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-h,right:h,top:h,bottom:-h,near:.01,far:5*h});L.shadow.bias=-.002;L.shadow.normalBias=.02*h/5;L.shadow.radius=3;L.shadow.intensity=.9;s.add(L);
+ if(!fire)s.add(new T.HemisphereLight("#4d6ca8","#0a0c12",.75*light));
+ const W=Math.max(z.y*.95,z.x)*1.12+.35*z.z;r.setSize(px,px,false);const cam=new T.OrthographicCamera(-W/2,W/2,W*.9,-W*.1,-80,120);const e=elev*Math.PI/180;cam.position.set(0,Math.sin(e)*20,Math.cos(e)*20);cam.lookAt(0,0,0);cam.updateProjectionMatrix();
+ r.render(s,cam);return r.domElement.toDataURL();};window.ok=1;</script>

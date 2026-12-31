@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {access,readFile} from "node:fs/promises";
-import {SCENE,SPOTS,GLOWS,campFrame,campGlow,campStage} from "./camp-scene.mjs";
+import {SCENE,SPOTS,GLOWS,SIDES,campFrame,campGlow,campStage,mountSides} from "./camp-scene.mjs";
 import {renderQuestBoard} from "./quest-view.mjs";
 import {TRAIL} from "./camp-guest.mjs";
 import {wolfLayers,campLayers,campSeat,campWolf,campBag,portraitWolf,fightLayers,fightWolf} from "./wolf-gear.mjs";
@@ -92,6 +92,23 @@ test("the click flash of ordinary buttons never frames an object of the camp",as
  const code=await readFile(new URL("./closed-alpha-bootstrap.mjs",import.meta.url),"utf8");
  assert.match(code,/if\(!control\.matches\("\.camp-spot,\.fold-key"\)\)control\.animate/);
  assert.equal(code.split("control.animate").length,2);
+});
+
+test("beside the camp lies more land, fetched only by a screen that has room for it",async()=>{
+ const source=await readFile(new URL("camp-scene.mjs",import.meta.url),"utf8"),css=await readFile(new URL("home.css",import.meta.url),"utf8");
+ for(const stage of [0,1,2,3])for(const side of SIDES)await access(new URL("assets/scenes/camp-"+stage+"-"+side+".webp",import.meta.url));
+ const asked=[],nodes=[],doc={createElement:tag=>{const n={tag,kids:[],replaceChildren(...k){n.kids=k;}};if(tag==="img")Object.defineProperty(n,"src",{set(v){asked.push(v.split("/").pop());nodes.push(n);}});return n;}};
+ const marks={},sides=mountSides({doc,track:{classList:{toggle:(k,on)=>{marks[k]=on;}}},back:{after(){}}});
+ // Every upright phone is filled by the painting alone.
+ for(const [w,h] of [[320,340],[360,520],[390,640],[430,760]]){sides.at(2);sides.frame(campFrame(w,h));}
+ assert.deepEqual(asked,[]);assert.equal(marks["camp-narrow"],false);
+ const wide=campFrame(1440,644);sides.frame(wide);
+ assert.deepEqual(asked.sort(),["camp-2-left.webp","camp-2-right.webp"]);assert.equal(marks["camp-narrow"],true);
+ nodes[0].onload();assert.equal(marks["camp-narrow"],true);nodes[1].onload();assert.equal(marks["camp-narrow"],false);
+ sides.frame(wide);assert.equal(asked.length,2);
+ // The land reaches the edges of an ordinary computer screen under the strip of players.
+ for(const [w,h] of [[1200,664],[1440,764],[1920,944],[2560,1304]])assert.ok(campFrame(w,h).left<=SCENE.width*campFrame(w,h).scale,w+"x"+h);
+ assert.match(css,/@media \(min-width:1200px\) and \(min-height:601px\) and \(min-aspect-ratio:3\/2\)/);assert.match(source,/sides\.frame\(f\)/);
 });
 
 test("the tracks of the night guest lie on free ground every phone shows",()=>{

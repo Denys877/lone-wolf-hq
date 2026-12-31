@@ -122,6 +122,9 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .fire-voices small{color:#c9b98f;font-size:.875rem}
 .world-card .guest-gift{color:#ffe1a3;font-weight:700}
 .camp-narrow :is(.camp-back,.camp-wind){-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}
+.camp-side{position:absolute;top:0;width:106.25%;height:100%;pointer-events:none}
+.camp-side-left{left:-100%}.camp-side-right{right:-100%}
+.camp-side img{display:block;width:100%;height:100%;animation:camp-new .9s ease-out}
 .camp-track img{user-select:none;-webkit-user-drag:none;pointer-events:none}
 .camp-new{animation:camp-new .9s ease-out}
 @keyframes camp-new{from{opacity:0;filter:brightness(2.2)}}
@@ -459,3 +462,20 @@ body[data-view=hunt] #action-panel>.hunt-story{margin:0;padding:0;border:0;borde
 .triumph-plaque .world-send{border-color:#c9974a;background:linear-gradient(#5a3a1c,#2c1a10);color:#ffe9b8}
 @keyframes triumph-in{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.world-triumph{animation:none}}
+/* A computer:the camp takes the whole window, the top panel stands in its left corner beside the board. */
+@media (min-width:1200px) and (min-height:601px) and (min-aspect-ratio:3/2){
+body[data-view=home]{--side:clamp(320px,calc(50vw - (100vh - 136px)*.475),440px);--lid:calc(8px + max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px))}
+.game-fullscreen body[data-view=home]{--lid:calc(8px + max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + max(44px,var(--tg-content-safe-area-inset-top,0px)))}
+body[data-view=home] main{padding-top:0!important}
+body[data-view=home] :is(#home-hud,#home-alert){position:fixed;z-index:2;left:8px;width:var(--side);margin:0}
+body[data-view=home] #home-hud{top:var(--lid)}
+body[data-view=home] #home-alert{top:calc(var(--lid) + 144px)}
+body[data-view=home] :is(#home-players,#home-dock){max-width:none}
+.pl-row{padding:0 16px}
+.pl-strip{justify-content:safe center}
+.pl-low{max-width:720px;margin:0 auto}
+/* Visiting:the card stands where the top panel was, so the whole camp stays in sight. */
+.pl-yard{bottom:0!important}
+.pl-home{left:auto;right:16px;top:var(--lid)}
+.world-card.pl-card.pl-visit{left:8px;right:auto;top:var(--lid);bottom:auto;width:var(--side);margin:0}
+}

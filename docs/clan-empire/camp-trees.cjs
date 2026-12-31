@@ -1,0 +1,4 @@
+const {chromium}=require('playwright'),fs=require('fs'),s=require('./srv.cjs'),K=JSON.parse(fs.readFileSync('../empire/docs/clan-empire/forest-trees.json'));s.listen(0,async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});fs.mkdirSync('wing',{recursive:true});
+const p=await b.newPage();p.setDefaultTimeout(0);p.on('pageerror',e=>console.log(e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,300));});await p.goto(`http://127.0.0.1:${s.address().port}/wing.html`);await p.waitForFunction('window.ok');
+for(const n of process.argv.slice(2)){const t=Date.now();const l=await p.evaluate(n=>open1(n),K[n].m);for(const f of [0,1]){const d=await p.evaluate(([o,f])=>shot(o,1300,f),[K[n],f]);fs.writeFileSync('wing/'+n+(f?'f':'m')+'.png',Buffer.from(d.split(',')[1],'base64'));}console.log(n,Date.now()-t,JSON.stringify(l).slice(0,220));}
+await b.close();process.exit(0);});

@@ -1,13 +1,13 @@
 import {FIRE,mountFire} from "./camp-fire.mjs";
 import {WIND,mountWind} from "./camp-wind.mjs";
 import {PITS,RAISE} from "./camp-pits.mjs";
-import {BAG,SCENE,WOLF,campFrame,stageOf} from "./camp-scene.mjs";
+import {BAG,SCENE,WOLF,campFrame,mountSides,stageOf} from "./camp-scene.mjs";
 import {campBag,campLayers,campSeat,campWolf} from "./wolf-gear.mjs";
 // The camp of another wolf as a visitor sees it: the painting of its lair, its
 // own fire pit and the wolf in the things it wears. Nothing here can be tapped.
 export function mountYard({doc,root}){
  const win=doc.defaultView,make=(cls,to,tag="div")=>{const n=doc.createElement(tag);n.className=cls;to.append(n);return n;};
- const track=make("camp-track",root),back=make("camp-back",track),air=make("camp-wind",track,"canvas"),under=make("camp-pitground",track),pit=make("camp-pit",track),canvas=make("camp-flame",track,"canvas"),still=make("camp-pitflame",track);
+ const track=make("camp-track",root),back=make("camp-back",track),sides=mountSides({doc,track,back}),air=make("camp-wind",track,"canvas"),under=make("camp-pitground",track),pit=make("camp-pit",track),canvas=make("camp-flame",track,"canvas"),still=make("camp-pitflame",track);
  make("camp-fire",track,"span");
  const seat=make("camp-seat",track),figure=make("camp-wolf",track),bag=make("camp-pack",track),fire=mountFire({canvas,doc}),wind=mountWind({canvas:air,doc});
  air.width=1024;air.height=528;canvas.width=384;canvas.height=448;root.setAttribute("aria-hidden","true");
@@ -28,7 +28,7 @@ export function mountYard({doc,root}){
   if(root.hidden||!root.clientWidth)return;
   const f=campFrame(root.clientWidth,root.clientHeight),px=n=>n.toFixed(1)+"px";
   track.style.width=px(SCENE.width*f.scale);track.style.height=px(SCENE.height*f.scale);track.style.left=px(f.left);track.style.top=px(f.top);
-  track.classList.toggle("camp-narrow",f.left>1);
+  sides.frame(f);
  }
  const watch=win.ResizeObserver?new win.ResizeObserver(layout):null;let on=false;
  return Object.freeze({
@@ -36,7 +36,7 @@ export function mountYard({doc,root}){
   show({form,den,yard}){
    const place=stageOf(den),{art}=PITS[yard?.pit??"common"],[l,t,r,b]=FIRE.box;
    root.hidden=false;if(!on){on=true;watch?.observe(root);}
-   const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){fill(back,[scene]);blow();}fill(bag,[campBag]);
+   const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){fill(back,[scene]);blow();}sides.at(place);fill(bag,[campBag]);
    const worn=yard?.worn.map(i=>({...i,equipped:true})),sheets=yard?campLayers(worn).filter(x=>x.name):[];
    fill(seat,yard?[campSeat(form,worn)]:[]);
    fill(figure,sheets.map(x=>campWolf(form,x.name)));
