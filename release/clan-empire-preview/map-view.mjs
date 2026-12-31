@@ -6,7 +6,7 @@ import {castShadow,createLand} from "./map-land.mjs";
 import {birdsAt,createForest,drawBirds,isWood} from "./map-forest.mjs";
 import {createPalace,palaceVista,onCourt} from "./map-palace.mjs";
 import {createPeaks,curtain,peaks,room,tall} from "./map-peaks.mjs";
-import {depthAt,drawFlow,drawWade,drowned} from "./map-water.mjs";
+import {bridgesIn,depthAt,drawFlow,drawWade,drowned} from "./map-water.mjs";
 import {CELL,WORLD,along,bossAt,castle as keep,gateway,heart,palace,through,wallAt,wallsOf,middle,natureOf,placeOf,route,sectorsIn,size} from "./map-ground.mjs";
 import {guardCard,guardList,guardRefusal,guardReport,guardTrip,helpNote} from "./guard-view.mjs";
 import {createMarks,createSmallMap,guideCard,guideWords,point as spell} from "./map-guide.mjs";
@@ -214,7 +214,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   const load=(name,done)=>{const i=doc.createElement("img");i.onload=()=>{done?.(i);wake();};i.src=new URL("./assets/map/"+name+".webp",import.meta.url).href;return i;};
   for(const name of Object.keys(size))if(!isWood(name)&&name!=="mount"&&name!=="lake")img[name]=load(name,i=>{shade[name]=castShadow(doc,i,size[name]);if(name.startsWith("den"))soot[name]=castSoot(doc,i);});
   for(const name of ["pack","clash","dome","blaze"])img[name]=load(name);
-  hills=createPeaks({doc,load,wake});land=createLand({doc,load,wake,mirror});forest=createForest({doc,pic:land.forest});castle=createPalace({doc,load});
+  hills=createPeaks({doc,load,wake,late:()=>land?.renew()});land=createLand({doc,load,wake,mirror});forest=createForest({doc,pic:land.forest});castle=createPalace({doc,load});
   for(const [name,color] of [["fire","#ffa64a55"],["cold","#4aa0c855"],["boss","#ff3a2060"]]){
    const o=halo[name]=doc.createElement("canvas");o.width=o.height=160;const g=o.getContext("2d"),r=g.createRadialGradient(80,80,6,80,80,80);
    r.addColorStop(0,color);r.addColorStop(1,color.slice(0,7)+"00");g.fillStyle=r;g.fillRect(0,0,160,160);
@@ -225,7 +225,8 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
  function mirror(a,deep){
   const list=[],M=130,cell=v=>Math.min(SIZE-1,Math.max(0,Math.floor(v/CELL))),turned=(y,f)=>(c,s)=>{c.save();c.translate(0,2*y);c.scale(1,-1);f(c,s);c.restore();};
   for(const s of sectorsIn({x0:cell(a.x0-M),y0:cell(a.y0-M),x1:cell(a.x1+M),y1:cell(a.y1)}))for(const n of natureOf(s))if(isWood(n.k)&&n.x>a.x0-M&&n.x<a.x1+M&&n.y>a.y0-M&&n.y<a.y1&&still(n)&&(deep(n.x,n.y+28)>0||deep(n.x,n.y+62)>0))list.push([n.y,n.y+M,turned(n.y+3,(c,s)=>forest.draw(c,n,s))]);
-  if(hills.ready())for(const p of peaks)if(p.x>a.x0-200&&p.x<a.x1+200&&p.y>a.y0-260&&p.y<a.y1&&(deep(p.x,p.y+40)>0||deep(p.x-60,p.y+50)>0||deep(p.x+60,p.y+50)>0))list.push([p.y,p.y+260,turned(p.y+6,(c,s)=>hills.draw(c,p,s))]);
+  if(hills.ready())for(const p of peaks)if(p.x>a.x0-200&&p.x<a.x1+200&&p.y>a.y0-380&&p.y<a.y1&&(deep(p.x,p.y+40)>0||deep(p.x-60,p.y+50)>0||deep(p.x+60,p.y+50)>0))list.push([p.y,p.y+tall(p),turned(p.y+6,(c,s)=>hills.draw(c,p,s))]);
+  for(const b of bridgesIn({x0:a.x0-60,x1:a.x1+60,y0:a.y0-190,y1:a.y1+190}))list.push([b.y-190,b.y+190,c=>hills.glass(c,b)]);
   return list;
  }
  function clamp(){view.z=Math.min(1.6,Math.max(LEAST,view.z));const a=w/2/view.z,b=h/2/view.z;view.x=Math.min(WORLD-a,Math.max(a,view.x));view.y=Math.min(WORLD-b,Math.max(b,view.y));}
@@ -310,17 +311,18 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   const air=!calm&&!plain&&view.z>.3&&stamp-lively<REST,wind=air?Math.min(1,(stamp-lively)/900):0;if(air)glow=true;
   // Water, bridges and mountains. The water runs while somebody looks at the map from near enough.
   const area={x0:x0+80,x1:x1-80,y0:y0+80,y1:y1-240};
-  if(view.z>.3&&land.ready()&&drawFlow(c,area,air?stamp:1400,view.z)&&air&&view.z>.45)moving=true;
+  const runs=!calm&&!plain&&stamp-lively<REST;
+  if(land.ready()&&drawFlow(c,area,runs?stamp:1400,view.z,!!(fingers.size||glide))&&runs){glow=true;if(view.z>.45)moving=true;}
   if(land.ready())hills.bridges(c,{x0,x1,y0,y1:y1+60},view.z>.4?halo.fire:null,dens);
   const court=holds()&&Math.abs(palace.x-view.x)<=w/2/view.z+665&&Math.abs(palace.y-view.y)<=h/2/view.z+1060;
   for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&still(n)&&!(court&&onCourt(n.x,n.y,n.r+(isWood(n.k)?12:0)))&&(view.z>.24||n.r>40)&&!crowd.some(p=>p.home===undefined?Math.abs(p.x-n.x)<(isWood(n.k)?128:100)&&n.y>p.y-70&&n.y<p.y+(isWood(n.k)?168:110):Math.abs(p.x-n.x)<(n.k==="mount"||n.k==="lake"?128:size[stageOf(p.level)]*.5+(isWood(n.k)?56:34))&&n.y>p.y-130&&n.y<p.y+(isWood(n.k)?178:130))){const tree=isWood(n.k);if(view.z>.24)tree?forest.shadow(c,n):shadow(n.k,n.x,n.y);const thin=dens.some(p=>hides(n,p));items.push({y:n.y>keep.y0&&n.y>(wallAt(n.x)??WORLD)?Math.max(n.y,keep.y1-109):n.y,f:()=>{c.globalAlpha=thin?.3:wolves.some(q=>veils(n,size[n.k]*(tree?1.3:1),q))?.4:1;if(tree)forest.draw(c,n,view.z*dpr,stamp,wind);else sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
   for(const p of peaks){
-   if(p.x+p.w*.7<x0+250||p.x-p.w*.52>x1-250||p.y+p.w*.1<y0+120||p.y-p.w*.72>y1-320)continue;
+   if(p.x+p.w*.7<x0+250||p.x-p.w*.52>x1-250||p.y+p.w*.1<y0+120||p.y-p.w*.86>y1-320)continue;
    const k=room(p,dens);if(!k)continue;const W=p.w*k,H=tall(p)*k;
    hills.shadow(c,p,k);
    items.push({y:p.y-2,f:()=>{
     const by=q=>Math.abs(q.x-p.x)<W*.46&&q.y<p.y-W*.06&&q.y>p.y-H-10;c.globalAlpha=wolves.some(by)||squads.some(s=>by(s.q))?.42:1;hills.draw(c,p,view.z*dpr,k);c.globalAlpha=1;
-    if(p.solid===2)hills.fall(c,p,air?stamp:1400,plain||view.z<.45);if(!plain&&view.z>.3)hills.veil(c,p,k);
+    if(p.solid===2)hills.fall(c,p,runs?stamp:1400,plain||view.z<.45,!!(fingers.size||glide));if(!plain&&view.z>.3)hills.veil(c,p,k);
    }});
   }
   for(const p of crowd)if(p.home===undefined)land.patch(c,p.x,p.y+2,96);else land.patch(c,p.x,p.y-40,170,true);
@@ -391,7 +393,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   pointer();
   const a=area0();small.draw(a.x0,a.y0,a.x1+1,a.y1+1);place.textContent=spell(placeOf(view.x,view.y));
   if(world&&!covered()&&!wish)wish=win.setTimeout(()=>{wish=0;void load();},250);
-  pace=moving?32:66;if((moving||glow||glide||dirty)&&!frame)frame=win.requestAnimationFrame(paint);
+  pace=moving?32:view.z<.3?100:66;if((moving||glow||glide||dirty)&&!frame)frame=win.requestAnimationFrame(paint);
  }
  // Where the own lair is when it is off the screen: an arrow on the edge and the distance in cells.
  let sign=null;

@@ -4,7 +4,7 @@ import {read} from "./live-files.mjs";
 import {BOSS_SPOTS,GREEN,SECTORS,SIZE,groundOf} from "./map-world.mjs";
 import {CELL,WORLD,castle,middle,natureOf} from "./map-ground.mjs";
 import {curtain,peaks,room,tall} from "./map-peaks.mjs";
-import {bridgesIn,depthAt,depths,drawFlow,drowned,lanes,waters} from "./map-water.mjs";
+import {bridgesIn,depthAt,depths,drawFlow,drowned,face,lanes,shoreline,waters} from "./map-water.mjs";
 import {trail} from "./map-land.mjs";
 const sites=[],rocks=[];for(let s=0;s<SECTORS;s++){const g=groundOf(s);sites.push(...g.sites.flat().map(middle));rocks.push(...g.rocks.map(r=>({k:r.kind,...middle(r.cell)})));}
 const everywhere={x0:0,y0:0,x1:WORLD,y1:WORLD};
@@ -51,7 +51,18 @@ test("the water costs a phone only a few strokes and nothing where there is none
  assert.equal(drawFlow(c,{x0:-900,x1:-500,y0:0,y1:400},5000,1),false);
 });
 test("the pictures hold every mountain and bridge",async()=>{
- const text=await read("map-peaks.mjs"),cells=JSON.parse(/\/\*cells\*\/(.*?)\/\*end/.exec(text)[1]),spans=[.../\/\*spans\*\/\{(.*?)\}/.exec(text)[1].matchAll(/([sw]\d):(\[[^\]]+\])/g)];
- assert.equal(cells.length,12);for(const [x,y,w,h] of cells)assert.ok(x+w<=1290&&y+h<=860);assert.equal(spans.length,8);for(const s of spans){const [x,y,w,h,a,b]=JSON.parse(s[2]);assert.ok(x+w<=1770&&y+h<=880&&a>0&&a<w&&b>0&&b<h);}
+ const text=await read("map-peaks.mjs"),[cells,near]=["cells","near"].map(k=>JSON.parse(new RegExp("/\\*"+k+"\\*/(.*?)/\\*end").exec(text)[1])),spans=[.../\/\*spans\*\/\{(.*?)\}/.exec(text)[1].matchAll(/([sw]\dr?):(\[[^\]]+\])/g)];
+ assert.equal(cells.length,12);for(const [x,y,w,h] of cells)assert.ok(x+w<=1844&&y+h<=1466);near.forEach(([x,y,w,h],i)=>{assert.ok(x+w<=2764&&y+h<=2195);assert.ok(Math.abs(w/h/(cells[i][2]/cells[i][3])-1)<.01,"the same rock from near");});assert.equal(near.length,12);assert.equal(spans.length,16);for(const s of spans){const [x,y,w,h,a,b]=JSON.parse(s[2]);assert.ok(x+w<=1518&&y+h<=2060&&a>0&&a<w&&b>0&&b<h);}
  assert.equal(SIZE*CELL,WORLD);
+});
+test("lakes are wide, many-shaped and some have an island",()=>{
+ const {lakes,isles}=waters();assert.ok(lakes.filter(l=>l.r>150).length>=25);assert.ok(isles.length>=20);
+ for(const o of isles){assert.ok(depthAt(o.x,o.y)<-10,JSON.stringify(o));assert.ok([[0,1.9],[0,-1.9],[2.2,0],[-2.2,0]].some(([x,y])=>depthAt(o.x+x*o.r,o.y+y*o.r)>5),JSON.stringify(o));}
+});
+test("the water of a piece is worked out pixel by pixel: clear at the bank, dense in the middle",()=>{
+ const [x,y,w]=waters().rivers[0].reduce((a,b)=>b[2]>a[2]?b:a),W=384,size=576,n=130,d=W/128,x0=x-W/2,y0=y-W/2,f=depths(x0-d/2,y0-d/2,d,n),make=()=>({data:new Uint8ClampedArray(size*8*4)}),[a,b,c]=[make(),make(),make()],run=face(f,n,{x0,y0,W,size,top:284,rows:8},a,b,c);let s;do s=run.next();while(!s.done);
+ assert.equal(s.value,true);assert.ok(w>40);const at=X=>a.data[(4*size+X)*4+3];assert.ok(at(288)>215,String(at(288)));
+ // Between two pixels the picture never jumps by a whole cell of the grid: the edge itself is one or two pixels wide.
+ let shallow=0;for(let i=0;i<size;i++){const v=at(i);if(b.data[(4*size+i)*4+3]&&v>90&&v<170)shallow++;}assert.ok(shallow>4,"shallows "+shallow);
+ assert.ok(shoreline(x0-300,y0-300,x0+700,y0+700,depthAt).length>5);
 });

@@ -20,6 +20,6 @@ window.shot=(k,px=1000)=>{
     float sn=smoothstep(${(k.snow??9)-.16},${(k.snow??9)+.04},vP.y+(d-.35)*.22)*smoothstep(.02,.30,up+(d-.35)*.35);c=mix(c,mix(vec3(.82,.88,.97),texture2D(tS,vP.xz*2.).rgb,.3),sn);
     c=mix(c,grass*vec3(.29,.41,.18),smoothstep(.10,.0,vP.y+(d-.35)*.12));diffuseColor.rgb=c;
     #include <lights_physical_fragment>`).replace("#include <dithering_fragment>",`#include <dithering_fragment>\nif(vP.y<-.03)discard;`);};});
- const L=new T.DirectionalLight("#ffe9c8",4.6);L.position.set(-2.4,2.5,1.9);L.castShadow=true;L.shadow.mapSize.set(4096,4096);Object.assign(L.shadow.camera,{left:-1.7,right:1.7,top:1.7,bottom:-1.7,near:.1,far:9});L.shadow.bias=-.001;L.shadow.normalBias=.008;L.shadow.radius=2.5;s.add(L);
- s.add(new T.HemisphereLight("#9fb6dc","#26251a",1.5));
- r.setSize(px,px*.9,false);const e=30*Math.PI/180,cam=new T.OrthographicCamera(-1.1,1.1,.99,-.99,-20,20);cam.position.set(0,Math.sin(e)*5+.42,Math.cos(e)*5);cam.lookAt(0,.42,0);cam.updateProjectionMatrix();r.render(s,cam);return r.domElement.toDataURL();};window.ok=1;</script>
+ const L=new T.DirectionalLight("#ffe2b8",5.6);L.position.set(-2.8,2.2,1.5);L.castShadow=true;L.shadow.mapSize.set(4096,4096);Object.assign(L.shadow.camera,{left:-2.2,right:2.2,top:2.2,bottom:-2.2,near:.1,far:9});L.shadow.bias=-.001;L.shadow.normalBias=.008;L.shadow.radius=2.5;s.add(L);
+ s.add(new T.HemisphereLight("#9fb6dc","#1c1c18",1.05));
+ r.setSize(px,px*1.2,false);const e=30*Math.PI/180,cam=new T.OrthographicCamera(-1.1,1.1,1.32,-1.32,-20,20);cam.position.set(0,Math.sin(e)*5+.7,Math.cos(e)*5);cam.lookAt(0,.7,0);cam.updateProjectionMatrix();r.render(s,cam);return r.domElement.toDataURL();};window.ok=1;</script>

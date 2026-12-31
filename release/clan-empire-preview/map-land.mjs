@@ -1,6 +1,6 @@
 import {CELL,natureOf,sectorsIn,size} from "./map-ground.mjs";
 import {GREEN,RED,SIZE} from "./map-world.mjs";
-import {lanes,sound} from "./map-water.mjs";
+import {face,lanes,shoreline,sound} from "./map-water.mjs";
 // The face of the land: grass, moss, bare soil and forest litter that grow into each
 // other. It is painted in square pieces, each one once, and a phone keeps only the
 // pieces it needs. Nothing here decides anything in the game.
@@ -77,8 +77,8 @@ export function shore(x0,y0,x1,y1,deep){
 }
 export function createLand({doc,load,wake,mirror}){
  const make=(a,b=a)=>{const o=doc.createElement("canvas");o.width=a;o.height=b;return o;},pic={},high={},sheets=new Map(),kept=new Map();
- let left=LAYERS.length+2,turn=0,job=null,work=null,mask=null;
- for(const name of [...LAYERS,"growth","forest"])pic[name]=load(name,()=>{left--;if(!left)wake();});
+ let left=LAYERS.length+3,turn=0,job=null,work=null,mask=null,strip=null,three=null;
+ for(const name of [...LAYERS,"growth","forest","shore"])pic[name]=load(name,()=>{left--;if(!left)wake();});
  // Each picture is made smaller step by step, so far land does not sparkle.
  function sheet(name,k){
   const key=name+k;if(sheets.has(key))return sheets.get(key);
@@ -109,7 +109,7 @@ export function createLand({doc,load,wake,mirror}){
    else{const a=mod(x0),b=mod(y0);to.translate(-a,-b);to.fillStyle=sheet(name,k).fill;to.fillRect(a,b,PIECE,PIECE);}
    to.restore();
   };
-  const H=Object.fromEntries(LAYERS.map(l=>[l,heights(l)])),shares={turned:new Uint8ClampedArray(n*n),moss:new Uint8ClampedArray(n*n),soil:new Uint8ClampedArray(n*n),litter:new Uint8ClampedArray(n*n),pebbles:new Uint8ClampedArray(n*n)},lake=flood&&mg.createImageData(n,n),tone=mg.createImageData(n,n),per=GRID/TILE;
+  const H=Object.fromEntries(LAYERS.map(l=>[l,heights(l)])),shares={turned:new Uint8ClampedArray(n*n),moss:new Uint8ClampedArray(n*n),soil:new Uint8ClampedArray(n*n),litter:new Uint8ClampedArray(n*n),pebbles:new Uint8ClampedArray(n*n)},tone=mg.createImageData(n,n),per=GRID/TILE;
   yield;
   for(let j=0;j<n;j++){if(j%8===7)yield;for(let i=0;i<n;i++){
    const x=x0+(i-.5)*d,y=y0+(j-.5)*d,q=j*n+i,u=(Math.floor(y*per)&GRID-1)*GRID+(Math.floor(x*per)&GRID-1);
@@ -117,14 +117,7 @@ export function createLand({doc,load,wake,mirror}){
    shares.moss[q]=c.moss*235;shares.soil[q]=c.soil*245;shares.litter[q]=c.litter*250;
    shares.turned[q]=255*step(.42,.58,noise(x/150+60,y/150+20)+(H["land-grass"][u]-.5)*.2);
    if(flood&&flood[q]>-40){
-    const f=flood[q],w=q*4,L=lake.data;shares.pebbles[q]=255*step(-25,-7,f+(H["land-pebbles"][u]-.5)*22+(noise(x/21,y/21+90)-.5)*16);
-    // The bank under the far shore is steep and dark, the near one runs flat into the water.
-    const up=j>1?flood[q-2*n]:f,down=j<n-2?flood[q+2*n]:f,steep=Math.max(-1,Math.min(1,(down-up)/(4*d)));
-    if(f<=0){const v=step(-13,-1,f);L[w]=9;L[w+1]=12;L[w+2]=9;L[w+3]=v*(steep>0?70+120*steep:40);}
-    else{
-     const t=step(1,30,f),m=(noise(x/38+3,y/24)-.5)*.22+(k<2?(step(.62,.9,1-Math.abs(noise(x/15+noise(x/40,y/40)*3,y/6.5)*2-1))*.27+(noise(x/5,y/3)-.5)*.2)*step(2,14,f):0),g=1-Math.max(0,steep)*.62*(1-step(4,20,f))+m,rim=(1-step(1.5,5.5,Math.abs(f-3)))*step(.42,.6,noise(x/19,y/19+60));
-     L[w]=(50-36*t)*g+rim*90;L[w+1]=(92-42*t)*g+rim*84;L[w+2]=(76-30*t)*g+rim*78;L[w+3]=(.5+.44*t)*255*step(0,2.4,f);
-    }
+    const f=flood[q];shares.pebbles[q]=255*step(-25,-7,f+(H["land-pebbles"][u]-.5)*22+(noise(x/21,y/21+90)-.5)*16);
    }
    // Wide, quiet light and shade hide what is left of the repeating.
    const m=soft(x/640+17,y/640+71)-.5,s=noise(x/95+5,y/95+9)-.5,light=m*1.5+s*.6,p=q*4;
@@ -142,21 +135,33 @@ export function createLand({doc,load,wake,mirror}){
    for(let top=0;top<PIECE;top+=STRIP){wg.setTransform(1,0,0,1,0,-top);wg.globalCompositeOperation="copy";lay(wg,name,turned);wg.globalCompositeOperation="destination-in";spread(wg,mask);g.drawImage(work,0,top);yield;}
   }
   mg.putImageData(tone,0,0);spread(g,mask);yield;
+  const M=40,big=flood&&k<4?shoreline(x0-M*2,y0-M,x0+W+M*2,y0+W+M*2.5,deep):[],stand=(c,t,k=1)=>{const p=t.k==="tree"?pic.forest:pic.shore;c.save();c.translate(t.x,t.y);if(t.flip)c.scale(-1,1);c.drawImage(p,t.a,t.b,t.p,t.q,-t.w/2,-t.h*.93*k,t.w,t.h*k);c.restore();};
   if(flood){
-   mg.putImageData(lake,0,0);spread(g,mask);yield;
-   // Trees and mountains of the far shore are seen once more in the water, upside down.
-   if(mirror&&k<4){
-    for(let i=0;i<n*n;i++)lake.data[i*4+3]=flood[i]>0?150*step(1,12,flood[i]):0;mg.putImageData(lake,0,0);const list=mirror({x0,y0,x1:x0+W,y1:y0+W},deep);yield;
-    if(list.length)for(let top=0;top<PIECE;top+=STRIP){
-     wg.globalCompositeOperation="source-over";wg.setTransform(1,0,0,1,0,0);wg.clearRect(0,0,PIECE,STRIP);wg.setTransform(D,0,0,D,-x0*D,-y0*D-top);const a=y0+top/D;for(const [low,high,f] of list)if(high>a&&low<a+STRIP/D)f(wg,D);
-     wg.setTransform(1,0,0,1,0,-top);wg.globalCompositeOperation="destination-in";spread(wg,mask);g.drawImage(work,0,top);yield;
+   // Water is painted in strips, pixel by pixel: first itself, then the far shore upside down in it, then light on the waves.
+   strip??=make(PIECE,STRIP);const sg=strip.getContext("2d"),[water,glass,light]=three??=[0,1,2].map(()=>sg.createImageData(PIECE,STRIP)),list=mirror&&k<4?mirror({x0,y0,x1:x0+W,y1:y0+W},deep):[];yield;
+   if(k<4)for(const t of big)if(t.k[0]!=="l"&&deep(t.x,t.y+t.h*.4)>0)list.push([t.y,t.y+t.h,c=>{c.save();c.translate(0,2*t.y+2);c.scale(1,-1);stand(c,t);c.restore();}]);
+   for(let top=0;top<PIECE;top+=STRIP){
+    if(!(yield* face(flood,n,{x0,y0,W,size:PIECE,top,rows:STRIP},water,glass,light)))continue;
+    sg.putImageData(water,0,0);g.drawImage(strip,0,top);yield;
+    const a=y0+top/D,seen=list.filter(([low,high])=>high>a&&low<a+STRIP/D);
+    if(seen.length){
+     wg.globalCompositeOperation="source-over";wg.setTransform(1,0,0,1,0,0);wg.clearRect(0,0,PIECE,STRIP);wg.setTransform(D,0,0,D,-x0*D,-y0*D-top);for(const [,,f] of seen)f(wg,D);
+     wg.setTransform(1,0,0,1,0,0);wg.globalCompositeOperation="destination-in";sg.putImageData(glass,0,0);wg.drawImage(strip,0,0);
+     // Small waves bend what is seen in the water.
+     const R=k<2?3:6;for(let r=0;r<STRIP;r+=R)g.drawImage(work,0,r,PIECE,R,Math.sin((top+r)/D*.42)*1.6*D+(noise(r*.7,top)-.5)*2*D,top+r,PIECE,R);yield;
     }
+    if(k<4){sg.putImageData(light,0,0);g.drawImage(strip,0,top);}yield;
    }
   }
   if(k<4){
-   const M=40;g.setTransform(D,0,0,D,-x0*D,-y0*D);g.imageSmoothingQuality="high";
+   g.setTransform(D,0,0,D,-x0*D,-y0*D);g.imageSmoothingQuality="high";
    const banks=flood&&k<3?shore(x0-M,y0-M,x0+W+M,y0+W+M,deep):[];
-   for(const t of [...growth(x0-M,y0-M,x0+W+M,y0+W+M,k===3?.5:1).filter(t=>deep(t.x,t.y)<(t.stone?4:-7)),...banks]){
+   for(const t of [...growth(x0-M,y0-M,x0+W+M,y0+W+M,k===3?.5:1).filter(t=>deep(t.x,t.y)<(t.stone?4:-7)),...banks,...big].sort((a,b)=>a.y-b.y)){
+    if(t.k){
+     const wet=deep(t.x,t.y);
+     if(t.k[0]==="b"){g.fillStyle="#050b0c";g.globalAlpha=.34;g.beginPath();g.ellipse(t.x+t.w*.16,t.y-t.h*.06,t.w*.56,t.h*.24,0,0,7);g.fill();if(wet>2){g.globalAlpha=.5;g.strokeStyle="#e4f4ee";g.lineWidth=1.3;g.beginPath();g.ellipse(t.x,t.y-t.h*.08,t.w*.5,t.h*.2,0,.2,3.3);g.stroke();}g.globalAlpha=1;}
+     stand(g,t);continue;
+    }
     const way=trail(t.x,t.y);if(way>.35&&!t.stone)continue;
     // Low bushes on the edge of the woods lead from the trees to the open land.
     const v=grove(t.x,t.y);if(!t.stone&&t.n<4&&t.s>18&&v>-.4&&v<.4&&noise(t.x/60+70,t.y/60)>.52){const [a,b,p,q]=BUSH[t.n&1],e=t.s*1.15;g.globalAlpha=.3;g.fillStyle="#050a08";g.beginPath();g.ellipse(t.x+e*.22,t.y-e*.1,e*.62,e*.2,0,0,7);g.fill();g.globalAlpha=1;g.drawImage(pic.forest,a,b,p,q,t.x-e*p/q/2,t.y-e*.94,e*p/q,e);continue;}
@@ -215,7 +220,9 @@ export function createLand({doc,load,wake,mirror}){
   yard??=make1(160,Math.hypot);
   c.drawImage(yard,x-r,y-r*.625,2*r,r*1.25);
  }
- return {draw,patch,forest:pic.forest,ready:()=>!left,kept:()=>kept.size};
+ // The mountains came later than the land: it is painted once more, with them in its water.
+ const renew=()=>{for(const e of kept.values())e.old=true;job=null;wake();};
+ return {draw,patch,renew,forest:pic.forest,ready:()=>!left,kept:()=>kept.size};
 }
 // The shadow of a picture: its own outline, laid on the ground away from the moon.
 export function castShadow(doc,i,width){
