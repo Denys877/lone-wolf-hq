@@ -86,3 +86,49 @@
 .resource-info{min-height:48px;margin:8px 0 12px;font:.875rem/1.35 var(--text);color:#d9c9a4}.resource-info strong{color:#ffe8b4}
 @media(max-width:379px){.resource-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:350px){.closed-alpha .wolf-slot{padding-left:0;padding-right:0;letter-spacing:-.03em}}
+
+/* The hall of the leader: the wolf on its pedestal, the slots on both sides of it. */
+body[data-view=hero] #home-hud{display:none}
+body[data-view=hero] .game-layout #character-panel::before{display:none}
+body[data-view=hero] .game-layout #character-panel{margin:0 calc(50% - 50vw) 12px;padding:0 max(16px,calc(50vw - 280px)) 16px;border:0;border-image:none}
+.closed-alpha #character-panel #equipment-layout{
+ --slot:clamp(60px,16vw,72px);
+ position:relative;isolation:isolate;overflow:hidden;
+ height:clamp(480px,calc(var(--view,100vh) - 280px),760px);
+ margin:0 calc(50% - 50vw);padding:16px max(8px,calc(50vw - 280px));
+ grid-template:repeat(4,var(--slot)) auto/var(--slot) minmax(0,1fr) var(--slot);
+ gap:16px 4px;align-content:start;
+}
+.hall-stage{position:absolute;z-index:-1;inset:0;height:100%;aspect-ratio:1024/1290;max-width:100%;margin:auto;background:#0b0a10 url(./assets/scenes/leader-hall.webp) 50% 94%/auto 119%}
+.hall-stage canvas{display:block;width:100%;height:100%}
+.hall-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(#0c0b0e,#0c0b0e00 12%,#0c0b0e00 84%,#0c0b0e);pointer-events:none}
+.closed-alpha #character-panel #appearance{position:absolute;grid-area:auto;inset:0;align-self:stretch;pointer-events:none}
+.closed-alpha #character-panel .appearance-title{position:absolute;inset:4px 72px auto;text-align:center;text-shadow:0 1px 4px #000,0 0 8px #000}
+.closed-alpha #character-panel .appearance-gear{position:absolute;left:50%;top:12.7%;height:82.9%;width:auto;max-width:none;max-height:none;margin:0;transform:translateX(-50%);background:none;clip-path:none;overflow:visible}
+#character-panel .appearance-gear::before,.closed-alpha #character-panel .appearance-gear::after{display:none}
+#character-panel .appearance-gear img{inset:0;width:100%;height:100%}
+#equipment-layout[data-alive] .appearance-gear{opacity:0}
+#character-panel .wolf-slot{--rare:#6d6380;position:relative;width:var(--slot);height:var(--slot);min-height:0;padding:0;border:2px solid var(--rare);border-image:none;border-radius:8px;background:radial-gradient(circle at 50% 38%,#241c30e6,#0d0b12e6 78%);box-shadow:0 0 0 1px #000,0 0 12px #000a;line-height:1}
+#character-panel .wolf-slot[data-rarity]{background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rare) 42%,#15121c),#0d0b12 78%);box-shadow:0 0 0 1px #000,0 0 12px color-mix(in srgb,var(--rare) 55%,transparent),inset 0 0 12px #000a}
+#character-panel .wolf-slot[data-rarity=common]{--rare:#a0a0a0}#character-panel .wolf-slot[data-rarity=uncommon]{--rare:#45b649}#character-panel .wolf-slot[data-rarity=rare]{--rare:#3287e8}#character-panel .wolf-slot[data-rarity=epic]{--rare:#9848d8}#character-panel .wolf-slot[data-rarity=legendary]{--rare:#e8aa32}
+#character-panel .wolf-slot::before,#character-panel .wolf-slot::after{content:"";position:absolute;left:calc(50% - 4px);width:8px;height:8px;background:var(--rare);transform:rotate(45deg);box-shadow:0 0 0 1px #000,inset 1px 1px 1px #fff8}
+#character-panel .wolf-slot::before{top:-5px}#character-panel .wolf-slot::after{bottom:-5px}
+#character-panel .wolf-slot[data-rarity=legendary]{animation:slot-glow 3.2s ease-in-out infinite alternate}
+@keyframes slot-glow{to{box-shadow:0 0 0 1px #000,0 0 20px #e8aa32b0,inset 0 0 12px #000a}}
+@media(prefers-reduced-motion:reduce){#character-panel .wolf-slot{animation:none!important}}
+#character-panel .wolf-slot .item-artwork{position:absolute;inset:3px;width:auto;max-width:none}
+#character-panel .wolf-slot[data-rarity]>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wolf-slot b{position:absolute;font:12px/1 var(--text);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
+.slot-level{top:4px;inset-inline-start:4px}.wolf-slot .slot-rank{bottom:4px;inset-inline-end:4px;font-size:14px;color:#ffe19a}
+#character-panel .slot-2{grid-area:1/1}#character-panel .slot-4{grid-area:2/1}#character-panel .slot-3{grid-area:3/1}#character-panel .slot-7{grid-area:4/1}
+#character-panel .slot-0{grid-area:1/3}#character-panel .slot-1{grid-area:2/3}#character-panel .slot-5{grid-area:3/3}#character-panel .slot-6{grid-area:4/3}
+#character-panel .slot-8{grid-area:5/3;justify-self:end}
+.hall-tabs{position:relative;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr) minmax(0,5fr);gap:4px;margin:0 0 12px}
+.closed-alpha #character-panel .hall-tabs button{min-width:0;min-height:48px;padding:4px;font:14px var(--text);overflow-wrap:anywhere}
+@media(min-width:600px){.hall-stage{-webkit-mask:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000);mask:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000)}}
+.hall-power{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.hall-power .stat{display:grid;gap:4px;text-align:center;border:1px solid transparent;border-image:url(./assets/ui/shelf.webp) 40 fill/12px stretch;background:none}
+.hall-power span{font-size:14px;color:#c3b292}.hall-power b{font:20px var(--text);color:#e9cf90}
+body[data-view=hero][data-hall]:not([data-hall=leader]) :is(#name,#rpg-personal-title,#level,.hall-power,#hero-services,#bars),
+body[data-view=hero][data-hall]:not([data-hall=stats]) :is(#stats,#wolf-paths),
+body[data-view=hero][data-hall]:not([data-hall=gear]) #inventory-panel{display:none}

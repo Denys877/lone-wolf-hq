@@ -11,6 +11,8 @@ const words={
  zh:["头盔","护甲","武器","手套","盾牌","靴子","护符","戒指","神器","物品","背包","装备","卸下","力量","防御","耐力","空","普通","优秀","稀有","史诗","传说"],
  fr:["Casque","Armure","Arme","Gants","Bouclier","Bottes","Amulette","Anneau","Artefact","Inventaire","Sac à dos","Équiper","Retirer","Force","Défense","Endurance","Vide","Commun","Peu commun","Rare","Épique","Légendaire"]
 };
+// The level an item asks for, the same for every slot (item-catalog.mjs of the server).
+export const ITEM_LEVELS=Object.freeze({common:1,uncommon:10,rare:25,epic:50,legendary:100});
 const rarities=["common","uncommon","rare","epic","legendary"];
 export function itemDescription(item,language="ru"){
  const w=words[language]??words.ru;
@@ -85,6 +87,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  controls.hidden=!bag.length;bagRoot.append(controls,count,grid);drawBag();
  const layout=collapsible&&doc.getElementById?.("equipment-layout");
  if(layout)renderWolfSlots(layout,inventory,language,(slot,index,item)=>{
+  doc.querySelector?.(".hall-tabs button:nth-child(2)")?.click();
   const section=(item?gearRoot:bagRoot).parentElement;
   section.open=true;
   if(!item){
@@ -152,6 +155,8 @@ function renderWolfSlots(layout,inventory,language,activate){
    const image=art.querySelector("img");
    if(image)image.loading="eager";
    button.append(art);
+   const rank=Number.isSafeInteger(item.upgrade)&&item.upgrade>0?"+"+item.upgrade:"";
+   for(const [cls,text] of [["slot-level",ITEM_LEVELS[item.rarity]],["slot-rank",rank]])if(text){const mark=doc.createElement("b");mark.className=cls;mark.textContent=text;button.append(mark);}
   }
   button.append(label);
   button.onclick=()=>activate(slot,i,item);

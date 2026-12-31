@@ -105,6 +105,14 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  const questRoot=doc.getElementById("quest-panel");
  const guideRoot=doc.getElementById("guide-panel");
  const lairRoot=doc.getElementById("lair-panel");
+ let hall=null,hallWanted=false;
+ // The hall of the leader comes with the first look at the hero.
+ const openHall=()=>{
+  if(hallWanted||closed||doc.body.dataset.view!=="hero")return;
+  hallWanted=true;
+  import("./hero-hall.mjs").then(({mountHall})=>{if(closed)return;hall=mountHall({doc,layout:doc.getElementById("equipment-layout"),panel:doc.getElementById("character-panel")});hall.render({snapshot,language});}).catch(()=>{hallWanted=false;});
+ };
+ doc.addEventListener?.("clan-view",openHall);
  const home=mountHome({doc,readFire:entry.v04?.fire,act:command=>session.execute("hunt",command).catch(report)});
  // A refused clan command or invitation reward changes nothing, so the game stays on the screen:
  // fresh data are read at once and the window only tells the reason.
@@ -199,6 +207,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   // Not yet here is not the same as failed.
   renderServerCharacter(doc,snapshot,language,!display.error&&!display.refreshRequired);
   renderHeroServices(doc.getElementById("hero-services"),{snapshot,state:display,language,run:heroOrder});
+  hall?.render({snapshot,language});
   renderPaths(doc.getElementById("wolf-paths"),{snapshot,state:display,language,now:clock(),act:order,onError:report});
   renderServerInventory(inventoryRoot,snapshot,language,{catalog,now:clock(),
    busy:!snapshot||display.busy||!!display.pending||display.refreshRequired,
@@ -288,6 +297,6 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   loaded:()=>!!snapshot,
   setOnline:count=>home?.setOnline(count),
   setLanguage(value){if(!["ru","uk","en","fr","zh","ar"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;clearInterval(energyTimer);clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;clearInterval(energyTimer);clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();hall?.close();doc.removeEventListener?.("clan-view",openHall);clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }
