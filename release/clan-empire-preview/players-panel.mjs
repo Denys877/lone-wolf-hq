@@ -3,7 +3,7 @@ import {iconNode} from "./camp-art.mjs";
 import {crestNode} from "./clan-view.mjs";
 import {mountYard} from "./camp-yard.mjs";
 import {FORMS} from "./appearance.mjs";
-import {TABS,pickPlayers,portrait} from "./players-world.mjs";
+import {matesOf,TABS,pickPlayers,portrait} from "./players-world.mjs";
 // Other wolves of the server. In the camp: a strip of portraits at the bottom
 // with a search and three lists. In the "Pack" window: everybody, line by line.
 // Until the server can answer, the camp keeps its former button to the map.
@@ -70,7 +70,9 @@ export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{}
  seek.type="search";seek.maxLength=32;seek.autocomplete="off";seek.oninput=()=>{rowWord=seek.value;drawRows();};
  const view=()=>doc.body?.dataset?.view,shown=()=>!closed&&(view()==="home"||view()==="pack");
  const wolf=key=>page?.players.find(p=>p.key===key)??null;
+ const isMate=p=>matesOf(page?.players??[])(p);
  function face(p,to){
+  to.classList.toggle("pl-mate",isMate(p));
   const n=make("span","pl-face",to),[x,y]=portrait(p),img=make("span","pl-wolf",n);img.style.backgroundPosition=x*20+"% "+y*100/(FORMS.length-1)+"%";
   if(p.online)make("i","pl-dot",n);
   return n;
@@ -135,12 +137,12 @@ export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{}
   lens.replaceChildren(iconNode(doc,searching?"close":"lens"));prev.setAttribute("aria-label",t.prev);next.setAttribute("aria-label",t.next);
   for(const [id,{b,label}] of buttons){label.textContent=t[id];if(id!=="all")b.setAttribute("aria-pressed",String(id===tab));}
   const all=pickPlayers(players,tab??"online",searching?word:""),found=all.slice(0,STRIP),empty=!page?(failed?t.offline:t.load):all.length?"":searching&&word.trim()?t.none:tab==="friends"?t.noFriends:t.none;
-  const key=JSON.stringify([language,found,empty,picked]);
+  const key=JSON.stringify([language,found,found.map(isMate),empty,picked]);
   if(key!==drawnStrip){
    drawnStrip=key;const at=strip.scrollLeft,kept=strip.contains(doc.activeElement)?doc.activeElement.dataset.key:"";strip.replaceChildren();
    for(const p of found){
     const b=press("pl-cell",strip,()=>pick(picked===p.key?"":p.key));b.dataset.key=p.key;face(p,b);
-    b.setAttribute("aria-label",p.name+", "+t.level+" "+p.level+", "+(p.me?t.me:status(p)));b.setAttribute("aria-pressed",String(picked===p.key));
+    b.setAttribute("aria-label",p.name+", "+t.level+" "+p.level+", "+(p.me?t.me:status(p))+(p.clan?", "+p.clan.name:""));b.setAttribute("aria-pressed",String(picked===p.key));
     if(picked?picked===p.key:p.me)b.classList.add("pl-on");
     if(p.key===kept)b.focus({preventScroll:true});
    }
@@ -154,7 +156,7 @@ export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{}
   list.hidden=closed||!ready;if(list.hidden||view()!=="pack")return;
   const players=page?.players??[],found=pickPlayers(players,"server",rowWord);
   title.textContent=t.total+": "+(page?.total??"…")+(page&&page.total>players.length?" · "+t.first+" "+players.length:"");seek.placeholder=t.find;seek.setAttribute("aria-label",t.find);
-  const key=JSON.stringify([language,found,picked,why,busy,world,failed,!!page]);if(key===drawnRows)return;drawnRows=key;
+  const key=JSON.stringify([language,found,found.map(isMate),picked,why,busy,world,failed,!!page]);if(key===drawnRows)return;drawnRows=key;
   rows.replaceChildren();
   for(const p of found){
    const b=press("pl-line",rows,()=>pick(picked===p.key?"":p.key));face(p,b);const text=make("span","pl-text",b);

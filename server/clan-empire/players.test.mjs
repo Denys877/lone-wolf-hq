@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createPlayerService,playerPage,yardPage,FRIEND_SQL,PLAYERS_SQL,YARD_SQL} from "./players.mjs";
 import {createPresence,ONLINE_MS} from "./presence.mjs";
-import {isPlayerPage,pickPlayers,portrait} from "../../release/clan-empire-preview/players-world.mjs";
+import {isPlayerPage,matesOf,pickPlayers,portrait} from "../../release/clan-empire-preview/players-world.mjs";
 const key=n=>String(n).padStart(32,"a"),row=(n,more={})=>({key:key(n),name:"Волк "+n,form:"black",xp:0,base:100,max:100,me:false,friend:false,online:false,armor:null,home:null,den:null,build:null,clan:null,...more});
 const raw=()=>({now:1e12,total:3,players:[row(1,{me:true,online:true,xp:300}),row(2,{name:"Ёжик Луна",form:"silver",friend:true,armor:"epic",home:5,den:3,build:{id:"den",to:4,end:1},clan:{name:"Стая",crest:2}}),row(3,{secret:"x",subject:"77"})]});
 test("the page tells looks and place only",()=>{
@@ -49,4 +49,9 @@ test("a visitor sees the camp of any wolf, never its stock or warriors",async()=
  await assert.rejects(s.yard({proof:"p",key:key(2)}),/players_unavailable/);assert.equal((await s.list({proof:"p"})).yards,undefined);assert.equal(calls.length,1);
  open=true;assert.equal((await s.list({proof:"p"})).yards,true);assert.equal((await s.yard({proof:"p",key:key(2)})).pit,"moon");assert.deepEqual(calls.at(-1),[YARD_SQL,["7",key(2)]]);
  await assert.rejects(s.yard({proof:"p",key:"x"}),/invalid_action/);answer={error:"player_unavailable"};await assert.rejects(s.yard({proof:"p",key:key(2)}),/player_unavailable/);answer=null;await assert.rejects(s.yard({proof:"p",key:key(2)}),/invalid_credentials/);
+});
+test("clanmates are told apart by the clan of the reader, and nobody without a clan is one",()=>{
+ const me=clan=>({me:true,...(clan?{clan}:{})}),a={name:"Стая",crest:2},b={name:"Клыки",crest:2};
+ const look=own=>[me(own),{clan:a},{clan:b},{}].map((p,_,l)=>matesOf([l[0]])(p));
+ assert.deepEqual(look(a),[false,true,false,false]);assert.deepEqual(look(null),[false,false,false,false]);assert.equal(matesOf([])({clan:a}),false);
 });

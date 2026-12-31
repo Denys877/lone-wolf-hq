@@ -328,6 +328,8 @@ body{--pl-face:64px}
 .pl-on .pl-face::after{background-image:url(./assets/players/frame-on.webp)}
 .pl-wolf{position:absolute;inset:6%;border-radius:8px;background:url(./assets/players/wolves.webp) 0 0/600% 400% no-repeat,radial-gradient(circle at 55% 40%,#33264a,#0b0a10 72%)}
 .pl-on .pl-wolf{background-color:#241239}
+/* Clanmates are blue, as on the map. */
+.pl-mate .pl-wolf{background-image:url(./assets/players/wolves.webp),radial-gradient(circle at 55% 40%,#2f7fc4,#0d2c4d 78%)}
 .pl-face .game-icon{width:56%;height:56%}
 .pl-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#4fc95a;box-shadow:0 0 4px #4fc95a}
 .pl-face .pl-dot{position:absolute;z-index:1;right:4px;bottom:4px;width:12px;height:12px;border:2px solid #0b0a10}

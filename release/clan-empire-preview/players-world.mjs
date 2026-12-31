@@ -27,3 +27,5 @@ export function pickPlayers(players,tab,search=""){
 }
 // Place of the portrait in assets/players/wolves.webp: six columns, a row for every look.
 export const portrait=p=>[p.armor?ARMOR.indexOf(p.armor)+1:0,FORMS.indexOf(p.form)];
+// The clanmates of the reader. A clan has a name of its own on the whole server.
+export const matesOf=players=>{const own=players.find(p=>p.me)?.clan?.name;return p=>!!own&&!p.me&&p.clan?.name===own;};
