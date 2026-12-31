@@ -103,18 +103,18 @@ export function* face(f,n,{x0,y0,W,size,top,rows},water,glass,light){
     const wet=step(-8,-.4,z),k=sand*step(-28,-9,z+(noise(x/12,y/10+33)-.5)*14+(grain-.5)*7)*.84,shade=wet*(slope>.12?.3+.45*slope:.34),h=(1-shade)*(.8+.34*grain),o=1-(1-k)*(1-shade);if(o<=0)continue;
     A[w]=k*146*h/o;A[w+1]=k*127*h/o;A[w+2]=k*92*h/o;A[w+3]=o*255;continue;
    }
-   const m=noise(x/62+7,y/40),deep=step(3,38,z+(m-.5)*16),mid=Math.min(1,deep*2),low=Math.max(0,deep*2-1),shore=1-deep;
-   const lip=slope>.1?1-.5*slope*(1-step(3,20,z)):1,wave=noise(x/11+noise(x/40,y/40)*3,y/4.6+noise(x/23,y/31)*2),body=lip*(.93+.14*wave);
-   // Clear at the bank, turquoise further out, dark blue-green in the middle.
-   let R=62+(16-62)*mid+(5-16)*low,G=122+(106-122)*mid+(62-106)*low,Z=104+(103-104)*mid+(72-103)*low;
+   const m=noise(x/62+7,y/40),deep=step(1,25,z+(m-.5)*9),mid=Math.min(1,deep*2),low=Math.max(0,deep*2-1),shore=1-deep;
+   const lip=slope>.1?1-.5*slope*(1-step(3,20,z)):1,wave=noise(x/11+noise(x/40,y/40)*3,y/4.6+noise(x/23,y/31)*2),body=lip*(.94+.12*wave);
+   // Clear at the bank (#428E91), turquoise further out (#216878), dark in the middle (#123F48).
+   let R=66+(33-66)*mid+(18-33)*low,G=142+(104-142)*mid+(63-104)*low,Z=145+(120-145)*mid+(72-120)*low;
    if(sand){const s=sand*shore*shore*.55;R+=(172-R)*s;G+=(166-G)*s;Z+=(122-Z)*s;}
    // A thin, torn line of foam where the water touches the land.
-   const torn=noise(x/11+noise(x/30,y/30)*4,y/11+60),foam=Math.max((1-step(.9,3.2,Math.abs(z-1.5)))*step(.4,.62,torn)*.72,(1-step(.5,1.9,Math.abs(z-7.5-torn*5)))*step(.55,.72,torn)*.3);
-   const o=Math.max(.42+.54*step(0,.55,deep),foam)*step(0,1.3,z);
+   const torn=noise(x/11+noise(x/30,y/30)*4,y/11+60),foam=Math.max((1-step(.9,3.2,Math.abs(z-1.5)))*step(.46,.68,torn)*.5,(1-step(.5,1.9,Math.abs(z-7.5-torn*5)))*step(.6,.76,torn)*.16);
+   const o=Math.max(.5+.47*step(0,.42,deep),foam)*step(0,1.3,z);
    A[w]=R*body*(1-foam)+226*foam;A[w+1]=G*body*(1-foam)+240*foam;A[w+2]=Z*body*(1-foam)+234*foam;A[w+3]=o*255;
-   B[w+3]=(1-foam)*168*step(1,9,z);
-   const high=far?0:step(.8,.96,ridge(wave)),net=fine||!far?step(.78,.97,ridge(noise(x/12+40,y/9)))*step(.45,.8,ridge(noise(x/17,y/13+20)))*(1-step(.2,.62,deep)):0,up=high*.15*step(5,16,z)*step(.4,.6,noise(x/37,y/22+8))+net*.3;
-   if(up>.02){C[w]=206;C[w+1]=246;C[w+2]=234;C[w+3]=up*255;}else if(wave<.36){C[w]=2;C[w+1]=30;C[w+2]=42;C[w+3]=(.36-wave)*190*step(5,16,z);}
+   B[w+3]=(1-foam)*112*step(1,9,z);
+   const high=far?0:step(.8,.96,ridge(wave)),net=fine||!far?step(.78,.97,ridge(noise(x/12+40,y/9)))*step(.45,.8,ridge(noise(x/17,y/13+20)))*(1-step(.2,.62,deep)):0,up=high*.06*step(5,16,z)*step(.4,.6,noise(x/37,y/22+8))+net*.13;
+   if(up>.02){C[w]=150;C[w+1]=214;C[w+2]=212;C[w+3]=up*255;}else if(wave<.36){C[w]=2;C[w+1]=30;C[w+2]=42;C[w+3]=(.36-wave)*190*step(5,16,z);}
   }}
  }
  return seen;
@@ -134,6 +134,22 @@ export function shoreline(x0,y0,x1,y1,deep){
  for(const o of waters().isles)if(o.x>x0-60&&o.x<x1+60&&o.y>y0-60&&o.y<y1+90){const s=o.r/60;put("tree",o.x-7*s,o.y+5*s,84*s,false);put("b1",o.x+17*s,o.y+11*s,27*s,o.r%2>1);put("k4",o.x-22*s,o.y+16*s,22*s,false);}
  return list.sort((a,b)=>a.y-b.y);
 }
+// Stones that stand in a river, with the way the water runs past them. Worked out once for a square of the map, one at a time.
+const curls=new Map();
+function eddies(a){
+ const S=640,list=[];let made=false;
+ for(let j=Math.floor(a.y0/S);j<=Math.floor(a.y1/S);j++)for(let i=Math.floor(a.x0/S);i<=Math.floor(a.x1/S);i++){
+  const k=i+":"+j;let l=curls.get(k);
+  if(!l){if(made)continue;made=true;l=[];const x0=i*S,y0=j*S,d=16,n=S/d+2,f=depths(x0,y0,d,n);
+   if(f)for(const t of shoreline(x0,y0,x0+S-1,y0+S-1,(x,y)=>f[Math.min(n-1,Math.max(0,Math.round((y-y0)/d)))*n+Math.min(n-1,Math.max(0,Math.round((x-x0)/d)))])){
+    if(t.k[0]!=="b"||t.x<x0||t.x>=x0+S||t.y<y0||t.y>=y0+S||depthAt(t.x,t.y)<1)continue;let best=null,near=80;for(const p of waters().rivers)for(let q=0;q<p.length-1;q+=2){const e=Math.hypot(p[q][0]-t.x,p[q][1]-t.y);if(e<near+p[q][2]&&(!best||e<best[0]))best=[e,p,q];}
+    if(best){const [,p,q]=best,e=p[Math.min(p.length-1,q+2)],s=p[Math.max(0,q-2)];l.push([t.x,t.y,Math.atan2(e[1]-s[1],e[0]-s[0]),Math.min(26,t.w*.36),twist(t.x,t.y)]);}
+   }
+   curls.set(k,l);}
+  for(const e of l)list.push(e);
+ }
+ return list;
+}
 // Three patches of small waves. They swim down the rivers and tremble on the lakes.
 let waves=null;const pools=new WeakMap();
 // Where on a lake the waves lie: only over open water, neither on the bank nor on an island.
@@ -144,7 +160,7 @@ function open(o){
 }
 function patches(doc){
  if(waves)return waves;const w=256,h=128;waves=[0,1,2].map(k=>{const o=doc.createElement("canvas");o.width=w;o.height=h;const g=o.getContext("2d"),im=g.createImageData(w,h);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=(x-w/2)/(w/2),b=(y-h/2)/(h/2),e=(1-step(.2,1,Math.hypot(a,b*.8))),q=ridge(noise(x/26+noise(x/44+k*31,y/26)*3+k*50,y/6+noise(x/31+k*7,y/35)*2.5+k*9)),r=ridge(noise(x/12+k*70,y/4.6+noise(x/25,y/15)*2)),v=(step(.8,1,q)*.62+step(.86,1,r)*.34)*(.35+.65*step(.35,.65,noise(x/34+k*13,y/22+5))),i=(y*w+x)*4,dark=q<.3;im.data[i]=dark?3:214;im.data[i+1]=dark?44:250;im.data[i+2]=dark?56:242;im.data[i+3]=e*(dark?(.3-q)*210:Math.min(1,v)*200);}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=(x-w/2)/(w/2),b=(y-h/2)/(h/2),e=(1-step(.2,1,Math.hypot(a,b*.8))),q=ridge(noise(x/26+noise(x/44+k*31,y/26)*3+k*50,y/6+noise(x/31+k*7,y/35)*2.5+k*9)),r=ridge(noise(x/12+k*70,y/4.6+noise(x/25,y/15)*2)),s=noise(x/30+k*23,y/8+noise(x/40,y/30)*2+k*3),v=(step(.88,1,q)*.7+step(.93,1,r)*.3)*step(.52,.72,noise(x/34+k*13,y/22+5)),soft=step(.56,.86,s)*.34,i=(y*w+x)*4,dark=s<.4,o=Math.max(v*.52,soft),white=o?Math.min(1,v*.52/o):0;im.data[i]=dark?6:96+110*white;im.data[i+1]=dark?36:176+66*white;im.data[i+2]=dark?46:184+54*white;im.data[i+3]=e*255*(dark?(.4-s)*1.1:o);}
   g.putImageData(im,0,0);return o;});
  // A soft glint of the sun.
  const o=doc.createElement("canvas");o.width=48;o.height=24;const g=o.getContext("2d");g.scale(1,.5);const q=g.createRadialGradient(24,24,1,24,24,24);q.addColorStop(0,"#fffdf0");q.addColorStop(.16,"#fff6d8d0");q.addColorStop(.4,"#e8f4e034");q.addColorStop(1,"#e8f4e000");g.fillStyle=q;g.fillRect(0,0,48,48);waves.push(o);
@@ -163,7 +179,7 @@ export function drawFlow(c,a,stamp,z,busy=false){
     c.save();c.translate(A[0]+(B[0]-A[0])*v,A[1]+(B[1]-A[1])*v);c.rotate(Math.atan2(e[1]-s[1],e[0]-s[0]));c.globalAlpha=Math.sin(Math.PI*t)*(thin>2?.7:.85);c.drawImage(pic[(Math.floor(T)+i+k)%3],-L/2,-H/2,L,H);c.restore();
    }
    // Foam runs along the banks and turns behind the stones.
-   for(let k=0;k<4/thin;k++){
+   for(let k=0;k<1;k++){
     const h=twist(i+k*37.7,n+3.1),t=(stamp*.00036+h)%1,at=i+t*leap*1.4,q=Math.min(p.length-3,Math.floor(at)),f=at-q,A=p[q],B=p[q+1]??A,l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,side=(h*9%1<.5?-1:1)*(.84-.1*twist(k,i))*A[2],X=A[0]+(B[0]-A[0])*f-(B[1]-A[1])/l*side,Y=A[1]+(B[1]-A[1])*f+(B[0]-A[0])/l*side,e=5+9*twist(i,k);
     foam[Math.sin(Math.PI*t)>.6?1:0].push(X,Y,X+(B[0]-A[0])/l*e,Y+(B[1]-A[1])/l*e);
    }
@@ -185,9 +201,13 @@ export function drawFlow(c,a,stamp,z,busy=false){
  if(!seen){c.restore();return false;}
  c.globalAlpha=1;c.lineCap="round";const least=.8/z;
  const line=(l,color,wide)=>{if(!l.length)return;c.strokeStyle=color;c.lineWidth=Math.max(least,wide);c.beginPath();for(let i=0;i<l.length;i+=4){c.moveTo(l[i],l[i+1]);c.lineTo(l[i+2],l[i+3]);}c.stroke();};
- line(light,"#c9f0e624",1.2);line(foam[0],"#eef8f41e",1.8);line(foam[1],"#f4fbf93a",1.9);
+ line(light,"#a9dcd81c",1.2);line(foam[0],"#dcefec18",1.7);line(foam[1],"#e6f5f22c",1.8);
  if(pic)for(let i=0;i<glint.length;i+=4){c.globalAlpha=(glint[i+3]-.7)*3;c.drawImage(pic[3],glint[i]-glint[i+2],glint[i+1]-glint[i+2]/2,2*glint[i+2],glint[i+2]);}
  c.globalAlpha=1;
+ if(!busy&&z>.4)for(const [x,y,g,r,h] of eddies(a)){
+  // Behind a stone the water turns: two soft curls that drift away and fade.
+  for(let k=0;k<2;k++){const t=(stamp/3400+h+k*.5)%1,s=(k?-1:1)*(1-.3*t),u=stamp/900*(k?-1:1)+h*9,R=r*(.34+.5*t),X=x+Math.cos(g)*r*(.7+1.9*t)-Math.sin(g)*r*.34*s,Y=y+(Math.sin(g)*r*(.7+1.9*t)+Math.cos(g)*r*.34*s)*.8;c.strokeStyle="rgba(178,222,220,"+(.34*Math.sin(Math.PI*t)).toFixed(3)+")";c.lineWidth=1.3;c.beginPath();for(let i=0;i<9;i++){const q=i/8,e=u+q*4.6,m=R*(.25+.75*q);c[i?"lineTo":"moveTo"](X+Math.cos(e)*m,Y+Math.sin(e)*m*.55);}c.stroke();}
+ }
  c.lineWidth=1.3;for(const [x,y,r,v] of rings){c.strokeStyle="rgba(206,240,230,"+(.3*v).toFixed(3)+")";c.beginPath();c.ellipse(x,y,r,r*.5,0,0,7);c.stroke();}
  c.restore();return true;
 }

@@ -67,11 +67,13 @@ export function createPeaks({doc,load,wake,late}){
    // White water boils on every ledge.
    c.globalAlpha=.9;const F=W*b;for(let i=0;i<4;i++){const q=Math.sin(stamp/(230+i*37)+i*2);c.drawImage(boil(),X+(i-1.5)*F*.52-F*.55,E-(5+q*1.5)*k,F*1.1,(9+q*2)*k);}
   }
+  // Foam spreads over the pool and melts away.
+  for(let i=0;i<3;i++){const f=(stamp/3100+i/3)%1,F=W*(2.2+2.6*f);c.globalAlpha=.55*Math.sin(Math.PI*Math.min(1,f+.18))*(1-f*.5);c.drawImage(boil(),p.x+(2+(i-1)*9*f)*k-F,foot+(6*f-3)*k,2*F,(11+13*f)*k);}
   // Spray and mist where the water meets the pool.
   if(!puffs.length)for(let i=0;i<12;i++)puffs.push([i*.618%1,(i*.37%1-.5)*2]);
   for(const [a,b] of busy?puffs.slice(0,6):puffs){const f=(stamp/2600+a)%1,R=(22+34*f)*k;c.globalAlpha=Math.sin(Math.PI*f);c.drawImage(haze(),p.x+b*(22+30*f)*k-R*1.3,foot-(4+44*f)*k-R*.8,R*2.6,R*1.6);}
   if(!plain){c.fillStyle="#eaf6f3";for(let i=0;i<22;i++){const f=(stamp/(620+i*23)+i*.31)%1,x=p.x+((i*.47%1)-.5)*(34+66*f)*k,y=foot-Math.sin(Math.PI*f)*(12+i%5*5)*k;c.globalAlpha=.75*(1-f);c.fillRect(x,y,1.5,1.9);}}
-  c.globalAlpha=.4;c.strokeStyle="#eef8f4";c.lineWidth=1.8*k;for(let i=0;i<3;i++){const f=(stamp/1900+i/3)%1;c.globalAlpha=.5*(1-f);c.beginPath();c.ellipse(p.x+2*k,foot+(1+5*f)*k,W*(2+2.2*f),(6+11*f)*k,0,.1,3.04);c.stroke();}c.globalAlpha=1;
+  c.globalAlpha=.4;c.strokeStyle="#eef8f4";c.lineWidth=1.8*k;for(let i=0;i<4;i++){const f=(stamp/2600+i/4)%1;c.globalAlpha=.42*(1-f);c.beginPath();c.ellipse(p.x+2*k,foot+(1+5*f)*k,W*(2+3*f),(6+16*f)*k,0,.1,3.04);c.stroke();}c.globalAlpha=1;
  }
  // The same bridge seen from below, for the water under it.
  function glass(c,b){if(!spans.naturalWidth)return;const kind=b.stone?"s":"w",[x,y,w,h,mx,my]=SPANS[kind+b.q+"r"],k=2*b.half/FULL[kind]*.86/.4;c.globalAlpha=.5;c.drawImage(spans,x,y,w,h,b.x-mx*k,b.y-my*k,w*k,h*k);c.globalAlpha=1;}

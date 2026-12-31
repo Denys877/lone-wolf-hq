@@ -4,7 +4,7 @@ import {face,lanes,shoreline,sound} from "./map-water.mjs";
 // The face of the land: grass, moss, bare soil and forest litter that grow into each
 // other. It is painted in square pieces, each one once, and a phone keeps only the
 // pieces it needs. Nothing here decides anything in the game.
-export const PIECE=576,TILE=384,LEVELS=Object.freeze([3,1.5,.75,.375,.1875]),SPARE=8,BUDGET=4,STRIP=PIECE/4;
+export const PIECE=576,TILE=384,LEVELS=Object.freeze([3,1.5,.75,.375,.1875]),SPARE=8,BUDGET=4,STRIP=PIECE/4,FLOW=PIECE/6;
 const GRID=128,LAYERS=["land-grass","land-moss","land-soil","land-litter","land-pebbles"],ATLAS=96,BUSH=[[825,376,115,108],[942,390,128,94]];
 // The coarsest level that still looks sharp when one unit of land takes s pixels.
 export function levelFor(s){let k=0;while(k<LEVELS.length-1&&LEVELS[k+1]>=s*.72)k++;return k;}
@@ -77,7 +77,7 @@ export function shore(x0,y0,x1,y1,deep){
 }
 export function createLand({doc,load,wake,mirror}){
  const make=(a,b=a)=>{const o=doc.createElement("canvas");o.width=a;o.height=b;return o;},pic={},high={},sheets=new Map(),kept=new Map();
- let left=LAYERS.length+3,turn=0,job=null,work=null,mask=null,strip=null,three=null;
+ let left=LAYERS.length+3,turn=0,job=null,work=null,mask=null,three=null,films=null,safe=true;
  for(const name of [...LAYERS,"growth","forest","shore"])pic[name]=load(name,()=>{left--;if(!left)wake();});
  // Each picture is made smaller step by step, so far land does not sparkle.
  function sheet(name,k){
@@ -94,6 +94,15 @@ export function createLand({doc,load,wake,mirror}){
   for(let i=0;i<h.length;i++)h[i]=(h[i]-low)/(top-low||1);
   return high[name]=h;
  }
+ // Safari draws a canvas later than it is told to: a large one that is filled anew in the meantime shows its next picture
+ // (on an iPhone the rivers lay dry: the mirror of the shore stood where the water should be). So each picture of the
+ // water has its own small canvas in plain memory, and a phone that still mixes them up gets a fresh one every time.
+ const film=()=>{const o=make(PIECE,FLOW);o.getContext("2d",{willReadFrequently:true});return o;};
+ function honest(){
+  const a=film(),b=make(PIECE,FLOW*2),g=a.getContext("2d",{willReadFrequently:true}),c=b.getContext("2d"),im=g.createImageData(PIECE,FLOW),fill=v=>{for(let i=0;i<im.data.length;i+=4){im.data[i]=v;im.data[i+3]=255;}};
+  fill(200);g.putImageData(im,0,0);c.drawImage(a,0,0);fill(20);g.putImageData(im,0,0);c.drawImage(a,0,FLOW);const v=c.getImageData(5,5,1,1).data[0];a.width=b.width=0;return Math.abs(v-200)<9;
+ }
+ const show=(i,im)=>{const o=safe?films[i]:film();o.getContext("2d").putImageData(im,0,0);return o;};
  // A piece grows in small steps, so the finger never waits for the land.
  function* grow(k,X,Y){
   const D=LEVELS[k],W=spanOf(k),x0=X*W,y0=Y*W,o=make(PIECE),g=o.getContext("2d",{alpha:false}),n=GRID+2,d=W/GRID,{wood,stone:hard}=feel(x0-d/2,y0-d/2,d,n,k>2?40:0);
@@ -138,19 +147,20 @@ export function createLand({doc,load,wake,mirror}){
   const M=40,big=flood&&k<4?shoreline(x0-M*2,y0-M,x0+W+M*2,y0+W+M*2.5,deep):[],stand=(c,t,k=1)=>{const p=t.k==="tree"?pic.forest:pic.shore;c.save();c.translate(t.x,t.y);if(t.flip)c.scale(-1,1);c.drawImage(p,t.a,t.b,t.p,t.q,-t.w/2,-t.h*.93*k,t.w,t.h*k);c.restore();};
   if(flood){
    // Water is painted in strips, pixel by pixel: first itself, then the far shore upside down in it, then light on the waves.
-   strip??=make(PIECE,STRIP);const sg=strip.getContext("2d"),[water,glass,light]=three??=[0,1,2].map(()=>sg.createImageData(PIECE,STRIP)),list=mirror&&k<4?mirror({x0,y0,x1:x0+W,y1:y0+W},deep):[];yield;
+   if(!films){films=[film(),film(),film()];try{safe=honest();}catch{safe=false;}yield;}
+   const [water,glass,light]=three??=films.map(o=>o.getContext("2d").createImageData(PIECE,FLOW)),list=mirror&&k<4?mirror({x0,y0,x1:x0+W,y1:y0+W},deep):[];yield;
    if(k<4)for(const t of big)if(t.k[0]!=="l"&&deep(t.x,t.y+t.h*.4)>0)list.push([t.y,t.y+t.h,c=>{c.save();c.translate(0,2*t.y+2);c.scale(1,-1);stand(c,t);c.restore();}]);
-   for(let top=0;top<PIECE;top+=STRIP){
-    if(!(yield* face(flood,n,{x0,y0,W,size:PIECE,top,rows:STRIP},water,glass,light)))continue;
-    sg.putImageData(water,0,0);g.drawImage(strip,0,top);yield;
-    const a=y0+top/D,seen=list.filter(([low,high])=>high>a&&low<a+STRIP/D);
+   for(let top=0;top<PIECE;top+=FLOW){
+    if(!(yield* face(flood,n,{x0,y0,W,size:PIECE,top,rows:FLOW},water,glass,light)))continue;
+    g.drawImage(show(0,water),0,top);yield;
+    const a=y0+top/D,seen=list.filter(([low,high])=>high>a&&low<a+FLOW/D);
     if(seen.length){
      wg.globalCompositeOperation="source-over";wg.setTransform(1,0,0,1,0,0);wg.clearRect(0,0,PIECE,STRIP);wg.setTransform(D,0,0,D,-x0*D,-y0*D-top);for(const [,,f] of seen)f(wg,D);
-     wg.setTransform(1,0,0,1,0,0);wg.globalCompositeOperation="destination-in";sg.putImageData(glass,0,0);wg.drawImage(strip,0,0);
+     wg.setTransform(1,0,0,1,0,0);wg.globalCompositeOperation="destination-in";wg.drawImage(show(1,glass),0,0);wg.clearRect(0,FLOW,PIECE,STRIP-FLOW);
      // Small waves bend what is seen in the water.
-     const R=k<2?3:6;for(let r=0;r<STRIP;r+=R)g.drawImage(work,0,r,PIECE,R,Math.sin((top+r)/D*.42)*1.6*D+(noise(r*.7,top)-.5)*2*D,top+r,PIECE,R);yield;
+     const R=k<2?3:6;for(let r=0;r<FLOW;r+=R)g.drawImage(work,0,r,PIECE,R,Math.sin((top+r)/D*.42)*1.6*D+(noise(r*.7,top)-.5)*2*D,top+r,PIECE,R);yield;
     }
-    if(k<4){sg.putImageData(light,0,0);g.drawImage(strip,0,top);}yield;
+    if(k<4)g.drawImage(show(2,light),0,top);yield;
    }
   }
   if(k<4){

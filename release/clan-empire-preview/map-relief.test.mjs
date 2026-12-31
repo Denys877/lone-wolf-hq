@@ -66,3 +66,13 @@ test("the water of a piece is worked out pixel by pixel: clear at the bank, dens
  let shallow=0;for(let i=0;i<size;i++){const v=at(i);if(b.data[(4*size+i)*4+3]&&v>90&&v<170)shallow++;}assert.ok(shallow>4,"shallows "+shallow);
  assert.ok(shoreline(x0-300,y0-300,x0+700,y0+700,depthAt).length>5);
 });
+test("the water of a piece keeps the colours it was given: dark in the middle, clear at the bank",()=>{
+ const [x,y]=waters().rivers[0].reduce((a,b)=>b[2]>a[2]?b:a),W=384,size=576,n=130,d=W/128,x0=x-W/2,y0=y-W/2,f=depths(x0-d/2,y0-d/2,d,n),make=()=>({data:new Uint8ClampedArray(size*8*4)}),[a,b,c]=[make(),make(),make()],run=face(f,n,{x0,y0,W,size,top:284,rows:8},a,b,c);while(!run.next().done);
+ const at=(4*size+288)*4,near=(v,w)=>Math.abs(v-w)<=9;assert.ok(near(a.data[at],0x12)&&near(a.data[at+1],0x3f)&&near(a.data[at+2],0x48),[...a.data.slice(at,at+4)].join());
+});
+test("a canvas that is filled again and again is small and lies in plain memory, or an iPhone mixes the pictures up",async()=>{
+ const text=await read("map-land.mjs");assert.match(text,/FLOW=PIECE\/6/);assert.ok(576*(576/6)<256*256);
+ for(const m of text.matchAll(/(\w+)=film\(\)|const film=[^\n]+/g))if(m[0].startsWith("const film"))assert.match(m[0],/willReadFrequently:true/);
+ // Nothing else in the land is filled with pixels but the small mask, the films and pictures made once.
+ assert.deepEqual([...text.matchAll(/(\S{1,24})\.putImageData/g)].map(m=>m[1].split(/[;{(]/).at(-1)).filter(v=>!["mg","g","\"2d\")",")"].includes(v)),[]);
+});
