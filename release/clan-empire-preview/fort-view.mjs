@@ -1,3 +1,4 @@
+import {wolfName} from "./map-world.mjs";
 import {FORT,FORT_PRIZE,fortOf,fortWalk} from "./fort-world.mjs";
 import {MIN_MARCH,fallen,strikeChance} from "./map-world.mjs";
 import {crestNode} from "./clan-view.mjs";
@@ -73,7 +74,7 @@ export const fortReport=(r,language)=>{const w=fortWords(language);return w.why[
 // The first enemy on the way to a stronghold of the own clan.
 export function fortAlarm(forts,now,language,t){
  const w=fortWords(language),foe=(forts?.list??[]).filter(f=>f.owner?.mine).flatMap(f=>f.coming.filter(s=>!s.clan?.mine&&s.there>now).map(s=>({f,s}))).sort((a,b)=>a.s.there-b.s.there)[0];
- return foe?"⚔️ "+w.alarm+"! "+w.names[foe.f.id-1]+": "+w.enemy.toLowerCase()+", "+(foe.s.clan?.name??foe.s.name)+", "+w.at+" "+duration(Math.max(1000,foe.s.there-now),t)+".":"";
+ return foe?"⚔️ "+w.alarm+"! "+w.names[foe.f.id-1]+": "+w.enemy.toLowerCase()+", "+(foe.s.clan?.name??wolfName(foe.s.name))+", "+w.at+" "+duration(Math.max(1000,foe.s.there-now),t)+".":"";
 }
 // The line above the map about the own squad. me: the fresh answer of the map or null.
 export function fortTrip(own,me,now,language,t){
@@ -100,9 +101,9 @@ export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,fort
  add("p",prizeText(language)+" ("+w.once+")"+(paid?" ✓":""),"world-facts");
  if(f.squads.length){
   const box=add("p","","world-facts");add("b",w.inside+": "+f.squads.length,"",box);
-  for(const s of f.squads)add("span",(s.me?"⭐ ":"")+s.name+(s.me?" ("+w.you+")":"")+" · "+w.power+" "+s.defense,"world-log-line",box);
+  for(const s of f.squads)add("span",(s.me?"⭐ ":"")+wolfName(s.name)+(s.me?" ("+w.you+")":"")+" · "+w.power+" "+s.defense,"world-log-line",box);
  }
- for(const s of f.coming.filter(x=>x.there>now).slice(0,4)){const ours=f.owner?.mine?s.clan?.mine:!!s.clan&&s.clan.name===f.owner?.name||s.clan?.mine;timed("world-facts",time=>(ours?"🛡 "+w.ours:"⚔️ "+w.enemy)+": "+s.name+(s.clan?" · "+s.clan.name:"")+", "+w.at+" "+left(s.there,time));}
+ for(const s of f.coming.filter(x=>x.there>now).slice(0,4)){const ours=f.owner?.mine?s.clan?.mine:!!s.clan&&s.clan.name===f.owner?.name||s.clan?.mine;timed("world-facts",time=>(ours?"🛡 "+w.ours:"⚔️ "+w.enemy)+": "+wolfName(s.name)+(s.clan?" · "+s.clan.name:"")+", "+w.at+" "+left(s.there,time));}
  if(f.truce>now)timed("world-facts",time=>"🕊 "+w.truce+" "+left(f.truce,time));
  const mine=f.owner?.mine===true,ready=army.units.reduce((n,u)=>n+u.ready,0);
  for(const k of army.parts??[])if(k.end>now)timed("world-facts",time=>"🏰 "+w.walk+": "+k.n+", "+w.back+" "+left(k.end,time));
@@ -137,7 +138,7 @@ export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,fort
  }
  if(f.log.length){
   const box=add("p","","world-facts");add("b",w.last,"",box);
-  for(const e of f.log.slice(0,5)){add("span",(e.won?"🏆 ":"💢 ")+e.name+" · "+e.clan+": "+(e.won?w.took:w.failed)+" · "+(now-e.at<60000?w.now:duration(now-e.at,t)+" "+w.ago),"world-log-line",box);if(e.report&&report){const b=add("button","📜 "+w.report,"world-log-see",box);b.type="button";b.onclick=()=>report(e);}}
+  for(const e of f.log.slice(0,5)){add("span",(e.won?"🏆 ":"💢 ")+wolfName(e.name)+" · "+e.clan+": "+(e.won?w.took:w.failed)+" · "+(now-e.at<60000?w.now:duration(now-e.at,t)+" "+w.ago),"world-log-line",box);if(e.report&&report){const b=add("button","📜 "+w.report,"world-log-see",box);b.type="button";b.onclick=()=>report(e);}}
  }
  return time=>{for(const f of ticks)f(time);};
 }

@@ -1,3 +1,4 @@
+import {wolfName} from "./map-world.mjs";
 // The panel of an attack on the own lair: who comes, a clock to the second, the way to the squad and to the defense.
 // It tells only what the server already tells the defender: a name and a time.
 const words={
@@ -32,7 +33,7 @@ export function createAlarm({doc,after,show,defend}){
   if(key!==drawn){
    drawn=key;w=alarmWords(language);list.replaceChildren();box.setAttribute("aria-label",w.open);close.textContent="–";close.setAttribute("aria-label",w.fold);first.textContent=w.show;guard.textContent="🛡 "+w.guard;first.hidden=threats.length>1;
    rows=threats.slice(0,MOST).map(x=>{
-    const row=make("div","raid-row",list),dot=make("i","raid-light",row),text=make("div","",row),name=make("b","",text),line=make("span","",text);name.setAttribute("role","status");name.textContent="⚔️ "+w.title+" — "+x.name;
+    const row=make("div","raid-row",list),dot=make("i","raid-light",row),text=make("div","",row),name=make("b","",text),line=make("span","",text);name.setAttribute("role","status");name.textContent="⚔️ "+w.title+" — "+wolfName(x.name);
     line.append("⏳ "+w.at+" ");const time=make("bdi","",line);if(threats.length>1)press("raid-show",row,()=>show(x.name)).textContent=w.show;
     return {id:x.name,there:x.there,time,row};
    });
@@ -57,5 +58,5 @@ export function defenseCard({add,button,language,units,names,wall,defense,guards
  guards();
  const two=add("div",undefined,"world-two");two.append(button("⚔️ "+w.barracks,()=>open("barracks")));if(wall)two.append(button("🪤 "+w.wall,()=>open("wall")));
  if(clan)two.append(button("🤝 "+w.clan,()=>open("clan")));if(back)two.append(back());
- return now=>{const x=threats(now)[0];line.textContent=x?"⚔️ "+x.name+" · ⏳ "+countdown(x.there-now):w.over;};
+ return now=>{const x=threats(now)[0];line.textContent=x?"⚔️ "+wolfName(x.name)+" · ⏳ "+countdown(x.there-now):w.over;};
 }

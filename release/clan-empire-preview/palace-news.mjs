@@ -1,3 +1,4 @@
+import {wolfName} from "./map-world.mjs";
 import {FORT} from "./fort-world.mjs";
 import {crestNode} from "./clan-view.mjs";
 import {battleWords,sideRow} from "./battle-watch.mjs";
@@ -26,7 +27,7 @@ export function palaceReport({doc,add,button,language,e,snapshot,crestOf,again=n
  const steps=add("ol",undefined,"fight-steps-list");
  r.duels.forEach(d=>{
   const row=add("li",undefined,d.won?"":"stood",steps);
-  add("b",d.name??w.guard,"",row);add("span",(d.n?"🐺 "+d.n+" · ":"")+"🛡 "+d.d,"fight-role",row);
+  add("b",wolfName(d.name)??w.guard,"",row);add("span",(d.n?"🐺 "+d.n+" · ":"")+"🛡 "+d.d,"fight-role",row);
   add("span",(d.won?"💥 "+w.beaten:"🛡 "+w.stood)+(d.hurt?" · 🩹 "+d.hurt:""),"fight-end",row);
  });
  if(again)button("👁 "+b.again,again,false,"world-send");
@@ -63,7 +64,7 @@ export function createTriumph({doc,root,win=doc.defaultView,report,look,play=pla
    close();const w=palaceWords(language);look?.();
    box=make("section","world-triumph",root);box.setAttribute("role","dialog");box.setAttribute("aria-label",w.win);
    const plaque=make("div","triumph-plaque",box);if(crest)plaque.append(crestNode(doc,crest));
-   make("h2","",plaque,w.win);make("p","triumph-clan",plaque,"«"+e.clan+"»");make("p","",plaque,w.enter);make("p","triumph-who",plaque,"⚔️ "+e.name);
+   make("h2","",plaque,w.win);make("p","triumph-clan",plaque,"«"+e.clan+"»");make("p","",plaque,w.enter);make("p","triumph-who",plaque,"⚔️ "+wolfName(e.name));
    const row=make("div","world-two",plaque),see=make("button","",row,"📜 "+battleWords(language).report),on=make("button","world-send",row,w.on);see.type=on.type="button";
    on.onclick=close;see.onclick=()=>{close();report(e);};
    if(soundOn())stop=play(new URL("./victory.mp3",import.meta.url).href,doc);

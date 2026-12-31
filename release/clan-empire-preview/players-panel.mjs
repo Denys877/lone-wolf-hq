@@ -1,3 +1,4 @@
+import {wolfName,worldWolf,worldLabel} from "./map-world.mjs";
 import {foldCard} from "./fold.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {crestNode} from "./clan-view.mjs";
@@ -81,7 +82,7 @@ export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{}
  // An arrow goes dark at its end of the strip.
  function edges(){const x=strip.scrollLeft,max=strip.scrollWidth-strip.clientWidth;prev.disabled=x<4;next.disabled=x>max-4;}
  strip.addEventListener("scroll",edges,{passive:true});
- const status=p=>(p.online?"🟢 "+t.here:t.away);
+ const status=p=>worldWolf(p.name)?worldLabel(language):(p.online?"🟢 "+t.here:t.away);
  function acts(p,to){
   if(why){const n=make("p","pl-why",to);n.textContent=t.errors[why]??t.errors.other;n.setAttribute("role","status");}
   const row=make("div","pl-acts",to);
@@ -112,13 +113,13 @@ export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{}
   if(!p)return;
   if(guest){drawYard(p);return;}
   const shut=press("world-close",card,()=>pick(""));shut.textContent="✕";shut.setAttribute("aria-label",t.close);
-  make("h2","",card).textContent=(p.leader?"🐾 ":"")+p.name+" · "+t.level+" "+p.level;about(p,card);acts(p,card);
+  make("h2","",card).textContent=(p.leader?"🐾 ":"")+wolfName(p.name)+" · "+t.level+" "+p.level;about(p,card);acts(p,card);
   if(!had)card.scrollTop=0;
  }
  function drawYard(p){
   const y=seenYards.get(p.key)?.y,had=place.dataset.key===p.key;void visit(p.key);
   home.textContent="‹ "+t.back;
-  const h=make("h2","",card);h.textContent=(p.friend?"⭐ ":"")+(p.leader?"🐾 ":"")+p.name+" · "+t.level+" "+p.level;about(p,card);
+  const h=make("h2","",card);h.textContent=(p.friend?"⭐ ":"")+(p.leader?"🐾 ":"")+wolfName(p.name)+" · "+t.level+" "+p.level;about(p,card);
   const levels=y?.levels,line=make("p","pl-build",card);line.setAttribute("role","status");
   if(levels)for(const [id,word] of [["den",t.hall],["sawmill",t.sawmill],["store",t.store],["barracks",t.barracks]]){if(levels[id])make("span","",line).textContent=word+" "+levels[id];}
   else line.textContent=y?t.empty:failedYard===p.key?t.lost:t.look;
@@ -142,7 +143,7 @@ export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{}
    drawnStrip=key;const at=strip.scrollLeft,kept=strip.contains(doc.activeElement)?doc.activeElement.dataset.key:"";strip.replaceChildren();
    for(const p of found){
     const b=press("pl-cell",strip,()=>pick(picked===p.key?"":p.key));b.dataset.key=p.key;face(p,b);
-    b.setAttribute("aria-label",p.name+", "+t.level+" "+p.level+", "+(p.me?t.me:status(p))+(p.clan?", "+p.clan.name:""));b.setAttribute("aria-pressed",String(picked===p.key));
+    b.setAttribute("aria-label",wolfName(p.name)+", "+t.level+" "+p.level+", "+(p.me?t.me:status(p))+(p.clan?", "+p.clan.name:""));b.setAttribute("aria-pressed",String(picked===p.key));
     if(picked?picked===p.key:p.me)b.classList.add("pl-on");
     if(p.key===kept)b.focus({preventScroll:true});
    }
@@ -160,7 +161,7 @@ export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{}
   rows.replaceChildren();
   for(const p of found){
    const b=press("pl-line",rows,()=>pick(picked===p.key?"":p.key));face(p,b);const text=make("span","pl-text",b);
-   make("b","",text).textContent=(p.friend?"⭐ ":"")+(p.leader?"🐾 ":"")+p.name+" · "+t.level+" "+p.level;make("small","",text).textContent=[p.me?t.me:status(p),p.leader?t.leader:"",p.clan?.name].filter(Boolean).join(" · ");
+   make("b","",text).textContent=(p.friend?"⭐ ":"")+(p.leader?"🐾 ":"")+wolfName(p.name)+" · "+t.level+" "+p.level;make("small","",text).textContent=[p.me?t.me:status(p),p.leader?t.leader:"",p.clan?.name].filter(Boolean).join(" · ");
    b.setAttribute("aria-expanded",String(picked===p.key));if(p.me)b.classList.add("pl-on");
    if(picked===p.key)acts(p,rows);
   }

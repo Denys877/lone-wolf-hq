@@ -1,3 +1,4 @@
+import {wolfName,worldWolf,worldLabel} from "./map-world.mjs";
 import {fallen,strikeHurt,BOSS_SPOTS,bossCell,SECTORS,SIZE,GREEN,RED,HALF,fitHome,blockOf,placesIn,openIn,tooClose,isLive,sectorOf,near,goneAt,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeLoad,strikeWalk} from "./map-world.mjs";
 import {underAttack,shieldOf,hides,drawAlarm,drawAssault,drawBlaze,drawRain,drawReflect,drawRing,drawDome,drawSiege} from "./map-battle.mjs";
 import {createHomes,lookOf,wideHome,tallHome} from "./map-homes.mjs";
@@ -524,11 +525,11 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   }
   const names=[];
   for(const p of places)if(on(p)&&!p.fort&&!work.get(p.id)&&(p.kind==="boss"||view.z>.55)){const shut=p.id&&(until(p.id)||p.spent);names.push({id:p.id??"boss",rank:4,text:p.kind==="boss"?bossTag(now):shut?"⏳ "+duration(shut-now,t):t.level+" "+p.level,x:p.x,y:p.y+(work.has(p.id)&&!far?152+25*Math.max(1,.85/view.z):44),color:shut?"#b9b09b":p.kind==="boss"?"#ffb3a1":"#e0d3b4"});}
-  for(const p of dens)if(on(p)&&(p.me||p.clan?.mine||p.cell===picked?.cell||view.z>.3))names.push({id:p.home,rank:p.me?0:p.cell===picked?.cell?1:p.clan?.mine?2:3,text:(p.fight?"⚔️ ":(p.shield>now?"🛡 ":"")+(p.fire>now?"🔥 ":""))+p.name+" · 🏰 "+p.level,x:p.x,y:p.y+(fighting.some(f=>f.home===p.home)&&!far?-tallHome(p.level)-30:46),color:p.me?"#ffe29a":p.clan?.mine?"#bfe0ff":"#ffcdbf",crest:p.clan?.crest,edge:p.me?"#ffd277":p.clan?.mine?"#79bdff":"#ff8d74"});
+  for(const p of dens)if(on(p)&&(p.me||p.clan?.mine||p.cell===picked?.cell||view.z>.3))names.push({id:p.home,rank:p.me?0:p.cell===picked?.cell?1:p.clan?.mine?2:3,text:(p.fight?"⚔️ ":(p.shield>now?"🛡 ":"")+(p.fire>now?"🔥 ":""))+wolfName(p.name)+" · 🏰 "+p.level,x:p.x,y:p.y+(fighting.some(f=>f.home===p.home)&&!far?-tallHome(p.level)-30:46),color:p.me?"#ffe29a":p.clan?.mine?"#bfe0ff":"#ffcdbf",crest:p.clan?.crest,edge:p.me?"#ffd277":p.clan?.mine?"#79bdff":"#ff8d74"});
   // The rest of the shield of the chosen lair.
   for(const p of dens)if(on(p)&&p.home===picked?.cell&&p.shield>now&&!p.fight)names.push({id:"shield",rank:1,text:"🛡 "+left(p.shield,now),x:p.x,y:p.y+46+30*Math.max(1,.85/view.z),color:"#cfe6ff",crest:0,edge:"#79bdff"});
   if(plates(names))glow=true;
-  for(const {p,q,war,stay,low,color} of squads)if(!p.me&&view.z>.5&&!dens.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<150))tag((war?"⚔️ ":"")+p.name,q.x,low===undefined?q.y+20:low+8,war?"#ffcdbf":"#e6ecf2",p.clan?.crest,color);
+  for(const {p,q,war,stay,low,color} of squads)if(!p.me&&view.z>.5&&!dens.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<150))tag((war?"⚔️ ":"")+wolfName(p.name),q.x,low===undefined?q.y+20:low+8,war?"#ffcdbf":"#e6ecf2",p.clan?.crest,color);
   for(const {q,n,wait,low,color} of squads)if(n)tag("🐺 "+n+(wait?" · "+left(wait,now):""),q.x,far||low===undefined?q.y+20/view.z:low+10,"#fff0c9",0,color);
   pointer();
   const a=area0();small.draw(a.x0,a.y0,a.x1+1,a.y1+1);place.textContent=spell(placeOf(view.x,view.y));
@@ -564,7 +565,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   if(k){
    const done=k.end<=now;
    raid.classList.toggle("world-done",done);raid.disabled=done&&busy;
-   raid.textContent=done?t.collect:v.going+", "+k.name+": "+(now<k.there?t.going+" "+left(k.there,now):now<k.leave?t.there+" "+left(k.leave,now):t.coming+" "+left(k.end,now));
+   raid.textContent=done?t.collect:v.going+", "+wolfName(k.name)+": "+(now<k.there?t.going+" "+left(k.there,now):now<k.leave?t.there+" "+left(k.leave,now):t.coming+" "+left(k.end,now));
   }
   const h=squad();pack.hidden=!h;
   if(h){
@@ -574,7 +575,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   }
   for(const [b,key] of [[mine,"take"],[raid,"raid"],[pack,"boss"],[guard,"fort"],[aid,"aid"]]){const x=trips().find(x=>x.key.startsWith(key));b.dataset.trip=x&&progress(x.m,now).back?"back":key;}
   const fights1=muster(now).filter(f=>f.mine&&!phaseOf({...f,dur:f.end},now).over);bell.hidden=!fights1.length||!!watched;
-  if(fights1.length){const f=fights1[0],bw=battleWords(language),line="⚔️ "+(f.palace?bw.palace:bw.title+": "+(f.atk.me?f.def.name:f.atk.name))+(fights1.length>1?" · "+fights1.length:"");if(bell.textContent!==line)bell.textContent=line;}
+  if(fights1.length){const f=fights1[0],bw=battleWords(language),line="⚔️ "+(f.palace?bw.palace:bw.title+": "+wolfName(f.atk.me?f.def.name:f.atk.name))+(fights1.length>1?" · "+fights1.length:"");if(bell.textContent!==line)bell.textContent=line;}
   bar.render(watched,now,language);chip();
   cheer(now);const all=postsAt(posts(),world?.forts),g=firstPost(all,now);guard.hidden=!g;
   if(g){const trip=fortTrip(g.own,g.me,now,language,t);guard.classList.toggle("world-done",trip.done);guard.disabled=trip.done&&busy;guard.textContent=trip.text+(all.length>1?" · 🐺 "+all.length+" / "+FORT.waves:"");}
@@ -622,7 +623,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   if(picked.guard){
    const g=post();
    update=defenseCard({add,button,language,units:a.units,names:unitNames(language),wall:snapshot.lair.wall,defense:own().defense,guards:()=>guardList({add,guards:own().guards,now:clock(),language,t}),clan:!!world?.clan?.role,threats:threatsAt,open,
-    back:g&&g.end===undefined?()=>{const b=button("🐺 "+marchWords(language).call+": "+g.name,()=>{b.disabled=false;recall(()=>{pick(null);void order("guard-back").then(why=>{if(why){refusal="guard:"+why;tick();}void load();});});},busy);return b;}:null});
+    back:g&&g.end===undefined?()=>{const b=button("🐺 "+marchWords(language).call+": "+wolfName(g.name),()=>{b.disabled=false;recall(()=>{pick(null);void order("guard-back").then(why=>{if(why){refusal="guard:"+why;tick();}void load();});});},busy);return b;}:null});
    tick();return;
   }
   if(picked.battle){
@@ -637,7 +638,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
    const e=(own()?.log??[]).find(e=>e.at===picked.report.at&&!!e.in===!!picked.report.in)??picked.report;update=reportCard({doc,add,button,language,t,e,snapshot,crests:{mine:myCrest(),of:crestOf},again:repeat(e)});tick();return;
   }
   if(own1){
-   const x=own1,p=x.m.p&&pointOf(x.m.p),place=x.kind==="take"?t.kinds[p.kind][0]+" · "+t.level+" "+p.level:x.kind==="boss"?t.boss[0]:x.kind==="fort"?fortWords(language).names[0]:x.name??strike().name;
+   const x=own1,p=x.m.p&&pointOf(x.m.p),place=x.kind==="take"?t.kinds[p.kind][0]+" · "+t.level+" "+p.level:x.kind==="boss"?t.boss[0]:x.kind==="fort"?fortWords(language).names[0]:wolfName(x.name??strike().name);
    update=marchCard({doc,add,button,language,t,busy,trip:x,place,cell:x.goal,snapshot,progress,watched:()=>watching===x.key,watch:()=>{const key=x.key;watch(key);if(watching===key)pick(null);},run:command=>{pick(null);void order(command).then(why=>{if(why){refusal="guard:"+why;tick();}void load();});}});
    lift=card.offsetHeight/2||0;tick();return;
   }
@@ -681,7 +682,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
     const b=button(poor?sv.lack:sv.here+" · "+cost+" 💎",()=>{b.disabled=false;confirmPay(doc,{title:mv.title,lines:[...lines,...end],price:cost,crystals,language,labels,run:()=>go("move:"+cell+":"+cost)});},busy||poor);
    }
   }
-  else if(!picked.id){add("h2",picked.name);add("p","🏰 "+aw.den+": "+picked.level+" · "+looks(language)[lookOf(picked.level)-1]+" · 📍 "+spell(picked.cell),"world-facts");if(!own()?.strikes)add("p",t.neighbour);else{kin(add,button,order,busy);
+  else if(!picked.id){add("h2",wolfName(picked.name));if(worldWolf(picked.name))add("p",worldLabel(language),"world-facts");add("p","🏰 "+aw.den+": "+picked.level+" · "+looks(language)[lookOf(picked.level)-1]+" · 📍 "+spell(picked.cell),"world-facts");if(!own()?.strikes)add("p",t.neighbour);else{kin(add,button,order,busy);
    if(!facing()?.clan?.mine)neighbour(add,button,order,busy);
    else if(own().guards)update=guardCard({add,button,sliders,language,t,now:clock(),busy,cell:picked.cell,level:facing().level,own:post(),home:own().home,army:a,open,recall,
     run:command=>{pick(null);void order(command).then(why=>{if(why){refusal="guard:"+why;tick();}void load();});}});}}
@@ -740,7 +741,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   if(!log.length)return;
   const box=add("p","","world-facts");add("b",v.logs,"",box);
   const see=(line,e)=>{const b=make("button","world-log-see",line);b.type="button";b.textContent="📜 "+battleWords(language).report;b.onclick=()=>pick({report:e});};
-  for(const e of log)see(add("span",(e.in?(e.won?"🔥 ":"🛡 ")+e.name+": "+(e.won?v.hitWon:v.hitLost):(e.won?"🏆 ":"💢 ")+e.name+": "+(e.won?v.weWon:v.weLost))+(!e.in&&e.won&&!e.gold&&!e.wood?" · "+v.weNone:"")+(e.gold?" · 💰 "+(e.in?"−":"+")+e.gold:"")+(e.wood?" · "+v.taken+" "+(e.in?"−":"+")+e.wood:"")+(e.in&&e.foes?" · 🐺 "+v.foes+": "+e.foes+" · ⚔️ "+v.foeAttack+" "+e.attack+" · 🛡 "+v.ownDefense+" "+e.defense:"")+(e.traps?" · 🪤 "+v.traps+" "+e.traps:"")+(e.hurt?" · "+v.hurt+" "+e.hurt:"")+(e.dead?" · ☠️ "+v.dead+" "+e.dead:"")+helpNote(e.help,language)+" · "+since(e.at,now),"world-log-line",box),e);
+  for(const e of log)see(add("span",(e.in?(e.won?"🔥 ":"🛡 ")+wolfName(e.name)+": "+(e.won?v.hitWon:v.hitLost):(e.won?"🏆 ":"💢 ")+wolfName(e.name)+": "+(e.won?v.weWon:v.weLost))+(!e.in&&e.won&&!e.gold&&!e.wood?" · "+v.weNone:"")+(e.gold?" · 💰 "+(e.in?"−":"+")+e.gold:"")+(e.wood?" · "+v.taken+" "+(e.in?"−":"+")+e.wood:"")+(e.in&&e.foes?" · 🐺 "+v.foes+": "+e.foes+" · ⚔️ "+v.foeAttack+" "+e.attack+" · 🛡 "+v.ownDefense+" "+e.defense:"")+(e.traps?" · 🪤 "+v.traps+" "+e.traps:"")+(e.hurt?" · "+v.hurt+" "+e.hurt:"")+(e.dead?" · ☠️ "+v.dead+" "+e.dead:"")+helpNote(e.help,language)+" · "+since(e.at,now),"world-log-line",box),e);
   markRead(Math.max(...log.map(e=>e.at)));
  }
  // Whose banner flies over this lair, and an invitation from those who may send it.
@@ -791,7 +792,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
    const bar=add("progress",undefined,"world-health"),rest=BOSS_HEALTH-l.damage;bar.max=BOSS_HEALTH;bar.value=rest;bar.setAttribute("aria-label",b.health);
    add("p","❤ "+rest+" / "+BOSS_HEALTH+" · "+b.stage+" "+l.stage+" / "+BOSS.stages.length,"world-facts");
   }
-  if(l.top.length)add("p",b.top+": "+l.top.map((x,i)=>i+1+". "+(x.me?b.you:x.name)+" "+x.dmg).join(" · "),"world-facts");
+  if(l.top.length)add("p",b.top+": "+l.top.map((x,i)=>i+1+". "+(x.me?b.you:wolfName(x.name))+" "+x.dmg).join(" · "),"world-facts");
   if(l.reward){
    add("p","🏆 "+b.reward+" ("+b.stage+" "+l.reward.stage+" / "+BOSS.stages.length+"): "+lootText(bossReward(l.reward.stage,l.reward.own),language,true)+(snapshot.lair.dust?" · "+dustText(bossDust(l.reward.stage),t)+" · 🪶 ×1":""));
    button(b.claim,()=>{pick(null);void order("trophy:"+l.reward.n);},busy,"world-send");

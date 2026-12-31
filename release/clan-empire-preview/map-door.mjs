@@ -1,3 +1,4 @@
+import {wolfName} from "./map-world.mjs";
 import {duration} from "./lair-view.mjs";
 import {words as splash} from "./splash.mjs";
 // The door to the world map. The camp needs only its news, so the map itself, fourteen files and
@@ -10,7 +11,7 @@ const raid={
  zh:{coming:"有小队正向你的巢穴进军",at:"到达还需",d:"天",h:"小时",m:"分钟"},
  fr:{coming:"Une troupe marche sur ton repaire",at:"arrive dans",d:"j",h:"h",m:"min"}
 };
-export const threatText=(threat,now,language)=>{const v=raid[language]??raid.ru;return "⚔️ "+v.coming+": "+threat.name+", "+v.at+" "+duration(Math.max(1000,threat.there-now),v)+".";};
+export const threatText=(threat,now,language)=>{const v=raid[language]??raid.ru;return "⚔️ "+v.coming+": "+wolfName(threat.name)+", "+v.at+" "+duration(Math.max(1000,threat.there-now),v)+".";};
 // Which report of a raid was read is only a convenience of this device.
 export function createReports(win){
  const key="clan-empire:raids-read";let at=0;
