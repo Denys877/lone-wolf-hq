@@ -23,7 +23,7 @@
 .shop-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .shop-modes [aria-pressed=true]{background:#e5c582;color:#241e14;font-weight:bold}
 .sale-notice{color:#ebcfa1;font-size:1rem;line-height:1.45}
-.sale-confirm{background:#18151c;color:#ffdf9a;border:1px solid #8a7aa8;border-radius:16px;padding:16px;max-width:min(360px,90vw);text-align:center}
+.sale-confirm{background:#18151c;color:#ffdf9a;border:1px solid #8a7aa8;border-radius:16px;padding:16px;max-width:min(360px,90vw/var(--ui,1));text-align:center}
 .sale-confirm::backdrop{background:#000b}
 .sale-confirm button{display:block;width:100%;margin-top:8px;padding:12px;min-height:44px;background:#201a29;color:#ffe4ad;border:1px solid #5d5472;border-radius:8px;font:inherit}
 .sale-confirm button:last-child:not(.hero-look){background:#e5c582;color:#211d16}
@@ -43,7 +43,7 @@
 .sale-confirm h3{margin:0 0 8px;font-size:20px}.sale-confirm p{margin:0 0 8px;line-height:1.4;overflow-wrap:anywhere}
 .sale-confirm .pay-sum{color:#ffe4ad;font-weight:700}
 .sale-confirm button:disabled{color:#b9ac93}
-.sale-confirm:is(.hero-form,.pay-confirm,.goods-form){box-sizing:border-box;width:min(360px,94vw)}
+.sale-confirm:is(.hero-form,.pay-confirm,.goods-form){box-sizing:border-box;width:min(360px,94vw/var(--ui,1))}
 .sale-confirm .hero-name{box-sizing:border-box;width:100%;min-height:48px;padding:8px 12px;border:1px solid #5d5472;border-radius:8px;background:#121115;color:#eee9df;font:inherit;font-size:16px}
 .sale-confirm .hero-hint{font-size:14px;color:#b9ac93}
 .hero-looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}

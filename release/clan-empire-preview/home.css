@@ -1,7 +1,7 @@
 /* Home scene and windows. Everything is scoped to body[data-view], which exists
    only while a character is loaded:sign-in and registration look as before. */
 #home-hud[hidden],#home-alert[hidden],#view-bar[hidden],#home-rail[hidden],#home-dock[hidden]{display:none}
-body[data-view]{--dock:calc(64px + max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px))}
+body[data-view]{--dock:calc((64px + max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px))*var(--ui,1));--dock-in:calc(var(--dock)/var(--ui,1))}
 body[data-view] main{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:calc(var(--dock) + 16px)!important}
 body[data-view]:not([data-view=settings]) main>header,
 body[data-view]:not([data-view=pack]) :is(.pack-line,#invite-panel),
@@ -58,7 +58,7 @@ body[data-view=map] #home-alert.home-threat{display:none}
 #view-bar h2{display:flex;align-items:flex-end;justify-content:center;gap:8px;flex:0 1 232px;min-width:0;height:64px;margin:0 auto;padding:0 0 8px;background:url(./assets/ui/plate.webp) center/100% 100% no-repeat;color:#ecd9b0;font:700 1.25rem/1.2 var(--text);white-space:nowrap}
 
 /* The scene is the page itself:no frame, heading or duplicate gold. */
-#home-stage{position:relative;width:max(300px,min(100%,calc((100dvh - 300px)*.619)));max-width:100%;margin:0 auto}
+#home-stage{position:relative;width:max(300px,min(100%,calc((100dvh/var(--ui,1) - 300px)*.619)));max-width:100%;margin:0 auto}
 body[data-view] #home-stage .lair-panel{margin:0;padding:0;border:0;background:none;box-shadow:none}
 body[data-view] .lair-panel .section-disclosure-heading,body[data-view] .lair-gold{display:none}
 body[data-view] .lair-panel .section-disclosure-content{padding:0}
@@ -66,7 +66,7 @@ body[data-view] .lair-panel .section-disclosure-content{padding:0}
 body[data-view] .lair-stock span{padding:2px 8px;border-radius:99px;background:#0e0c11cc}
 #home-rail{position:absolute;z-index:1;right:12px;top:8px;display:flex;gap:4px}
 #home-rail button{position:relative;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;background:url(./assets/ui/key.webp) center/100% 100% no-repeat;color:#e0cba2;font:inherit}
-#home-rail button[hidden],#home-rail .home-label{display:none}
+#home-rail :is(button[hidden],.desk-full),#home-rail .home-label{display:none}
 #home-rail .home-icon{font-size:1.25rem;line-height:1}
 .home-badge{position:absolute;top:-8px;right:-4px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border:1px solid #b58cf2;border-radius:99px;background:#a8322a;color:#fff;font:700 .75rem var(--text)}
 .home-badge[hidden]{display:none}
@@ -75,15 +75,15 @@ body[data-view] .lair-stock span{padding:2px 8px;border-radius:99px;background:#
 @media(prefers-reduced-motion:reduce){.home-badge.home-gift{animation:none}}
 
 /* The first step stays in reach however tall the scene is. */
-body[data-view] .lair-panel [data-key=found]{position:sticky;z-index:2;bottom:calc(var(--dock) + 8px);min-height:48px;border-color:#b58cf2;background:linear-gradient(#6a3fb0,#35195f);color:#fff0c9;font-weight:700}
+body[data-view] .lair-panel [data-key=found]{position:sticky;z-index:2;bottom:calc(var(--dock-in) + 8px);min-height:48px;border-color:#b58cf2;background:linear-gradient(#6a3fb0,#35195f);color:#fff0c9;font-weight:700}
 body[data-view] #action-panel>[data-section=craft]{border-top:0;margin-top:0}
 
 /* A building opens as a sheet over the scene. */
-body[data-view] .lair-detail{position:fixed;z-index:4;left:0;right:0;bottom:var(--dock);max-width:560px;max-height:min(62vh,calc(100dvh - var(--dock) - 90px));margin:0 auto;padding:12px 12px 16px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #8a7aa8;border-bottom:0;border-radius:16px 16px 0 0;background:#0f0d12;box-shadow:0 -12px 30px #000a}
+body[data-view] .lair-detail{position:fixed;z-index:4;left:0;right:0;bottom:var(--dock-in);max-width:560px;max-height:min(62vh/var(--ui,1),calc((100dvh - var(--dock))/var(--ui,1) - 90px));margin:0 auto;padding:12px 12px 16px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #8a7aa8;border-bottom:0;border-radius:16px 16px 0 0;background:#0f0d12;box-shadow:0 -12px 30px #000a}
 .lair-panel .lair-close{display:none}
 body[data-view] .lair-panel .lair-close{display:grid;place-items:center;position:sticky;z-index:1;top:0;justify-self:end;width:44px;min-width:44px;min-height:44px;margin:0 0 -24px;padding:0;border:1px solid #5d5472;border-radius:50%;background:#18151c;color:#f0d9a6;font:700 1rem var(--text)}
 
-#home-dock{position:fixed;z-index:5;left:0;right:0;bottom:0;display:grid;justify-content:center;max-width:560px;height:var(--dock);margin:0 auto;padding:8px 8px calc(var(--dock) - 56px);border-top:1px solid #3f3850;background:#0e0d10}
+#home-dock{position:fixed;z-index:5;left:0;right:0;bottom:0;display:grid;justify-content:center;max-width:560px;height:var(--dock-in);margin:0 auto;padding:8px 8px calc(var(--dock-in) - 56px);border-top:1px solid #3f3850;background:#0e0d10}
 #home-dock button{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:12px;width:224px;height:48px;margin:0;padding:0 24px;border:0;background:none;color:#f3e3bd;font:inherit}
 #home-dock button::before{content:"";position:absolute;z-index:-1;inset:-12px 0;background:url(./assets/ui/dock.webp) center/100% 100% no-repeat}
 #home-dock button[aria-current]{color:#d6c8a8}
@@ -348,10 +348,10 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 /* Other players:the strip at the bottom of the camp and the list in "Pack". */
 :is(#home-players,#players-panel,.pl-tabs,.pl-find,.pl-card)[hidden]{display:none}
 body[data-view]:not([data-view=home]) #home-players,body[data-view=home][data-players] #home-dock,body[data-view]:not([data-view=pack]) #players-panel{display:none}
-body[data-view=home][data-players]{--dock:calc(var(--pl-face) + 72px + max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px))}
+body[data-view=home][data-players]{--dock:calc((var(--pl-face) + 72px + max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px))*var(--ui,1))}
 body{--pl-face:64px}
 @media (max-height:600px){body{--pl-face:48px}}
-#home-players{position:fixed;z-index:5;left:0;right:0;bottom:0;max-width:560px;height:var(--dock);margin:0 auto;border-top:1px solid #4a4650;background:linear-gradient(#0d0c10,#060608)}
+#home-players{position:fixed;z-index:5;left:0;right:0;bottom:0;max-width:560px;height:var(--dock-in);margin:0 auto;border-top:1px solid #4a4650;background:linear-gradient(#0d0c10,#060608)}
 .pl-row{display:grid;grid-template-columns:28px minmax(0,1fr) 28px;align-items:center;padding:0 4px}
 .pl-strip{display:flex;gap:12px;padding:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
 .pl-strip::-webkit-scrollbar{display:none}
@@ -463,20 +463,13 @@ body[data-view=hunt] #action-panel>.hunt-story{margin:0;padding:0;border:0;borde
 .triumph-plaque .world-send{border-color:#c9974a;background:linear-gradient(#5a3a1c,#2c1a10);color:#ffe9b8}
 @keyframes triumph-in{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.world-triumph{animation:none}}
-/* A computer:the camp takes the whole window, the top panel stands in its left corner beside the board. */
-@media (min-width:1200px) and (min-height:601px) and (min-aspect-ratio:3/2){
-body[data-view=home]{--side:clamp(320px,calc(50vw - (100vh - 136px)*.475),440px);--lid:calc(8px + max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px))}
-.game-fullscreen body[data-view=home]{--lid:calc(8px + max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + max(44px,var(--tg-content-safe-area-inset-top,0px)))}
-body[data-view=home] main{padding-top:0!important}
-body[data-view=home] :is(#home-hud,#home-alert){position:fixed;z-index:2;left:8px;width:var(--side);margin:0}
-body[data-view=home] #home-hud{top:var(--lid)}
-body[data-view=home] #home-alert{top:calc(var(--lid) + 144px)}
-body[data-view=home] :is(#home-players,#home-dock){max-width:none}
-.pl-row{padding:0 16px}
-.pl-strip{justify-content:safe center}
-.pl-low{max-width:720px;margin:0 auto}
-/* Visiting:the card stands where the top panel was, so the whole camp stays in sight. */
-.pl-yard{bottom:0!important}
-.pl-home{left:auto;right:16px;top:var(--lid)}
-.world-card.pl-card.pl-visit{left:8px;right:auto;top:var(--lid);bottom:auto;width:var(--side);margin:0}
-}
+/* The keys of a computer live in desk.css; a phone never sees them. */
+:is(.desk-side,.desk-tabs),.desk-side[hidden]{display:none}
+/* The chosen size of the interface (desk.mjs). Windows and keys grow, the painted scenes under them do not. */
+#home-hud,#home-alert,#view-bar,#home-dock,#home-players,.desk-side,.desk-tabs,.pack-line,.closed-alpha main>.panel,body[data-view] main>header,.game-layout>#character-panel,.game-tools>.panel,#home-stage>.panel,.closed-alpha :is(.world-log,.world-aside,.world-home,.world-card,.world-fight,.pl-home,.camp-hint,.triumph-plaque),.closed-alpha>.sale-confirm{zoom:var(--ui,1)}
+/* The size of the interface: one line of the settings, see desk.mjs. */
+.ui-size{display:none}
+body[data-view=settings] .ui-size{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px 8px;padding-top:8px;border-top:1px solid #3b3347;font-size:1rem;text-align:start}
+body[data-view=settings] main>header .ui-size :is(select,label){width:auto;min-width:0;margin:0}.ui-size label{grid-column:1/-1}
+.ui-size button{min-height:44px;margin:0;padding:0;border:0;background:url(./assets/ui/key.webp) center/100% 100% no-repeat;color:#e0cba2;font:20px var(--text)}
+.ui-size button:disabled{opacity:.45}

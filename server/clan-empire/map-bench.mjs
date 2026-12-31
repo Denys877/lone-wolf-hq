@@ -65,7 +65,7 @@ export async function visit({calm=false,size={width,height},webgl=true,use=mode,
  page.on("pageerror",e=>errors.push(e.message));
  await page.addInitScript(({lang,use,webgl})=>{
   try{localStorage.setItem("clan-empire.language",lang);localStorage.setItem("clan-empire:map-render",JSON.stringify(use==="webgl"?"webgl":""));}catch{/* no storage */}
-  window.Telegram={WebApp:new Proxy({initData:"user=x&hash="+"a".repeat(64),isVersionAtLeast:()=>true},{get:(o,k)=>k in o?o[k]:typeof k==="string"?()=>{}:undefined})};
+  window.Telegram={WebApp:new Proxy({initData:"user=x&hash="+"a".repeat(64),isFullscreen:false,isVersionAtLeast:()=>true},{get:(o,k)=>k in o?o[k]:typeof k==="string"?()=>{}:undefined})};
   const get=HTMLCanvasElement.prototype.getContext;window.__canvases=[];HTMLCanvasElement.prototype.getContext=function(kind,...a){if(!webgl&&/webgl/.test(kind))return null;const c=get.call(this,kind,...a);if(!this.__seen){this.__seen=true;window.__canvases.push(new WeakRef(this));}return c;};
   // One picture of the map begins with its background; the interval between two of them is what the player sees.
   window.__paints=[];window.__work=[];window.__land=[];let now=false;

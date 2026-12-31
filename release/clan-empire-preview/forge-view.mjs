@@ -1,3 +1,4 @@
+import {showCard} from "./fold.mjs";
 import {itemArtwork} from "./item-artwork.mjs";
 import {itemName,setName} from "./item-names.mjs";
 import {ITEM_LEVELS,inventoryWords,isLocked,itemBonuses,sortBag} from "./inventory-view.mjs";
@@ -206,7 +207,7 @@ export function mountForge(doc,{order,craft,redraw,tryAll}){
    dialog=el("dialog","sale-confirm item-card forge-card");doc.body.append(dialog);
    const mine=dialog;mine.addEventListener("close",()=>{mine.remove();if(dialog===mine)dialog=null;},{once:true});
    mine.onclick=e=>{if(e.target!==mine)return;const r=mine.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)mine.close();};
-   drawDialog();dialog?.showModal();watch();
+   drawDialog();if(dialog)showCard(dialog,"craft");watch();
   }else drawDialog();
  }
  return Object.freeze({

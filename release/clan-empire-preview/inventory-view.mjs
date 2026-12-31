@@ -1,4 +1,4 @@
-import {isOpen,remember} from "./fold.mjs";
+import {isOpen,remember,roomy} from "./fold.mjs";
 import {itemName,setName} from "./item-names.mjs";
 import {itemArtwork} from "./item-artwork.mjs";
 import {ALL_ITEMS,ALL_RARITIES,SET_IDS,lookOf} from "./set-world.mjs";
@@ -35,7 +35,7 @@ export function sectionDisclosure(root,key,title,container=root,open=false){
  const state=disclosures.get(root)??new Map();disclosures.set(root,state);
  const doc=root.ownerDocument,details=doc.createElement("details"),summary=doc.createElement("summary"),body=doc.createElement("div");
  details.className="section-disclosure";details.dataset.section=key;
- details.open=state.get(key)?.open??isOpen(doc,"part-"+key,open);
+ details.open=state.get(key)?.open??isOpen(doc,"part-"+key,open||roomy(doc)&&/^(inventory|shop)-panel$/.test(root.id));
  summary.onclick=()=>remember(doc,"part-"+key,!details.open);
  summary.className="section-disclosure-heading";summary.textContent=title;
  body.className="section-disclosure-content";

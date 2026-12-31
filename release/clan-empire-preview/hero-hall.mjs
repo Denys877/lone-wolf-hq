@@ -138,7 +138,8 @@ export function mountHall({doc,layout,panel}){
   l.slow=gap>l.pace*1.7&&gap<1000?l.slow+1:Math.max(0,l.slow-.5);
   if(l.slow>24){l.slow=0;if(l.pace<60)l.pace=66;else l.still=true;}
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
-  const sharp=Math.min(win.devicePixelRatio||1,l.pace<60?2:1.25),W=Math.round(w*sharp),H=Math.round(h*sharp);
+  // A stage under an enlarged interface covers more points of the screen than its own size says; 2048 points on a side are enough for any painting here.
+  const zoom=stage.getBoundingClientRect().width/w||1,sharp=Math.min((win.devicePixelRatio||1)*zoom,l.pace<60?2:1.25,2048/Math.max(w,h)),W=Math.round(w*sharp),H=Math.round(h*sharp);
   if(l.canvas.width!==W||l.canvas.height!==H){l.canvas.width=W;l.canvas.height=H;}
   l.paint.paint({ground:l.ground,layers:l.layers,eyes:l.eyes,t:l.t,f:frameOf(w,h),w,h});
  }
@@ -156,8 +157,10 @@ export function mountHall({doc,layout,panel}){
   }
   void dress(live);
  }
+ // A moving picture takes its new size with the next frame; a still one is drawn once more. The context stays the same.
  const resize=()=>{if(live&&!live.frame&&live.ground){live.last=0;step(live,win.performance.now());}};
- doc.addEventListener("clan-view",sync);win.addEventListener("resize",resize);
+ const watch=win.ResizeObserver?new win.ResizeObserver(resize):null;watch?.observe(stage);
+ doc.addEventListener("clan-view",sync);if(!watch)win.addEventListener("resize",resize);
  return Object.freeze({
   show,
   render({snapshot,language,trial=null}){
@@ -174,6 +177,6 @@ export function mountHall({doc,layout,panel}){
    const layers=wolfLayers(inventory.items).filter(l=>l.name).map(l=>({...l,glow:lightOf(inventory.items.find(i=>i.equipped&&i.slot===l.slot))}));
    look={form:c.form,layers,key:c.form+":"+layers.map(l=>l.name+l.glow).join()};sync();
   },
-  close(){closed=true;stop();doc.removeEventListener("clan-view",sync);win.removeEventListener("resize",resize);stage.remove();strip.remove();tabs.remove();power.remove();delete doc.body.dataset.hall;}
+  close(){closed=true;stop();watch?.disconnect();doc.removeEventListener("clan-view",sync);win.removeEventListener("resize",resize);stage.remove();strip.remove();tabs.remove();power.remove();delete doc.body.dataset.hall;}
  });
 }

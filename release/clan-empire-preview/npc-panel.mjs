@@ -116,7 +116,7 @@ export function mountNpcPanel({doc,ask,onError=()=>{}}){
   // Never take the field away from under the fingers of whoever types.
   if(held&&root.contains?.(held)&&/^(INPUT|SELECT)$/.test(held.tagName)&&!busy&&!note&&shown===language)return;
   shown=language;root.hidden=false;root.replaceChildren();
-  const box=add("section",undefined,"clan-card clan-hot");foldCard(box,add("h3",T.w.title,"",box),"npc-top");
+  const box=add("section",undefined,"clan-card clan-hot");foldCard(box,add("h3",T.w.title,"",box),"npc-top",true);
   if(!page){add("p",note||T.w.load,"",box);press("↻",()=>send("list"),box);return;}
   const s=page.settings;
   if(note)add("p",note,"clan-note",box);
@@ -126,17 +126,17 @@ export function mountNpcPanel({doc,ask,onError=()=>{}}){
   careful("stop",T.w.stop,()=>send("stop"),box,"clan-danger");
   const all=add("div",undefined,"clan-row",box);press(T.w.pauseAll,()=>send("status",{no:null,status:"paused"}),all);press(T.w.resumeAll,()=>send("status",{no:null,status:"active"}),all);
   if(page.stats.total<s.initial)press(T.w.create,()=>send("create"),box,"clan-main");
-  const flips=add("section",undefined,"clan-card");foldCard(flips,add("h3",T.w.switches,"",flips),"npc-switches");
+  const flips=add("section",undefined,"clan-card");foldCard(flips,add("h3",T.w.switches,"",flips),"npc-switches",true);
   for(const [k,label] of Object.entries(T.s)){
    const text=`${label}: ${s[k]?T.w.on:T.w.off}`,run=()=>send("save",{patch:{[k]:!s[k]}});
    if(k==="attackPlayers"&&!s[k])careful(k,text,run,flips,"",T.w.danger);else press(text,run,flips).setAttribute("aria-pressed",String(s[k]));
   }
-  const numbers=add("section",undefined,"clan-card");foldCard(numbers,add("h3",T.w.numbers,"",numbers),"npc-numbers");
+  const numbers=add("section",undefined,"clan-card");foldCard(numbers,add("h3",T.w.numbers,"",numbers),"npc-numbers",true);
   const grid=add("div",undefined,"clan-row",numbers),inputs=Object.entries(T.n).map(([k,label])=>[k,number(label,s[k],page.limits[k].slice(1),grid)]);
   press(T.w.save,()=>{const patch=Object.fromEntries(inputs.map(([k,i])=>[k,Number(i.value)]).filter(([k,v])=>v!==s[k]));if(Object.keys(patch).length)void send("save",{patch},T.w.saved);},numbers,"clan-main");
-  const pack=add("section",undefined,"clan-card");foldCard(pack,add("h3",T.w.wolves+": "+page.wolves.length,"",pack),"npc-wolves");
+  const pack=add("section",undefined,"clan-card");foldCard(pack,add("h3",T.w.wolves+": "+page.wolves.length,"",pack),"npc-wolves",true);
   for(const w of page.wolves)wolf(w,pack);
-  const own=add("section",undefined,"clan-card");foldCard(own,add("h3",T.w.own,"",own),"npc-own");
+  const own=add("section",undefined,"clan-card");foldCard(own,add("h3",T.w.own,"",own),"npc-own",true);
   form({},own,made=>void send("create",{wolf:{...made,form:"black"}},T.w.saved));
  }
  return Object.freeze({

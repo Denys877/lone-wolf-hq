@@ -112,7 +112,8 @@ export function configureGameWindow(doc,app){
  call("onEvent","fullscreenChanged",sync);
  call("onEvent","fullscreenFailed",()=>{sync();if(!app.isFullscreen)call("expand");});
  sync();
- if(!app.isFullscreen)request();
+ // On a computer the whole screen is taken only when the player asks for it.
+ if(!app.isFullscreen&&!/^(tdesktop|macos|web)/.test(app.platform??""))request();
 }
 // Telegram itself asks which chat to send to; the game learns nothing about it.
 const gameLink="https://t.me/LoneWolfClanEmpireTestBot?startapp";
@@ -242,6 +243,8 @@ export function setupBackButton(doc,app){
 }
 if(typeof document!=="undefined"&&document.getElementById("lang"))restoreLanguage(document.getElementById("lang"));
 if(typeof document!=="undefined")setupBackButton(document,globalThis.Telegram?.WebApp);
+// The keys, the interface size and the menus of a wide window are fetched beside the start and never hold it up.
+if(typeof document!=="undefined"&&document.getElementById("desk-left"))void import("./desk.mjs").then(m=>m.mountDesk({doc:document,app:globalThis.Telegram?.WebApp})).catch(()=>{});
 if(typeof document!=="undefined")void bootClosedAlpha({doc:document,telegram:globalThis.Telegram?.WebApp,splash:screen});
 
 function setupMusic(toggle){

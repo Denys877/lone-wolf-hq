@@ -1,3 +1,4 @@
+import {showCard} from "./fold.mjs";
 import {itemArtwork} from "./item-artwork.mjs";
 import {itemName} from "./item-names.mjs";
 import {ITEM_LEVELS,inventoryWords,isLocked,itemBonuses,lockKey,saleButton} from "./inventory-view.mjs";
@@ -71,7 +72,7 @@ export function mountItemCard(doc){
     const mine=dialog;mine.addEventListener("close",()=>{mine.remove();if(dialog===mine)dialog=null;},{once:true});
     // A tap beside the card closes it.
     mine.onclick=e=>{if(e.target!==mine)return;const r=mine.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();};
-    draw();dialog?.showModal();
+    draw();if(dialog)showCard(dialog,"bag");
    }else draw();
   },
   close

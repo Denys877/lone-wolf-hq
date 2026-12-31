@@ -909,6 +909,9 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   pick(close?{choose:true,close}:fit!==null?{cell:fit,free:true}:choosing||own()?.moved===false&&tied()&&canLive(cell)?{choose:true,bad:true}:null);
  };
  canvas.addEventListener("wheel",e=>{if(!view)return;e.preventDefault();const [x,y]=spot(e);zoom(Math.exp(-e.deltaY*.0015),x,y);},{passive:false});
+ // The arrows of a keyboard, see desk.mjs.
+ const steer=e=>{const {x=0,y=0,zoom:by}=e.detail??{};if(!view||closed||watched)return;glide=null;if(by){zoom(by,w/2,h/2);marks.keepZoom(view.z);}else{view.x+=x/view.z;view.y+=y/view.z;clamp();wake();}};
+ root.addEventListener("map-move",steer);
  const resized=win.ResizeObserver?new win.ResizeObserver(fit):null;resized?.observe(root);
  // A wolf chosen in the camp: the map opens right above its lair.
  let wanted=null;
@@ -926,6 +929,6 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   },
   choose,
   look(p){wanted=p;open("map");seek();},
-  close(){stopVista();closed=true;battles.clear();fights?.close();bar.close();floor?.close();clearInterval(timer);win.clearTimeout(wish);win.cancelAnimationFrame(frame);resized?.disconnect();doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wakeUp);root.hidden=true;root.replaceChildren();}
+  close(){stopVista();closed=true;root.removeEventListener("map-move",steer);battles.clear();fights?.close();bar.close();floor?.close();clearInterval(timer);win.clearTimeout(wish);win.cancelAnimationFrame(frame);resized?.disconnect();doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wakeUp);root.hidden=true;root.replaceChildren();}
  });
 }

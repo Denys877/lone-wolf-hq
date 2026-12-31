@@ -20,6 +20,12 @@ const icons={
  list:'<path d="M4 6h.01M4 12h.01M4 18h.01M9 6h12M9 12h12M9 18h12"/>',
  group:'<g fill="currentColor" stroke="none"><circle cx="12" cy="7" r="3.400"/><path d="M6 20.500q0-8.500 6-8.500t6 8.500Z"/><circle cx="4.600" cy="9" r="2.400"/><path d="M0 19.500q0-7 4.600-7 1.300 0 2.200.6-2 2.300-2.200 6.400ZM24 19.500q0-7-4.600-7-1.300 0-2.200.6 2 2.300 2.200 6.400Z"/><circle cx="19.400" cy="9" r="2.400"/></g>',
  bag:'<path d="M5 10q0-5 7-5t7 5v11H5ZM9 5q0-3 3-3t3 3M5 13h14M10 13v3.500h4V13"/>',
+ barracks:'<path d="M12 2.500 20.500 5v6.500q0 7-8.500 10-8.500-3-8.500-10V5ZM12 7v9M9 9.500h6"/>',
+ market:'<path d="M3 9.500 5 4h14l2 5.500q-1 2.500-3 2.500t-3-2.500q-1 2.500-3 2.500t-3-2.500q-1 2.500-3 2.500T3 9.500ZM5 12v9h14v-9M10 21v-5h4v5"/>',
+ crystal:'<path d="M7 3h10l4.500 6L12 21.500 2.500 9ZM2.500 9h19M8.500 9 12 21l3.500-12L12 3Z"/>',
+ wood:'<path d="M7 7h12.500a3 5 0 0 1 0 10H7"/><ellipse cx="6.500" cy="12" rx="3.500" ry="5"/><path d="M6.500 11v2"/>',
+ full:'<path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/>',
+ fold:'<path d="M14.500 5 7.500 12l7 7"/>',
  health:'<path fill="currentColor" d="M12 21Q2 14 2.5 8.5 3 4 7.5 4 10.5 4 12 7q1.5-3 4.5-3 4.5 0 5 4.500Q22 14 12 21Z"/>',
  energy:'<path fill="currentColor" d="M13.5 2 5 13.500h5.500L9.5 22 19 9.800h-6Z"/>',
  gold:'<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5 15.5 12 12 17.5 8.5 12Z" fill="currentColor"/>'

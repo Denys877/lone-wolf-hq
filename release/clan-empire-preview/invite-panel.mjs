@@ -74,7 +74,7 @@ export function mountInvites({doc,read,answer,act,onError=()=>{},onNews=()=>{}})
   if(!founded&&hasReward(page))add("p",t.hut,"clan-note");
   if(page.ask&&typeof answer==="function"){
    const box=add("section",undefined,"clan-card clan-hot"),press=(text,run,cls="")=>{const b=add("button",text,cls,box);b.type="button";b.disabled=sending;b.onclick=()=>{if(!b.disabled)run();};return b;};
-   foldCard(box,add("h3",t.ask,"",box),"pack-ask");
+   foldCard(box,add("h3",t.ask,"",box),"pack-ask",true);
    if(sure){
     const w=page.ask.wolves.find(x=>x.key===sure);
     add("p",(w?t.sure+": "+w.name+" · "+t.level+" "+w.level+".":t.sureNobody)+" "+t.final,"",box);
@@ -92,14 +92,14 @@ export function mountInvites({doc,read,answer,act,onError=()=>{},onNews=()=>{}})
   }
   const g=page.gift;
   if(g&&g.paid.length<2){
-   const box=add("section",undefined,"clan-card clan-hot");foldCard(box,add("h3",t.gift,"",box),"pack-gift");add("p",t.from+": "+g.name,"",box);
+   const box=add("section",undefined,"clan-card clan-hot");foldCard(box,add("h3",t.gift,"",box),"pack-gift",true);add("p",t.from+": "+g.name,"",box);
    const open=giftsOf(g);
    for(const [n,label] of [[1,t.first],[5,t.fifth]]){
     if(open.includes(n))claim("pack-gift:"+n,label,GIFTS[n],box);
     else add("p",(g.paid.includes(n)?"✓ ":"")+label+": "+lootText(GIFTS[n],language,true)+" · "+(g.paid.includes(n)?t.taken:t.later),"clan-label",box);
    }
   }
-  const box=add("section",undefined,"clan-card");foldCard(box,add("h3",t.title,"",box),"pack-reward");add("p",t.how,"",box);
+  const box=add("section",undefined,"clan-card");foldCard(box,add("h3",t.title,"",box),"pack-reward",true);add("p",t.how,"",box);
   add("p","🎁 "+t.bonus.replace("GOLD",GIFTS[1].gold).replace("MORE",GIFTS[5].gold),"",box);
   for(const n of [5,15])add("p",t.at+" "+n+": "+lootText(REWARDS[n],language,true),"",box);
   const c=page.circles,due=circleDue(page);

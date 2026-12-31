@@ -1,6 +1,8 @@
 import {iconNode} from "./camp-art.mjs";
 import {questReady} from "./quest-view.mjs";
 import {mountCamp} from "./camp-scene.mjs";
+import {ROOMY,roomy} from "./fold.mjs";
+import {all as buildings,words as lairWords} from "./lair-view.mjs";
 // The home screen: the camp picture with buttons around it. Every section the
 // game already had opens as a window of its own; nothing here talks to the server.
 const titles={
@@ -16,6 +18,9 @@ const views=["home","map","lair","bag","hero","hunt","craft","shop","daily","gui
 // in the camp itself its place is taken by the players (players-panel.mjs). Until
 // those can be shown, the same button leads out to the world map.
 const dock=["home"],rail=["daily","pack","settings"];
+// A wide window has room for every section on its two sides.
+const sides={"desk-left":["home","map","lair","barracks","market","hero","bag","craft","clan"],"desk-right":["hunt","quests","daily","shop","pack","guide"]};
+const wealth={ru:["Кристаллы","Дерево","Опыт"],uk:["Кристали","Дерево","Досвід"],en:["Crystals","Wood","Experience"],ar:["بلورات","خشب","الخبرة"],zh:["水晶","木材","经验"],fr:["Cristaux","Bois","Expérience"]};
 // Two windows have no arrow of their own: their only section is always unfolded.
 const unfold={craft:"craft",guide:"guide"};
 export function showView(doc,view){
@@ -34,9 +39,25 @@ export function homeBadges({snapshot,state,claimed,steps,now=0,raided=false,clan
 export function mountHome({doc,act,readFire}){
  const hud=doc.getElementById("home-hud"),info=doc.getElementById("home-info"),nav=doc.getElementById("home-dock"),corner=doc.getElementById("home-rail"),bar=doc.getElementById("view-bar"),alert=doc.getElementById("home-alert");
  if(!hud||!info||!nav||!corner||!bar||!alert)return null;
- const camp=mountCamp({doc,open:id=>showView(doc,id),act,readFire}),buttons=new Map();let t=titles.ru,badges={},world=false,players=false;
+ const camp=mountCamp({doc,open:id=>showView(doc,id),act,readFire}),buttons=new Map();let t=titles.ru,lang="ru",missing=[],badges={},world=false,players=false;
  const leads=id=>id==="home"&&world&&(doc.body.dataset.view??"home")==="home"?"map":id;
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
+ // The sides of a wide window: the same buttons, made with the first wide look.
+ const sideRoots=()=>Object.keys(sides).map(id=>doc.getElementById(id)).filter(Boolean);
+ const desk=[],place=id=>buildings.includes(id)?"lair":id;
+ const go=id=>{showView(doc,place(id));if(place(id)!==id)doc.querySelector(".lair-spot-"+id+'[aria-expanded="false"]')?.click();};
+ const room=doc.defaultView?.matchMedia?.(ROOMY);
+ function fill(){
+  if(desk.length||!room?.matches)return;
+  for(const [root,ids] of Object.entries(sides)){
+   const to=doc.getElementById(root);if(!to)continue;
+   for(const id of ids){
+    const b=make("button","",to),icon=make("span","home-icon",b),label=make("span","home-label",b),badge=make("span","home-badge",b);
+    b.type="button";b.dataset.open=id;b.onclick=()=>go(id);icon.append(iconNode(doc,id));badge.hidden=true;badge.setAttribute("aria-hidden","true");desk.push({id,b,label,badge});
+   }
+  }
+ }
+ const onRoom=()=>{fill();mark();};
  // Built once, so a redraw never replaces a button under a finger.
  for(const [root,ids] of [[nav,dock],[corner,rail]]){
   root.replaceChildren();
@@ -63,11 +84,18 @@ export function mountHome({doc,act,readFire}){
    if(id==="daily")b.hidden=!value;
    if(id===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
   }
+ for(const {id,b,label,badge} of desk){
+   const value=badges[id]??"",name=t[id]??(lairWords[lang]??lairWords.ru).names[buildings.indexOf(id)];
+   label.textContent=name;b.title=name;if(value==="🎁")badge.replaceChildren(iconNode(doc,"gift"));else badge.textContent=value;badge.hidden=!value;badge.className="home-badge"+(value==="🎁"?" home-gift":"");
+   b.setAttribute("aria-label",name+(value==="🎁"?", "+t.gift:value==="!"?", "+t.news:value?": "+value:""));b.hidden=missing.includes(id);
+   if(id===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+  }
   if(players)doc.body.dataset.players="";else delete doc.body.dataset.players;
   camp?.mark(badges);
  }
  const onView=()=>{mark();};
  doc.addEventListener("clan-view",onView);
+ room?.addEventListener?.("change",onRoom);
  let countdown=null,fullAt=0;
  function energyTime(now){
   if(!countdown)return;
@@ -88,12 +116,13 @@ export function mountHome({doc,act,readFire}){
   setClan(news){clan=news;badges={...badges,clan:news?"!":""};mark();},
   energyTime,
   render({snapshot,state,language,claimed,steps,now,raided=false,threat=null,message="",onRetry,onRefresh}){
-   t=titles[language]??titles.ru;
+   t=titles[language]??titles.ru;lang=language;
    const c=snapshot?.character,on=!!c;
-   for(const root of [hud,nav,bar])root.hidden=!on;
+   for(const root of [hud,nav,bar,...sideRoots()])root.hidden=!on;
    if(on)doc.body.dataset.view??="home";else delete doc.body.dataset.view;
    world=!!snapshot?.lair?.map;
    if(on&&(!world&&doc.body.dataset.view==="map"||!snapshot?.lair?.clans&&doc.body.dataset.view==="clan"))doc.body.dataset.view="home";
+   const l=snapshot?.lair;missing=[...(l?.map?[]:["map"]),...(l?.clans?[]:["clan"]),...(l?.founded&&l.army?[]:["barracks"]),...(l?.founded&&l.market?[]:["market"])];fill();
    camp?.show(on,language,snapshot,now,state);
    countdown=null;info.replaceChildren();alert.replaceChildren();
    badges={...homeBadges({snapshot,state,claimed,steps,now,raided,clan}),pack:pack?"!":online};
@@ -109,7 +138,14 @@ export function mountHome({doc,act,readFire}){
       energyTime(now??c.serverTime);
      }
     }
-    make("span","home-gold",info).append(iconNode(doc,"gold")," "+snapshot.wallet.gold);
+    const wide=roomy(doc),sum=n=>wide?n>=1e6?new Intl.NumberFormat(language,{notation:"compact",maximumFractionDigits:2}).format(n):n.toLocaleString(language):n,exact=(cls,id,n,name,more="")=>{const box=make("span",cls,info);box.append(iconNode(doc,id)," "+sum(n)+more);if(wide){box.title=name+": "+n.toLocaleString(language)+more;box.setAttribute("aria-label",box.title);}return box;};
+    exact("home-gold","gold",snapshot.wallet.gold,t.gold);
+    if(wide){
+     const [gem,wood,xp]=wealth[language]??wealth.ru,l=snapshot.lair;
+     exact("home-more","crystal",snapshot.wallet.crystals,gem);
+     if(l?.founded&&Number.isSafeInteger(l.wood))exact("home-more","wood",l.wood,wood," / "+l.cap.toLocaleString(language));
+     if(c.xpToNext){const p=make("progress","home-xp",info.querySelector(".home-who"));p.max=c.xpIntoLevel+c.xpToNext;p.value=c.xpIntoLevel;p.title=xp+": "+c.xpIntoLevel.toLocaleString(language)+" / "+p.max.toLocaleString(language);p.setAttribute("aria-label",p.title);}
+    }
    }
    // The hunt window shows this itself; elsewhere a stuck action must be visible too.
    const stuck=on&&(state.reconnecting||!state.busy&&(state.pending||state.refreshRequired||state.error));
@@ -127,6 +163,6 @@ export function mountHome({doc,act,readFire}){
    b.type="button";b.textContent=retry?t.retry:t.refresh;b.disabled=!!state.wait;
    b.onclick=()=>{if(b.disabled)return;b.disabled=true;(retry?onRetry:onRefresh)();};
   },
-  close(){doc.removeEventListener("clan-view",onView);delete doc.body.dataset.view;delete doc.body.dataset.players;camp?.close();for(const root of [hud,nav,bar,alert]){root.hidden=true;}info.replaceChildren();}
+  close(){doc.removeEventListener("clan-view",onView);delete doc.body.dataset.view;delete doc.body.dataset.players;camp?.close();room?.removeEventListener?.("change",onRoom);for(const root of [hud,nav,bar,alert,...sideRoots()]){root.hidden=true;}info.replaceChildren();}
  });
 }

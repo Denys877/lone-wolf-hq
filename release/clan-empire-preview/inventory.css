@@ -89,12 +89,12 @@
 /* The hall of the leader: the wolf on its pedestal, the slots on both sides of it. */
 body[data-view=hero] #home-hud{display:none}
 body[data-view=hero] .game-layout #character-panel::before{display:none}
-body[data-view=hero] .game-layout #character-panel{margin:0 calc(50% - 50vw) 12px;padding:0 max(16px,calc(50vw - 280px)) 16px;border:0;border-image:none}
+body[data-view=hero] .game-layout #character-panel{margin:0 calc(50% - 50vw/var(--ui,1)) 12px;padding:0 max(16px,calc(50vw/var(--ui,1) - 280px)) 16px;border:0;border-image:none}
 .closed-alpha #character-panel #equipment-layout{
  --slot:clamp(60px,16vw,72px);
  position:relative;isolation:isolate;overflow:hidden;
- height:clamp(480px,calc(var(--view,100vh) - 280px),760px);
- margin:0 calc(50% - 50vw);padding:16px max(8px,calc(50vw - 280px));
+ height:clamp(480px,calc(var(--view,100vh)/var(--ui,1) - 280px),760px);
+ margin:0 calc(50% - 50vw/var(--ui,1));padding:16px max(8px,calc(50vw/var(--ui,1) - 280px));
  grid-template:repeat(4,var(--slot)) auto/var(--slot) minmax(0,1fr) var(--slot);
  gap:16px 4px;align-content:start;
 }
@@ -151,7 +151,7 @@ body[data-view=hero][data-hall]:not([data-hall=gear]) #inventory-panel{display:n
 .bag-tile .tile-lock{top:4px;inset-inline-end:4px}
 .bag-tile .tile-new{top:-4px;inset-inline-end:-2px;padding:2px 4px;border-radius:4px;background:#b3202c;text-shadow:none}
 .bag-tile:focus-visible{outline:2px solid #b58cf2;outline-offset:1px}
-.item-card{position:fixed;box-sizing:border-box;width:min(360px,94vw);max-height:92vh;overflow-y:auto}
+.item-card{position:fixed;box-sizing:border-box;width:min(360px,94vw/var(--ui,1));max-height:calc(92vh/var(--ui,1));overflow-y:auto}
 .item-card>.item-artwork{width:112px;margin:0 auto 8px;border-color:var(--item-frame)}
 .item-card .card-kind{font-size:14px;color:#c3b292}.item-card .card-level{font-size:14px}
 .item-card .card-numbers{display:block;margin:8px 0}.item-card .card-numbers div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-block:1px solid #3b3549}.item-card dd{margin:0;font-size:20px}

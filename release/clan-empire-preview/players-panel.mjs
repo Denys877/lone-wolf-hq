@@ -66,7 +66,7 @@ export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{}
   catch(e){if(closed)return;if(e?.message==="authentication_required")onError(e);failedYard=key;}
   finally{if(wanted===key)wanted="";if(!closed&&picked===key)drawCard();}
  }
- const title=foldCard(list,make("h3","pl-title",list),"pack-wolves"),head=make("div","pl-head",list),seek=make("input","pl-find",head),rows=make("div","pl-list",list);
+ const title=foldCard(list,make("h3","pl-title",list),"pack-wolves",true),head=make("div","pl-head",list),seek=make("input","pl-find",head),rows=make("div","pl-list",list);
  seek.type="search";seek.maxLength=32;seek.autocomplete="off";seek.oninput=()=>{rowWord=seek.value;drawRows();};
  const view=()=>doc.body?.dataset?.view,shown=()=>!closed&&(view()==="home"||view()==="pack");
  const wolf=key=>page?.players.find(p=>p.key===key)??null;

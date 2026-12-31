@@ -122,7 +122,7 @@ export function mountClan({doc,read,act,openLink,onError=()=>{},onNews=()=>{}}){
   const button=(text,go,to,{disabled=off,cls=""}={})=>{const b=add("button",text,cls,to);b.type="button";b.disabled=disabled;b.onclick=()=>{if(!b.disabled){b.disabled=true;go();}};return b;};
   // Steps that cannot be undone ask twice.
   const twice=(id,text,go,to)=>{const b=add("button",sure===id?t.sure:text,"clan-danger",to);b.type="button";b.disabled=off;b.onclick=()=>{if(sure===id){b.disabled=true;go();}else{sure=id;draw(true);}};return b;};
-  const card=(title,cls="",key="")=>{const n=add("section",undefined,"clan-card "+cls);if(title)foldCard(n,add("h3",title,"",n),"clan-"+key);return n;};
+  const card=(title,cls="",key="")=>{const n=add("section",undefined,"clan-card "+cls);if(title)foldCard(n,add("h3",title,"",n),"clan-"+key,true);return n;};
   const sign=(to,c,more)=>{const row=add("div",undefined,"clan-sign",to);row.append(crestNode(doc,c.crest));const text=add("p",undefined,"",row);add("b",c.name,"",text);add("span",more,"",text);if(c.leader)add("span","👑 "+t.role.leader+": "+c.leader,"",text);if(c.by)add("span","✉️ "+t.calls+": "+c.by.name+" · "+t.role[c.by.role],"",text);return row;};
   const field=(label,to,props)=>{const box=add("label",label,"clan-field",to),input=add("input",undefined,"",box);Object.assign(input,props);return input;};
   const trouble=clanError(why,language),told=trouble?"":said?.command==="clan-move"?"🎁 "+t.moved:teamText(said,language);

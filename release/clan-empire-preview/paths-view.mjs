@@ -37,12 +37,12 @@ export function renderPaths(root,{snapshot,state,language,now,act,onError=()=>{}
  const add=(tag,text,cls,to=root)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;to.append(n);return n;};
  const send=async command=>{asked.delete(root);refused.delete(root);try{if(await act(command)){refused.add(root);renderPaths(root,{snapshot,state,language,now,act,onError});}}catch(e){onError(e);}};
  const button=(label,disabled,go,to)=>{const b=add("button",label,"",to);b.type="button";b.disabled=off||disabled;b.onclick=()=>{if(b.disabled)return;b.disabled=true;go();};return b;};
- const top=add("section","","clan-card");foldCard(top,add("h3",w.title+(free?" · "+free:""),"",top),"paths");
+ const top=add("section","","clan-card");foldCard(top,add("h3",w.title+(free?" · "+free:""),"",top),"paths",true);
  if(refused.has(root))add("p",w.refused,"",top).setAttribute("role","status");
  add("p","🐾 "+w.free+": "+free+" / "+p.points,"",top);add("p",w.about,"clan-label",top);
  if(!free)add("p",w.next+" "+(p.points+1)*PATH_EVERY,"clan-label",top);
  for(const [trail,skills] of Object.entries(PATHS)){
-  const box=add("section","","clan-card");foldCard(box,add("h3",w[trail],"",box),"path-"+trail);
+  const box=add("section","","clan-card");foldCard(box,add("h3",w[trail],"",box),"path-"+trail,true);
   for(const [id,step] of Object.entries(skills)){
    const level=p.levels[id],row=add("div","","path-row",box),text=add("div","","",row),sign=faster.includes(id)?"−":"+",full=level>=PATH_MAX;
    add("b",w[id][0],"",text);add("small",w[id][1]+": "+(level?sign+level*step+"%":"0%")+(full?"":"\u00a0→\u00a0"+sign+(level+1)*step+"%"),"",text);
