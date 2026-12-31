@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {access} from "node:fs/promises";
+import {access,readFile,readdir} from "node:fs/promises";
 import {progress,mountMap} from "./map-view.mjs";
 import {createReports,mountWorld,threatText} from "./map-door.mjs";
 import {campStage} from "./camp-scene.mjs";
@@ -54,4 +54,12 @@ test("the folded messages of the map stay folded on this phone",async()=>{
  const {createMarks,guideWords}=await import("./map-guide.mjs"),kept=new Map(),win={localStorage:{getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v)}};
  assert.equal(createMarks(win).quiet(),false);createMarks(win).hush(true);assert.equal(createMarks(win).quiet(),true);assert.equal(createMarks(win).folded(),false);
  for(const l of ["ru","uk","en","fr","zh","ar"])assert.ok(guideWords(l).hide&&guideWords(l).show);
+});
+// A function named like an option hides it from the whole body. The card of the own lair once
+// broke off at its list of raids this way: no buttons, no guards, and "Action failed" at every refresh.
+const hidden=code=>[...code.matchAll(/^(?:export )?(?:async )?function (\w+)\(\{(.*)\}(?:=\{\})?\)\{\r?\n([\s\S]*?)^\}/gm)].flatMap(([,name,options,body])=>[...body.matchAll(/^ (?:async )?function (\w+)\(/gm)].map(m=>m[1]).filter(f=>new RegExp("(?:^|,)"+f+"(?=[,=]|$)").test(options)).map(f=>name+"."+f));
+test("no inner function hides an option of its own module",async()=>{
+ assert.deepEqual(hidden("export function mount({doc,reports=make(doc.x)}){\n reports.mark();\n function reports(add){}\n}\n"),["mount.reports"]);
+ const dir=new URL("./",import.meta.url);
+ for(const f of (await readdir(dir)).filter(f=>f.endsWith(".mjs")&&!f.includes(".test.")))assert.deepEqual(hidden(await readFile(new URL(f,dir),"utf8")),[],f);
 });

@@ -17,7 +17,7 @@ const words={
   zones:["Terres vertes : les meutes vivent ici.","Ceinture jaune : meilleur butin, ennemis plus forts.","Centre rouge : le palais et le boss mondial."]}
 };
 export const guideWords=language=>words[language]??words.ru;
-export const point=cell=>{const {x,y}=at(cell);return "X "+x+" · Y "+y;};
+export const point=cell=>{const {x,y}=at(cell);return "X\u00a0"+x+" · Y\u00a0"+y;};
 const MOST=12,key="clan-empire:map-";
 export function createMarks(win){
  const get=(name,other)=>{try{return JSON.parse(win.localStorage.getItem(key+name))??other;}catch{return other;}};

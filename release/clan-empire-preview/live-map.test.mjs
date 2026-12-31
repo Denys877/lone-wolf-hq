@@ -140,4 +140,5 @@ test("the clock of an attack counts to the second",()=>{
 test("the card tells how much of the help counts",()=>{
  const d=defenseSum({own:45,help:300},"en");assert.match(d.total,/ 90$/);assert.match(d.parts[1],/\+45 .* 45 .* 300$/);assert.ok(d.extra);
  const all=defenseSum({own:435,help:300},"en");assert.match(all.total,/ 735$/);assert.match(all.parts[1],/\+300 .* 435$/);assert.equal(all.extra,"");
+ const none=defenseSum({own:178,help:0},"en");assert.match(none.total,/ 178$/);assert.match(none.parts[1],/nobody here now .* 178$/);
 });

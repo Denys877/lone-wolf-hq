@@ -181,7 +181,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
    draw();
   }else onError(error);
  }
- async function loadCatalog(){if(!shopRoot||!entry.shop)return;try{const data=await entry.shop.catalog();if(!closed&&entry.hasSession()&&entry.getState().character?.gameId===gameId){catalog=data;draw();}}catch(e){report(e);}}
+ async function loadCatalog(){if(!shopRoot||!entry.shop)return;try{const data=await entry.shop.catalog();if(!closed&&entry.hasSession()&&entry.getState().character?.gameId===gameId){catalog=data;draw();}}catch(e){if(!home||e?.message!=="service_unavailable")report(e);/* Read in the background: the next refresh asks again. */}}
  function draw(){
   if(closed||!session)return;
   const wait=remaining();

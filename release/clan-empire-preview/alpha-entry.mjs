@@ -15,9 +15,16 @@ export async function startIsolatedAlpha(options){
  if(options.enabled!==true||location?.protocol!=="https:"||location.pathname!=="/clan-empire-test/"||options.apiOrigin!==location.origin||location.hostname==="supabase.co"||location.hostname?.endsWith(".supabase.co"))throw Error("alpha_disabled");
  return startConfiguredAlpha({...options,lifecycle:options.doc.defaultView,enableTraining:true,enableDaily:true,enableBosses:false,enablePresence:true,enableAtomicSnapshotV2:true,getActions:craftActions});
 }
+export const COMPLAINT_MS=6000;
 async function startConfiguredAlpha({doc,lifecycle,enableTraining=false,enableDaily=false,enableBosses=false,enablePresence=false,enableAtomicSnapshot=false,enableAtomicSnapshotV2=false,apiOrigin,getTelegramProof,storage,fetchImpl=fetch,getActions=()=>[]}){
  const status=doc.getElementById("alpha-status"),lang=doc.getElementById("lang");
  let view=null,presence=null,closed=false;
+ // The word about a failed tap leaves by itself: the game has long moved on.
+ let leaving=null;
+ function complain(text){
+  status.textContent=text;clearTimeout(leaving);
+  leaving=setTimeout(()=>{if(!closed&&status.textContent===text)status.textContent="";},COMPLAINT_MS);leaving?.unref?.();
+ }
  const entry=createGameEntry({apiOrigin,getTelegramProof,fetchImpl,enableV04:true,enableTraining,enableAtomicSnapshot,enableAtomicSnapshotV2,onState:s=>{
   if(closed)return;
   status.textContent=["ready","new","idle"].includes(s.phase)?"":
@@ -31,7 +38,7 @@ async function startConfiguredAlpha({doc,lifecycle,enableTraining=false,enableDa
  lang.addEventListener("change",onLanguage);
  async function mountReady(){
   if(!closed&&!view&&entry.getState().phase==="ready"){
-   view=mountServerGame({doc,entry,storage,inventoryRoot:doc.getElementById("inventory-panel"),actionRoot:doc.getElementById("action-panel"),language:lang.value,getActions:(snapshot,language)=>[...alphaActions(snapshot,language,{enableDaily,enableBosses}),...getActions(snapshot,language)],onError:()=>{status.textContent=({ru:"Не получилось. Попробуй ещё раз",uk:"Не вийшло. Спробуй ще раз",en:"Action failed",ar:"تعذر تنفيذ العملية",zh:"操作失败",fr:"L’action a échoué"})[lang.value]??"Action failed";}});
+   view=mountServerGame({doc,entry,storage,inventoryRoot:doc.getElementById("inventory-panel"),actionRoot:doc.getElementById("action-panel"),language:lang.value,getActions:(snapshot,language)=>[...alphaActions(snapshot,language,{enableDaily,enableBosses}),...getActions(snapshot,language)],onError:()=>complain(({ru:"Не получилось. Попробуй ещё раз",uk:"Не вийшло. Спробуй ще раз",en:"Action failed",ar:"تعذر تنفيذ العملية",zh:"操作失败",fr:"L’action a échoué"})[lang.value]??"Action failed")});
    if(enablePresence)presence=mountPresence({doc,root:doc.getElementById("online"),language:lang.value,ping:entry.v04?.online,onInvite:code=>{const b=doc.getElementById("invite");if(b)b.dataset.code=code??"";},onCount:n=>view?.setOnline?.(n),ready:()=>!entry.retryAfterSeconds()});
    await view.refresh();
   }
