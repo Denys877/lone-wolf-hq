@@ -94,7 +94,7 @@ export async function applyAlphaUpgrade(sql,{beforeCommit}={}){
   await tx.unsafe("set local lock_timeout='15s'");
   const columns=await tx.unsafe("select c.relname as name,string_agg(quote_ident(a.attname),',' order by a.attnum) as list from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace join pg_catalog.pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped where n.nspname='clan_empire' and c.relkind='r' group by c.relname order by c.relname");
   // 29 tables of the first release, three more once clans exist, one for friends, two for invitations, two for the fire, one for the strongholds, three for the district, three for the work of the clans, one for the market, five for the wolves of the server.
-  if(![29,32,33,34,35,37,38,41,42,44,45,50].includes(columns.length)||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
+  if(![29,32,33,34,35,37,38,41,42,44,45,47,50].includes(columns.length)||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
   // The previous server is still running: no player write may slip in between.
   await tx.unsafe("lock table "+columns.map(c=>"clan_empire."+c.name).join(",")+" in access exclusive mode");
   const moving=[];for(const m of MIGRATIONS)if(m.move&&(await tx.unsafe(`select ${m.installed} as ok`))[0].ok!==true)moving.push(m.name);
