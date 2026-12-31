@@ -1,4 +1,4 @@
-import {campLayers,campSeat,campWolf,campBag} from "./wolf-gear.mjs";
+import {HEADED,campCrest,campLayers,campSeat,campWolf,campBag,shownGear} from "./wolf-gear.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {FIRE,mountFire} from "./camp-fire.mjs";
 import {WIND,mountWind} from "./camp-wind.mjs";
@@ -87,22 +87,24 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
  const offers=mountFlame({act,flash:()=>wish.classList.add("camp-lit"),redraw:()=>hearth.draw(),readFire,go:id=>open(id)});
  const hearth=mountHearth({doc,card:make("section","world-card camp-card",root),offers});
  const glows=new Map([...SPOTS.map(s=>s.id),"eyes"].map(id=>[id,make("div",id==="eyes"?"camp-eyes":"camp-glow",track)]));
- const seat=make("div","camp-seat",track),figure=make("div","camp-wolf",track),pack=make("div","camp-pack",track);
- const worn=new Map(campLayers().map(({slot})=>[slot,make("div","",figure)]));
+ const seat=make("div","camp-seat",track),figure=make("div","camp-wolf",track),guard=make("div","camp-shield",track),pack=make("div","camp-pack",track);
+ const lining=make("div","",figure),worn=new Map(campLayers().map(({slot})=>[slot,make("div","",figure)])),hat=make("div","",figure);
  const pct=(n,of)=>n/of*100+"%",W=SCENE.width,H=SCENE.height;
  const put=(n,[l,top,r,bottom])=>{n.style.left=pct(l,W);n.style.top=pct(top,H);n.style.width=pct(r-l,W);n.style.height=pct(bottom-top,H);};
- for(const [n,at] of [[seat,WOLF],[figure,WOLF],[pack,BAG]])put(n,[at.left,at.top,at.left+at.width,at.top+at.height]);
+ for(const [n,at] of [[seat,WOLF],[figure,WOLF],[guard,WOLF],[pack,BAG]])put(n,[at.left,at.top,at.left+at.width,at.top+at.height]);
  for(const n of track.querySelectorAll(".camp-sky,.camp-moon"))put(n,SKY.box);
  put(guest.trail,TRAIL.art);put(guestSpot,TRAIL.box);guestMark.style.left=pct(TRAIL.at[0],W);guestMark.style.top=pct(TRAIL.at[1],H);
  put(air,WIND.box);put(flame,FIRE.box);put(under,FIRE.box);
  // The old picture stays until the new one is ready, then they cross-fade.
- function picture(to,path,done,seen){
-  if((to.dataset.path??null)===path)return;
+ // at: where on the sheet it lies, for a picture that is smaller than the sheet.
+ function picture(to,path,done,seen,at){
+  const key=path&&at?path+" "+Object.values(at).join(" "):path;
+  if((to.dataset.path??null)===key)return;
   if(!path){delete to.dataset.path;to.replaceChildren();return;}
-  to.dataset.path=path;
-  const img=doc.createElement("img");img.alt="";img.draggable=false;
-  img.onload=()=>{if(to.dataset.path!==path)return;const old=[...to.querySelectorAll("img")];to.append(img);seen?.();if(old.length)img.className="camp-new";setTimeout(()=>{for(const n of old)n.remove();if(to.dataset.path===path)done?.(img);},900);};
-  img.onerror=()=>{if(to.dataset.path===path)delete to.dataset.path;};
+  to.dataset.path=key;
+  const img=doc.createElement("img");img.alt="";img.draggable=false;if(at)Object.assign(img.style,at);
+  img.onload=()=>{if(to.dataset.path!==key)return;const old=[...to.querySelectorAll("img")];to.append(img);seen?.();if(old.length)img.className="camp-new";setTimeout(()=>{for(const n of old)n.remove();if(to.dataset.path===key)done?.(img);},900);};
+  img.onerror=()=>{if(to.dataset.path===key)delete to.dataset.path;};
   img.src=new URL(path,import.meta.url).href;
  }
  // The pit under the fire. The painted one stays until both pictures of a
@@ -128,7 +130,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
  let t=words.ru,clans=false,world=false,badges={},place=0,timer=0,greeted=false;
  // What lights up for an object: the wolf and the backpack are pictures of their
  // own, everything else is a light over the painting.
- const lights={hero:[figure],bag:[pack],moon:[moon.face],guest:[guest.trail]};
+ const lights={hero:[figure,guard],bag:[pack],moon:[moon.face],guest:[guest.trail]};
  function light(id,on){for(const n of lights[id]??[glows.get(id)])n.classList.toggle("camp-lit",on);}
  const plain=()=>{for(const n of track.querySelectorAll(".camp-hello"))n.classList.remove("camp-hello");};
  function calm(){clearTimeout(timer);timer=0;hint.hidden=true;for(const id of [...spots.keys(),"moon","guest"])light(id,false);}
@@ -191,8 +193,13 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
    }
    // Once per visit everything that can be tapped shimmers, one after another.
    if(!greeted){greeted=true;[...spots.keys(),"moon"].forEach((id,i)=>{for(const n of lights[id]??[glows.get(id)]){n.style.animationDelay=.9+i*.12+"s";n.classList.add("camp-hello");n.addEventListener("animationend",e=>{if(e.animationName.startsWith("camp-hello"))n.classList.remove("camp-hello");});}});}
-   picture(seat,campSeat(snapshot.character.form,snapshot.inventory?.items));
-   for(const {slot,name} of campLayers(snapshot.inventory?.items))picture(worn.get(slot),name&&campWolf(snapshot.character.form,name));
+   const {form}=snapshot.character,items=shownGear(snapshot.inventory?.items,doc.defaultView),crest=campCrest(form,items);
+   picture(seat,campSeat(form,items));
+   for(const {slot,name} of campLayers(items))picture(worn.get(slot),name&&campWolf(form,name));
+   // The head ends at the edge of a helmet only once the helmet is there.
+   const trim=()=>{for(const slot of HEADED)worn.get(slot).style.clipPath=crest.cut;};
+   if(!crest.helmet)trim();
+   picture(lining,crest.lining?.path??null,null,null,crest.lining?.at);picture(hat,crest.helmet?.path??null,null,trim,crest.helmet?.at);picture(guard,crest.shield?.path??null,null,null,crest.shield?.at);
   },
   close(){calm();hearth.hide();fire.hide();wind.hide();moon.hide();guest.hide();watch?.disconnect();watching=false;root.hidden=true;}
  });

@@ -187,6 +187,7 @@ body[data-view=hero][data-hall][data-hall] :is(#name,#rpg-personal-title,#level,
 body[data-view=hero][data-hall][data-hall] :is(#stats,.hall-power,#hero-services:not([hidden])){display:grid}
 body[data-view=hero][data-hall][data-hall] #wolf-paths:not([hidden]){display:block}
 body[data-view=hero] .hall-tabs{display:none}
+ body[data-view=hero][data-hall][data-hall] .hall-seen{display:grid}
 
 /* Long windows: the menu stands on the left, the chosen part beside it. */
 body:is([data-view=shop],[data-view=hunt]) .game-tools{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:start}

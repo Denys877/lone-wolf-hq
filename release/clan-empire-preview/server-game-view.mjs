@@ -18,6 +18,7 @@ import {getText,loadText} from "./wilds/text.mjs";
 import {createV04Session} from "./v04-session.mjs";
 import {renderServerCharacter} from "./server-character-view.mjs";
 import {itemName,setName} from "./item-names.mjs";
+import {shownGear} from "./wolf-gear.mjs";
 import {SET_CATALOG} from "./set-world.mjs";
 import {ITEM_LEVELS} from "./inventory-view.mjs";
 import {renderServerInventory} from "./server-inventory-view.mjs";
@@ -113,7 +114,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  const openHall=()=>{
   if(hallWanted||closed||doc.body.dataset.view!=="hero")return;
   hallWanted=true;
-  import("./hero-hall.mjs").then(({mountHall})=>{if(closed)return;hall=mountHall({doc,layout:doc.getElementById("equipment-layout"),panel:doc.getElementById("character-panel")});drawHall();}).catch(()=>{hallWanted=false;});
+  import("./hero-hall.mjs").then(({mountHall})=>{if(closed)return;hall=mountHall({doc,layout:doc.getElementById("equipment-layout"),panel:doc.getElementById("character-panel"),onLook:()=>draw()});drawHall();}).catch(()=>{hallWanted=false;});
  };
  // The wolves led by the server: the page comes only for an owner, with the first look at the settings.
  let pack=null,packWanted=false;
@@ -132,7 +133,8 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   return {...snapshot,inventory:{...snapshot.inventory,items:[...items.filter(i=>i.id!==one.id&&!(i.equipped&&i.slot===one.slot)),{...one,equipped:true}]}};
  };
  const drawHall=()=>{
-  const look=dressed(),one=trial&&snapshot.inventory.items.find(i=>i.id===trial);
+  // What is put out of sight is still worn; a thing on trial is always seen.
+  const all=dressed(),look=trial||!all?.inventory?all:{...all,inventory:{...all.inventory,items:shownGear(all.inventory.items,doc.defaultView)}},one=trial&&snapshot.inventory.items.find(i=>i.id===trial);
   renderServerCharacter(doc,look,language,!state?.error&&!state?.refreshRequired);
   hall?.render({snapshot:look,language,trial:trial?.set?{name:setName(trial.set,language),end:()=>{trial=null;drawHall();}}:one?{name:itemName(one.templateId,language),wear:ITEM_LEVELS[one.rarity]<=snapshot.character.level&&!state.busy&&!state.pending&&!state.refreshRequired?()=>{session.changeEquipment(one.id,"equip").catch(report);}:null,end:()=>{trial=null;drawHall();}}:null});
  };

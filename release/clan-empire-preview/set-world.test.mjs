@@ -4,7 +4,7 @@ import {MYTHIC,NO_ITEM,breakOf,isAnvil,isForgeReceipt,makeTime,recipeOf,saleOf,s
 import {itemName,setName} from "./item-names.mjs";
 import {filterBag,itemPower} from "./inventory-view.mjs";
 import {image} from "../../server/clan-empire/render-alpha.mjs";
-import {campLayers,campSeat,campWolf,portraitWolf,wolfLayers} from "./wolf-gear.mjs";
+import {HIDEABLE,campCrest,campLayers,campSeat,campWolf,hiddenGear,hideGear,portraitWolf,shownGear,wolfLayers} from "./wolf-gear.mjs";
 import {portrait} from "./players-world.mjs";
 const here=p=>new URL(p,import.meta.url);
 test("six sets of eight pieces, each a thing of its own",()=>{
@@ -29,11 +29,40 @@ test("any mix of the pieces, standing and sitting, finds every picture, and the 
   // Changing one thing never changes the look of another: each worn thing keeps its own set in both poses.
   for(const i of items){const look=lookOf(i);assert.ok(stand.some(l=>l.slot===i.slot&&l.name.startsWith(i.slot+"_"+look)));if(!["helmet","shield"].includes(i.slot))assert.ok(sit.some(l=>l.slot===i.slot&&l.name.startsWith(i.slot+"_"+look)));}
   for(const l of stand)see(portraitWolf(form,l.name));for(const l of sit)see(campWolf(form,l.name));see(campSeat(form,items));
+  const crest=campCrest(form,items);for(const k of ["lining","helmet","shield"])if(crest[k])see(crest[k].path);
   assert.ok(stand.length<=7&&sit.length<=7);
  }
  // Nothing of the sets lies on the server unused.
  const {readdirSync}=await import("node:fs"),part=new RegExp("_(?:"+SET_IDS.join("|")+")");
  for(const dir of ["assets/scenes/wolf","assets/characters/wolf/gear"])for(const f of readdirSync(here(dir),{recursive:true}))if(part.test(f))assert.ok(used.has(dir+"/"+f),f);
+});
+test("helmet and shield in the camp: every look on every wolf, each in its place",()=>{
+ const looks=[...SET_IDS,"common","uncommon","rare","epic","legendary"],on=(slot,look)=>SET_IDS.includes(look)?{templateId:slot+"_"+look,slot,rarity:SETS[look].rarity,equipped:true}:{slot,rarity:look,equipped:true},num=s=>Number(s.replace("%",""));
+ for(const form of ["black","silver","shadow","marked"]){
+  assert.deepEqual(campCrest(form,[]),{helmet:null,lining:null,cut:"",shield:null});
+  for(const look of looks){
+   const {helmet,shield,lining,cut}=campCrest(form,[on("helmet",look),on("shield",look)]);
+   for(const p of [helmet.path,shield.path])assert.ok(existsSync(here(p))&&image.test(p.slice(2)),p);
+   assert.equal(!!lining,["moon","shade"].includes(look));assert.equal(cut==="",["lord","emperor"].includes(look),look);
+   // The head is only cut above the shoulders and right of the mane; bow and fur of the armour stay.
+   if(cut){const pts=cut.slice(8,-1).split(",").map(p=>p.split(" ").map(num));assert.ok(pts.every(p=>p.length===2&&p.every(Number.isFinite)));assert.ok(pts.slice(2,-3).every(([x,y])=>x>=41.6&&x<=67&&y>2&&y<=21.35),look);}
+   assert.ok(num(helmet.at.top)>=0&&num(shield.at.left)<0);
+   // Shields are the ones of the hall, no second copy lies in the camp.
+   assert.match(shield.path,/characters\/wolf\/gear/);
+  }
+ }
+ assert.equal(campCrest("black",[{...on("helmet","fenrir"),equipped:false}]).helmet,null);
+});
+test("a hidden helmet stays worn: only the pictures leave it out, and the choice is kept",()=>{
+ const kept=new Map(),storage={getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v),removeItem:k=>kept.delete(k)},win={localStorage:storage};
+ const items=[{id:"1",slot:"helmet",rarity:"rare",equipped:true},{id:"2",slot:"shield",rarity:"rare",equipped:true},{id:"3",slot:"helmet",rarity:"epic",equipped:false},{id:"4",slot:"boots",rarity:"epic",equipped:true}],before=structuredClone(items);
+ assert.equal(shownGear(items,win),items);
+ hideGear(win,"helmet",true);assert.deepEqual(shownGear(items,win).map(i=>i.id),["2","3","4"]);assert.deepEqual(items,before);
+ hideGear(win,"boots",true);assert.deepEqual(hiddenGear(win),["helmet"]);
+ hideGear(win,"shield",true);assert.deepEqual(hiddenGear({localStorage:storage}),[...HIDEABLE]);
+ hideGear(win,"helmet",false);hideGear(win,"shield",false);assert.equal(kept.size,0);assert.equal(shownGear(items,win),items);
+ // Without a memory of the device the choice holds for this visit.
+ const shut={get localStorage(){throw Error("blocked");}};assert.deepEqual(hiddenGear(shut),[]);hideGear(shut,"shield",true);assert.deepEqual(hiddenGear(shut),["shield"]);assert.deepEqual(hiddenGear(undefined),[]);
 });
 test("a hood or a crown leaves the face open, a helmet hides it; the fight and the list borrow a painted look",()=>{
  const wear=set=>SET_CATALOG.filter(i=>i.set===set).map(i=>({templateId:i.id,slot:i.slot,rarity:i.rarity,equipped:true})),armor=set=>wolfLayers(wear(set)).find(l=>l.slot==="armor").name;

@@ -125,11 +125,16 @@ body[data-view=hero] .game-layout #character-panel{margin:0 calc(50% - 50vw/var(
 .hall-tabs{position:relative;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr) minmax(0,5fr);gap:4px;margin:0 0 12px}
 .closed-alpha #character-panel .hall-tabs button{min-width:0;min-height:48px;padding:4px;font:14px var(--text);overflow-wrap:anywhere}
 @media(min-width:600px){.hall-stage{-webkit-mask:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000);mask:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000)}}
+/* The two switches stand under the tabs with the worn things. */
+.hall-seen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:0 16px;margin:0 0 12px}
+.closed-alpha #character-panel .hall-seen label{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;font:16px var(--text);color:#e0cba2}
+.closed-alpha #character-panel .hall-seen input{width:24px;height:24px;margin:0;flex:none;accent-color:#8f5be0}
 .hall-power{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .hall-power .stat{display:grid;gap:4px;text-align:center;border:1px solid transparent;border-image:url(./assets/ui/shelf.webp) 40 fill/12px stretch;background:none}
 .hall-power span{font-size:14px;color:#c3b292}.hall-power b{font:20px var(--text);color:#e9cf90}
 body[data-view=hero][data-hall]:not([data-hall=leader]) :is(#name,#rpg-personal-title,#level,.hall-power,#hero-services,#bars),
 body[data-view=hero][data-hall]:not([data-hall=stats]) :is(#stats,#wolf-paths),
+body[data-view=hero][data-hall]:not([data-hall=gear]) .hall-seen,
 body[data-view=hero][data-hall]:not([data-hall=gear]) #inventory-panel{display:none}
 .hall-trial{position:absolute;inset:auto 0 8px;margin:auto;width:min(94%,520px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;text-align:center}
 .hall-trial{scroll-margin-bottom:88px}.hall-trial[hidden]{display:none}.hall-trial span{grid-column:1/-1;color:#ffe19a;text-shadow:0 0 4px #000,0 1px 3px #000}

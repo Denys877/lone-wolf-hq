@@ -35,7 +35,7 @@ const texts={
  ru:{title:"Как играть",next:"Дальше",done:"Первые шаги пройдены!",
   aim:["Цель игры","Ты начинаешь одиноким волком. Прокачай героя, подними логово, собери воинов и вступи в клан. Главная цель: вместе с кланом взять дворец в центре карты и удержать его."],
   law:"Правила игры",laws:[
-   ["🐺 Герой","Опыт за победы поднимает уровень, а с ним здоровье, силу, защиту и выносливость. Проиграл бой: теряешь здоровье, но не вещи и не уровень."],
+   ["🐺 Герой","Опыт за победы поднимает уровень, а с ним здоровье, силу, защиту и выносливость. Проиграл бой: теряешь здоровье, но не вещи и не уровень. Шлем и щит видны на волке и в лагере. Чтобы их скрыть, открой Зал Вожака, вкладка «Экипировка»: характеристики сохранятся."],
    ["📗 Два вида опыта",`Это разные вещи. Просто «Опыт» поднимает уровень героя. Его дают победы на охоте и задания. «Опыт охотника» уровень не поднимает, он растит ранг охотника, всего рангов ${RANK.most}. Его дают лесные охоты, за опасного зверя больше, и немного даже за поражение. Для первого ранга нужно ${RANK.first}, для второго ${RANK.second}. Ранг помогает читать следы и попадать по зверю и открывает опасные охоты: третья требует уровень героя ${third[0]} и ранг ${third[1]}, четвёртая ${fourth[0]} и ${fourth[1]}, пятая ${fifth[0]} и ${fifth[1]}. У командиров опыт свой, они получают его за вылазки.`],
    ["🏠 Логово",`Уровень логова открывает остальные постройки. Золото, дерево и материалы добывай на охоте, вылазках и карте. Когда частокол достроен, ты автоматически получаешь ${WALL_PRIZE} кристалла. Если он уже стоит, награда придёт при входе. За улучшения кристаллы не дают.`],
    ["⚔️ Воины",`В поход идут минимум ${MIN_MARCH} воина. Раненые лечатся и возвращаются в строй. Лишних можно расформировать: «Казармы», вкладка «Воины». Они уйдут навсегда, плата за них не вернётся.`],
@@ -100,7 +100,7 @@ const texts={
  uk:{title:"Як грати",next:"Далі",done:"Перші кроки пройдено!",
   aim:["Мета гри","Ти починаєш самотнім вовком. Прокачай героя, підніми лігво, збери воїнів і вступи до клану. Головна мета: разом із кланом узяти палац у центрі мапи й утримати його."],
   law:"Правила гри",laws:[
-   ["🐺 Герой","Досвід за перемоги піднімає рівень, а з ним здоров’я, силу, захист і витривалість. Програв бій: втрачаєш здоров’я, але не речі й не рівень."],
+   ["🐺 Герой","Досвід за перемоги піднімає рівень, а з ним здоров’я, силу, захист і витривалість. Програв бій: втрачаєш здоров’я, але не речі й не рівень. Шолом і щит видно на вовкові й у таборі. Щоб їх сховати, відкрий Залу Ватажка, вкладка «Спорядження»: характеристики збережуться."],
    ["📗 Два види досвіду",`Це різні речі. Просто «Досвід» піднімає рівень героя. Його дають перемоги на полюванні та завдання. «Досвід мисливця» рівень не піднімає, він підвищує ранг мисливця, усього рангів ${RANK.most}. Його дають лісові полювання, за небезпечного звіра більше, і трохи навіть за поразку. Для першого рангу потрібно ${RANK.first}, для другого ${RANK.second}. Ранг допомагає читати сліди й влучати по звіру та відкриває небезпечні полювання: третє потребує рівень героя ${third[0]} і ранг ${third[1]}, четверте ${fourth[0]} і ${fourth[1]}, п’яте ${fifth[0]} і ${fifth[1]}. У командирів досвід свій, вони отримують його за вилазки.`],
    ["🏠 Лігво",`Рівень лігва відкриває інші споруди. Золото, дерево й матеріали добувай на полюванні, вилазках і мапі. Коли частокіл добудовано, ти автоматично отримуєш ${WALL_PRIZE} кристали. Якщо він уже стоїть, нагорода надійде під час входу. За поліпшення кристалів не дають.`],
    ["⚔️ Воїни",`У похід ідуть щонайменше ${MIN_MARCH} воїни. Поранені лікуються й повертаються до строю. Зайвих можна розформувати: «Казарми», вкладка «Воїни». Вони підуть назавжди, плата за них не повернеться.`],
@@ -165,7 +165,7 @@ const texts={
  en:{title:"How to play",next:"Next",done:"First steps complete!",
   aim:["Aim of the game","You start as a lone wolf. Train your hero, raise your lair, gather warriors and join a clan. The main aim: take the palace in the middle of the map with your clan and hold it."],
   law:"Rules of the game",laws:[
-   ["🐺 Hero","Victories give experience and levels, and with them health, strength, defense and endurance. A lost battle costs health, never items or levels."],
+   ["🐺 Hero","Victories give experience and levels, and with them health, strength, defense and endurance. A lost battle costs health, never items or levels. The helmet and the shield are seen on the wolf in the camp too. To hide them, open the Leader’s Hall, tab “Equipment”: the stats stay the same."],
    ["📗 Two kinds of experience",`They are different things. Plain “Experience” raises the level of the hero. It comes from hunting victories and quests. “Hunter XP” does not raise the level, it raises your hunter rank, ${RANK.most} ranks in all. It comes from forest hunts, more for a dangerous beast, and a little even after a defeat. The first rank needs ${RANK.first}, the second ${RANK.second}. The rank helps you read tracks and hit the beast, and it opens dangerous hunts: the third needs hero level ${third[0]} and rank ${third[1]}, the fourth ${fourth[0]} and ${fourth[1]}, the fifth ${fifth[0]} and ${fifth[1]}. Commanders have experience of their own and earn it on expeditions.`],
    ["🏠 Lair",`The level of the lair opens the other buildings. Find gold, wood and materials on hunts, raids and the map. Finishing the palisade automatically earns ${WALL_PRIZE} crystals. If yours is already built, you get them at login. Upgrades give no extra crystals.`],
    ["⚔️ Warriors",`At least ${MIN_MARCH} warriors go on a march. The wounded heal and return. Spare ones can be dismissed: Barracks, the Warriors tab. They leave for good and nothing is paid back.`],
@@ -230,7 +230,7 @@ const texts={
  ar:{title:"كيف تلعب",next:"التالي",done:"اكتملت الخطوات الأولى!",
   aim:["هدف اللعبة","تبدأ ذئبًا وحيدًا. قوِّ البطل، وطوّر العرين، واجمع المحاربين، وانضم إلى عشيرة. الهدف الأكبر: الاستيلاء مع العشيرة على القصر في وسط الخريطة والاحتفاظ به."],
   law:"القواعد",laws:[
-   ["🐺 البطل","الانتصارات تعطي خبرة ومستويات، فتزداد الصحة والقوة والدفاع والتحمل. الهزيمة تأخذ الصحة فقط، ولا تأخذ الأغراض ولا المستويات أبدًا."],
+   ["🐺 البطل","الانتصارات تعطي خبرة ومستويات، فتزداد الصحة والقوة والدفاع والتحمل. الهزيمة تأخذ الصحة فقط، ولا تأخذ الأغراض ولا المستويات أبدًا. تظهر الخوذة والدرع على الذئب في المخيم أيضًا. لإخفائهما افتح قاعة القائد، تبويب «العتاد»، وتبقى الصفات كما هي."],
    ["📗 نوعان من الخبرة",`هما شيئان مختلفان. «الخبرة» العادية ترفع مستوى البطل، وتأتي من انتصارات الصيد ومن المهام. «خبرة الصياد» لا ترفع المستوى، بل ترفع رتبة الصياد، وعدد الرتب ${RANK.most}. تأتي من صيد الغابة، وتزيد مع خطر الوحش، ويأتي القليل منها حتى بعد الهزيمة. الرتبة الأولى تحتاج إلى ${RANK.first}، والثانية إلى ${RANK.second}. تساعد الرتبة على قراءة الآثار وإصابة الوحش، وتفتح الصيد الخطر: الثالث يحتاج إلى بطل بمستوى ${third[0]} ورتبة ${third[1]}، والرابع ${fourth[0]} و${fourth[1]}، والخامس ${fifth[0]} و${fifth[1]}. للقادة خبرة خاصة بهم من الحملات.`],
    ["🏠 العرين",`مستوى العرين يفتح بقية الأبنية. الذهب والخشب والمواد من الصيد والحملات والخريطة. إتمام السور يمنحك تلقائيًا من البلورات: ${WALL_PRIZE}. إن كان سورك مبنيًا من قبل، تنالها عند الدخول. الترقيات لا تعطي بلورات أخرى.`],
    ["⚔️ المحاربون",`أقل عدد للخروج: ${MIN_MARCH} محاربين. الجرحى يتعافون ويعودون. يمكن تسريح الزائدين: الثكنة، صفحة «المحاربون». يرحلون إلى الأبد ولا يعود شيء.`],
@@ -295,7 +295,7 @@ const texts={
  zh:{title:"游戏帮助",next:"下一步",done:"第一步都完成了！",
   aim:["游戏目标","你从一只孤狼开始。锻炼英雄，发展巢穴，召集战士，加入氏族。最大的目标：和氏族一起夺取地图中央的宫殿，并守住它。"],
   law:"游戏规则",laws:[
-   ["🐺 英雄","胜利带来经验和等级，生命、力量、防御和耐力也随之提高。战败只损失生命，从不损失物品和等级。"],
+   ["🐺 英雄","胜利带来经验和等级，生命、力量、防御和耐力也随之提高。战败只损失生命，从不损失物品和等级。头盔和盾牌在营地里也看得见。想隐藏它们，打开首领大厅的“装备”页，属性保持原样。"],
    ["📗 两种经验",`它们是不同的东西。普通的“经验”提升英雄等级，来自狩猎胜利和任务。“猎人经验”不提升等级，它提升猎人级别，一共${RANK.most}级。它来自森林狩猎，野兽越危险给得越多，战败也有一点。第一级需要${RANK.first}，第二级需要${RANK.second}。级别能帮你辨认足迹、击中野兽，还会开放危险狩猎：第三种需要英雄${third[0]}级和猎人级别${third[1]}，第四种需要${fourth[0]}和${fourth[1]}，第五种需要${fifth[0]}和${fifth[1]}。指挥官有自己的经验，靠远征获得。`],
    ["🏠 巢穴",`巢穴等级会开放其他建筑。金币、木材和材料来自狩猎、远征和地图。建好木栅栏自动获得${WALL_PRIZE}水晶。如果你早已建好，登录时就会收到。升级不再给水晶。`],
    ["⚔️ 战士",`出征至少需要${MIN_MARCH}名战士。伤员会痊愈归队。多余的可以遣散：兵营里的“战士”页。他们会永远离开，什么都不退回。`],
@@ -360,7 +360,7 @@ const texts={
  fr:{title:"Comment jouer",next:"Suivant",done:"Premiers pas terminés !",
   aim:["Le but du jeu","Tu commences en loup solitaire. Entraîne ton héros, développe ton repaire, rassemble des guerriers et rejoins un clan. Le grand but : prendre avec ton clan le palais au milieu de la carte et le garder."],
   law:"Règles du jeu",laws:[
-   ["🐺 Le héros","Les victoires donnent de l’expérience et des niveaux, et avec eux de la santé, de la force, de la défense et de l’endurance. Une défaite coûte de la santé, jamais d’objets ni de niveaux."],
+   ["🐺 Le héros","Les victoires donnent de l’expérience et des niveaux, et avec eux de la santé, de la force, de la défense et de l’endurance. Une défaite coûte de la santé, jamais d’objets ni de niveaux. Le casque et le bouclier se voient aussi au camp. Pour les cacher, ouvre la Salle du Chef, onglet « Équipement » : les attributs restent les mêmes."],
    ["📗 Deux sortes d’expérience",`Ce sont deux choses différentes. L’« Expérience » tout court augmente le niveau du héros. Elle vient des chasses gagnées et des quêtes. L’« Exp. de chasseur » n’augmente pas le niveau : elle augmente ton rang de chasseur, ${RANK.most} rangs en tout. Elle vient des chasses en forêt, davantage pour une bête dangereuse, et un peu même après une défaite. Le premier rang demande ${RANK.first}, le deuxième ${RANK.second}. Le rang aide à lire les traces et à toucher la bête, et il ouvre les chasses dangereuses : la troisième demande un héros de niveau ${third[0]} et le rang ${third[1]}, la quatrième ${fourth[0]} et ${fourth[1]}, la cinquième ${fifth[0]} et ${fifth[1]}. Les commandants ont leur propre expérience et la gagnent en expédition.`],
    ["🏠 Le repaire",`Le niveau du repaire ouvre les autres bâtiments. Cherche l’or, le bois et les matériaux à la chasse, en expédition et sur la carte. Terminer la palissade rapporte automatiquement ${WALL_PRIZE} cristaux. Si la tienne est déjà construite, tu les reçois en entrant dans le jeu. Les améliorations ne donnent pas d’autres cristaux.`],
    ["⚔️ Les guerriers",`Il faut au moins ${MIN_MARCH} guerriers pour une marche. Les blessés guérissent et reviennent. On peut renvoyer ceux en trop : Caserne, onglet Guerriers. Ils partent pour toujours et rien n’est remboursé.`],

@@ -84,7 +84,8 @@ test("the painting follows the den and fits any screen; the wolf wears exactly w
  assert.equal(campSeat("marked",[]),"./assets/scenes/wolf/black-log-body.webp");assert.equal(campSeat("shadow",worn("epic")),"./assets/scenes/wolf/silver-log-armor_epic.webp");
  for(const form of ["black","silver","shadow","marked"])for(const set of [[],...["common","uncommon","rare","epic","legendary"].map(worn)])await access(new URL(campSeat(form,set),import.meta.url));
  const scene=await readFile(new URL("./camp-scene.mjs",import.meta.url),"utf8"),css=await readFile(new URL("./home.css",import.meta.url),"utf8");
- assert.match(scene,/hero:\[figure\]/);assert.ok(scene.indexOf('"camp-seat"')<scene.indexOf('"camp-wolf"'));assert.doesNotMatch(css,/camp-seat[^{]*\.camp-(?:lit|hello)/);
+ assert.match(css,/\.camp-wolf>div\{position:absolute;inset:0\}/,"the line of a helmet needs a sheet of full size");
+ assert.match(scene,/hero:\[figure,guard\]/);assert.ok(scene.indexOf('"camp-seat"')<scene.indexOf('"camp-wolf"'));assert.doesNotMatch(css,/camp-seat[^{]*\.camp-(?:lit|hello)/);
  for(const n of [0,1,2,3])for(const path of ["./assets/scenes/camp-"+n+".webp",campBag])await access(new URL(path,import.meta.url));
 });
 

@@ -93,5 +93,6 @@ test("the code of the game stays light",async()=>{
  // 754 with the sets (752 measured): forty eight pieces and their rules 2, the page of collections and the mythic frame 3, names and help in six languages 3.
  // 766 with the panel of the wolves led by the server (764 measured): six languages of it, fetched only for an owner, and one rule of the game.
  // 781 with the wide screens (779 measured): the looks of tablets and computers 8, the interface size, the full screen and the keyboard 5, words and help in six languages the rest.
- assert.ok(total<=781,"compressed KB: "+total);
+ // 784 with helmets and shields in the camp (782 measured): their places on the four wolves and the two switches.
+ assert.ok(total<=784,"compressed KB: "+total);
 });
