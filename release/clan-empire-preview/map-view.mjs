@@ -23,7 +23,7 @@ import {prizeText,fortAlarm,fortCard,fortReport,fortTrip,fortWords} from "./fort
 import {iconNode} from "./camp-art.mjs";
 import {duration} from "./lair-view.mjs";
 import {createReports} from "./map-door.mjs";
-import {alarmWords,createAlarm,defenseCard} from "./map-alarm.mjs";
+import {alarmWords,createAlarm,defenseCard,defenseSum} from "./map-alarm.mjs";
 import {spread} from "./map-tags.mjs";
 import {confirmPay,rainOffer,serviceWords} from "./services.mjs";
 import {armyMessage,lootText,unitNames} from "./army-view.mjs";
@@ -555,7 +555,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
   const aw=alarmWords(language);
   if(picked.guard){
    const g=post();
-   update=defenseCard({add,button,language,units:a.units,names:unitNames(language),wall:snapshot.lair.wall,guards:()=>guardList({add,guards:own().guards,now:clock(),language,t}),clan:!!world?.clan?.role,threats:threatsAt,open,
+   update=defenseCard({add,button,language,units:a.units,names:unitNames(language),wall:snapshot.lair.wall,defense:own().defense,guards:()=>guardList({add,guards:own().guards,now:clock(),language,t}),clan:!!world?.clan?.role,threats:threatsAt,open,
     back:g&&g.end===undefined?()=>{const b=button("🐺 "+marchWords(language).call+": "+g.name,()=>{b.disabled=false;recall(()=>{pick(null);void order("guard-back").then(why=>{if(why){refusal="guard:"+why;tick();}void load();});});},busy);return b;}:null});
    tick();return;
   }
@@ -588,7 +588,7 @@ export function mountMap({doc,read,act,open,share=null,onError=()=>{},reports=cr
    const free=own().moved===false;add("h2",sv.move);add("p",tied()?mv.out+" "+mv.ties.filter((_,i)=>ties()[i]).join("; ")+".":picked.close?mv.close:picked.bad?mv.bad:mv.how);
    add("p",sv.cost+": "+(free?sv.free:price()+" 💎 · "+sv.have+": "+snapshot.wallet.crystals+" 💎"),"world-facts");
   }
-  else if(picked.me){add("h2",t.mine[0]);add("p","🏰 "+aw.den+": "+picked.level+" · "+looks(language)[lookOf(picked.level)-1],"world-facts");add("p","🐺 "+aw.hero+": "+snapshot.character.level,"world-facts");add("p",t.mine[1]+" 📍 "+spell(own().home));if(own().strikes){reports(add);guardList({add,guards:own().guards,now:clock(),language,t});} {const end=burning(),offer=end>clock()&&rainOffer(doc,end,{snapshot,language,run:order,onError});if(offer){const line=add("p","","world-facts");update=n=>{line.textContent="🔥 "+sv.burns+" "+left(end,n);};button(offer.label,offer.go,busy);}}
+  else if(picked.me){add("h2",t.mine[0]);add("p","🏰 "+aw.den+": "+picked.level+" · "+looks(language)[lookOf(picked.level)-1],"world-facts");add("p","🐺 "+aw.hero+": "+snapshot.character.level,"world-facts");if(own().defense){const d=defenseSum(own().defense,language);add("p",d.total,"defense-total");for(const text of d.parts)add("p",text,"world-facts");if(d.extra)add("p",d.extra,"march-note");}add("p",t.mine[1]+" 📍 "+spell(own().home));if(own().strikes){reports(add);guardList({add,guards:own().guards,now:clock(),language,t});} {const end=burning(),offer=end>clock()&&rainOffer(doc,end,{snapshot,language,run:order,onError});if(offer){const line=add("p","","world-facts");update=n=>{line.textContent="🔥 "+sv.burns+" "+left(end,n);};button(offer.label,offer.go,busy);}}
    if(!own().moved){add("p",t.moveOnce);button(sv.pick,()=>choose(),busy);}else if(price())button(sv.move+" · "+price()+" 💎",()=>choose(),busy);button(t.enter,()=>open("home"));}
   else if(picked.free){
    const cell=picked.cell,go=command=>{choosing=false;pick(null);void order(command).then(why=>{if(why){refusal=why;tick();}});};

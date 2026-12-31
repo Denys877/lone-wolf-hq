@@ -4,7 +4,7 @@ import {read} from "./live-files.mjs";
 import {along,route} from "./map-ground.mjs";
 import {progress} from "./map-view.mjs";
 import {packOf,showing,veil,veils,workOf} from "./map-squads.mjs";
-import {alarmWords,countdown} from "./map-alarm.mjs";
+import {alarmWords,countdown,defenseSum} from "./map-alarm.mjs";
 import {spread} from "./map-tags.mjs";
 import {ROADS,aidTrip,marchWords} from "./map-march.mjs";
 import {mistIn} from "./map-weather.mjs";
@@ -136,4 +136,8 @@ test("plates of close lairs never cover each other and the own one stays",()=>{
 test("the clock of an attack counts to the second",()=>{
  assert.deepEqual([1498000,1497001,60000,59999,1000,1,0,-5,3849000].map(countdown),["24:58","24:58","01:00","01:00","00:01","00:01","00:00","00:00","1:04:09"]);
  const keys=Object.keys(alarmWords("ru"));for(const l of ["uk","en","fr","zh","ar"]){assert.deepEqual(Object.keys(alarmWords(l)),keys);assert.ok(Object.values(alarmWords(l)).every(Boolean));}
+});
+test("the card tells how much of the help counts",()=>{
+ const d=defenseSum({own:45,help:300},"en");assert.match(d.total,/ 90$/);assert.match(d.parts[1],/\+45 .* 45 .* 300$/);assert.ok(d.extra);
+ const all=defenseSum({own:435,help:300},"en");assert.match(all.total,/ 735$/);assert.match(all.parts[1],/\+300 .* 435$/);assert.equal(all.extra,"");
 });

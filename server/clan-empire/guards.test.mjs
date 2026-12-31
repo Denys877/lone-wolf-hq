@@ -4,7 +4,7 @@ import {randomUUID} from "node:crypto";
 import {cleanLair,lairView,newLair} from "./lair/rules.mjs";
 import {emptyArmy,headcount,total} from "./lair/army.mjs";
 import {newHome} from "./lair/map.mjs";
-import {applyStrikes,defenders,guardRows,guardsView,strikeRows,threatsOf} from "./lair/strikes.mjs";
+import {applyStrikes,defenders,defenseView,guarded,guardsAt,guardRows,guardsView,strikeRows,threatsOf} from "./lair/strikes.mjs";
 import {districtTx,freeCells} from "./district-fixture.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
@@ -28,7 +28,7 @@ function world(...setups){
    saveRival:async(key,v)=>{assert.ok(p.lair.army.strike.v===key&&p.lair.army.strike.there<=w.now);save(of(key),v);},saveGuarded:async(key,v)=>{assert.ok(p.lair.army.guard.v===key&&p.lair.army.guard.end<=w.now);save(of(key),v);}};
   const act=createLairService({random:()=>w.roll,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(p.old?{...tx,saveGuarded:undefined}:tx)}});
   p.act=(command,requestId=randomUUID())=>act({proof:"p",command,requestId});
-  p.view=()=>{const raw=at(p.key),rows=strikeRows(raw);return validateLair(lairView(applyStrikes(cleanLair(p.lair),rows,w.now),w.now,1,undefined,undefined,{map:true,threats:threatsOf(rows,w.now),guards:s=>guardsView(s,guardRows(raw),w.now)}));};
+  p.view=()=>{const raw=at(p.key),rows=strikeRows(raw);return validateLair(lairView(applyStrikes(cleanLair(p.lair),rows,w.now),w.now,1,undefined,undefined,{map:true,threats:threatsOf(rows,w.now),guards:s=>guardsView(s,guardRows(raw),w.now),defense:s=>defenseView(s,guardRows(raw),w.now)}));};
   p.sum=()=>total(p.lair.army.units)+p.lair.army.hurt.reduce((n,h)=>n+total(h.units),0)+(p.lair.army.guard?total(p.lair.army.guard.units):0);
  });
  return w;
@@ -91,4 +91,11 @@ test("refusals cost nothing",async()=>{
  // A host whose lair cannot be read never keeps somebody else's squad.
  await d.act("guard-back");w.now=T+5*HOUR;const good=b.lair;b.lair={...good,v:9};assert.equal((await d.act("guard-home")).wounded,0);assert.equal(d.sum(),20);assert.equal(b.lair.v,9);
  assert.equal(STRIKE.den,3);
+});
+
+test("the owner sees the defense in the numbers of the battle: help counts up to the own one",()=>{
+ const T=1e12,g=(id,defense,there,extra={})=>({id,name:id,units:{scout:0,guard:defense/10,fang:0},defense,there,...extra}),lair=(guard)=>({...newLair(T),levels:{den:3,sawmill:1,store:1,barracks:5},army:{...emptyArmy(),units:{scout:0,guard,fang:0}},map:{home:1,moved:true}});
+ for(const [n,rows,own,help] of [[0,[g("a",300,T)],45,300],[30,[g("a",300,T)],435,300],[0,[],45,0],[0,[g("a",300,T+1)],45,0],[0,[g("a",300,T-9,{gone:T})],45,0]]){
+  const s=lair(n),v=defenseView(s,rows,T);assert.deepEqual(v,{own,help});assert.equal(v.own+Math.min(v.own,v.help),guarded(s,guardsAt(s,rows,T)));
+ }
 });

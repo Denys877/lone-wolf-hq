@@ -219,11 +219,12 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .soon>.raid-light,.soon>.raid-pill>.raid-light{background:#ff4a38;box-shadow:0 0 8px #ff4a38;animation:raid-soon 1s ease-in-out infinite}
 @keyframes raid-soon{50%{opacity:.35;transform:scale(1.5)}}
 @media (prefers-reduced-motion:reduce){.raid-light{animation:none!important}}
+.world-card .defense-total{margin:4px 0;color:#ffe29a}
 .march-head{display:flex;align-items:center;gap:12px;margin:0 48px 8px 0;--pl-face:48px}
 .march-head .pl-face{flex:none}
 .march-head>div{display:grid;min-width:0;overflow-wrap:anywhere}
 .world-card .march-bar{margin:0 0 4px}
-.world-card .march-note{margin:8px 0 0;color:#b9b09b;font-size:.75rem}
+.world-card .march-note{margin:8px 0;color:#b9b09b;font-size:.75rem}
 .world-card .march-bar::-webkit-progress-value{background:var(--trip)}
 .world-card .march-bar::-moz-progress-bar{background:var(--trip)}
 .world-card .world-two button{margin:0}

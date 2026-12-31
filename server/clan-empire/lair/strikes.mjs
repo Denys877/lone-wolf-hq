@@ -94,5 +94,8 @@ export function returnStrike(s,k,out,now){
 // The squad is home again: the host forgets it and its owner heals the wounded.
 export function dismiss(host,id){const {[id]:_,...helped}=host.map.helped??{};return {...host,map:{...host.map,helped}};}
 export const guardsView=(s,guards,now)=>guards.filter(g=>g.gone===undefined||now<g.gone).map(g=>({name:g.name,n:Math.max(0,total(g.units)-wounds(s,g.id)),there:g.there}));
+// For the owner of the lair only: its own defense and the whole strength of the help that has already come.
+// The battle counts them the same way, see guarded(): never more help than the own defense.
+export const defenseView=(s,guards,now)=>({own:defenders(s),help:guardsAt(s,guards,now).reduce((n,g)=>n+g.force,0)});
 export const threatsOf=(rows,now)=>rows.filter(r=>r.strike.there>now).map(r=>({name:r.name,there:r.strike.there}));
 export const unitList=u=>UNITS.map(id=>u[id]);

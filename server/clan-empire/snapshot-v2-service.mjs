@@ -5,7 +5,7 @@ import {buildAtomicSnapshot} from "./snapshot-service.mjs";
 import {BOSSES} from "./boss.mjs";
 import {hunterView} from "./wilds/view.mjs";
 import {cleanLair,lairView} from "./lair/rules.mjs";
-import {LAIR_STRIKES_SQL,applyStrikes,guardRows,guardsView,strikeRows,threatsOf} from "./lair/strikes.mjs";
+import {LAIR_STRIKES_SQL,applyStrikes,defenseView,guardRows,guardsView,strikeRows,threatsOf} from "./lair/strikes.mjs";
 import {PRICES} from "./prices.mjs";
 import {SIPS} from "../../release/clan-empire-preview/flame.mjs";
 import {QUESTS,questStatus} from "./quests.mjs";
@@ -120,7 +120,7 @@ export function createSnapshotV2Service({readSips,reconcileLair,verifySession,qu
     if(clans&&await guardsAvailable())guards=found.rows[0].strikes;
    }
    // A damaged lair must never keep a player out of the rest of the game.
-   try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at,snapshot.wallet.gold):state.rows[0].state,at,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses,{map,bosses,clans,...(raids?{threats:threatsOf(raids,at),...(guards?{guards:s=>guardsView(s,guardRows(guards),at)}:{})}:{})})};}
+   try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at,snapshot.wallet.gold):state.rows[0].state,at,snapshot.character.level,snapshot.inventory.stats,snapshot.bosses,{map,bosses,clans,...(raids?{threats:threatsOf(raids,at),defense:s=>defenseView(s,guardRows(guards??[]),at),...(guards?{guards:s=>guardsView(s,guardRows(guards),at)}:{})}:{})})};}
    catch{console.error("LAIR_STATE_INVALID");}
    if(!reconciled&&reconcileLair&&snapshot.lair?.founded&&
       (lairState.welcomeDue===true||snapshot.lair.wall.level>0&&!lairState.wallPaid)){

@@ -135,7 +135,7 @@ export function buildBlock(s,id,heroLevel){
  if(cost.den?s.levels.den<cost.den:id!=="den"&&s.levels[id]>=s.levels.den)return "den";
  return null;
 }
-export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,guards,bosses=false,clans=false}={}){
+export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,guards,defense,bosses=false,clans=false}={}){
  const saved=cleanLair(raw);
  if(!saved)return {founded:false,...(clans?{clans:true}:{})};
  const s=settleLair(saved,now);
@@ -155,7 +155,7 @@ export function lairView(raw,now,heroLevel,stats,wins,{map=false,threats,guards,
    ...(bosses?{boss:s.map.boss?{n:s.map.boss.n,tries:s.map.boss.hits.length,
     // Only a round that is over by the clock; an early victory shows on the map.
     reward:[s.map.boss,s.map.boss.prev].some(r=>r&&!r.paid&&r.n>=bossRound(now).n-1&&now>=BOSS.epoch+r.n*BOSS.period+BOSS.awake)}:{n:0,tries:0,reward:false}}:{}),
-   ...(threats?{strikes:true,threats,shield:s.map.shield??0,...(s.map.fire>now?{fire:s.map.fire}:{}),log:(s.map.log??[]).slice(0,5),spy:s.map.spy??null,...(guards?{guards:guards(s)}:{})}:{})}:{home:null}}:{}),
+   ...(threats?{strikes:true,threats,shield:s.map.shield??0,...(s.map.fire>now?{fire:s.map.fire}:{}),log:(s.map.log??[]).slice(0,5),spy:s.map.spy??null,...(guards?{guards:guards(s)}:{}),...(defense?{defense:defense(s)}:{})}:{})}:{home:null}}:{}),
   // Kept apart from "buildings": pages opened before the barracks expect three.
   buildings:BUILDINGS.map(building),wall:{...building("wall"),traps:s.traps??0,room:TRAPS_PER*s.levels.wall},
   // Counted by the database together with the lair, so an older one shows no market.
