@@ -49,7 +49,7 @@ const handle=createCharacterApi({
  // This base has no anvil of the alpha: the order of the screen goes to the quick upgrade of the
  // same receipts. The anvil itself is checked by render-alpha-forge.integration.mjs.
  forgeWorkService:async({proof,action,itemId,requestId})=>{
-  assert.equal(action,"upgrade:0");
+  assert.match(action,/^upgrade:[01]$/);
   const r=await quick({proof,itemId,requestId});
   return {itemId:r.itemId,action,upgrade:r.upgrade,until:0,goldPaid:r.goldPaid,materials:{}};
  },
@@ -167,7 +167,7 @@ try{
  // Three different endpoints compete for the same final 100 gold.
  await sql`select clan_empire.apply_wallet_event(${id},'ci:recovery:reserve',-215,0)`;
  const devices=[open(new Map()),open(new Map()),open(new Map())];
- const actions=[["forge",purchase.itemId],["potion","health","buy"],["purchase","weapon_common"]];
+ const actions=[["forge","upgrade:1@"+purchase.itemId],["potion","health","buy"],["purchase","weapon_common"]];
  await Promise.all(devices.map(d=>d.session.refresh()));
  const countDebits=async()=>Number((await sql`select count(*) as n from clan_empire.wallet_events where account_id=${id} and gold_delta=-100`)[0].n);
  const debits=await countDebits();
