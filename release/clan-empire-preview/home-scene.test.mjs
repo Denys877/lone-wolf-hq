@@ -95,7 +95,7 @@ test("the click flash of ordinary buttons never frames an object of the camp",as
 });
 
 test("beside the camp lies more land, fetched only by a screen that has room for it",async()=>{
- const source=await readFile(new URL("camp-scene.mjs",import.meta.url),"utf8"),css=await readFile(new URL("home.css",import.meta.url),"utf8");
+ const source=await readFile(new URL("camp-scene.mjs",import.meta.url),"utf8"),css=await readFile(new URL("desk.css",import.meta.url),"utf8");
  for(const stage of [0,1,2,3])for(const side of SIDES)await access(new URL("assets/scenes/camp-"+stage+"-"+side+".webp",import.meta.url));
  const asked=[],nodes=[],doc={createElement:tag=>{const n={tag,kids:[],replaceChildren(...k){n.kids=k;}};if(tag==="img")Object.defineProperty(n,"src",{set(v){asked.push(v.split("/").pop());nodes.push(n);}});return n;}};
  const marks={},sides=mountSides({doc,track:{classList:{toggle:(k,on)=>{marks[k]=on;}}},back:{after(){}}});
@@ -108,7 +108,7 @@ test("beside the camp lies more land, fetched only by a screen that has room for
  sides.frame(wide);assert.equal(asked.length,2);
  // The land reaches the edges of an ordinary computer screen under the strip of players.
  for(const [w,h] of [[1200,664],[1440,764],[1920,944],[2560,1304]])assert.ok(campFrame(w,h).left<=SCENE.width*campFrame(w,h).scale,w+"x"+h);
- assert.match(css,/@media \(min-width:1200px\) and \(min-height:601px\) and \(min-aspect-ratio:3\/2\)/);assert.match(source,/sides\.frame\(f\)/);
+ assert.match(css,/body\[data-view=home\][^{]*#camp/);assert.match(source,/sides\.frame\(f\)/);
 });
 
 test("the tracks of the night guest lie on free ground every phone shows",()=>{

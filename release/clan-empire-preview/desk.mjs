@@ -50,7 +50,7 @@ export function mountDesk({doc,app}){
  const rail=doc.getElementById("home-rail"),left=doc.getElementById("desk-left"),full=make("button","desk-full",rail),fold=make("button","desk-fold");
  full.type=fold.type="button";full.append(iconNode(doc,"full"));fold.append(iconNode(doc,"fold"));
  fold.onclick=()=>{sides=page.dataset.sides==="slim"?"full":"slim";keep(SIDE_KEY,sides);fit();win.dispatchEvent(new win.Event("resize"));};
- const mount=()=>{if(full.parentElement!==rail||rail?.lastElementChild!==full)rail?.append(full);const to=doc.querySelector("main>header");if(to&&row.parentElement!==to)to.append(row);};
+ const mount=()=>{if(full.parentElement!==rail||rail?.lastElementChild!==full)rail?.append(full);const to=lang?.parentElement;if(to&&row.parentElement!==to)to.append(row);};
  // --- The full screen: Telegram first, the browser where Telegram cannot.
  const own=!!app?.initData&&app.isVersionAtLeast?.("8.0")&&typeof app.requestFullscreen==="function";
  const isFull=()=>own&&!!app.isFullscreen||!!(doc.fullscreenElement??doc.webkitFullscreenElement);

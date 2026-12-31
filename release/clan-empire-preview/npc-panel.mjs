@@ -48,7 +48,7 @@ export const LANGUAGES=Object.keys(words),panelWords=words;
 export function mountNpcPanel({doc,ask,onError=()=>{}}){
  const root=doc.getElementById("npc-panel");
  if(!root||typeof ask!=="function")return null;
- let language="ru",page=null,busy=false,note="",shown=null,view=null,editing=null,sure="",closed=false;
+ let language="ru",page=null,busy=false,note="",shown=null,view=null,editing=null,sure="",closed=false,seek="",stand="";
  const t=()=>words[language]??words.ru;
  const add=(tag,text,className="",parent=root)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;parent.append(n);return n;};
  const time=at=>at?new Date(at).toLocaleString(language,{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
@@ -91,8 +91,9 @@ export function mountNpcPanel({doc,ask,onError=()=>{}}){
    else{add("b",time(r.at)+(r.dry?" · 👁":""),"",p);add("span",r.note||r.action,"",p);}
   }
  }
+ const status=w=>w.status==="active"?w.doing:w.status;
  function wolf(w,parent){
-  const T=t(),box=add("section",undefined,"clan-card",parent),state=w.status==="active"?T.d[w.doing]:T.d[w.status];
+  const T=t(),box=add("section",undefined,"clan-card",parent),state=T.d[status(w)];
   foldCard(box,add("h3",`${w.name} · ${state}`,"",box),"npc-"+w.no);
   add("p",`NPC · ${T.w.level} ${w.level} · ${T.w.power} ${w.power} · ${T.w.gold} ${w.gold} · 💎 ${w.crystals} · ${T.w.wood} ${w.wood}`,"clan-sum",box);
   add("p",`${T.a[w.nature]} · ${T.f[w.focus]} · ${T.w.aggression.split(/[,،，]/)[0]} ${w.aggression}% · ${T.w.caution.split(/[,،，]/)[0]} ${w.caution}%${w.clan?` · ${T.w.clan}: ${w.clan}`:""}`,"",box);
@@ -135,7 +136,15 @@ export function mountNpcPanel({doc,ask,onError=()=>{}}){
   const grid=add("div",undefined,"clan-row",numbers),inputs=Object.entries(T.n).map(([k,label])=>[k,number(label,s[k],page.limits[k].slice(1),grid)]);
   press(T.w.save,()=>{const patch=Object.fromEntries(inputs.map(([k,i])=>[k,Number(i.value)]).filter(([k,v])=>v!==s[k]));if(Object.keys(patch).length)void send("save",{patch},T.w.saved);},numbers,"clan-main");
   const pack=add("section",undefined,"clan-card");foldCard(pack,add("h3",T.w.wolves+": "+page.wolves.length,"",pack),"npc-wolves",true);
-  for(const w of page.wolves)wolf(w,pack);
+  if(page.wolves.length>4){
+   // Found by a part of the name and by what the wolf is doing; nothing is asked of the server.
+   const tools=add("div",undefined,"clan-row",pack),name=add("input",undefined,"",field(T.w.name,tools)),state=add("select",undefined,"",add("div",undefined,"clan-field",tools));
+   name.type="search";name.value=seek;state.setAttribute("aria-label",T.t.active);
+   const has=new Set(page.wolves.map(status));for(const [k,v] of [["",T.t.total],...Object.entries(T.d).filter(([k])=>has.has(k))]){const o=add("option",v,"",state);o.value=k;}
+   state.value=has.has(stand)?stand:stand="";
+   const sift=()=>{seek=name.value;stand=state.value;for(const w of page.wolves){const card=pack.querySelector(`[data-fold=npc-${w.no}]`);if(card)card.hidden=!w.name.toLowerCase().includes(seek.trim().toLowerCase())||!!stand&&status(w)!==stand;}};
+   name.oninput=state.onchange=sift;for(const w of page.wolves)wolf(w,pack);sift();
+  }else for(const w of page.wolves)wolf(w,pack);
   const own=add("section",undefined,"clan-card");foldCard(own,add("h3",T.w.own,"",own),"npc-own",true);
   form({},own,made=>void send("create",{wolf:{...made,form:"black"}},T.w.saved));
  }
