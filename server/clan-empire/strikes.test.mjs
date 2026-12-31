@@ -190,7 +190,7 @@ test("traps catch raiders before the battle, are spent, and both reports tell",a
   // The chance the page shows is the chance the server counts with.
   k.roll=100*p;w.now=k.end;if(first==="victim")await b.act("traps:6:7").catch(()=>{});
   const back=await a.act("regroup");assert.deepEqual([back.won,back.traps,back.wounded,back.dead],[false,4,4,3]);
-  assert.deepEqual([b.lair.traps,b.view().map.log[0].traps,a.view().map.log[0].traps],[6,4,4]);assert.equal(a.lair.army.units.fang,5);
+  assert.deepEqual([b.lair.traps,b.view().map.log[0].traps,a.view().map.log[0].traps],[6,4,4]);{const e=b.view().map.log[0],mine=a.view().map.log[0];assert.ok(e.foes>e.traps&&e.attack>0&&e.defense>0);assert.deepEqual([mine.foes,mine.attack,mine.defense],[undefined,undefined,undefined],"the attacker does not learn the defense");}assert.equal(a.lair.army.units.fang,5);
   const x=world({units:{fang:12}},{wood:2500,units:{guard:9}});Object.assign(x.players[1].lair,{traps:10,levels:{...x.players[1].lair.levels,wall:5}});await x.players[0].act(hit(x.players[1],"0.0.12"));
   const y=x.players[0].lair.army.strike;y.roll=100*p-1;x.now=y.end;const won=await x.players[0].act("regroup");assert.deepEqual([won.won,won.wounded,won.dead,won.loot.wood<=8*8],[true,4,1,true]);
  }

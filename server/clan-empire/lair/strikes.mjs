@@ -35,7 +35,7 @@ function* battles(saved,rows,now){
   s=settleLair(s,k.there);
   // The traps snap before the battle, and whoever is caught neither fights nor carries.
   const squad=total(k.units),traps=caught(squad,s.traps??0),left=n=>uncaught(n,squad,traps);
-  const helpers=guardsAt(s,guards,k.there),won=k.roll<100*strikeChance(left(k.attack),guarded(s,helpers)),count=total(s.army.units);
+  const helpers=guardsAt(s,guards,k.there),attack=left(k.attack),defense=guarded(s,helpers),won=k.roll<100*strikeChance(attack,defense),count=total(s.army.units);
   const load=strikeLoad(left(k.carry));
   const available=k.plunder?woodAtRisk(s):exposedWood(s.wood,WOOD_CAP[s.levels.store-1]);
   // Split a tight load equally. Spare capacity goes to the other resource.
@@ -45,7 +45,8 @@ function* battles(saved,rows,now){
   const wood=won?Math.min(available,load-gold):0;
   const {wounded,healthy}=wound(s.army.units,Math.floor(count*(won?.3:.1))),hurt=total(wounded);
   const helped={...s.map.helped};for(const g of helpers)helped[g.id]=wounds(s,g.id)+Math.floor(g.fit*(won?.3:.1));
-  const receipt={at:k.there,name,in:true,won,wood,...(k.plunder?{gold}:{}),hurt,...(traps?{traps}:{}),...(helpers.length?{help:helpers.reduce((n,g)=>n+g.fit,0)}:{})};
+  // The battle is over, so its numbers are no secret for the one who was attacked.
+  const receipt={at:k.there,name,in:true,won,wood,foes:squad,attack,defense,...(k.plunder?{gold}:{}),hurt,...(traps?{traps}:{}),...(helpers.length?{help:helpers.reduce((n,g)=>n+g.fit,0)}:{})};
   // Keep the result until the squad returns, even if the eight-line log rolls over.
   const pending=k.plunder?{pendingRaids:{...s.map.pendingRaids,[k.there]:receipt}}:{};
   s={...s,wood:s.wood-wood,...(traps?{traps:s.traps-traps}:{}),map:{...s.map,...(helpers.length?{helped}:{}),struck:k.there,shield:k.there+STRIKE.shield,...(won?{fire:k.there+STRIKE.fire}:{}),...pending,log:remember(s.map.log,receipt)},

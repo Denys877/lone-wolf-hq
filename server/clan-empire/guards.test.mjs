@@ -99,3 +99,10 @@ test("the owner sees the defense in the numbers of the battle: help counts up to
   const s=lair(n),v=defenseView(s,rows,T);assert.deepEqual(v,{own,help});assert.equal(v.own+Math.min(v.own,v.help),guarded(s,guardsAt(s,rows,T)));
  }
 });
+test("the receipt of a raid holds the numbers that decided it, and nothing tells them before",()=>{
+ const T=1e12,lair={...newLair(T),levels:{den:3,sawmill:1,store:1,barracks:5},traps:2,army:{...emptyArmy(),units:{scout:0,guard:30,fang:0}},map:{...newHome(1),moved:true}};
+ const strike={v:randomUUID(),home:1,name:"b",level:3,units:{scout:0,guard:0,fang:20},start:T,there:T+10,leave:T+20,end:T+30,attack:200,carry:10,roll:9999,gold:0};
+ const raw=[{name:"a",strike}],rows=strikeRows(raw);assert.equal(rows.length,1);
+ assert.deepEqual(threatsOf(rows,T),[{name:"a",there:T+10}]);
+ const e=applyStrikes(lair,rows,T+10).map.log[0];assert.deepEqual([e.foes,e.attack,e.defense,e.traps],[20,180,435,2]);
+});
