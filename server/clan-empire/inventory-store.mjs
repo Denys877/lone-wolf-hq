@@ -12,7 +12,7 @@ export const INVENTORY_SQL=Object.freeze({
  rules:"select * from clan_empire.rules where version=$1",
  account:"select c.* from clan_empire.identities i join clan_empire.characters c on c.account_id=i.account_id where i.provider=$1 and i.subject=$2 for update of c",
  items:"select id,template_id,slot,equipped from clan_empire.inventory_items where account_id=$1 order by id for update",
- itemsForge:"select id,template_id,slot,equipped,upgrade_rank from clan_empire.inventory_items where account_id=$1 order by id for update",
+ itemsForge:"select id,template_id,slot,equipped,upgrade_rank,to_jsonb(inventory_items)->'forge_make' as making from clan_empire.inventory_items where account_id=$1 order by id for update",
  catalog:"select id,slot,rarity,min_level,strength,defense,endurance from clan_empire.item_templates",
  sell:"select clan_empire.sell_bag_item_v1($1::uuid,$2::uuid) as credit",
  update:"update clan_empire.inventory_items set equipped=$3 where account_id=$1 and id=$2 returning id"
@@ -41,7 +41,7 @@ export function createInventoryStore(driver,resolveLevel,{includeStats=false,ena
  if(rows.length!==1)throw Error("unknown_character");
  const character=rows[0],account=character.account_id;
  const ctx=await statsContext(character,query),level=ctx?.level??await resolveLevel(character,query);
- const items=(await query(enableForge?INVENTORY_SQL.itemsForge:INVENTORY_SQL.items,[account])).map(r=>({id:r.id,templateId:r.template_id,equipped:r.equipped,...(enableForge?{upgrade:int(r.upgrade_rank)}:{})}));
+ const raw=await query(enableForge?INVENTORY_SQL.itemsForge:INVENTORY_SQL.items,[account]),items=raw.map(r=>({id:r.id,templateId:r.template_id,equipped:r.equipped,...(enableForge?{upgrade:int(r.upgrade_rank)}:{})}));
  const catalog=new Map((await query(INVENTORY_SQL.catalog,[])).map(r=>[r.id,{slot:r.slot,rarity:r.rarity,minLevel:r.min_level,bonuses:{strength:r.strength,defense:r.defense,endurance:r.endurance}}]));
  if(action==="sell"){
   const item=items.find(i=>i.id===itemId);
@@ -52,6 +52,8 @@ export function createInventoryStore(driver,resolveLevel,{includeStats=false,ena
   const remaining=items.filter(i=>i!==item),bonuses=calculate(remaining,catalog,level);
   return {items:remaining,bonuses,...(ctx?{stats:combatStats(ctx.xp,bonuses,ctx.r)}:{})};
  }
+ // A piece still on the anvil of its making cannot be put on.
+ if(raw.some(r=>r.id===itemId&&r.making===true))throw Error("unknown_item");
  const next=changeEquipment(items,catalog,level,itemId,action);
  const changes=next.items.filter((item,i)=>item.equipped!==items[i].equipped);
  // Unequip before equip to satisfy the partial unique slot index.

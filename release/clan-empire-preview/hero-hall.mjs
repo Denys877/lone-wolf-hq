@@ -1,4 +1,3 @@
-import {itemName} from "./item-names.mjs";
 import {glowOf} from "./forge-world.mjs";
 import {wolfLayers,portraitWolf} from "./wolf-gear.mjs";
 // The hall of the leader: the hero screen with the wolf alive on its pedestal. The
@@ -16,6 +15,8 @@ const words={
 export const TABS=Object.freeze(["leader","gear","stats"]);
 export const hallWords=language=>words[language]??words.ru;
 const sum=o=>["strength","defense","endurance"].reduce((n,k)=>n+(Number.isSafeInteger(o?.[k])?o[k]:0),0);
+// A mythic thing always shines; the others only when upgraded far.
+const lightOf=i=>Math.max(glowOf(i?.upgrade),i?.rarity==="mythic"?1:0);
 export const hallPower=inventory=>({all:sum(inventory?.stats),gear:sum(inventory?.bonuses)});
 // Where the eyes are, in the pixels of the portrait.
 export const eyesOf=form=>form==="silver"?[256,75,287,79]:form==="shadow"?[260,84,290,90]:[255,74,286,79];
@@ -72,7 +73,7 @@ void main(){vec2 d=vec2(0);
  if(aura.a>0.){float o=0.;for(int i=0;i<8;i++){float g=float(i)*.785;vec2 v=vec2(cos(g),sin(g));o+=texture2D(s,(q+v*5.)/vec2(512.,768.)).a+.6*texture2D(s,(q+v*11.)/vec2(512.,768.)).a;}
   c.rgb+=aura.rgb*(1.-c.a)*min(1.,o/8.)*aura.a*(.8+.2*sin(t*2.3+q.y*.02));}
  gl_FragColor=min(c,vec4(max(c.a,0.)+aura.a*4.));}`;
-const kinds={armor:0,weapon:1,gloves:2,shield:3},shines={epic:.55,legendary:1},auras={common:[.63,.63,.63],uncommon:[.27,.71,.29],rare:[.2,.53,.91],epic:[.6,.28,.85],legendary:[.91,.67,.2]};
+const kinds={armor:0,weapon:1,gloves:2,shield:3},shines={epic:.55,legendary:1,north:.55,shade:.8,fenrir:1,lord:1,emperor:1.25},auras={common:[.63,.63,.63],uncommon:[.27,.71,.29],rare:[.2,.53,.91],epic:[.6,.28,.85],legendary:[.91,.67,.2],moon:[.35,.8,.45],north:[.55,.82,1],shade:[.6,.28,.85],fenrir:[.95,.16,.12],lord:[.91,.67,.2],emperor:[1,.72,.2]};
 function painter(canvas,win){
  const gl=canvas.getContext("webgl",{alpha:false,antialias:false,powerPreference:"low-power"});if(!gl)return null;
  const program=code=>{
@@ -161,13 +162,13 @@ export function mountHall({doc,layout,panel}){
    buttons.forEach((b,i)=>{b.textContent=w[i];});
    strip.hidden=!trial;strip.replaceChildren();
    if(trial){
-    const name=doc.createElement("span");name.textContent=w[5]+": "+itemName(trial.item.templateId,language);strip.append(name);
+    const name=doc.createElement("span");name.textContent=w[5]+": "+trial.name;strip.append(name);
     for(const [text,run] of [[w[6],trial.wear],[w[7],trial.end]])if(run){const b=doc.createElement("button");b.type="button";b.textContent=text;b.onclick=run;strip.append(b);}
    }
    if(!c||!inventory){look=null;power.replaceChildren();sync();return;}
    const {all,gear}=hallPower(inventory);
    power.replaceChildren(...[[w[3],all],[w[4],gear]].map(([name,n])=>{const box=doc.createElement("div"),a=doc.createElement("span"),b=doc.createElement("b");box.className="stat";a.textContent=name;b.textContent=String(n);box.append(a,b);return box;}));
-   const layers=wolfLayers(inventory.items).filter(l=>l.name).map(l=>({...l,glow:glowOf(inventory.items.find(i=>i.equipped&&i.slot===l.slot)?.upgrade)}));
+   const layers=wolfLayers(inventory.items).filter(l=>l.name).map(l=>({...l,glow:lightOf(inventory.items.find(i=>i.equipped&&i.slot===l.slot))}));
    look={form:c.form,layers,key:c.form+":"+layers.map(l=>l.name+l.glow).join()};sync();
   },
   close(){closed=true;stop();doc.removeEventListener("clan-view",sync);win.removeEventListener("resize",resize);stage.remove();strip.remove();tabs.remove();power.remove();delete doc.body.dataset.hall;}

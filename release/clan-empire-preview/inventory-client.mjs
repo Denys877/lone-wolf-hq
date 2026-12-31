@@ -1,6 +1,5 @@
+import {kindOf} from "./set-world.mjs";
 import {apiBase} from "./api-base.mjs";
-const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
-const rarities=["common","uncommon","rare","epic","legendary"];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function parseInventory(data){
  const v=data?.inventory;
@@ -8,8 +7,9 @@ export function parseInventory(data){
  const ids=new Set(),equipped=new Set();let bag=0;
  const items=v.items.map(i=>{
  if(!i||typeof i.id!=="string"||!uuid.test(i.id)||ids.has(i.id)||typeof i.equipped!=="boolean"||typeof i.templateId!=="string")throw Error("invalid_response");
- const [slot,rarity,...rest]=i.templateId.split("_");
- if(rest.length||!slots.includes(slot)||!rarities.includes(rarity))throw Error("invalid_response");
+ const kind=kindOf(i.templateId);
+ if(!kind)throw Error("invalid_response");
+ const {slot,rarity}=kind;
  ids.add(i.id);
  if(i.equipped){if(equipped.has(slot))throw Error("invalid_response");equipped.add(slot);}else if(++bag>20)throw Error("invalid_response");
  const upgrade=i.upgrade;

@@ -332,6 +332,16 @@ export function createForgeProbe(sql){
   return ready;
  };
 }
+export function createSetsProbe(sql){
+ let ready=false;
+ return async()=>{
+  if(!ready){
+   const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='forge_make_v1' and has_function_privilege('render_alpha_craft',p.oid,'EXECUTE')) as ready");
+   ready=r?.ready===true;
+  }
+  return ready;
+ };
+}
 export function createClanPerkProbe(sql){
  let ready=false;
  return async()=>{
@@ -456,7 +466,8 @@ async function run(){
   console.log(await guardsAvailable()?"GUARDS_READY":"GUARDS_MIGRATION_REQUIRED");
   const marketAvailable=createMarketProbe(sql);
   console.log(await marketAvailable()?"MARKET_READY":"MARKET_MIGRATION_REQUIRED");
-  const forgeAvailable=createForgeProbe(sql);
+  const forgeAvailable=createForgeProbe(sql),setsAvailable=createSetsProbe(sql);
+  console.log(await setsAvailable()?"SETS_READY":"SETS_MIGRATION_REQUIRED");
   console.log(await forgeAvailable()?"FORGE_READY":"FORGE_MIGRATION_REQUIRED");
   const fortsAvailable=createFortProbe(sql);
   console.log(await fortsAvailable()?"FORTS_READY":"FORTS_MIGRATION_REQUIRED");
@@ -483,7 +494,7 @@ async function run(){
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
   const access=createAccess({listed:c.launch.allowSubject,blocked:c.blocked,invite:c.invite,limit:MAX_TESTERS,roleQuery:driver.roleQuery,
    countPlayers:async()=>(await sql.unsafe(PLAYERS_SQL))[0]?.players});
-  const handle=createClosedAlpha({circlesAvailable,clanWorkAvailable,clanPerksAvailable,guardsAvailable,marketAvailable,forgeAvailable,fortsAvailable,fireAvailable,questsAvailable,yardsAvailable,pricesAvailable,post:createPost({botToken:c.botToken,url:RENDER_ORIGIN+"/clan-empire-test/"}),enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,playersAvailable,invitesAvailable,inviterAvailable,heroAvailable,extended:true});
+  const handle=createClosedAlpha({circlesAvailable,clanWorkAvailable,clanPerksAvailable,guardsAvailable,marketAvailable,forgeAvailable,setsAvailable,fortsAvailable,fireAvailable,questsAvailable,yardsAvailable,pricesAvailable,post:createPost({botToken:c.botToken,url:RENDER_ORIGIN+"/clan-empire-test/"}),enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,playersAvailable,invitesAvailable,inviterAvailable,heroAvailable,extended:true});
   const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,admit:access.admit,roleQuery:driver.roleQuery,refer:createReferral({roleQuery:driver.roleQuery,available:invitesAvailable})});
   const server=createRenderAlphaServer({enabled:true,origin:c.launch.origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
   await new Promise((ok,fail)=>{server.once("error",fail);server.listen(c.port,"0.0.0.0",ok);});

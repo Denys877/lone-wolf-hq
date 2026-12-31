@@ -49,7 +49,8 @@ export const MIGRATIONS=[
  {name:"burning",file:"render-alpha-burning.sql",digest:"e2bf8fdc6fcf824f740bb2f99d5678f7a403240b63891a692000a337bf1724e7",installed:"(select prosrc like '%{map,fire}%' from pg_catalog.pg_proc where oid=to_regprocedure('clan_empire.read_district_v1(text,text,integer)'))"},
  {name:"clan-hosts",file:"render-alpha-clan-hosts.sql",digest:"1fc05a311492d1688eb5fb1ca1b081373477908688d11c7d0509823dfc0831c5",installed:"exists(select 1 from pg_catalog.pg_attribute where attrelid='clan_empire.clan_offers'::regclass and attname='inviter' and not attisdropped)"},
  {name:"market",file:"render-alpha-market.sql",digest:"d706a21f6064a492a479bef8eb1ed5d690d67a076a943431dec6e1db7db64ca8",installed:fn("read_market_v1(text,text)")},
- {name:"forge",file:"render-alpha-forge.sql",digest:"3ed0d585e30b1a3580965b4c603efca11db70665545241edaee4f84822152662",installed:fn("read_forge_v1(text,text)")}
+ {name:"forge",file:"render-alpha-forge.sql",digest:"3ed0d585e30b1a3580965b4c603efca11db70665545241edaee4f84822152662",installed:fn("read_forge_v1(text,text)")},
+ {name:"sets",file:"render-alpha-sets.sql",digest:"1d16110a743580a23443cf336eac5804ba63cc5d65a745863b5d432d1fa4ab83",installed:fn("read_forge_v2(text,text)")}
 ];
 // The move writes new cells into these two columns and proves by itself that
 // nothing else in them has changed.
@@ -70,12 +71,14 @@ export async function loadMigration({file,digest}){
  if((source.match(/^begin;$/gm)??[]).length!==1||(source.match(/^commit;$/gm)??[]).length!==1)throw Error("migration_transaction_missing");
  return source.replace(/^begin;$/m,"").replace(/^commit;$/m,"");
 }
+// A migration may add kinds of things to the rules; the former kinds are still compared.
+const GROWS={item_templates:"id=slot||'_'||rarity"};
 // Rows and hashes of every table over the columns that existed at the start.
 async function fingerprint(tx,columns,skip={}){
  const result={};
  for(const {name,list:all} of columns){
   const list=all.split(",").filter(c=>c!==skip[name]).join(",");
-  const [row]=await tx.unsafe(`select count(*)::int as n,md5(coalesce(string_agg(r,E'\\n' order by r),'')) as hash from (select (row(${list}))::text as r from clan_empire.${name}) t`);
+  const [row]=await tx.unsafe(`select count(*)::int as n,md5(coalesce(string_agg(r,E'\\n' order by r),'')) as hash from (select (row(${list}))::text as r from clan_empire.${name} where ${GROWS[name]??"true"}) t`);
   result[name]=row.n+":"+row.hash;
  }
  return result;

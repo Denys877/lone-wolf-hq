@@ -1,21 +1,21 @@
 import {isOpen,remember} from "./fold.mjs";
-import {itemName} from "./item-names.mjs";
+import {itemName,setName} from "./item-names.mjs";
 import {itemArtwork} from "./item-artwork.mjs";
-import {ITEM_CATALOG} from "./demo-rules/item-catalog.mjs";
+import {ALL_ITEMS,ALL_RARITIES,SET_IDS,lookOf} from "./set-world.mjs";
 import {glowOf,statAt} from "./forge-world.mjs";
 import {combatStatsRows} from "./combat-stats-view.mjs";
 const slots=["helmet","armor","weapon","gloves","shield","boots","amulet","ring","artifact"];
 const words={
- ru:["Шлем","Броня","Оружие","Перчатки","Щит","Сапоги","Амулет","Кольцо","Артефакт","Инвентарь","Рюкзак","Надеть","Снять","Сила","Защита","Выносливость","Пусто","Обычный","Необычный","Редкий","Эпический","Легендарный"],
- uk:["Шолом","Броня","Зброя","Рукавиці","Щит","Чоботи","Амулет","Перстень","Артефакт","Інвентар","Рюкзак","Одягнути","Зняти","Сила","Захист","Витривалість","Порожньо","Звичайний","Незвичайний","Рідкісний","Епічний","Легендарний"],
- en:["Helmet","Armor","Weapon","Gloves","Shield","Boots","Amulet","Ring","Artifact","Inventory","Backpack","Equip","Unequip","Strength","Defense","Endurance","Empty","Common","Uncommon","Rare","Epic","Legendary"],
- ar:["خوذة","درع","سلاح","قفازات","ترس","حذاء","تميمة","خاتم","أثر","الأغراض","الحقيبة","ارتداء","خلع","القوة","الدفاع","التحمل","فارغ","عادي","جيد","نادر","ملحمي","أسطوري"],
- zh:["头盔","护甲","武器","手套","盾牌","靴子","护符","戒指","神器","物品","背包","装备","卸下","力量","防御","耐力","空","普通","优秀","稀有","史诗","传说"],
- fr:["Casque","Armure","Arme","Gants","Bouclier","Bottes","Amulette","Anneau","Artefact","Inventaire","Sac à dos","Équiper","Retirer","Force","Défense","Endurance","Vide","Commun","Peu commun","Rare","Épique","Légendaire"]
+ ru:["Шлем","Броня","Оружие","Перчатки","Щит","Сапоги","Амулет","Кольцо","Артефакт","Инвентарь","Рюкзак","Надеть","Снять","Сила","Защита","Выносливость","Пусто","Обычный","Необычный","Редкий","Эпический","Легендарный","Мифический"],
+ uk:["Шолом","Броня","Зброя","Рукавиці","Щит","Чоботи","Амулет","Перстень","Артефакт","Інвентар","Рюкзак","Одягнути","Зняти","Сила","Захист","Витривалість","Порожньо","Звичайний","Незвичайний","Рідкісний","Епічний","Легендарний","Міфічний"],
+ en:["Helmet","Armor","Weapon","Gloves","Shield","Boots","Amulet","Ring","Artifact","Inventory","Backpack","Equip","Unequip","Strength","Defense","Endurance","Empty","Common","Uncommon","Rare","Epic","Legendary","Mythic"],
+ ar:["خوذة","درع","سلاح","قفازات","ترس","حذاء","تميمة","خاتم","أثر","الأغراض","الحقيبة","ارتداء","خلع","القوة","الدفاع","التحمل","فارغ","عادي","جيد","نادر","ملحمي","أسطوري","خرافي"],
+ zh:["头盔","护甲","武器","手套","盾牌","靴子","护符","戒指","神器","物品","背包","装备","卸下","力量","防御","耐力","空","普通","优秀","稀有","史诗","传说","神话"],
+ fr:["Casque","Armure","Arme","Gants","Bouclier","Bottes","Amulette","Anneau","Artefact","Inventaire","Sac à dos","Équiper","Retirer","Force","Défense","Endurance","Vide","Commun","Peu commun","Rare","Épique","Légendaire","Mythique"]
 };
 // The level an item asks for, the same for every slot (item-catalog.mjs of the server).
-export const ITEM_LEVELS=Object.freeze({common:1,uncommon:10,rare:25,epic:50,legendary:100});
-const rarities=["common","uncommon","rare","epic","legendary"];
+export const ITEM_LEVELS=Object.freeze({common:1,uncommon:10,rare:25,epic:50,legendary:100,mythic:100});
+const rarities=ALL_RARITIES;
 export function itemDescription(item,language="ru"){
  const w=words[language]??words.ru;
  if(!item||!slots.includes(item.slot)||!rarities.includes(item.rarity))return null;
@@ -44,12 +44,13 @@ export function sectionDisclosure(root,key,title,container=root,open=false){
 }
 export function usesSectionDisclosures(root){return root.ownerDocument?.body?.classList?.contains("closed-alpha")===true;}
 const fold=text=>text.toLocaleLowerCase().replaceAll("ё","е");
+// The third choice is a rarity or a set.
 export function filterBag(items,slot="all",rarity="all",text="",language="ru"){
  const asked=fold(text.trim());
- return items.filter(i=>!i.equipped&&(slot==="all"||i.slot===slot)&&(rarity==="all"||i.rarity===rarity)&&(!asked||fold([itemName(i.templateId,language)??"",(words[language]??words.ru)[slots.indexOf(i.slot)]].join(" ")).includes(asked)));
+ return items.filter(i=>!i.equipped&&(slot==="all"||i.slot===slot)&&(rarity==="all"||i.rarity===rarity||lookOf(i)===rarity)&&(!asked||fold([itemName(i.templateId,language)??"",(words[language]??words.ru)[slots.indexOf(i.slot)]].join(" ")).includes(asked)));
 }
 // What a thing gives now, with its upgrades: the same sum the forge of the server makes.
-const catalog=new Map(ITEM_CATALOG.map(i=>[i.id,i]));
+const catalog=new Map(ALL_ITEMS.map(i=>[i.id,i]));
 export function itemBonuses(item){
  if(item?.bonuses)return item.bonuses;
  const base=catalog.get(item?.templateId)?.bonuses;
@@ -91,7 +92,7 @@ const bagWords={
 };
 // The card of one thing comes with the first tap on it.
 let card=null;
-export function renderInventory(root,{inventory,language="ru",busy=false,onChange,onSell,salePrice,resources,level,owner,locks,onLock,onTry,onForge,canUpgrade,collapsible=usesSectionDisclosures(root)}){
+export function renderInventory(root,{inventory,language="ru",busy=false,onChange,onSell,salePrice,resources,level,owner,locks,making,onLock,onTry,onForge,canUpgrade,collapsible=usesSectionDisclosures(root)}){
  const w=words[language]??words.ru,t=bagWords[language]??bagWords.ru;
  const doc=root.ownerDocument;
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -102,7 +103,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  const gearRoot=collapsible?sectionDisclosure(root,"inventory",w[9]):root;
  if(!collapsible)root.append(el("h2","inventory-title",w[9]));
  const worn=slot=>inventory.items.find(i=>i.equipped&&i.slot===slot),fresh=freshItems(doc,owner,inventory.items);
- const context={inventory,language,busy,onChange,onSell,salePrice,level,locks,onLock,onTry,onForge,replace:slot=>find(slot)};
+ const context={inventory,language,busy,onChange,onSell,salePrice,level,locks,making,onLock,onTry,onForge,replace:slot=>find(slot)};
  async function open(item){
   if(fresh.delete(item.id)){known.get(owner).add(lockKey(item.id));keepSeen(doc,owner,inventory.items);drawBag();}
   if(!card)try{card=(await import("./item-card.mjs")).mountItemCard(doc);card.update(context);}catch{return;}
@@ -116,7 +117,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
   const now=worn(item.slot),better=!item.equipped&&itemPower(item)>(now?itemPower(now):0)&&!(ITEM_LEVELS[item.rarity]>level),locked=isLocked(item,locks),isNew=fresh.has(item.id);
   n.setAttribute("aria-label",[itemDescription(item,language),...(isNew?[t[10]]:[]),...(locked?[t[11]]:[])].join(" · "));
   n.append(itemArtwork(doc,item.templateId,""));
-  for(const [cls,text] of [["slot-level",ITEM_LEVELS[item.rarity]],["slot-rank",item.upgrade>0?"+"+item.upgrade:""],["tile-better",better?"▲":""],["tile-lock",locked?"🔒":""],["tile-new",isNew?t[10]:""]])if(text)n.append(el("b",cls,text));
+  for(const [cls,text] of [["slot-level",ITEM_LEVELS[item.rarity]],["slot-rank",item.upgrade>0?"+"+item.upgrade:""],["tile-making",making===item.id?"⏳":""],["tile-better",better&&making!==item.id?"▲":""],["tile-lock",locked?"🔒":""],["tile-new",isNew?t[10]:""]])if(text)n.append(el("b",cls,text));
   n.onclick=()=>void open(item);
   return n;
  };
@@ -136,7 +137,7 @@ export function renderInventory(root,{inventory,language="ru",busy=false,onChang
  const search=el("input","bag-search");search.type="search";search.placeholder=t[4];search.setAttribute("aria-label",t[4]);search.maxLength=40;search.value=filter.text;search.oninput=()=>{filter.text=search.value;drawBag();};
  search.onkeydown=e=>{if(e.key==="Enter")search.blur();};
  const picks={};
- for(const [key,options,names,label] of [["slot",["all",...slots],[t[0],...w.slice(0,9)],t[1]],["rarity",["all",...rarities],[t[0],...w.slice(17,22)],t[2]],["sort",SORTS,t.slice(6,10),t[5]]]){const wrapper=el("label","",label),select=picks[key]=el("select","");options.forEach((value,i)=>{const option=el("option","",names[i]);option.value=value;select.append(option);});select.value=filter[key];select.onchange=()=>{filter[key]=select.value;drawBag();};wrapper.append(select);controls.append(wrapper);}
+ for(const [key,options,names,label] of [["slot",["all",...slots],[t[0],...w.slice(0,9)],t[1]],["rarity",["all",...rarities,...SET_IDS],[t[0],...w.slice(17,23),...SET_IDS.map(s=>setName(s,language))],t[2]],["sort",SORTS,t.slice(6,10),t[5]]]){const wrapper=el("label","",label),select=picks[key]=el("select","");options.forEach((value,i)=>{const option=el("option","",names[i]);option.value=value;select.append(option);});select.value=filter[key];select.onchange=()=>{filter[key]=select.value;drawBag();};wrapper.append(select);controls.append(wrapper);}
  controls.prepend(search);
  if(typeof salePrice==="function"&&bag.some(item=>salePrice(item.templateId)===null)){
   bagRoot.append(el("p","sale-notice",saleLabels(language)[3]));

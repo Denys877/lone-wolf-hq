@@ -2,19 +2,22 @@
 // the same canvas, so they are simply laid over each other from the skin outwards.
 // Armour already contains the body under it; a weapon already contains the fist.
 export const GEAR=Object.freeze(["armor","amulet","boots","gloves","weapon","helmet","shield"]);
-const rarities=["common","uncommon","rare","epic","legendary"],bare={armor:"body",weapon:"hand"};
+import {SETS,artOf,isLook,lookOf} from "./set-world.mjs";
+const bare={armor:"body",weapon:"hand"};
 // The sword goes through the hand: the palm behind the hilt, the fingers and the thumb
 // in front of it. In gloves (g) both hands wear steel, else both are bare paws.
 // Under a helmet the body has no head of its own (h), so the helmet can be the size
 // of the head and no ears or cheeks look out from behind it.
 // items: the inventory as the server sent it. Slots without a picture are ignored.
-const equipped=items=>GEAR.map(slot=>{
-  const item=Array.isArray(items)?items.find(i=>i?.equipped===true&&i.slot===slot&&rarities.includes(i.rarity)):null;
-  return {slot,name:item?slot+"_"+item.rarity:bare[slot]??null};
+// The portrait has pictures of every set; the camp and the fight borrow a painted look.
+const equipped=(items,look=artOf)=>GEAR.map(slot=>{
+  const item=Array.isArray(items)?items.find(i=>i?.equipped===true&&i.slot===slot&&isLook(lookOf(i))):null;
+  return {slot,name:item?slot+"_"+look(slot,lookOf(item)):bare[slot]??null};
  });
 export function wolfLayers(items){
- const layers=equipped(items),on=slot=>{const n=layers.find(l=>l.slot===slot).name;return !!n&&n!==bare[slot];},steel=on("gloves");
- return layers.map(l=>l.slot==="armor"&&on("helmet")?{...l,name:l.name+"-h"}:l.slot==="weapon"&&steel?{...l,name:l.name+"-g"}:l);
+ const layers=equipped(items,(slot,look)=>look),on=slot=>{const n=layers.find(l=>l.slot===slot).name;return !!n&&n!==bare[slot];},steel=on("gloves"),hat=layers.find(l=>l.slot==="helmet").name;
+ // A crown leaves the head open.
+ return layers.map(l=>l.slot==="armor"&&hat&&!SETS[hat.split("_")[1]]?.crown?{...l,name:l.name+"-h"}:l.slot==="weapon"&&steel?{...l,name:l.name+"-g"}:l);
 }
 // The black she-wolf has the figure of the silver one and the marked wolf that of
 // the black one, so whatever shows no fur is shared.
@@ -42,7 +45,7 @@ export const portraitWolf=(form,name)=>"./assets/characters/wolf/gear/"+(/^(?:we
 // without a shield has an arm of his own over the one cut away; a she-wolf is another
 // painting then, and her helmets, with the ears of her coat, are hers alone.
 export function fightLayers(form,items){
- const on=Object.fromEntries((items??[]).filter(i=>i.equipped&&rarities.includes(i.rarity)).map(i=>[i.slot,i.rarity])),{armor="common",boots="common",gloves="common",helmet,shield,weapon}=on;
+ const on=Object.fromEntries((items??[]).filter(i=>i.equipped&&isLook(lookOf(i))).map(i=>[i.slot,artOf(i.slot,lookOf(i))])),{armor="common",boots="common",gloves="common",helmet,shield,weapon}=on;
  const she=["silver","shadow"].includes(form),own=!shield,alone=she&&own,her=alone?"she_":"her_",all=alone?her:"";
  return [["armor",armor],...(alone?[["paws",form]]:own?[["cut","","arm_cut"],["arm",armor],["fist",gloves]]:[]),["boots",boots],
   ...(!helmet?[["helmet",form,all+"head_"+(she||form==="marked"?form:"black")]]:she?[["nape",form,her+"nape_"+form],["helmet",helmet,her+"helmet_"+helmet],["ears",form,her+"ears_"+form]]:[["helmet",helmet]]),

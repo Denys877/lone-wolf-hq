@@ -70,7 +70,7 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({forgeAvailable=async()=>false,readAnvil,readSips,reconcileLair,verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
+export function createSnapshotV2Service({forgeAvailable=async()=>false,setsAvailable=async()=>false,readAnvil,readSips,reconcileLair,verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async function read(proof,reconciled=false){
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -83,7 +83,7 @@ export function createSnapshotV2Service({forgeAvailable=async()=>false,readAnvil
   const wilds=await wildsAvailable(),forge=!!readAnvil&&await forgeAvailable();
   let wildState,lairState;
   let snapshot=buildAtomicSnapshotV2(result.rows[0].snapshot,{wilds,forge});
-  if(forge)snapshot={...snapshot,forge:await readAnvil(query,proof,identity.subject)};
+  if(forge)snapshot={...snapshot,forge:await readAnvil(query,proof,identity.subject,await setsAvailable())};
   if(wilds){
    const state=await query(WILD_STATE_SQL,[hash,identity.subject]);
    if(state?.rows?.length!==1)throw Error("invalid_database_response");

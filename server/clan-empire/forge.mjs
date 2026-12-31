@@ -1,14 +1,14 @@
-import {ITEM_CATALOG} from "./item-catalog.mjs";
+import {kindOf} from "../../release/clan-empire-preview/set-world.mjs";
 import {changeBalance} from "./economy.mjs";
 import {statAt,stepOf,topOf} from "../../release/clan-empire-preview/forge-world.mjs";
 export const maxUpgrade=topOf;
 export function forgeCost(templateId,rank){
- const item=ITEM_CATALOG.find(i=>i.id===templateId);
+ const item=kindOf(templateId);
  if(!item)throw Error("upgrade_unavailable");
  return stepOf(item.id,rank).gold;
 }
 export function forgeBonuses(templateId,rank){
- const item=ITEM_CATALOG.find(i=>i.id===templateId);
+ const item=kindOf(templateId);
  if(!item||!Number.isInteger(rank)||rank<0||rank>topOf(item.id))throw Error("invalid_upgrade");
  return Object.fromEntries(Object.entries(item.bonuses).map(([k,v])=>[k,statAt(v,rank)]));
 }

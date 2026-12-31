@@ -17,6 +17,8 @@ import {bossActions} from "./boss-actions.mjs";
 import {getText,loadText} from "./wilds/text.mjs";
 import {createV04Session} from "./v04-session.mjs";
 import {renderServerCharacter} from "./server-character-view.mjs";
+import {itemName,setName} from "./item-names.mjs";
+import {SET_CATALOG} from "./set-world.mjs";
 import {ITEM_LEVELS} from "./inventory-view.mjs";
 import {renderServerInventory} from "./server-inventory-view.mjs";
 import {renderV04ActionPanel} from "./v04-action-panel.mjs";
@@ -116,20 +118,22 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  // A thing on the wolf without wearing it: only the picture changes, nothing is sent.
  let trial=null;
  const dressed=()=>{
-  const items=snapshot?.inventory?.items,one=trial&&items?.find(i=>i.id===trial);
+  const items=snapshot?.inventory?.items;
+  if(trial?.set&&items)return {...snapshot,inventory:{...snapshot.inventory,items:[...items.filter(i=>!i.equipped||i.slot==="artifact"),...SET_CATALOG.filter(i=>i.set===trial.set).map(i=>({id:i.id,templateId:i.id,slot:i.slot,rarity:i.rarity,equipped:true,upgrade:0}))]}};
+  const one=trial&&items?.find(i=>i.id===trial);
   if(!one||one.equipped){trial=null;return snapshot;}
   return {...snapshot,inventory:{...snapshot.inventory,items:[...items.filter(i=>i.id!==one.id&&!(i.equipped&&i.slot===one.slot)),{...one,equipped:true}]}};
  };
  const drawHall=()=>{
   const look=dressed(),one=trial&&snapshot.inventory.items.find(i=>i.id===trial);
   renderServerCharacter(doc,look,language,!state?.error&&!state?.refreshRequired);
-  hall?.render({snapshot:look,language,trial:one?{item:one,wear:ITEM_LEVELS[one.rarity]<=snapshot.character.level&&!state.busy&&!state.pending&&!state.refreshRequired?()=>{session.changeEquipment(one.id,"equip").catch(report);}:null,end:()=>{trial=null;drawHall();}}:null});
+  hall?.render({snapshot:look,language,trial:trial?.set?{name:setName(trial.set,language),end:()=>{trial=null;drawHall();}}:one?{name:itemName(one.templateId,language),wear:ITEM_LEVELS[one.rarity]<=snapshot.character.level&&!state.busy&&!state.pending&&!state.refreshRequired?()=>{session.changeEquipment(one.id,"equip").catch(report);}:null,end:()=>{trial=null;drawHall();}}:null});
  };
- const tryOn=item=>{trial=item.id;if(doc.body.dataset.view!=="hero")showView(doc,"hero");drawHall();doc.defaultView.scrollTo?.(0,0);doc.querySelector(".hall-trial")?.scrollIntoView({block:"nearest"});};
+ const tryOn=item=>{trial=item.set?{set:item.set}:item.id;if(doc.body.dataset.view!=="hero")showView(doc,"hero");drawHall();doc.defaultView.scrollTo?.(0,0);doc.querySelector(".hall-trial")?.scrollIntoView({block:"nearest"});};
  // The forge comes with the first look at it, from the camp or from the card of a thing.
  let forge=null,forging=null;
  const forgeLook=()=>({snapshot,language,busy:!!(state.busy||state.pending||state.refreshRequired),now:clock});
- const loadForge=()=>forge?Promise.resolve(forge):forging??=import("./forge-view.mjs").then(({mountForge})=>forge=mountForge(doc,{redraw:draw,
+ const loadForge=()=>forge?Promise.resolve(forge):forging??=import("./forge-view.mjs").then(({mountForge})=>forge=mountForge(doc,{redraw:draw,tryAll:set=>tryOn({set}),
   craft:id=>session.execute("craft",id).catch(report),
   order:async text=>{
    try{

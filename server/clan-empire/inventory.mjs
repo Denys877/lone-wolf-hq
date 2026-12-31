@@ -8,7 +8,7 @@ export function validateInventory(items,catalog,level){
  for(const item of items){
  if(!item||typeof item.id!=="string"||!item.id||ids.has(item.id)||typeof item.equipped!=="boolean")throw Error("invalid_item");
  ids.add(item.id);const def=catalog.get(item.templateId);
- if(!def||!SLOTS.includes(def.slot)||!RARITIES.includes(def.rarity)||!Number.isSafeInteger(def.minLevel)||def.minLevel<1)throw Error("invalid_template");
+ if(!def||!SLOTS.includes(def.slot)||![...RARITIES,"mythic"].includes(def.rarity)||!Number.isSafeInteger(def.minLevel)||def.minLevel<1)throw Error("invalid_template");
  if(item.equipped){if(level<def.minLevel||slots.has(def.slot))throw Error("invalid_equipment");slots.add(def.slot);}else bag++;
  }
  if(bag>BAG_CAPACITY)throw Error("bag_full");

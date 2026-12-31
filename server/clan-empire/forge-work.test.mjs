@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {ITEM_CATALOG} from "./item-catalog.mjs";
 import {forgeBonuses} from "./forge.mjs";
-import {createForgeWork,forgeOrder} from "./forge-work.mjs";
+import {createForgeWork,forgeOrder,makeOrder} from "./forge-work.mjs";
 import {armyGear,armyShare,breakOf,recipeOf,stepOf,stepState,topOf} from "../../release/clan-empire-preview/forge-world.mjs";
 const id=n=>"0000000"+n+"-1111-4111-8111-111111111111",thing=(n,templateId,upgrade=0,more={})=>({id:id(n),templateId,upgrade,equipped:false,until:0,...more});
 test("the table of long upgrades is the approved one",()=>{
@@ -52,4 +52,14 @@ test("the screen knows what is missing before the tap",()=>{
  const look=(more={})=>({wallet:{gold:450},materials:{ore:4},forge:{},...more}),item={id:id(1),templateId:"weapon_epic",upgrade:5};
  assert.equal(stepState(look(),item).ready,true);assert.equal(stepState(look({materials:{ore:3}}),item).ready,false);assert.equal(stepState(look({forge:{item:id(2),until:5}}),item).taken,true);
  assert.equal(stepState(look({forge:{item:id(1),until:5}}),item).own,true);assert.equal(stepState(look(),{...item,upgrade:15}).top,true);
+});
+test("a piece of a set needs its level, a free anvil and room; a mythic one the right base",()=>{
+ const none="00000000-0000-0000-0000-000000000000",run=(items,itemId,kind,o={})=>makeOrder(items,itemId,kind,{now:1000,level:100,...o}),no=(...a)=>assert.throws(()=>run(...a),/upgrade_unavailable/);
+ assert.deepEqual(run([],none,"ring_moon",{level:25}),{rank:0,until:3601000,materials:{bone:-12,fang:-12,ore:-12}});
+ no([],none,"ring_moon",{level:24});no([],none,"ring_rare");no([],none,"ring_emperor");no([],id(1),"ring_moon");no([thing(1,"ring_rare",5,{until:9})],none,"ring_moon");
+ const full=Array.from({length:20},(_,i)=>({...thing(1,"ring_common"),id:String(i)}));no(full,none,"ring_moon");
+ const base=thing(2,"ring_fenrir",12);assert.deepEqual(run([...full.slice(1),base],id(2),"ring_emperor"),{rank:12,until:1000+86400000,materials:{essence:-20,trophy:-10,shard:-60}});
+ no([base],id(2),"ring_emperor",{locks:[id(2).slice(0,8)]});no([base],id(2),"boots_emperor");no([{...base,equipped:true}],id(2),"ring_emperor");
+ // A made piece is taken as it is, an upgraded one with its new number.
+ assert.equal(forgeOrder([{...base,until:900,make:true}],id(2),"collect",{now:1000}).rank,12);
 });

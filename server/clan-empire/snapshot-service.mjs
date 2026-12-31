@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {restoreHealth} from "./health.mjs";
 import {characterSnapshot} from "./character-service.mjs";
+import {kindOf} from "../../release/clan-empire-preview/set-world.mjs";
 import {forgeBonuses} from "./forge.mjs";
 import {equipmentBonuses} from "./inventory.mjs";
 import {combatStats} from "./combat-stats.mjs";
@@ -13,7 +14,7 @@ export function buildAtomicSnapshot(raw){
  // Keep the same authoritative recovery calculation as hunt/potions/bosses.
  character.health=restoreHealth(raw.character,raw.character.now,raw.character.rules).health;
  const items=raw.items.map(row=>{
-  if(!uuid.test(row?.id??"")||typeof row.templateId!=="string"||row.templateId!==row.slot+"_"+row.rarity||!safe(row.upgrade)||row.upgrade>15)throw Error("invalid_snapshot");
+  if(!uuid.test(row?.id??"")||typeof row.templateId!=="string"||kindOf(row.templateId)?.slot!==row.slot||kindOf(row.templateId).rarity!==row.rarity||!safe(row.upgrade)||row.upgrade>15)throw Error("invalid_snapshot");
   catalog.set(row.id,{slot:row.slot,rarity:row.rarity,minLevel:row.minLevel,bonuses:forgeBonuses(row.templateId,row.upgrade)});
   return {id:row.id,templateId:row.templateId,equipped:row.equipped,upgrade:row.upgrade};
  });

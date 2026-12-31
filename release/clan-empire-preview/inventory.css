@@ -109,7 +109,7 @@ body[data-view=hero] .game-layout #character-panel{margin:0 calc(50% - 50vw) 12p
 #equipment-layout[data-alive] .appearance-gear{opacity:0}
 #character-panel .wolf-slot{--rare:#6d6380;position:relative;width:var(--slot);height:var(--slot);min-height:0;padding:0;border:2px solid var(--rare);border-image:none;border-radius:8px;background:radial-gradient(circle at 50% 38%,#241c30e6,#0d0b12e6 78%);box-shadow:0 0 0 1px #000,0 0 12px #000a;line-height:1}
 #character-panel .wolf-slot[data-rarity]{background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rare) 42%,#15121c),#0d0b12 78%);box-shadow:0 0 0 1px #000,0 0 var(--halo,12px) color-mix(in srgb,var(--rare) 55%,transparent),inset 0 0 12px #000a}
-#character-panel .wolf-slot[data-rarity=common]{--rare:#a0a0a0}#character-panel .wolf-slot[data-rarity=uncommon]{--rare:#45b649}#character-panel .wolf-slot[data-rarity=rare]{--rare:#3287e8}#character-panel .wolf-slot[data-rarity=epic]{--rare:#9848d8}#character-panel .wolf-slot[data-rarity=legendary]{--rare:#e8aa32}
+#character-panel .wolf-slot[data-rarity=common]{--rare:#a0a0a0}#character-panel .wolf-slot[data-rarity=uncommon]{--rare:#45b649}#character-panel .wolf-slot[data-rarity=rare]{--rare:#3287e8}#character-panel .wolf-slot[data-rarity=epic]{--rare:#9848d8}#character-panel .wolf-slot[data-rarity=legendary]{--rare:#e8aa32}#character-panel .wolf-slot[data-rarity=mythic]{--rare:#d93636}
 #character-panel .wolf-slot::before,#character-panel .wolf-slot::after{content:"";position:absolute;left:calc(50% - 4px);width:8px;height:8px;background:var(--rare);transform:rotate(45deg);box-shadow:0 0 0 1px #000,inset 1px 1px 1px #fff8}
 #character-panel .wolf-slot::before{top:-5px}#character-panel .wolf-slot::after{bottom:-5px}
 #character-panel .wolf-slot[data-rarity=legendary]{animation:slot-glow 3.2s ease-in-out infinite alternate}
@@ -139,7 +139,7 @@ body[data-view=hero][data-hall]:not([data-hall=gear]) #inventory-panel{display:n
 /* A thing of the backpack is one picture; everything about it is on its card. */
 .bag-search{grid-column:1/-1;box-sizing:border-box;width:100%;min-height:44px;padding:8px 12px;background:#110f14;color:#e3c88a;border:1px solid #8a7aa8;border-radius:8px;font:16px var(--text)}
 .bag-tile{position:relative;font:inherit;cursor:pointer;touch-action:manipulation;--rare:#a0a0a0}
-.bag-tile[data-rarity=uncommon]{--rare:#45b649}.bag-tile[data-rarity=rare]{--rare:#3287e8}.bag-tile[data-rarity=epic]{--rare:#9848d8}.bag-tile[data-rarity=legendary]{--rare:#e8aa32}
+.bag-tile[data-rarity=uncommon]{--rare:#45b649}.bag-tile[data-rarity=rare]{--rare:#3287e8}.bag-tile[data-rarity=epic]{--rare:#9848d8}.bag-tile[data-rarity=legendary]{--rare:#e8aa32}.bag-tile[data-rarity=mythic]{--rare:#d93636}
 .closed-alpha #inventory-panel .bag-tile{padding:4px;border:2px solid var(--rare);border-image:none;border-radius:8px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rare) 38%,#15121c),#0d0b12 80%)}
 .closed-alpha #inventory-panel .inventory-bag .inventory-cell{min-height:0;aspect-ratio:1}
 .bag-tile .item-artwork{border:0;background:none}
@@ -159,9 +159,9 @@ body[data-view=hero][data-hall]:not([data-hall=gear]) #inventory-panel{display:n
 .item-card .card-worn,.item-card .card-locked{font-size:14px;color:#c3b292}
 .item-card .card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .item-card .card-actions button{margin:0;padding:8px 4px;font-size:14px;overflow-wrap:anywhere}
-.item-card .card-actions button:is([data-act=wear],[data-act=sell],[data-act=upgrade],[data-act=take],[data-act=apart]){grid-column:1/-1}
-.item-card:not(#_) button:not(:is([data-act=wear],[data-act=upgrade],[data-act=take]):enabled){border-image-source:url(./assets/ui/make.webp)!important;background:none;color:#ffe4ad}
-.item-card:not(#_) button:is([data-act=wear],[data-act=upgrade],[data-act=take]):enabled{border-image-source:url(./assets/ui/make-on.webp)!important;color:#fff0c9}
+.item-card .card-actions button:is([data-act=wear],[data-act=sell],[data-act=upgrade],[data-act=take],[data-act=apart],[data-act=make]){grid-column:1/-1}
+.item-card:not(#_) button:not(:is([data-act=wear],[data-act=upgrade],[data-act=take],[data-act=make]):enabled):not(.bag-tile){border-image-source:url(./assets/ui/make.webp)!important;background:none;color:#ffe4ad}
+.item-card:not(#_) button:is([data-act=wear],[data-act=upgrade],[data-act=take],[data-act=make]):enabled{border-image-source:url(./assets/ui/make-on.webp)!important;color:#fff0c9}
 .item-card:not(#_) button:disabled{opacity:.45}
 .closed-alpha #inventory-panel .inventory-bag{margin-top:12px}
 .sale-confirm.item-card .card-close{position:absolute;top:0;inset-inline-end:0;width:44px;margin:0;padding:0;z-index:1;font-size:20px}
@@ -177,8 +177,8 @@ body[data-view=hero][data-hall]:not([data-hall=gear]) #inventory-panel{display:n
 .closed-alpha #action-panel .forge-tabs button{min-width:0;min-height:48px;margin:0;padding:4px 2px;font:14px var(--text);overflow-wrap:anywhere}
 .forge-rarity{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
 .closed-alpha #action-panel .forge-rarity button{flex:1 1 28%;min-width:0;min-height:44px;margin:0;padding:4px;font:14px var(--text);overflow-wrap:anywhere}
-.closed-alpha #action-panel .forge-rarity button:not(#_){color:var(--rare)}
-.forge-rarity button{--rare:#c4c4c4}.forge-rarity [data-rarity=uncommon]{--rare:#6fd873}.forge-rarity [data-rarity=rare]{--rare:#7db4ff}.forge-rarity [data-rarity=epic]{--rare:#c98af5}.forge-rarity [data-rarity=legendary]{--rare:#f0bb52}
+.closed-alpha #action-panel .forge-rarity button:not(#_){color:var(--rare)}.closed-alpha #action-panel .forge-rarity button[aria-pressed=true]:not(#_){color:color-mix(in srgb,var(--rare) 45%,#fff)}
+.forge-rarity button{--rare:#c4c4c4}.forge-rarity [data-rarity=uncommon]{--rare:#6fd873}.forge-rarity [data-rarity=rare]{--rare:#7db4ff}.forge-rarity [data-rarity=epic]{--rare:#c98af5}.forge-rarity [data-rarity=legendary]{--rare:#f0bb52}.forge-rarity [data-rarity=mythic]{--rare:#ff8474}
 .forge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
 .closed-alpha #action-panel .forge-grid .bag-tile{min-height:0;margin:0;padding:4px;aspect-ratio:1;border:2px solid var(--rare);border-image:none;border-radius:8px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rare) 38%,#15121c),#0d0b12 80%)}
 .forge-grid .slot-level{top:4px;inset-inline-start:4px}.forge-grid .tile-lock{color:#ffe19a}
@@ -190,3 +190,18 @@ body[data-view=hero][data-hall]:not([data-hall=gear]) #inventory-panel{display:n
 /* The light of a thing upgraded far: from +5, +10 and +15. */
 .wolf-slot[data-glow="1"]{--halo:16px}.wolf-slot[data-glow="2"]{--halo:22px}.wolf-slot[data-glow="3"]{--halo:30px}
 .bag-tile[data-glow]:not(#_){box-shadow:0 0 8px color-mix(in srgb,var(--rare) 60%,transparent)}.bag-tile[data-glow="2"]:not(#_){box-shadow:0 0 12px var(--rare)}.bag-tile[data-glow="3"]:not(#_){box-shadow:0 0 16px var(--rare),inset 0 0 8px var(--rare)}
+.closed-alpha #action-panel .forge-tabs-four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.closed-alpha #action-panel .forge-sets button{flex-basis:44%}
+.set-count{margin:0;text-align:center;color:#ffe19a}.set-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.set-missing .item-artwork{filter:grayscale(1) brightness(.5)}
+.bag-tile .tile-making{bottom:4px;inset-inline-start:4px;font-size:14px}
+.forge-card .forge-grid{justify-content:center;grid-template-columns:repeat(auto-fit,72px)}
+.forge-card .bag-tile{min-height:0;margin:0;padding:4px;aspect-ratio:1;background:#0d0b12!important;border:2px solid var(--rare)!important;border-image:none!important;border-radius:8px}.forge-card .bag-tile[aria-pressed=true]{outline:2px solid #ffe19a}
+/* The mythic frame lives: light runs along it and sparks rise from it. */
+[data-rarity=mythic]:not(.set-missing)>.item-artwork::before{content:"";position:absolute;z-index:1;inset:0 0 -74px;pointer-events:none;background:radial-gradient(circle at 12% 9px,#ffd9a0 0 1px,#ff5a3cb0 2px,#0000 3px),radial-gradient(circle at 31% 48px,#ffd9a0 0 1px,#0000 2px),radial-gradient(circle at 47% 23px,#ffd9a0 0 1px,#0000 2px),radial-gradient(circle at 58% 66px,#ffd9a0 0 1px,#ff5a3cb0 2px,#0000 3px),radial-gradient(circle at 73% 37px,#ffd9a0 0 1px,#0000 2px),radial-gradient(circle at 88% 14px,#ffd9a0 0 1px,#0000 2px),radial-gradient(circle at 93% 58px,#ffd9a0 0 1px,#ff5a3cb0 2px,#0000 3px),radial-gradient(circle at 22% 70px,#ffd9a0 0 1px,#0000 2px);background-size:100% 74px;animation:mythic-sparks 5s linear infinite}
+@keyframes mythic-sparks{to{transform:translateY(-74px)}}
+.bag-tile[data-rarity=mythic] .item-artwork{position:relative}
+.bag-tile[data-rarity=mythic]:not(.set-missing),#character-panel .wolf-slot[data-rarity=mythic]{animation:mythic-frame 2.8s ease-in-out infinite alternate}
+@keyframes mythic-frame{from{border-color:#d93636}to{border-color:#ffb25c;box-shadow:0 0 0 1px #000,0 0 calc(var(--halo,12px) + 8px) #d93636,inset 0 0 12px #000a}}
+.item-card[data-rarity=mythic]>.item-artwork{position:relative;--item-frame:#d93636}
+@media(prefers-reduced-motion:reduce){[data-rarity=mythic],[data-rarity=mythic]::before,[data-rarity=mythic]>.item-artwork::before{animation:none!important}}

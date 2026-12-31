@@ -18,7 +18,7 @@ import {HUNT_SQL} from "./hunt-store.mjs";
 import {LOOT_SQL} from "./loot-store.mjs";
 import {INVENTORY_SQL} from "./inventory-store.mjs";
 import {CRAFT_SQL} from "./crafting-store.mjs";
-import {FORGE_STATE_SQL,FORGE_WORK_SQL} from "./forge-work.mjs";
+import {FORGE_STATE_SQL,SETS_STATE_SQL,FORGE_WORK_SQL} from "./forge-work.mjs";
 import {DAILY_SQL} from "./daily-login-store.mjs";
 import {POTION_SQL} from "./potion-store.mjs";
 import {QUEST_REWARD_SQL} from "./quest-reward.mjs";
@@ -29,7 +29,7 @@ const statements=(...groups)=>new Set(groups.flatMap(g=>Object.values(g)));
 const reads=new Map([
  ["clan_empire_runtime",new Set([READ_SQL,REGISTER_SQL,RATE_SQL,FRIEND_SQL,REFERRAL_SQL,ANSWER_SQL,...Object.values(SESSION_SQL)])],
  ["clan_empire_snapshot_runtime",new Set([SNAPSHOT_SQL])],
- ["clan_empire_snapshot_v2_runtime",new Set([SNAPSHOT_V2_SQL,HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL,DISTRICT_SQL,LAIR_STRIKES_SQL,CLAN_SQL,CLAN_WORK_SQL,MARKET_SQL,FORTS_SQL,FIRE_SQL,PLAYERS_SQL,YARD_SQL,INVITES_SQL,LEADERS_SQL,QUESTION_SQL,CIRCLES_SQL,FORGE_STATE_SQL])]
+ ["clan_empire_snapshot_v2_runtime",new Set([SNAPSHOT_V2_SQL,HUNT_WINS_SQL,WILD_STATE_SQL,LAIR_STATE_SQL,DISTRICT_SQL,LAIR_STRIKES_SQL,CLAN_SQL,CLAN_WORK_SQL,MARKET_SQL,FORTS_SQL,FIRE_SQL,PLAYERS_SQL,YARD_SQL,INVITES_SQL,LEADERS_SQL,QUESTION_SQL,CIRCLES_SQL,FORGE_STATE_SQL,SETS_STATE_SQL])]
 ]);
 const progress={event:ACHIEVEMENT_SQL.event,existing:ACHIEVEMENT_SQL.existing,counts:ACHIEVEMENT_SQL.counts,unlock:ACHIEVEMENT_SQL.unlock};
 const chronicle={insert:CHRONICLE_SQL.insert,existing:CHRONICLE_SQL.existing};
