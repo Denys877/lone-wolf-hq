@@ -182,6 +182,26 @@ export function movePick(cell,others,{holder,choosing,first,tied,mates=[],blocke
  if(!war&&!choosing&&!canLive(cell,holder))return null;
  return canLive(cell,holder)?{choose:true,close:true}:{choose:true,bad:true};
 }
+// Only sites in the same patch can hide a tree. Index the largest footprint
+// once per frame, then check the exact wood or stone margin at draw time.
+export function siteCover(crowd){
+ const grid=new Map(),cell=x=>Math.floor(x/256),key=(x,y)=>y*256+x;
+ for(const p of crowd){
+  const home=p.home!==undefined,r=home?wideHome(p.level)*.5:0;
+  const site={x:p.x,y:p.y,wood:home?r+56:128,stone:home?r+34:100,top:home?130:70,bottom:home?178:168,base:home?130:110};
+  for(let y=cell(p.y-site.top);y<=cell(p.y+site.bottom);y++)for(let x=cell(p.x-site.wood);x<=cell(p.x+site.wood);x++){
+   const k=key(x,y);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(site);
+  }
+ }
+ return n=>{
+  const list=grid.get(key(cell(n.x),cell(n.y)));if(!list)return false;
+  const tree=isWood(n.k);
+  return list.some(p=>Math.abs(p.x-n.x)<(tree?p.wood:p.stone)&&n.y>p.y-p.top&&n.y<p.y+(tree?p.bottom:p.base));
+ };
+}
+// Cap the backing canvas on large high-density displays. CSS size and
+// world coordinates stay unchanged, as does the normal phone resolution.
+export const mapDensity=(w,h,ratio,sharp)=>Math.min(sharp,ratio||1,Math.sqrt(3000000/(w*h)));
 export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>{},reports=createReports(doc.defaultView)}){
  const root=doc.getElementById("world");
  if(!root||typeof read!=="function")return null;
@@ -307,12 +327,12 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
    .filter(p=>{const {x,y}=at(p.cell);return !occupied.has(p.cell)&&x>=seen.x0&&x<=seen.x1&&y>=seen.y0&&y<=seen.y1;}).map(p=>({...p,...middle(p.cell)}));
  }
  const wake=()=>{dirty=true;if(!frame&&shown())frame=win.requestAnimationFrame(paint);};
- const loadPic=(name,done)=>{const i=doc.createElement("img");i.onload=()=>{done?.(i);wake();};i.src=new URL("./assets/map/"+name+".webp",import.meta.url).href;return i;};
+ const loadPic=(name,done)=>{const i=doc.createElement("img");i.decoding="async";i.onload=()=>{if(closed)return;done?.(i);wake();if(!shown()&&land?.ready())warm();};i.src=new URL("./assets/map/"+name+".webp",import.meta.url).href;return i;};
  function pictures(){
   if(land)return;const load=loadPic;
   for(const name of Object.keys(size))if(!isWood(name)&&name!=="mount"&&name!=="lake")img[name]=load(name,i=>{shade[name]=castShadow(doc,i,size[name]);});
   for(const name of ["clash","dome","blaze"])img[name]=load(name);img.bar=load("../ui/bar");load("small",i=>small.land(i));
-  hills=createPeaks({doc,load,wake,late:()=>land?.renew()});land=createLand({doc,load,wake,mirror});sites=createPlaces({doc,load});lairs=createHomes({doc,load});army=createSquads({doc,load});forest=createForest({doc,pic:land.forest});castle=createPalace({doc,load});
+  hills=createPeaks({doc,load,wake,late:()=>{prepared="";land?.renew();warm();}});land=createLand({doc,load,wake,mirror});sites=createPlaces({doc,load});lairs=createHomes({doc,load});army=createSquads({doc,load});forest=createForest({doc,pic:land.forest});castle=createPalace({doc,load});
   for(const [name,color] of [["fire","#ffa64a55"],["cold","#4aa0c855"],["boss","#ff3a2060"]]){
    const o=halo[name]=doc.createElement("canvas");o.width=o.height=160;const g=o.getContext("2d"),r=g.createRadialGradient(80,80,6,80,80,80);
    r.addColorStop(0,color);r.addColorStop(1,color.slice(0,7)+"00");g.fillStyle=r;g.fillRect(0,0,160,160);
@@ -334,7 +354,7 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
  function fit(){
   if(!shown())return;
   const nw=root.clientWidth,nh=root.clientHeight;if(!nw||!nh)return;
-  const d=Math.min(sharp,win.devicePixelRatio||1);
+  const d=mapDensity(nw,nh,win.devicePixelRatio,sharp);
   if(nw!==w||nh!==h||d!==dpr){w=nw;h=nh;dpr=d;canvas.width=w*dpr;canvas.height=h*dpr;}
   if(!view)center(Number.isInteger(own()?.home)?heart(own().home):palace,marks.zoom()??.8);
   clamp();wake();
@@ -440,6 +460,7 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
   if(choosing){const edge=holder()?RED:GREEN;c.fillStyle="#5a14147a";c.fillRect(edge*CELL,edge*CELL,(SIZE-2*edge)*CELL,(SIZE-2*edge)*CELL);c.fillStyle="#5a14144d";for(const p of list)if(!p.me){const m=heart(p.home);c.fillRect(m.x-CELL,m.y-40-CELL,2*CELL,2*CELL);}}
   const x0=view.x-w/2/view.z-250,x1=view.x+w/2/view.z+250,y0=view.y-h/2/view.z-120,y1=view.y+h/2/view.z+320,on=o=>o.x>x0&&o.x<x1&&o.y>y0&&o.y<y1;
   const dens=list.map(p=>({...p,...heart(p.home),...(q=>({fight:underAttack(p,list,now),shield:q.until,since:q.since}))(shieldOf(p,list,now))})),places=[...spots(),...(holds()?strongholds:[]),bossNow()],items=[],wolves=[],crowd=[...dens,...places.filter(p=>p.id)].filter(on);
+  const coveredBySite=siteCover(crowd),attacked=dens.filter(p=>p.fight);
   // Wind and birds: for a phone that keeps up, near enough to be seen, and only while somebody looks at the map.
   if(fingers.size||glide||!lively)lively=stamp;
   const air=!calm&&!plain&&view.z>.3&&stamp-lively<REST,wind=air?Math.min(1,(stamp-lively)/900):0;if(air)glow=true;
@@ -449,7 +470,7 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
   if(land.ready()&&drawFlow(c,area,runs?stamp:1400,view.z,!!(fingers.size||glide))&&runs){glow=true;if(view.z>.45)moving=true;}
   if(land.ready())hills.bridges(c,{x0,x1,y0,y1:y1+60},view.z>.4?halo.fire:null,dens);
   const court=holds()&&Math.abs(palace.x-view.x)<=w/2/view.z+665&&Math.abs(palace.y-view.y)<=h/2/view.z+1060;
-  for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&still(n)&&!(court&&onCourt(n.x,n.y,n.r+(isWood(n.k)?12:0)))&&(view.z>.24||n.r>40)&&!crowd.some(p=>p.home===undefined?Math.abs(p.x-n.x)<(isWood(n.k)?128:100)&&n.y>p.y-70&&n.y<p.y+(isWood(n.k)?168:110):Math.abs(p.x-n.x)<(n.k==="mount"||n.k==="lake"?128:wideHome(p.level)*.5+(isWood(n.k)?56:34))&&n.y>p.y-130&&n.y<p.y+(isWood(n.k)?178:130))){const tree=isWood(n.k);if(view.z>.24)tree?forest.shadow(c,n):shadow(n.k,n.x,n.y);const thin=dens.some(p=>hides(n,p));items.push({y:n.y>keep.y0&&n.y>(wallAt(n.x)??WORLD)?Math.max(n.y,keep.y1-109):n.y,f:()=>{const W=size[n.k]*(tree?1.3:1);let hide=0;for(const q of wolves)hide=Math.max(hide,veil(n,W,q));c.globalAlpha=thin?.3:1-.64*hide;if(tree)forest.draw(c,n,view.z*dpr,stamp,wind);else sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
+  for(const s of sectorsIn(area0(2)))for(const n of natureOf(s))if(on(n)&&still(n)&&!(court&&onCourt(n.x,n.y,n.r+(isWood(n.k)?12:0)))&&(view.z>.24||n.r>40)&&!coveredBySite(n)){const tree=isWood(n.k);if(view.z>.24)tree?forest.shadow(c,n):shadow(n.k,n.x,n.y);const thin=attacked.some(p=>hides(n,p));items.push({y:n.y>keep.y0&&n.y>(wallAt(n.x)??WORLD)?Math.max(n.y,keep.y1-109):n.y,f:()=>{const W=size[n.k]*(tree?1.3:1);let hide=0;for(const q of wolves)hide=Math.max(hide,veil(n,W,q));c.globalAlpha=thin?.3:1-.64*hide;if(tree)forest.draw(c,n,view.z*dpr,stamp,wind);else sprite(n.k,n.x,n.y);c.globalAlpha=1;}});}
   for(const p of peaks){
    if(p.x+p.w*.7<x0+250||p.x-p.w*.52>x1-250||p.y+p.w*.1<y0+120||p.y-p.w*.86>y1-320)continue;
    const k=room(p,dens);if(!k)continue;const W=p.w*k,H=tall(p)*k;
@@ -864,10 +885,37 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   if(tried||!shown()||own()?.home!==null||state.busy||state.pending||state.refreshRequired)return;
   tried=true;void Promise.resolve(act("settle")).then(why=>{if(why){refusal=why;tick();}}).catch(onError);
  }
+ // Warm just the opening viewport during idle time in camp. No world
+ // requests, player actions or hidden animation loop are needed.
+ let pending=null,prepared="";
+ const idle=typeof win.requestIdleCallback==="function"&&typeof win.cancelIdleCallback==="function";
+ function stopWarm(){
+  if(pending===null)return;
+  if(idle)win.cancelIdleCallback(pending);else win.clearTimeout(pending);
+  pending=null;
+ }
+ function warm(){
+  const home=own()?.home;
+  if(pending!==null||closed||doc.hidden||view||doc.body?.dataset?.view!=="home"||!Number.isInteger(home)||win.navigator?.connection?.saveData)return;
+  const run=()=>{
+   pending=null;
+   if(closed||doc.hidden||view||doc.body?.dataset?.view!=="home"||own()?.home!==home)return;
+   pictures();
+   if(!land.ready())return;
+   const camp=doc.getElementById("camp"),w=camp?.clientWidth||win.innerWidth,h=camp?.clientHeight||win.innerHeight;
+   if(!w||!h)return;
+   const z=marks.zoom()??.8,dpr=mapDensity(w,h,win.devicePixelRatio,sharp),key=[home,w,h,z,dpr].join();
+   if(prepared===key)return;
+   const p=heart(home),a=w/2/z,b=h/2/z;
+   if(land.prepare({x:Math.min(WORLD-a,Math.max(a,p.x)),y:Math.min(WORLD-b,Math.max(b,p.y)),w,h,z,dpr}))warm();
+   else prepared=key;
+  };
+  pending=idle?win.requestIdleCallback(run,{timeout:350}):win.setTimeout(run,32);
+ }
  function enter(){
   root.hidden=doc.body?.dataset?.view!=="map"||!own();
-  if(!shown()){stopVista();picked=glide=watching=lost=null;choosing=false;if(watched)observe(null);clearInterval(timer);timer=0;floor?.rest();return;}
-  pictures();ground();fit();settle();
+  if(!shown()){stopVista();picked=glide=watching=lost=null;choosing=false;if(watched)observe(null);clearInterval(timer);timer=0;floor?.rest();warm();return;}
+  stopWarm();pictures();ground();fit();settle();
   if(!timer){timer=setInterval(()=>{if(Date.now()-asked>=RELOAD)void load();wide.clear();tick();},1000);void load();}
   draw();wake();seek();
  }
@@ -948,7 +996,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
  // A wolf chosen in the camp: the map opens right above its lair.
  let wanted=null;
  const seek=()=>{if(!wanted||!view||!shown())return;const p=wanted;wanted=null;center((p.id?middle:heart)(p.cell),near1());pick(p);};
- const wakeUp=()=>{if(!doc.hidden&&shown()){void load();wake();}};
+ const wakeUp=()=>{if(doc.hidden)stopWarm();else if(shown()){void load();wake();}else warm();};
  doc.addEventListener("clan-view",enter);doc.addEventListener("visibilitychange",wakeUp);
  return Object.freeze({
   render(next){
@@ -961,6 +1009,6 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   },
   choose,
   look(p){wanted=p;open("map");seek();},
-  close(){stopVista();closed=true;root.removeEventListener("map-move",steer);battles.clear();fights?.close();bar.close();floor?.close();clearInterval(timer);win.clearTimeout(wish);win.cancelAnimationFrame(frame);resized?.disconnect();doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wakeUp);root.hidden=true;root.replaceChildren();}
+  close(){stopWarm();stopVista();closed=true;root.removeEventListener("map-move",steer);battles.clear();fights?.close();bar.close();floor?.close();clearInterval(timer);win.clearTimeout(wish);win.cancelAnimationFrame(frame);resized?.disconnect();doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wakeUp);root.hidden=true;root.replaceChildren();}
  });
 }

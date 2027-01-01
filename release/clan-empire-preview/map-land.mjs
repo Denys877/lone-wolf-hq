@@ -182,25 +182,47 @@ export function createLand({doc,load,wake,mirror}){
   return o;
  }
  const id=(k,X,Y)=>k+":"+X+":"+Y;
- // Paints the land under the view. Returns true while pieces are still missing.
- function draw(c,{x,y,z,w,h,dpr},now=()=>performance.now()){
-  if(left)return false;
-  turn++;const s=z*dpr,k=levelFor(s),W=spanOf(k),L=x-w/2/z,U=y-h/2/z,X0=Math.floor(L/W),Y0=Math.floor(U/W),X1=Math.floor((L+w/z)/W),Y1=Math.floor((U+h/z)/W),start=now();let miss=false;
-  c.save();c.imageSmoothingQuality="low";
+ // The same plan serves the camp preview and the visible map. Keep it
+ // between animation frames when only the wolves or water have moved.
+ let plan=null;
+ function layout({x,y,z,w,h,dpr}){
+  if(plan&&plan.x===x&&plan.y===y&&plan.z===z&&plan.w===w&&plan.h===h&&plan.dpr===dpr)return plan;
+  const s=z*dpr,k=levelFor(s),W=spanOf(k),L=x-w/2/z,U=y-h/2/z,X0=Math.floor(L/W),Y0=Math.floor(U/W),X1=Math.floor((L+w/z)/W),Y1=Math.floor((U+h/z)/W);
   const px=v=>Math.round((v-L)*s),py=v=>Math.round((v-U)*s),want=[],M=.4,most=Math.ceil(SIZE*CELL/W)-1;
   // The pieces just outside the view are made last, before the finger gets there.
   for(let Y=Math.max(0,Math.floor(U/W-M));Y<=Math.min(most,Math.floor((U+h/z)/W+M));Y++)for(let X=Math.max(0,Math.floor(L/W-M));X<=Math.min(most,Math.floor((L+w/z)/W+M));X++)want.push([X,Y,Math.hypot((X+.5)*W-x,(Y+.5)*W-y),X>=X0&&X<=X1&&Y>=Y0&&Y<=Y1]);
   want.sort((a,b)=>b[3]-a[3]||a[2]-b[2]);
   // A rough picture of the whole neighbourhood comes first: it fills in for whatever is late.
-  const far=Math.min(LEVELS.length-1,k+2),V=spanOf(far),base=[],end=Math.ceil(SIZE*CELL/V)-1,around=v=>Math.min(end,Math.max(0,Math.floor(v/V)));
-  if(far>k)for(let Y=around(U-h/z*.5);Y<=around(U+h/z*1.5);Y++)for(let X=around(L-w/z*.5);X<=around(L+w/z*1.5);X++)base.push([X,Y]);
-  const list=[...base.map(([X,Y])=>[far,X,Y]),...want.map(([X,Y])=>[k,X,Y])];
-  for(const n of list){const e=kept.get(id(...n));if(e)e.t=turn;if(!e||e.old)miss=true;}
+  const far=Math.min(LEVELS.length-1,k+2),base=new Map(),visible=[],margin=[];
+  for(const [X,Y,,seen] of want){
+   (seen?visible:margin).push([k,X,Y]);
+   if(seen&&far>k){
+    const f=2**(far-k),tile=[far,Math.floor(X/f),Math.floor(Y/f)];
+    base.set(id(...tile),tile);
+   }
+  }
+  const list=[...base.values(),...visible,...margin];
+  return plan={x,y,z,w,h,dpr,k,W,px,py,want,list};
+ }
+ function prepare(view,now=()=>performance.now()){
+  if(left)return false;
+  const start=now(),current=layout(view),{list}=current;
+  if(current.complete)return false;
+  turn++;
+  for(const n of list){const e=kept.get(id(...n));if(e)e.t=turn;}
   if(job&&!list.some(n=>id(...n)===job.key))job=null;
   do{
    if(!job){const next=list.find(n=>{const e=kept.get(id(...n));return !e||e.old;});if(!next)break;job={key:id(...next),run:grow(...next)};}
    const step=job.run.next();if(step.done){const was=kept.get(job.key);if(was)was.o.width=0;kept.set(job.key,{o:step.value,t:turn});job=null;}
   }while(now()-start<BUDGET);
+  if(kept.size>list.length+SPARE)for(const [key,e] of [...kept].sort((a,b)=>a[1].t-b[1].t).slice(0,kept.size-list.length-SPARE))if(e.t<turn){e.o.width=0;kept.delete(key);}
+  current.complete=!job&&list.every(n=>{const e=kept.get(id(...n));return e&&!e.old;});
+  return !current.complete;
+ }
+ function draw(c,view,now){
+  if(left)return false;
+  const miss=prepare(view,now),{k,W,px,py,want}=plan;
+  c.save();c.imageSmoothingQuality="low";
   c.setTransform(1,0,0,1,0,0);
   for(const [X,Y,,seen] of want){
    const e=kept.get(id(k,X,Y));
@@ -213,7 +235,6 @@ export function createLand({doc,load,wake,mirror}){
    if(!found&&k)for(let i=0;i<4;i++){const P=kept.get(id(k-1,2*X+i%2,2*Y+(i>>1)));if(P){P.t=turn;const l=px((X+i%2/2)*W),t=py((Y+(i>>1)/2)*W);c.drawImage(P.o,l,t,px((X+(i%2+1)/2)*W)-l,py((Y+((i>>1)+1)/2)*W)-t);}}
   }
   c.restore();
-  if(kept.size>list.length+SPARE)for(const [key,e] of [...kept].sort((a,b)=>a[1].t-b[1].t).slice(0,kept.size-list.length-SPARE))if(e.t<turn){e.o.width=0;kept.delete(key);}
   return miss;
  }
  // A trodden yard for a lair or a place: soil that fades into the grass.
@@ -231,8 +252,8 @@ export function createLand({doc,load,wake,mirror}){
   c.drawImage(yard,x-r,y-r*.625,2*r,r*1.25);
  }
  // The mountains came later than the land: it is painted once more, with them in its water.
- const renew=()=>{for(const e of kept.values())e.old=true;job=null;wake();};
- return {draw,patch,renew,forest:pic.forest,ready:()=>!left,kept:()=>kept.size};
+ const renew=()=>{for(const e of kept.values())e.old=true;job=null;plan=null;wake();};
+ return {draw,prepare,patch,renew,forest:pic.forest,ready:()=>!left,kept:()=>kept.size};
 }
 // Cut pieces of the sheets, ready to draw. A browser keeps only so many big pictures unpacked, and a sheet
 // it has dropped is unpacked again in every frame; the pieces in sight are few and stay. The oldest one goes first.
