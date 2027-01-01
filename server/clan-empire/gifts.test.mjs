@@ -29,12 +29,12 @@ test("a chest opens every four hours, four a day, never two for one press",async
 });
 test("the gift of the day follows the check-in the server has seen",async()=>{
  const w=world({"2024-10-04":7}),day=T/DAY;assert.equal(new Date(T).toISOString().slice(0,10),"2024-10-04");
- await assert.rejects(w.act("week:"+(day-1)),/lair_unavailable/);const r=await w.act("week:"+day);assert.deepEqual(r.gifts[0].dust,{e:1});assert.equal(w.lair.dust.e,1);assert.equal(w.stock.essence,1);assert.ok(w.gold>0&&w.gold%7===0);
+ await assert.rejects(w.act("week:"+(day-1)),/lair_unavailable/);const r=await w.act("week:"+day);assert.deepEqual(r.gifts[0].dust,{h:8});assert.equal(w.lair.dust.h,8);assert.equal(w.stock.essence,1);assert.ok(w.gold>0&&w.gold%7===0);
  await assert.rejects(w.act("week:"+day),/lair_unavailable/);assert.equal(w.view().week,true);w.now+=DAY;await assert.rejects(w.act("week:"+(day+1)),/lair_unavailable/,"no check-in yet");
  assert.equal(WEEK.length,7);assert.ok(WEEK.every(isGift));assert.equal(weekGift(w.lair,day+1,0,15,w.now),null);
 });
 test("a day of chests is worth a few crystals, not a purchase",()=>{
- const worth=g=>(g.gold??0)/100+(g.wood??0)/100+Object.entries(g.materials??{}).reduce((n,[id,k])=>n+k*GOODS[id][1]/GOODS[id][0],0)+Object.entries(g.dust??{}).reduce((n,[k,x])=>n+x*SPEED["dust"+k][1]/SPEED["dust"+k][0],0)+(g.haste?SPEED[g.haste][1]:0);
+ const worth=g=>(g.gold??0)/100+(g.wood??0)/100+Object.entries(g.materials??{}).reduce((n,[id,k])=>n+k*GOODS[id][1]/GOODS[id][0],0)+Object.entries(g.dust??{}).reduce((n,[k,x])=>n+x*SPEED[k==="q"?"dustquarter":"dust"+k][1]/SPEED[k==="q"?"dustquarter":"dust"+k][0],0)+(g.haste?SPEED[g.haste][1]:0);
  let sum=0,N=4000,seed=7;const random=()=>(seed=seed*48271%2147483647)/2147483647;
  for(let i=0;i<N;i++){let s={...newLair(T),levels:{...newLair(T).levels,den:5}};for(let k=0;k<4;k++){const o=openChest(s,s.gifts?.at??0,T+k*CHEST.ms,random);s=o.state;sum+=o.gifts.reduce((n,g)=>n+worth(g),0);}}
  assert.ok(sum/N>5&&sum/N<15,String(sum/N));

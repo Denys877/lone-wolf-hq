@@ -7,7 +7,7 @@ import {LEADERS,LEADER,leadership,leaderLevel,leaderBlock,raidXp} from "./leader
 import {applyStrikes,settleStrikes,dismiss,guardRows,guarded,guardsAt,wounds,returnStrike,strikeOutcome,strikeRows,unitList,woodAtRisk} from "./strikes.mjs";
 import {WALL_PRIZE,TRAPS_PER,isTrapOrder,trapCost} from "../../../release/clan-empire-preview/wall-world.mjs";
 import {addDust,dailyDust,foundDust,hurry,addHaste,hasten,stockSpeed} from "./dust.mjs";
-import {isGiftOrder,isHasteOrder,bossDust,isDustOrder} from "../../../release/clan-empire-preview/dust-world.mjs";
+import {DUST_MAX,isGiftOrder,hasteKind,isHasteOrder,bossDust,isDustOrder} from "../../../release/clan-empire-preview/dust-world.mjs";
 import {openChest,stow,today,weekGift} from "./gifts.mjs";
 import {forget,leading,learn,quicker} from "./paths.mjs";
 import {isPathOrder} from "../../../release/clan-empire-preview/path-world.mjs";
@@ -184,7 +184,11 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     // Before the migration of the levels nothing promises a gift, and nothing gives it.
     if(clan.action==="give"&&s.clanLevel!==undefined){
      const {state,thanks}=giveAway(left,gold+wood,now);
-     return finish(thanks?addDust(state,GIVE.dust):state,{clan:true,...(thanks?{dust:{...GIVE.dust}}:{})});
+     if(!thanks)return finish(state,{clan:true});
+     let rewarded=addDust(state,GIVE.dust);
+     const items=GIVE.items.filter(id=>(state.haste?.[id]??0)<DUST_MAX);
+     for(const id of items)rewarded=addHaste(rewarded,id);
+     return finish(rewarded,{clan:true,dust:{q:rewarded.dust.q-(state.dust?.q??0)},items});
     }
     return finish(left,{clan:true});
    }
@@ -242,7 +246,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const next=hasten(s,id,deadline,now,target,ms=>hurryFort(forts.world,s,target,deadline,now,ms));
     if(!next)unavailable();
     if(forts)await tx.saveForts({forts:fortRows(next.world),income:payments(forts.income)});
-    return finish(id==="feather"?settleLair(next.state,now):next.state,{haste:id,end:next.end});
+    return finish(hasteKind(id)==="feather"?settleLair(next.state,now):next.state,{haste:id,end:next.end});
    }
    if(action==="path"||action==="path-reset"){
     // The level in the request makes a doubled press harmless.

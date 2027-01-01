@@ -1,7 +1,7 @@
 import {foldCard} from "./fold.mjs";
 import {duration,words as lairWords} from "./lair-view.mjs";
 import {materialDescription} from "./materials.mjs";
-import {HASTE_SIGN,HORN,HORN_DAY,hornOrder,dustText} from "./dust-world.mjs";
+import {HASTE_SIGN,HORNS,stockedSizes,hasteKind,hasteMs,HORN_DAY,hornOrder,dustText} from "./dust-world.mjs";
 import {openDialog,openSpeed,serviceWords} from "./services.mjs";
 import {names as bossNames} from "./boss-names.mjs";
 // The barracks, the squad and its raids, exactly as the server reported them.
@@ -73,7 +73,7 @@ export const armyNames=language=>{const {leaders,raids}=wordsFor(language);retur
 // What the last barracks command brought, or an empty string.
 export function armyMessage(r,language){
  const w=wordsFor(language),command=r?.command??"";
- if(r?.haste)return HASTE_SIGN[r.haste]+" "+w[r.haste];
+ if(r?.haste)return HASTE_SIGN[hasteKind(r.haste)]+" "+w[hasteKind(r.haste)];
  if(command.startsWith("recall:"))return w.recalled;
  if(r?.disbanded)return w.parted+": "+r.disbanded+".";
  if(command.startsWith("recruit:")){const [icon,name]=w.leaders[command.slice(8)];return icon+" "+name+" "+w.joined;}
@@ -207,10 +207,10 @@ export function openLeave(doc,units,{language,title,note,least=0,leave}){
  setTimeout(()=>{ready=true;show();},500);
  show();dialog.showModal();
 }
-export function hornLabel(snapshot,language,t){
+export function hornLabel(snapshot,language,t,id="horn"){
  const h=snapshot.lair.haste,price=snapshot.lair.prices?.speed?.horn;
- const cost=h.horn?"×"+h.horn:price?price[1]+" 💎":"×0";
- return HASTE_SIGN.horn+" "+serviceWords(language).horn+" −"+duration(HORN,t)+" · "+(h.left?cost+" · "+h.left+" / "+HORN_DAY:wordsFor(language).spent);
+ const cost=h[id]?"×"+h[id]:price?price[1]+" 💎":"×0";
+ return HASTE_SIGN.horn+" "+serviceWords(language).horn+" −"+duration(hasteMs(id),t)+" · "+(h.left?cost+" · "+h.left+" / "+HORN_DAY:wordsFor(language).spent);
 }
 export function renderArmy(kit,root,{snapshot,now,language,onBuy:buy,onError},redraw){
  const view=views.get(root)??{};views.set(root,view);
@@ -218,9 +218,11 @@ export function renderArmy(kit,root,{snapshot,now,language,onBuy:buy,onError},re
  // One in stock is used at once; with none the same button opens the order.
  const haste=command=>{
   const h=snapshot.lair.haste,price=snapshot.lair.prices?.speed?.horn;if(!h||!command)return;
-  const spent=h.left<1,name=hornLabel(snapshot,language,t);
-  if(h.horn||spent)button(name,command,spent);
-  else if(price&&buy){const b=button(name,"buy-"+command,false);b.onclick=()=>{if(!b.disabled)openSpeed(root.ownerDocument,"horn",{snapshot,language,run:buy,onError});};}
+  for(const id of stockedSizes(HORNS,h)){
+   const spent=h.left<1,name=hornLabel(snapshot,language,t,id);
+   if(h[id]||spent)button(name,command.replace(":horn:",":"+id+":"),spent);
+   else if(price&&buy){const b=button(name,"buy-"+command,false);b.onclick=()=>{if(!b.disabled)openSpeed(root.ownerDocument,id,{snapshot,language,run:buy,onError});};}
+  }
  };
  if(!a.barracks.level)add("p",w.intro);
  else{

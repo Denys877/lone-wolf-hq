@@ -605,7 +605,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   if(world&&(world.forts?.moving.length||walkers().some(k=>k.end>clock())||players().some(p=>p.march||p.strike||p.hunt)))wake();
   if(picked?.id&&world&&(picked.spent?now>=picked.spent:!until(picked.id)&&(!isLive(picked.id,now,openAt(sectorOf(pointOf(picked.id).cell)))||world.closed.some(c=>c[0]===picked.id&&c[1]>now)))){picked=null;draw(true);}
  }
- const back=r=>r?.haste==="horn"||["collect","regroup","rally","fort-home","fort-prize","guard-home"].includes(r?.command)||!!r?.command?.startsWith("trophy:");
+ const back=r=>/^horn[qm]?$/.test(r?.haste)||["collect","regroup","rally","fort-home","fort-prize","guard-home"].includes(r?.command)||!!r?.command?.startsWith("trophy:");
  function pick(p){if(p)opened();picked=p;refusal="";if(back(state.result)||/^(clan-invite|move):/.test(state.result?.command??""))seen=state.result;draw(true);wake();}
  // A paid move: free ground answers a tap only while a place is being chosen.
  let choosing=false,standing="";
@@ -654,7 +654,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   }
   if(own1){
    const x=own1,p=x.m.p&&pointOf(x.m.p),place=x.kind==="take"?t.kinds[p.kind][0]+" · "+t.level+" "+p.level:x.kind==="boss"?t.boss[0]:x.kind==="fort"?fortWords(language).names[0]:wolfName(x.name??strike().name);
-   update=marchCard({doc,add,button,language,t,busy,trip:x,place,cell:x.goal,snapshot,progress,watched:()=>watching===x.key,watch:()=>{const key=x.key;watch(key);if(watching===key)pick(null);},run:command=>{pick(null);void order(command).then(why=>{if(why){refusal=command.startsWith("haste:horn:")?"horn":"guard:"+why;tick();}void load();});}});
+   update=marchCard({doc,add,button,language,t,busy,trip:x,place,cell:x.goal,snapshot,progress,watched:()=>watching===x.key,watch:()=>{const key=x.key;watch(key);if(watching===key)pick(null);},run:command=>{pick(null);void order(command).then(why=>{if(why){refusal=/^haste:horn[qm]?:/.test(command)?"horn":"guard:"+why;tick();}void load();});}});
    lift=card.offsetHeight/2||0;tick();return;
   }
   if(picked.nav){

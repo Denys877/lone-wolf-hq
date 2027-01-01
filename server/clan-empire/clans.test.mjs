@@ -120,3 +120,12 @@ test("the level of the clan helps every lair and a gift is thanked once a day",(
  assert.deepEqual(parseClan("clan-move"),{action:"move",data:{}});assert.equal(parseClan("clan-move:1"),null);
  assert.throws(()=>cleanLair({...plain,gave:{d:-1,n:0}}),/invalid_lair_state/);
 });
+test("combined contributions grant one daily set of quarter-hour boosts, even on retry",async()=>{
+ const p=player();p.lair.clanLevel=1;
+ await p.act("clan-give:100.99");assert.equal(p.lair.haste,undefined);
+ const id=randomUUID(),r=await p.act("clan-give:0.1",id);
+ assert.deepEqual(await p.act("clan-give:0.1",id),r);
+ assert.deepEqual(r.items,["hornq","featherq"]);
+ await p.act("clan-give:200.0");
+ assert.deepEqual([p.lair.dust.q,p.lair.haste.hornq,p.lair.haste.featherq],[2,1,1]);
+});

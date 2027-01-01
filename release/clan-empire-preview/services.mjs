@@ -1,10 +1,10 @@
 import {sectionDisclosure} from "./inventory-view.mjs";
 import {FORMS,labels} from "./appearance.mjs";
 import {wolfLayers,portraitWolf} from "./wolf-gear.mjs";
-import {duration,woodNow} from "./lair-view.mjs";
+import {duration,woodNow,words as timeWords} from "./lair-view.mjs";
 import {materialName} from "./materials.mjs";
 import {resourceArt} from "./resource-art.mjs";
-import {DUST,DUST_MAX,HASTE_SIGN,HORN,HORN_DAY} from "./dust-world.mjs";
+import {DUST,DUST_MAX,HASTE_SIGN,HASTE_IDS,hasteKind,hasteMs,dustSize,HORN_DAY} from "./dust-world.mjs";
 // Services paid with crystals: another place for the lair, another name, another
 // look. Prices, checks and payments belong to the server; the page only shows
 // the price it was given and sends it back with the order.
@@ -15,42 +15,42 @@ const words={
   name:"Новое имя",nameText:"Имя сменится везде: в лагере, на карте и в клане.",changeName:"Изменить имя",nameRule:"От 2 до 32 знаков, без грубых слов.",same:"Это твоё нынешнее имя.",nameAsk:"Сменить имя на",
   form:"Новый облик",formText:"Уровень, вещи и всё остальное сохранятся.",changeForm:"Изменить облик",now:"Сейчас",formAsk:"Сменить облик:",
   named:"Готово. Теперь тебя зовут",formed:"Готово. Твой новый облик:",rejected:"Такое имя не подходит. Попробуй другое. Кристаллы не списаны.",failed:"Сейчас не получилось. Кристаллы не списаны.",
-  goods:"Ресурсы за кристаллы",health:"Полное здоровье",energy:"Полная энергия",gold:"Золото",wood:"Дерево",buy:"Купить",how:"Сколько купить?",full:"Уже полностью",fight:"Идёт охота",stock:"Склад полон",have2:"Есть",got:"Куплено",later:"Следующая сегодня",dust:"Лунная пыль",rain:"Лунный дождь",rainText:"Тушит пожар в логове после набега",burns:"Логово горит, осталось",horn:"Волчий рог",feather:"Перо ворона",min:"15 мин",hour:"ч",hornText:"Сокращает текущий путь отряда туда или домой на {h} ч, до {n} раз в сутки",featherText:"Сокращает лечение всех раненых на 1 ч",much:"Больше не поместится"},
+  goods:"Ресурсы за кристаллы",health:"Полное здоровье",energy:"Полная энергия",gold:"Золото",wood:"Дерево",buy:"Купить",how:"Сколько купить?",full:"Уже полностью",fight:"Идёт охота",stock:"Склад полон",have2:"Есть",got:"Куплено",later:"Следующая сегодня",dust:"Лунная пыль",rain:"Лунный дождь",rainText:"Тушит пожар в логове после набега",burns:"Логово горит, осталось",horn:"Волчий рог",feather:"Перо ворона",min:"15 мин",hour:"ч",hornText:"Ускоряет путь отряда туда или домой до {n} раз в сутки",featherText:"Ускоряет лечение всех раненых",dustText:"Ускоряет стройку или обучение",much:"Больше не поместится"},
  uk:{title:"Послуги",have:"Баланс",cost:"Ціна",free:"безкоштовно, один раз",lack:"Недостатньо кристалів",no:"Скасувати",pay:"Підтвердити",back:"Назад",wait:"Зачекай…",
   move:"Переміщення лігва",moveText:"Перенеси своє лігво в інше вільне місце на карті світу.",pick:"Вибрати місце",hut:"Спершу збудуй лігво.",
   here:"Перенести сюди",moveAsk:"Перенести лігво на вибране місце?",calm:"Будівлі, воїни й запаси залишаться з тобою. Нові набіги на сусідів можна почати через",
   name:"Нове ім’я",nameText:"Ім’я зміниться всюди: у таборі, на карті та в клані.",changeName:"Змінити ім’я",nameRule:"Від 2 до 32 знаків, без грубих слів.",same:"Це твоє теперішнє ім’я.",nameAsk:"Змінити ім’я на",
   form:"Новий вигляд",formText:"Рівень, речі та все інше збережеться.",changeForm:"Змінити вигляд",now:"Зараз",formAsk:"Змінити вигляд:",
   named:"Готово. Тепер тебе звати",formed:"Готово. Твій новий вигляд:",rejected:"Таке ім’я не підходить. Спробуй інше. Кристали не списано.",failed:"Зараз не вийшло. Кристали не списано.",
-  goods:"Ресурси за кристали",health:"Повне здоров’я",energy:"Повна енергія",gold:"Золото",wood:"Деревина",buy:"Купити",how:"Скільки купити?",full:"Вже повністю",fight:"Триває полювання",stock:"Склад повний",have2:"Є",got:"Куплено",later:"Наступна сьогодні",dust:"Місячний пил",rain:"Місячний дощ",rainText:"Гасить пожежу в лігві після набігу",burns:"Лігво горить, залишилось",horn:"Вовчий ріг",feather:"Перо ворона",min:"15 хв",hour:"год",hornText:"Скорочує поточний шлях загону туди або додому на {h} год, до {n} разів на добу",featherText:"Скорочує лікування всіх поранених на 1 год",much:"Більше не вміститься"},
+  goods:"Ресурси за кристали",health:"Повне здоров’я",energy:"Повна енергія",gold:"Золото",wood:"Деревина",buy:"Купити",how:"Скільки купити?",full:"Вже повністю",fight:"Триває полювання",stock:"Склад повний",have2:"Є",got:"Куплено",later:"Наступна сьогодні",dust:"Місячний пил",rain:"Місячний дощ",rainText:"Гасить пожежу в лігві після набігу",burns:"Лігво горить, залишилось",horn:"Вовчий ріг",feather:"Перо ворона",min:"15 хв",hour:"год",hornText:"Прискорює шлях загону туди або додому до {n} разів на добу",featherText:"Прискорює лікування всіх поранених",dustText:"Прискорює будівництво чи навчання",much:"Більше не вміститься"},
  en:{title:"Services",have:"Balance",cost:"Price",free:"free, once",lack:"Not enough crystals",no:"Cancel",pay:"Confirm",back:"Back",wait:"One moment…",
   move:"Move the lair",moveText:"Carry your lair to another free place on the world map.",pick:"Choose a place",hut:"Build your lair first.",
   here:"Move here",moveAsk:"Move the lair to the chosen place?",calm:"Buildings, warriors and stock stay with you. New raids on neighbours can start in",
   name:"New name",nameText:"The name changes everywhere: in the camp, on the map and in the clan.",changeName:"Change name",nameRule:"2 to 32 characters, no rude words.",same:"This is your name already.",nameAsk:"Change your name to",
   form:"New look",formText:"Your level, items and everything else stay.",changeForm:"Change look",now:"Now",formAsk:"Change your look:",
   named:"Done. Your name is now",formed:"Done. Your new look:",rejected:"This name does not fit. Try another. No crystals were taken.",failed:"It did not work now. No crystals were taken.",
-  goods:"Resources for crystals",health:"Full health",energy:"Full energy",gold:"Gold",wood:"Wood",buy:"Buy",how:"How much to buy?",full:"Already full",fight:"On a hunt",stock:"The storehouse is full",have2:"You have",got:"Bought",later:"The next one today",dust:"Moon dust",rain:"Moon rain",rainText:"Puts out the fire in the lair after a raid",burns:"The lair is burning, left",horn:"Wolf horn",feather:"Raven feather",min:"15 min",hour:"h",hornText:"Shortens the current outbound or return trip by {h} h, up to {n} uses a day",featherText:"Reduces healing time for all wounded warriors by 1 hour",much:"No room for more"},
+  goods:"Resources for crystals",health:"Full health",energy:"Full energy",gold:"Gold",wood:"Wood",buy:"Buy",how:"How much to buy?",full:"Already full",fight:"On a hunt",stock:"The storehouse is full",have2:"You have",got:"Bought",later:"The next one today",dust:"Moon dust",rain:"Moon rain",rainText:"Puts out the fire in the lair after a raid",burns:"The lair is burning, left",horn:"Wolf horn",feather:"Raven feather",min:"15 min",hour:"h",hornText:"Speeds up travel either way, up to {n} uses daily",featherText:"Speeds up healing for all wounded warriors",dustText:"Speeds up construction or training",much:"No room for more"},
  ar:{title:"الخدمات",have:"الرصيد",cost:"الثمن",free:"مرة مجانًا",lack:"البلورات لا تكفي",no:"إلغاء",pay:"تأكيد",back:"رجوع",wait:"انتظر لحظة...",
   move:"نقل العرين",moveText:"انقل العرين إلى مكان خالٍ آخر على خريطة العالم.",pick:"اختيار المكان",hut:"أسس عرينًا أولًا.",
   here:"النقل إلى هنا",moveAsk:"نقل العرين إلى المكان المختار؟",calm:"تبقى لك الأبنية والمحاربون والمؤن. الإغارة على الجيران متاحة بعد",
   name:"اسم جديد",nameText:"يتغير الاسم في كل مكان: في المخيم وعلى الخريطة وفي العشيرة.",changeName:"تغيير الاسم",nameRule:"من 2 إلى 32 حرفًا، بلا كلمات بذيئة.",same:"هذا هو اسمك الآن.",nameAsk:"تغيير الاسم إلى",
   form:"مظهر جديد",formText:"يبقى مستواك وأغراضك وكل شيء آخر كما هو.",changeForm:"تغيير المظهر",now:"الآن",formAsk:"تغيير المظهر:",
   named:"تم. اسمك الآن",formed:"تم. مظهرك الجديد:",rejected:"هذا الاسم غير مناسب. جرّب غيره. لم تؤخذ بلورات.",failed:"لم ينجح الأمر هذه المرة. لم تؤخذ بلورات.",
-  goods:"موارد مقابل البلورات",health:"صحة كاملة",energy:"طاقة كاملة",gold:"ذهب",wood:"خشب",buy:"شراء",how:"كم تشتري؟",full:"ممتلئ",fight:"الصيد جارٍ",stock:"المستودع ممتلئ",have2:"لديك",got:"تم الشراء",later:"التالي اليوم",dust:"غبار القمر",rain:"مطر القمر",rainText:"يطفئ حريق العرين بعد الغارة",burns:"العرين يحترق، باقٍ",horn:"بوق الذئب",feather:"ريشة الغراب",min:"15 د",hour:"س",hornText:"يختصر رحلة الفرقة ذهابًا أو إيابًا بمقدار {h} ساعة، حتى {n} مرات يوميًا",featherText:"يختصر علاج جميع الجرحى ساعة واحدة",much:"لا مكان للمزيد"},
+  goods:"موارد مقابل البلورات",health:"صحة كاملة",energy:"طاقة كاملة",gold:"ذهب",wood:"خشب",buy:"شراء",how:"كم تشتري؟",full:"ممتلئ",fight:"الصيد جارٍ",stock:"المستودع ممتلئ",have2:"لديك",got:"تم الشراء",later:"التالي اليوم",dust:"غبار القمر",rain:"مطر القمر",rainText:"يطفئ حريق العرين بعد الغارة",burns:"العرين يحترق، باقٍ",horn:"بوق الذئب",feather:"ريشة الغراب",min:"15 د",hour:"س",hornText:"يسرّع الرحلة ذهابًا أو إيابًا حتى {n} مرات يوميًا",featherText:"يسرّع علاج جميع الجرحى",dustText:"يسرّع البناء أو التدريب",much:"لا مكان للمزيد"},
  zh:{title:"服务",have:"余额",cost:"价格",free:"免费一次",lack:"水晶不足",no:"取消",pay:"确认",back:"返回",wait:"请稍候……",
   move:"搬迁巢穴",moveText:"把巢穴搬到世界地图上另一块空地。",pick:"选择地点",hut:"请先建造巢穴。",
   here:"搬到这里",moveAsk:"把巢穴搬到选好的地点？",calm:"建筑、战士和储备都归你。可以再次突袭邻居还需",
   name:"新名字",nameText:"所有地方的名字都会改变：营地、地图和氏族。",changeName:"改名",nameRule:"2到32个字符，不能有脏话。",same:"这已经是你的名字。",nameAsk:"把名字改成",
   form:"新外形",formText:"你的等级、物品和其他一切都不变。",changeForm:"更换外形",now:"现在",formAsk:"更换外形：",
   named:"完成。你现在叫",formed:"完成。你的新外形：",rejected:"这个名字不合适，请换一个。没有扣水晶。",failed:"这次没有成功。没有扣水晶。",
-  goods:"用水晶换资源",health:"生命全满",energy:"体力全满",gold:"金币",wood:"木材",buy:"购买",how:"买多少？",full:"已经满了",fight:"正在狩猎",stock:"仓库已满",have2:"你有",got:"已购买",later:"今天下一次",dust:"月尘",rain:"月雨",rainText:"突袭后浇灭巢穴的火",burns:"巢穴正在燃烧，还剩",horn:"狼号角",feather:"渡鸦羽毛",min:"15分钟",hour:"小时",hornText:"当前行军或返程缩短{h}小时，每天最多{n}次",featherText:"所有伤员治疗时间缩短1小时",much:"放不下了"},
+  goods:"用水晶换资源",health:"生命全满",energy:"体力全满",gold:"金币",wood:"木材",buy:"购买",how:"买多少？",full:"已经满了",fight:"正在狩猎",stock:"仓库已满",have2:"你有",got:"已购买",later:"今天下一次",dust:"月尘",rain:"月雨",rainText:"突袭后浇灭巢穴的火",burns:"巢穴正在燃烧，还剩",horn:"狼号角",feather:"渡鸦羽毛",min:"15分钟",hour:"小时",hornText:"加快去程或返程，每天最多{n}次",featherText:"加快所有伤员治疗",dustText:"加快建造或训练",much:"放不下了"},
  fr:{title:"Services",have:"Solde",cost:"Prix",free:"gratuit, une fois",lack:"Pas assez de cristaux",no:"Annuler",pay:"Confirmer",back:"Retour",wait:"Un instant…",
   move:"Déplacer le repaire",moveText:"Emmène ton repaire vers un autre lieu libre de la carte du monde.",pick:"Choisir un lieu",hut:"Bâtis d’abord ton repaire.",
   here:"Déplacer ici",moveAsk:"Déplacer le repaire vers le lieu choisi ?",calm:"Bâtiments, guerriers et réserves restent à toi. De nouveaux raids contre les voisins seront possibles dans",
   name:"Nouveau nom",nameText:"Le nom change partout : au camp, sur la carte et dans le clan.",changeName:"Changer de nom",nameRule:"De 2 à 32 caractères, sans gros mots.",same:"C’est déjà ton nom.",nameAsk:"Changer ton nom en",
   form:"Nouvelle apparence",formText:"Ton niveau, tes objets et tout le reste ne changent pas.",changeForm:"Changer d’apparence",now:"Maintenant",formAsk:"Changer ton apparence :",
   named:"C’est fait. Tu t’appelles maintenant",formed:"C’est fait. Ta nouvelle apparence :",rejected:"Ce nom ne convient pas. Essaies-en un autre. Aucun cristal n’a été pris.",failed:"Ça n’a pas marché. Aucun cristal n’a été pris.",
-  goods:"Ressources contre des cristaux",health:"Santé pleine",energy:"Énergie pleine",gold:"Or",wood:"Bois",buy:"Acheter",how:"Combien en acheter ?",full:"Déjà au maximum",fight:"À la chasse",stock:"L’entrepôt est plein",have2:"Tu as",got:"Acheté",later:"Le prochain aujourd’hui",dust:"Poussière de lune",rain:"Pluie de lune",rainText:"Éteint l’incendie du repaire après un raid",burns:"Le repaire brûle, reste",horn:"Cor du loup",feather:"Plume de corbeau",min:"15 min",hour:"h",hornText:"Réduit le trajet en cours, aller ou retour, de {h} h, jusqu’à {n} fois par jour",featherText:"Réduit les soins de tous les blessés d’une heure",much:"Plus de place"}
+  goods:"Ressources contre des cristaux",health:"Santé pleine",energy:"Énergie pleine",gold:"Or",wood:"Bois",buy:"Acheter",how:"Combien en acheter ?",full:"Déjà au maximum",fight:"À la chasse",stock:"L’entrepôt est plein",have2:"Tu as",got:"Acheté",later:"Le prochain aujourd’hui",dust:"Poussière de lune",rain:"Pluie de lune",rainText:"Éteint l’incendie du repaire après un raid",burns:"Le repaire brûle, reste",horn:"Cor du loup",feather:"Plume de corbeau",min:"15 min",hour:"h",hornText:"Accélère le trajet aller ou retour, jusqu’à {n} fois par jour",featherText:"Accélère les soins de tous les blessés",dustText:"Accélère la construction ou la formation",much:"Plus de place"}
 };
 export const serviceWords=language=>words[language]??words.ru;
 export const calmText=(language,ms)=>serviceWords(language).calm+" "+duration(ms,({ru:{d:"д",h:"ч",m:"мин"},uk:{d:"д",h:"год",m:"хв"},en:{d:"d",h:"h",m:"min"},ar:{d:"ي",h:"س",m:"د"},zh:{d:"天",h:"小时",m:"分钟"},fr:{d:"j",h:"h",m:"min"}})[language]??{d:"д",h:"ч",m:"мин"})+".";
@@ -156,10 +156,14 @@ export function renderServices(root,{snapshot,state,language="ru",run,onMove}){
 }
 // Health, energy and every resource for crystals. What a pack holds and costs
 // comes with the snapshot; the order carries the price that was shown.
-const signs={health:"❤️",energy:"⚡",gold:"🪙",dustq:"🌙",dusth:"🌙",duste:"🌙",...HASTE_SIGN};
-const dustSize={dustq:"q",dusth:"h",duste:"e"};
-const goodName=(id,t,language)=>dustSize[id]?t.dust+" "+(id==="dustq"?t.min:DUST[dustSize[id]]/3600000+" "+t.hour):t[id]??materialName(id,language);
-export const boughtText=(r,language)=>{const t=serviceWords(language);return r?.bought?t.got+": "+(dustSize[r.bought]||HASTE_SIGN[r.bought]?signs[r.bought]+" "+goodName(r.bought,t,language):signs[r.bought]??goodName(r.bought,t,language))+" +"+r.amount+".":"";};
+const signs={health:"❤️",energy:"⚡",gold:"🪙",...Object.fromEntries(Object.keys(dustSize).map(id=>[id,"🌙"])),...Object.fromEntries(HASTE_IDS.map(id=>[id,HASTE_SIGN[hasteKind(id)]]))};
+function goodName(id,t,language){
+ const size=dustSize[id],kind=hasteKind(id),clock=timeWords[language]??timeWords.ru;
+ if(size)return t.dust+" · "+duration(DUST[size],clock);
+ if(kind==="horn"||kind==="feather")return t[kind]+" · "+duration(hasteMs(id),clock);
+ return t[id]??materialName(id,language);
+}
+export const boughtText=(r,language)=>{const t=serviceWords(language);return r?.bought?t.got+": "+(dustSize[r.bought]||HASTE_IDS.includes(r.bought)?signs[r.bought]+" "+goodName(r.bought,t,language):signs[r.bought]??goodName(r.bought,t,language))+" +"+r.amount+".":"";};
 export function restoreOffers(doc,{snapshot,state,language,run,onError=()=>{}}){
  const prices=snapshot.lair?.prices?.restore,c=snapshot.character,crystals=snapshot.wallet.crystals;
  if(!prices)return [];
@@ -175,16 +179,18 @@ function openGoods(doc,{id,pack,price,have,limit,crystals,language,run}){
  let n=1,ready=false;
  el("h3","",name,dialog);el("p","",t.have2+": "+have,dialog);el("p","",t.how,dialog);
  const row=el("div","goods-packs",null,dialog),sum=el("p","pay-sum","",dialog),no=el("button","",t.no,dialog),yes=el("button","","",dialog);
- const sizes=[1,5,10,20].map(k=>{const b=el("button","","+"+k*pack,row);b.type="button";b.disabled=k>limit;b.onclick=()=>{n=k;show();};return [k,b];});
- // The skin paints the last button of a dialog as the answer; no size may look like it.
- el("i","",null,row).hidden=true;
+ const max=Math.min(20,limit,Math.floor(crystals/price));
+ const minus=el("button","","−",row),count=el("output","","",row),plus=el("button","","+",row);
+ minus.type=plus.type="button";el("i","",null,row).hidden=true;count.setAttribute("aria-live","polite");
+ minus.onclick=()=>{if(n>1){n--;show();}};
+ plus.onclick=()=>{if(n<max){n++;show();}};
  const show=()=>{
-  for(const [k,b] of sizes)b.setAttribute("aria-pressed",String(k===n));
+  minus.disabled=n<=1;plus.disabled=n>=max;count.textContent=String(n*pack);
   const cost=n*price,poor=crystals<cost;sum.textContent=t.cost+": "+cost+"\u{a0}💎 · "+t.have+": "+crystals+"\u{a0}💎";
-  yes.textContent=poor?t.lack:t.buy+" +"+n*pack+" · "+cost+"\u{a0}💎";yes.disabled=poor||!ready;
+  yes.textContent=poor?t.lack:t.buy+" +"+n*pack+" · "+cost+"\u{a0}💎";yes.disabled=poor||!ready||n>max;
  };
  no.type=yes.type="button";no.autofocus=true;no.onclick=()=>dialog.close();
- yes.onclick=()=>{if(yes.disabled)return;yes.disabled=true;dialog.close();run("buy:"+id+"."+n+":"+n*price);};
+ yes.onclick=()=>{if(yes.disabled||!ready||n>max)return;yes.disabled=true;dialog.close();run("buy:"+id+"."+n+":"+n*price);};
  // The same guard against a hurried second tap as before every payment.
  setTimeout(()=>{ready=true;show();},500);
  show();dialog.showModal();
@@ -216,7 +222,8 @@ export function renderGoods(root,{snapshot,state,language="ru",now,run,onError=(
  const send=command=>{Promise.resolve(run(command)).catch(onError);};
  for(const o of restoreOffers(doc,{snapshot,state,language,run,onError}))card(o.id,t[o.id],snapshot.character[o.id]+" / "+snapshot.character[o.id==="health"?"maxHealth":"maxEnergy"],o.price,o.why||t.buy,o.off,o.go);
  for(const [id,[pack,price]] of Object.entries(snapshot.lair.prices.speed??{})){
-  const have=speedHave(snapshot,id),full=have+pack>DUST_MAX,poor=crystals<price,about=id==="horn"?t.hornText.replace("{h}",HORN/3600000).replace("{n}",HORN_DAY)+". ":HASTE_SIGN[id]?t[id+"Text"]+". ":"";
+  const have=speedHave(snapshot,id),full=have+pack>DUST_MAX,poor=crystals<price,kind=dustSize[id]?"dust":hasteKind(id);
+  const about=t[kind+"Text"].replace("{n}",HORN_DAY)+". ";
   card(id,goodName(id,t,language)+(pack>1?" ×"+pack:""),about+t.have2+": "+have,price,full?t.much:poor?t.lack:t.buy,full||poor,()=>openSpeed(doc,id,{snapshot,language,run,onError}));
  }
  for(const [id,[pack,price]] of Object.entries(goods)){

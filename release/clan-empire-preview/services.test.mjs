@@ -17,3 +17,17 @@ test("the longest name fits the journal and the command",()=>{
  const command="wild:hero:n2."+"𠮷".repeat(32);
  assert.equal(parseWildCommand(command).arg,command.slice(10));assert.ok(command.length<=96);
 });
+test("speed order steps by one, stays in budget and sends the displayed price once",async()=>{
+ const {openSpeed}=await import("./services.mjs"),orders=[];
+ const doc={createElement(tag){return {tag,children:[],append(n){this.children.push(n);},setAttribute(){},addEventListener(){},showModal(){},close(){}};}};
+ doc.body=doc.createElement("body");
+ const snapshot={wallet:{crystals:7},lair:{prices:{speed:{hornm:[1,2]}},haste:{hornm:4}}};
+ openSpeed(doc,"hornm",{snapshot,language:"ru",run:x=>orders.push(x)});
+ const dialog=doc.body.children[0],row=dialog.children[3],yes=dialog.children.at(-1),[minus,count,plus]=row.children;
+ assert.match(dialog.children[0].textContent,/Волчий рог.*30 мин/);
+ assert.equal(minus.disabled,true);plus.onclick();plus.onclick();plus.onclick();
+ assert.equal(count.textContent,"3");assert.equal(plus.disabled,true);
+ minus.onclick();assert.equal(count.textContent,"2");assert.match(yes.textContent,/4.*💎/);
+ await new Promise(resolve=>setTimeout(resolve,510));yes.onclick();yes.onclick();
+ assert.deepEqual(orders,["buy:hornm.2:4"]);
+});

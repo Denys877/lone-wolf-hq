@@ -1,3 +1,4 @@
+import {DUST_IDS,dustDuration} from "./dust-world.mjs";
 import {all,words,icons,lairKit,duration,woodRate} from "./lair-view.mjs";
 import {renderArmy,armyMessage} from "./army-view.mjs";
 import {renderWard,wardWords} from "./ward-view.mjs";
@@ -59,7 +60,7 @@ export function renderLair(root,options){
  }
  const ward=levels.barracks>0&&Array.isArray(a?.ward);
  if(l.founded&&l.dust){
-  const row=add("div",undefined,"lair-dust");add("span","🌙 "+t.dust+": "+[["q","15 "+t.m],["h","1 "+t.h],["e","8 "+t.h]].map(([id,name])=>name+"\u00a0×"+l.dust[id]).join(" · "),"",row);
+  const row=add("div",undefined,"lair-dust");add("span","🌙 "+t.dust+": "+DUST_IDS.filter(id=>id!=="e"||l.dust.e).map(id=>dustDuration(id,t)+" ×"+(l.dust[id]??0)).join(" · "),"",row);
   if(l.dust.day)button(t.take+" · +2","dust-day",false,row);
  }
  const frame=add("div",undefined,"lair-scene");pan=add("div",undefined,"lair-pan",frame);

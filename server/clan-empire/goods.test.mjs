@@ -77,10 +77,10 @@ test("the page receives the prices and has a picture for every material",()=>{
 });
 
 test("moon dust never costs less than finishing at once, horns and feathers are stocked without loss",async()=>{
- for(const [id,size] of [["dustq","q"],["dusth","h"]])assert.equal(SPEED[id][1],speedCost({end:DUST[size]*SPEED[id][0]},0));
- assert.ok(SPEED.duste[1]<=speedCost({end:DUST.e},0));
- const w=world();await w.act("buy:dustq.5:5");await w.act("buy:duste.1:15");await w.act("buy:horn.1:3");await w.act("buy:feather.20:60");
- assert.deepEqual([w.lair.dust.q,w.lair.dust.e,w.lair.haste.horn,w.lair.haste.feather,w.crystals],[10,1,1,20,417]);
+ for(const [id,size] of [["dustquarter","q"],["dustm","m"],["dusth","h"]])assert.equal(SPEED[id][1],speedCost({end:DUST[size]*SPEED[id][0]},0));
+ assert.equal(parseBuy("buy:duste.1:15"),null);
+ const w=world();await w.act("buy:dustquarter.5:5");await w.act("buy:dustm.1:1");await w.act("buy:horn.1:3");await w.act("buy:feather.20:60");
+ assert.deepEqual([w.lair.dust.q,w.lair.dust.m,w.lair.haste.horn,w.lair.haste.feather,w.crystals],[5,1,1,20,431]);
  w.lair.haste.feather=98;const had=w.crystals;await assert.rejects(w.act("buy:feather.5:15"),/lair_unavailable/);assert.equal(w.crystals,had);
  assert.deepEqual(validateLair(lairView(w.lair,T,15)).haste,{horn:1,feather:98,rain:0,left:HORN_DAY});
  w.lair.haste.horn=-1;assert.throws(()=>cleanLair(w.lair),/invalid_lair_state/);
@@ -117,4 +117,24 @@ test("the rain puts out this very fire once and is not spent without a fire",asy
  await assert.rejects(w.act("haste:rain:"+(until-1)),/lair_unavailable/);
  const id=randomUUID(),r=await w.act("haste:rain:"+until,id);assert.equal(r.haste,"rain");assert.deepEqual([w.lair.map.fire,w.lair.haste.rain],[0,0]);assert.deepEqual(await w.act("haste:rain:"+until,id),r);
  w.lair.haste.rain=1;w.lair.map.fire=until;w.now=until;await assert.rejects(w.act("haste:rain:"+until),/lair_unavailable/);assert.equal(w.lair.haste.rain,1);
+});
+test("each shop size charges per item and reduces only the selected timer",async()=>{
+ for(const [suffix,dust,minutes] of [["q","dustquarter",15],["m","dustm",30],["","dusth",60]]){
+  const w=world(),end=T+3*HORN,until=end-minutes*60000,horn="horn"+suffix,feather="feather"+suffix;
+  const units={scout:3,guard:0,fang:0};
+  w.lair.army.raid={id:"ruins",units,start:T,end,chance:50,loot:{gold:1,wood:1,materials:{}}};
+  w.lair.army.hurt=[{units,from:T,until:end}];
+  w.lair.build={id:"den",start:T,end,to:2};
+  let balance=w.crystals;
+  for(const id of [dust,horn,feather]){
+   const cost=SPEED[id][1]*3;
+   await w.act("buy:"+id+".3:"+cost);balance-=cost;
+   assert.equal(w.crystals,balance);
+  }
+  await w.act("haste:"+horn+":"+T);
+  await w.act("haste:"+feather+":"+end);
+  await w.act("dust:den.2:"+(suffix||"h"));
+  assert.deepEqual([w.lair.army.raid.end,w.lair.army.hurt[0].until,w.lair.build.end],[until,until,until]);
+  assert.deepEqual([w.lair.haste[horn],w.lair.haste[feather],w.lair.dust[suffix||"h"],w.lair.haste.n],[2,2,2,1]);
+ }
 });

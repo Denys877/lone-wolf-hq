@@ -1,6 +1,6 @@
 import {HELP,TASK_IDS,CLAN_TASKS,helpMs,taskState} from "./clan-world.mjs";
 import {all,duration,words as lair} from "./lair-view.mjs";
-import {dustText} from "./dust-world.mjs";
+import {dustText,HASTE_SIGN,hasteKind,hasteMs} from "./dust-world.mjs";
 import {localReset} from "./local-time.mjs";
 // What the pack does together: help with constructions and the tasks of the week.
 const SHOWN=5;
@@ -26,7 +26,10 @@ export function helpable(m){
 export const teamNews=m=>!!m?.team&&(helpable(m).length>0||m.team.weeks.some(w=>TASK_IDS.some(id=>taskState(w,id).ready)));
 export function teamText(result,language){
  const t=words[language]??words.ru;
- if(result?.command?.startsWith("clan-give:")&&result.dust)return "🎁 "+dustText(result.dust,lair[language]??lair.ru);
+ if(result?.command?.startsWith("clan-give:")&&result.dust){
+  const time=lair[language]??lair.ru;
+  return "🎁 "+[dustText(result.dust,time),...(result.items??[]).map(id=>HASTE_SIGN[hasteKind(id)]+" "+hasteMs(id)/60000+" "+time.m)].filter(Boolean).join(" · ");
+ }
  return result?.command==="clan-help"?"🤝 "+t.sent+": "+result.helped:"";
 }
 export function renderTeam({m,card,add,button,run,language}){

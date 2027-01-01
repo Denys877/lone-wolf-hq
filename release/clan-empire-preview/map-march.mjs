@@ -1,4 +1,4 @@
-import {hornOrder} from "./dust-world.mjs";
+import {hornOrder,HORNS,stockedSizes} from "./dust-world.mjs";
 import {hornLabel,unitNames} from "./army-view.mjs";
 import {duration} from "./lair-view.mjs";
 import {openSpeed,confirmPay} from "./services.mjs";
@@ -73,17 +73,18 @@ export function marchCard({doc,add,button,language,t,busy,trip,place,cell,snapsh
  const two=add("div",undefined,trip.recall?"world-two":""),see=button(watched()?w.stop:w.watch,()=>{see.disabled=false;watch();},false),end=trip.recall?button(w.call,()=>{end.disabled=false;confirmPay(doc,{title:w.ask,lines:[w.about],price:0,crystals:0,language,labels:{no:w.no},freeAction:w.call,run:()=>run(trip.recall)});},busy):null;
  const h=snapshot.lair?.haste;
  let command=null;
- const horn=h?button(hornLabel(snapshot,language,t),()=>{
-  if(!command)return;
-  if(h.horn)run(command);
-  else{horn.disabled=false;openSpeed(doc,"horn",{snapshot,language,run});}
- },busy||!h.left||!h.horn&&!snapshot.lair.prices?.speed?.horn):null;
+ const horns=h?stockedSizes(HORNS,h).map(id=>{
+  const horn=button(hornLabel(snapshot,language,t,id),()=>{
+   if(!command)return;
+   if(h[id])run(command.replace(":horn:",":"+id+":"));
+   else{horn.disabled=false;openSpeed(doc,id,{snapshot,language,run});}
+  },busy||!h.left||!h[id]&&!snapshot.lair.prices?.speed?.[id]);
+  return horn;
+ }):[];
  two.append(see);if(end)two.append(end);else add("p",w.stay,"march-note");
  return now=>{
-  if(horn){
-   command=hornOrder(trip.key,trip.m,now);
-   horn.hidden=!command;
-  }
+  command=hornOrder(trip.key,trip.m,now);
+  for(const horn of horns)horn.hidden=!command;
   const {k,back,busy:at}=progress(trip.m,now),until=back?trip.m.end:at?trip.m.leave:trip.m.there,name=back?w.back:w[trip.kind];
   title.dataset.trip=back?"back":trip.kind;if(title.textContent!==name)title.textContent=name;
   bar.dataset.trip=title.dataset.trip;bar.value=Math.round(1000*(back?1-k:k));bar.setAttribute("aria-label",name);

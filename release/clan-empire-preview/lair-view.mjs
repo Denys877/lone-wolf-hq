@@ -3,7 +3,7 @@ import {materialName} from "./materials.mjs";
 import {confirmPay} from "./services.mjs";
 import {isCell,isSpy,pointOf} from "./map-world.mjs";
 import {fortOf} from "./fort-world.mjs";
-import {isGifts,isHaste,DUST_IDS,SECOND_DEN,isDust} from "./dust-world.mjs";
+import {isGifts,isHaste,dustDuration,DUST_IDS,SECOND_DEN,isDust} from "./dust-world.mjs";
 import {WALL_PRIZE,trapCost} from "./wall-world.mjs";
 import {isPaths} from "./path-world.mjs";
 // Shows the lair the server reported. Prices, times and effects come with the
@@ -191,7 +191,7 @@ export function lairKit(root,{snapshot,session,state,now,language="ru",onError=(
  function dust(target,to=body){
   if(!l.dust||!DUST_IDS.some(id=>l.dust[id]))return;
   add("p","🌙 "+t.dust,"lair-note",to);const row=add("div",undefined,"army-orders",to);
-  for(const id of DUST_IDS)if(l.dust[id])button("−"+(id==="q"?"15\u00a0"+t.m:(id==="h"?1:8)+"\u00a0"+t.h)+" ×"+l.dust[id],"dust:"+target+":"+id,false,row);
+  for(const id of DUST_IDS)if(l.dust[id])button("−"+dustDuration(id,t)+" ×"+l.dust[id],"dust:"+target+":"+id,false,row);
  }
  function construction(){
   for(const b of [l.build,l.second])if(b){

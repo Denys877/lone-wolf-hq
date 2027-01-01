@@ -1,4 +1,4 @@
-import {FEATHER,HASTE_SIGN} from "./dust-world.mjs";
+import {FEATHERS,stockedSizes,hasteMs,HASTE_SIGN} from "./dust-world.mjs";
 import {serviceWords,openSpeed} from "./services.mjs";
 import {duration} from "./lair-view.mjs";
 import {unitNames} from "./army-view.mjs";
@@ -21,11 +21,13 @@ export function renderWard(kit,{ward,language,now,snapshot,doc,onBuy,onError}){
   add("p",w.all+": "+ward.reduce((n,h)=>n+sum(h.units),0)+(last>now?" · "+w.last+" "+duration(last-now,t):""),"",card);
   if(last>now){
    const {haste,prices}=snapshot.lair,price=prices?.speed?.feather;
-   const label=HASTE_SIGN.feather+" "+serviceWords(language).feather+" −"+duration(FEATHER,t)+" · ";
-   if(haste?.feather)kit.button(label+"×"+haste.feather,"haste:feather:"+last,false,card);
-   else if(price&&onBuy){
-    const button=kit.button(label+price[1]+" 💎","buy-feather",false,card);
-    button.onclick=()=>{if(!button.disabled)openSpeed(doc,"feather",{snapshot,language,run:onBuy,onError});};
+   for(const id of stockedSizes(FEATHERS,haste)){
+    const label=HASTE_SIGN.feather+" "+serviceWords(language).feather+" −"+duration(hasteMs(id),t)+" · ";
+    if(haste?.[id])kit.button(label+"×"+haste[id],"haste:"+id+":"+last,false,card);
+    else if(price&&onBuy){
+     const button=kit.button(label+price[1]+" 💎","buy-feather",false,card);
+     button.onclick=()=>{if(!button.disabled)openSpeed(doc,id,{snapshot,language,run:onBuy,onError});};
+    }
    }
   }
   for(const h of ward){
