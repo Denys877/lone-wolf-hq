@@ -1,3 +1,4 @@
+import {PRICES} from "./prices.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
@@ -10,7 +11,7 @@ import {heraldsOf,newsOf,clanForts,fortWorld,fortsView,guardsOf,settleForts} fro
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
 import {FORT,FORTS,FORT_PRIZE,fortWalk,isForts,landOf} from "../../release/clan-empire-preview/fort-world.mjs";
-import {PALACE,BOSS_SPOTS,bossCell,bossCells,at,SECTORS,SIZE,canLive,groundOf,placesAt,marchOffer,leftToday,zone} from "../../release/clan-empire-preview/map-world.mjs";
+import {PALACE,BOSS_SPOTS,bossCell,bossCells,at,SECTORS,SIZE,blockOf,fitHome,canLive,groundOf,placesAt,marchOffer,leftToday,zone} from "../../release/clan-empire-preview/map-world.mjs";
 const T=1800000000000,HOUR=3600000,cells=freeCells(),A=randomUUID(),B=randomUUID();
 // Everything the database keeps; players only through the real service.
 function world(clans){
@@ -205,4 +206,26 @@ test("the clans hear of a battle once, and whoever has said no hears nothing",as
  assert.equal(lairView(a.lair,w.now,1,undefined,undefined,{map:true,clans:true}).herald,"uk");await assert.rejects(a.act("herald:xx"),/invalid_request/);
  const now=()=>settleForts(fortWorld(w.raw(a)),w.now).world;assert.deepEqual(heraldsOf(now(),A),[{k:a.key,l:"uk"}]);assert.deepEqual(heraldsOf(now(),B),[{k:b.key,l:"ru"}]);
  w.roll=winning(5);await a.act("fort-send:1:"+all);a.arrive();const got=newsOf(now(),w.now,HOUR/2);assert.equal(got.news.length,1);assert.equal(newsOf(got.world,w.now,HOUR/2),null);assert.equal(newsOf(now(),w.now+HOUR,HOUR/2),null);
+});
+
+test("yellow moves require the current palace holder, even on paid confirmation",async()=>{
+ const w=world([A,A,B,null]),[a,b,c,d]=w.players;
+ for(const p of w.players)p.lair.map.moved=false;
+ const target=x=>{let cell=SIZE*50+x;while(!canLive(cell,true))cell++;assert.equal(zone(cell),"yellow");return cell;};
+ const first=target(53),next=target(80),last=target(120);
+ assert.equal(fitHome(first,[]),null);
+ assert.equal(fitHome(first,[],true),first);
+ assert.ok(blockOf(first).cells.every(n=>zone(n)==="yellow"));
+ assert.equal(fitHome(first,[first],true),null);
+ await assert.rejects(b.act("move:"+first),/lair_unavailable/);
+ w.roll=winning(5);await a.act("fort-send:1:"+all);a.arrive();
+ for(const p of [c,d])await assert.rejects(p.act("move:"+first),/lair_unavailable/);
+ await assert.rejects(b.act("move:"+PALACE.cell),/lair_unavailable/);
+ assert.equal((await b.act("move:"+first)).home,first);
+ const charges=[];b.tx.debitCrystals=async(key,n)=>charges.push(n);
+ assert.equal((await b.act("move:"+next+":"+PRICES.move)).home,next);
+ await a.act("fort-back");
+ await assert.rejects(b.act("move:"+last+":"+PRICES.move),/lair_unavailable/);
+ assert.deepEqual(charges,[PRICES.move]);assert.equal(b.lair.map.home,next);
+ assert.equal((await b.act("move:"+cells[25]+":"+PRICES.move)).home,cells[25]);
 });

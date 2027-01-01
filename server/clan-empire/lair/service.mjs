@@ -19,7 +19,7 @@ import {CIRCLE,circlePay,GIFTS,parsePack} from "../../../release/clan-empire-pre
 import {CLAN,CLAN_TASKS,GIVE} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
-import {canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
+import {zone,canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM,GOODS,SPEED,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
 import {MARKET,cartOf,netOf,parseMarket,roadMs} from "../../../release/clan-empire-preview/market-world.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
@@ -409,7 +409,14 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      const home=Number(id);
      // The first move is a gift; every next one costs crystals.
      const paid=map.moved;
-     if((level===undefined?paid:!paid||Number(level)!==PRICES.move)||army.march||army.strike||army.boss||army.fort||army.guard||raids.some(r=>r.strike.there>now)||home===map.home||!canLive(home))unavailable();
+     if((level===undefined?paid:!paid||Number(level)!==PRICES.move)||army.march||army.strike||army.boss||army.fort||army.guard||raids.some(r=>r.strike.there>now)||home===map.home)unavailable();
+     let holder=false;
+     if(zone(home)==="yellow"){
+      if(typeof tx.readForts!=="function")unavailable();
+      const {world}=settleForts(fortWorld(await tx.readForts(true)),now);
+      holder=!!world.clan&&world.forts[0].clan===world.clan;
+     }
+     if(!canLive(home,holder))unavailable();
      if(tooClose(home,await tx.lockHomes(districtOf(map))))throw Error("cell_taken");
      if(paid)await tx.debitCrystals("move:"+requestId,PRICES.move);
      // Free or paid, whoever has just moved leaves the neighbours alone for a while.

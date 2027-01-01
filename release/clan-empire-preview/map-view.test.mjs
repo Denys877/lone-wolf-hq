@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {access,readFile,readdir} from "node:fs/promises";
-import {progress,mountMap} from "./map-view.mjs";
+import {progress,mountMap,movePick} from "./map-view.mjs";
 import {createReports,mountWorld,threatText} from "./map-door.mjs";
 import {campStage} from "./camp-scene.mjs";
 import {lookOf} from "./map-homes.mjs";
-import {KINDS,isSpy} from "./map-world.mjs";
+import {KINDS,isSpy,SIZE,canLive,PALACE} from "./map-world.mjs";
 import {homeBadges} from "./home-scene.mjs";
 import {fortAlarm,fortReport,fortTrip,fortWords} from "./fort-view.mjs";
 import {FORT_WHY,isForts} from "./fort-world.mjs";
@@ -79,4 +79,17 @@ test("world wolves keep distinct identities and lose the reserved prefix only on
  assert.equal(new Set(languages.map(worldLabel)).size,6);
  for(const l of languages)assert.equal(threatText({...wolf,there:720000},0,l),threatText({...human,there:720000},0,l));
  assert.equal(wolf.name,"NPC Рагнар");
+});
+
+test("ordinary yellow taps offer a move even after the free move is spent",()=>{
+ const opts={holder:true,choosing:false,first:false,tied:false};
+ let cell=50*SIZE+55;
+ while(cell<51*SIZE&&!canLive(cell,true))cell++;
+ assert.ok(cell<51*SIZE);
+ assert.deepEqual(movePick(cell,[],opts),{cell,free:true});
+ assert.deepEqual(movePick(cell,[],{...opts,holder:false}),{war:1});
+ assert.deepEqual(movePick(cell,[],{...opts,tied:true}),{choose:true});
+ assert.deepEqual(movePick(cell,[cell],opts),{choose:true,close:true});
+ assert.deepEqual(movePick(PALACE.cell,[],opts),{war:1});
+ assert.match(fortWords("uk").noHome,/жовту зону/);
 });
