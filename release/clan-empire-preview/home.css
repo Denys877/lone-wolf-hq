@@ -150,6 +150,8 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .camp-wolf>div{position:absolute;inset:0}
 @keyframes camp-breath{to{transform:scaleY(1.008)}}
 :is(.camp-seat,.camp-shield,.camp-pack){position:absolute;pointer-events:none}
+/* A small contact shadow behind the shield, on the same ground as the paws. */
+.camp-shield.camp-grounded::before{content:"";position:absolute;left:var(--shield-left);top:var(--shield-top);width:var(--shield-width);height:2.1%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#000a,transparent 72%);pointer-events:none}
 .camp-spot{position:absolute;margin:0;padding:0;border:0;background:none;color:#ecd08f;font:inherit;-webkit-tap-highlight-color:transparent}
 .camp-spot:focus-visible{outline:none}
 /* Light on a tapped object. The wolf and the backpack are lit themselves. */

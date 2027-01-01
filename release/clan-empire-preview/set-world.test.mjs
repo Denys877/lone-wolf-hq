@@ -44,13 +44,13 @@ test("helmet and shield in the camp: every look on every wolf, each in its place
    const {helmet,shield,lining,cut}=campCrest(form,[on("helmet",look),on("shield",look)]);
    for(const p of [helmet.path,shield.path])assert.ok(existsSync(here(p))&&image.test(p.slice(2)),p);
    assert.equal(!!lining,["moon","shade"].includes(look));assert.equal(cut==="",["lord","emperor"].includes(look),look);
-   // The head is only cut above the shoulders and right of the mane; bow and fur of the armour stay.
-   if(cut){const pts=cut.slice(8,-1).split(",").map(p=>p.split(" ").map(num));assert.ok(pts.every(p=>p.length===2&&p.every(Number.isFinite)));assert.ok(pts.slice(2,-3).every(([x,y])=>x>=41.6&&x<=67&&y>2&&y<=21.35),look);}
-   assert.ok(num(helmet.at.top)>=0);
+   // Closed helmets on she-wolves also cover the nape, but leave the braid and collar below.
+   if(cut){const femaleClosed=["silver","shadow"].includes(form)&&!lining;const pts=cut.slice(8,-1).split(",").map(p=>p.split(" ").map(num));assert.ok(pts.every(p=>p.length===2&&p.every(Number.isFinite)));assert.ok(pts.slice(2,-3).every(([x,y])=>x>=(femaleClosed?30.5:41.6)&&x<=67&&y>2&&y<=(femaleClosed?25:21.35)),look);}
+   assert.ok(num(helmet.at.top)>=0);assert.equal(num(shield.ground.top),97.5);
    if(look==="shade"){
     assert.equal(shield.path,"./assets/scenes/wolf/shield_shade.webp");
     assert.ok(num(shield.at.left)>=0&&num(shield.at.left)+num(shield.at.width)<33);
-    assert.ok(num(shield.at.top)+num(shield.at.height)>92&&num(shield.at.top)+num(shield.at.height)<96);
+    assert.ok(num(shield.at.top)+num(shield.at.height)>97&&num(shield.at.top)+num(shield.at.height)<98);
     assert.equal(portraitWolf(form,"shield_shade"),"./assets/characters/wolf/gear/black/shield_shade.webp");
    }else{assert.ok(num(shield.at.left)<0);assert.match(shield.path,/characters\/wolf\/gear/);}
    if(look==="emperor"){

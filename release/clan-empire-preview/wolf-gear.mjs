@@ -38,30 +38,47 @@ export function campLayers(items){
 // height on the 720 x 960 sheet of the seated wolf, for a wolf and for a she-wolf.
 // cut: along this line, just inside the helmet, the head under it ends, so its own
 // ears and muzzle never look out. A crown and a circlet leave the head whole.
+// The she-wolf's mane extends behind the closed visor. Keep the braid and collar
+// beneath the helmet, but cut the exposed nape and muzzle off both headed layers.
+const FEMALE_CLOSED="235,232 250,239 266,240 280,229 294,205 308,181 326,164 343,162 371,179 397,195 410,215 424,230 444,232 458,204";
 const HOOD="315,45 354,43 388,47 425,27 429,87 447,108 448,153 480,202 480,204";
 const HATS=Object.freeze({
- fenrir:{at:[[262,34,202,234],[274,30,202,234]],cut:["300,106 305,80 308,80 316,54 348,82 367,84 410,85 436,66 438,114 445,121 448,140 437,171 434,204","300,132 304,129 305,113 309,111 317,76 320,76 329,50 360,78 379,80 422,81 448,62 450,110 457,117 460,136 449,167 446,204"]},
- north:{at:[[266,38,195,222],[278,35,195,222]],cut:["300,71 307,57 336,86 367,85 382,91 399,91 431,64 443,204","300,94 318,54 348,83 379,82 394,88 413,87 443,61 456,204"]},
+ fenrir:{at:[[262,34,202,234],[274,30,202,234]],cut:["300,106 305,80 308,80 316,54 348,82 367,84 410,85 436,66 438,114 445,121 448,140 437,171 434,204",FEMALE_CLOSED]},
+ north:{at:[[266,38,195,222],[278,35,195,222]],cut:["300,71 307,57 336,86 367,85 382,91 399,91 431,64 443,204",FEMALE_CLOSED]},
  moon:{at:[[206,7,300,320],[206,7,300,320]],cut:["300,36 "+HOOD,"300,36 "+HOOD],lined:true},
  shade:{at:[[210,13,300,320],[210,13,300,320]],cut:["300,40 317,49 350,45 368,51 390,51 424,34 427,88 437,111 446,121 447,152 479,194 474,204","300,40 317,49 350,45 368,51 390,51 424,34 427,88 437,111 446,121 447,152 479,194 474,204"],lined:true},
  lord:{at:[[308,96,131,55],[314,92,131,55]]},
  emperor:{at:[[305,90,126,50],[312,86,126,50]]}
 });
 // The five ordinary helmets are the pictures of the hall, 512 x 768, a little larger.
-const PLAIN={at:[[-72,16,849.92,1274.88],[-66,14,829.44,1244.16]],cut:["300,156 312,141 313,118 330,63 356,98 378,96 399,99 416,74 423,111 424,141 432,156 433,167 430,189 423,204","300,147 309,136 310,114 326,60 351,94 373,92 393,95 410,72 418,137 425,150 426,161 416,204"]};
-// Most shields borrow the hall artwork; the shade shield has a camp-specific
-// face and size so its broad plate can rest on the ground against the log.
-const SHIELDS=Object.freeze({common:[-231,420],uncommon:[-225,418],rare:[-222,417],epic:[-229,418],legendary:[-229,418],moon:[-300,439],north:[-292,352],fenrir:[-284,371],lord:[-286,380],emperor:[-281,368]});
-const SHADE_SHIELD=[25,595,180,309];
+const PLAIN={at:[[-72,16,849.92,1274.88],[-91,12,860,1290]],cut:["300,156 312,141 313,118 330,63 356,98 378,96 399,99 416,74 423,111 424,141 432,156 433,167 430,189 423,204",FEMALE_CLOSED]};
+// Alpha bounds (x, y, width, height, contact centre) measured on each shield
+// image, not its transparent 512 × 768 portrait canvas. All shield tips
+// meet the same ground plane as the paws and the sword; the buckler stays small.
+const SHIELDS=Object.freeze({
+ common:[246,159,227,296,400],uncommon:[240,160,238,296,396],rare:[237,158,244,298,396],
+ epic:[244,157,228,300,398],legendary:[245,156,228,301,398],
+ moon:[308,271,161,163,388],north:[300,182,176,338,389],
+ shade:[4,3,348,606,207],fenrir:[293,203,192,299,389],
+ lord:[294,212,189,281,387],emperor:[287,200,203,305,389]
+});
+const FLOOR=936;
+function campShield(form,name){
+ const look=name.split("_")[1],[x,y,w,h,tip]=SHIELDS[look],shade=look==="shade",small=look==="moon";
+ const scale=Math.min((small?230:340)/h,255/w),left=shade?25:look==="north"?24:12;
+ const at=place([left-x*scale,FLOOR-(y+h)*scale,(shade?356:512)*scale,(shade?612:768)*scale]);
+ return {path:shade?"./assets/scenes/wolf/shield_shade.webp":portraitWolf(form,name),at,
+  ground:{left:(left+(tip-x)*scale)/7.2+"%",top:FLOOR/9.6+"%",width:Math.max(58,Math.min(110,w*scale*.36))/7.2+"%"}};
+}
 const LINING=[303,91,171,152];
 const place=([x,y,w,h])=>({left:x/7.2+"%",top:y/9.6+"%",width:w/7.2+"%",height:h/9.6+"%"});
-const outline=cut=>"polygon(0 -10%,41.67% -10%,"+cut.split(" ").map(p=>{const [x,y]=p.split(",");return (x/7.2).toFixed(2)+"% "+(y/9.6).toFixed(2)+"%";}).join(",")+",100% 21.35%,100% 100%,0 100%)";
+const outline=cut=>"polygon(0 -10%,"+(Number(cut.split(",")[0])/7.2).toFixed(2)+"% -10%,"+cut.split(" ").map(p=>{const [x,y]=p.split(",");return (x/7.2).toFixed(2)+"% "+(y/9.6).toFixed(2)+"%";}).join(",")+",100% 21.35%,100% 100%,0 100%)";
 // Everything the head and the log carry: pictures with their places, and the line for the head.
 export function campCrest(form,items){
  const on=Object.fromEntries(equipped(items).map(({slot,name})=>[slot,name])),her=["silver","shadow"].includes(form)?1:0,look=on.helmet?.split("_")[1],hat=look?HATS[look]??PLAIN:null;
  return {helmet:hat?{path:hat===PLAIN?portraitWolf(form,on.helmet):"./assets/scenes/wolf/"+on.helmet+".webp",at:place(hat.at[her])}:null,
   lining:hat?.lined?{path:"./assets/scenes/wolf/lining.webp",at:place(LINING)}:null,cut:hat?.cut?outline(hat.cut[her]):"",
-  shield:on.shield==="shield_shade"?{path:"./assets/scenes/wolf/shield_shade.webp",at:place(SHADE_SHIELD)}:on.shield?{path:portraitWolf(form,on.shield),at:place([...SHIELDS[on.shield.split("_")[1]],512,768])}:null};
+  shield:on.shield?campShield(form,on.shield):null};
 }
 // The layers the head is painted on; only they end at the line.
 export const HEADED=Object.freeze(["armor","top"]);

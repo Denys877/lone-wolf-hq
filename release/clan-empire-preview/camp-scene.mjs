@@ -199,7 +199,13 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
    // The head ends at the edge of a helmet only once the helmet is there.
    const trim=()=>{for(const slot of HEADED)worn.get(slot).style.clipPath=crest.cut;};
    if(!crest.helmet)trim();
-   picture(lining,crest.lining?.path??null,null,null,crest.lining?.at);picture(hat,crest.helmet?.path??null,null,trim,crest.helmet?.at);picture(guard,crest.shield?.path??null,null,null,crest.shield?.at);
+   picture(lining,crest.lining?.path??null,null,null,crest.lining?.at);picture(hat,crest.helmet?.path??null,null,trim,crest.helmet?.at);
+   const ground=crest.shield?.ground;
+   if(!ground)guard.classList.remove("camp-grounded");
+   picture(guard,crest.shield?.path??null,null,()=>{if(ground){
+    for(const [key,value] of Object.entries(ground))guard.style.setProperty("--shield-"+key,value);
+    guard.classList.add("camp-grounded");
+   }},crest.shield?.at);
   },
   close(){calm();hearth.hide();fire.hide();wind.hide();moon.hide();guest.hide();watch?.disconnect();watching=false;root.hidden=true;}
  });

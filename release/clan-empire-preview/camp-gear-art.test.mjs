@@ -15,6 +15,7 @@ test('all four forms and all eleven looks retain correct paths, bounds and head 
    for(const p of [helmet.path,shield.path])assert.ok(image.test(p.slice(2)),p);
    assert.equal(Boolean(cut),!['lord','emperor'].includes(look));
    assert.equal(Boolean(lining),['moon','shade'].includes(look));
+   assert.equal(pct(shield.ground.top),97.5);
    if(look==='emperor'){
     assert.equal(helmet.path,'./assets/scenes/wolf/helmet_emperor.webp');
     assert.ok(pct(helmet.at.top)>8&&pct(helmet.at.top)+pct(helmet.at.height)<15);
@@ -23,9 +24,46 @@ test('all four forms and all eleven looks retain correct paths, bounds and head 
    if(look==='shade'){
     assert.equal(shield.path,'./assets/scenes/wolf/shield_shade.webp');
     assert.ok(pct(shield.at.left)>=0&&pct(shield.at.left)+pct(shield.at.width)<33);
-    assert.ok(pct(shield.at.top)+pct(shield.at.height)>92&&pct(shield.at.top)+pct(shield.at.height)<96);
+    assert.ok(pct(shield.at.top)+pct(shield.at.height)>97&&pct(shield.at.top)+pct(shield.at.height)<98);
     assert.equal(portraitWolf(form,'shield_shade'),'./assets/characters/wolf/gear/black/shield_shade.webp');
    }else assert.match(shield.path,/characters\/wolf\/gear/);
+ }
+});
+// Visible alpha bounds of the source art (not the largely empty sprite canvas).
+const visible={
+ common:[246,159,227,296],uncommon:[240,160,238,296],rare:[237,158,244,298],
+ epic:[244,157,228,300],legendary:[245,156,228,301],moon:[308,271,161,163],
+ north:[300,182,176,338],shade:[4,3,348,606],fenrir:[293,203,192,299],
+ lord:[294,212,189,281],emperor:[287,200,203,305]
+};
+test('eleven shields retain their aspect ratio and their painted lower edge reaches the ground',()=>{
+ for(const form of forms)for(const look of looks){
+  const [x,y,w,h]=visible[look],{at,ground}=campCrest(form,[on('shield',look)]).shield;
+  const scale=pct(at.width)*7.2/(look==='shade'?356:512);
+  assert.ok(Math.abs(pct(at.height)*9.6/(look==='shade'?612:768)-scale)<.00001);
+  const left=pct(at.left)*7.2+x*scale,bottom=pct(at.top)*9.6+(y+h)*scale;
+  assert.ok(Math.abs(bottom-936)<.01,look);
+  assert.ok(left>=0&&left+w*scale<280,look);
+  assert.ok(h*scale>220&&h*scale<=340.01,look);
+  const contact=pct(ground.left)*7.2;
+  assert.ok(contact>=left&&contact<=left+w*scale,look);
+ }
+});
+// Transform the CSS polygon back to pixels and test the former protrusions.
+function contains(cut,x,y){
+ const points=cut.slice(8,-1).split(',').map(p=>p.split(' ').map(pct)).map(([a,b])=>[a*7.2,b*9.6]);
+ let inside=false;
+ for(let i=0,j=points.length-1;i<points.length;j=i++){
+  const [ax,ay]=points[i],[bx,by]=points[j];
+  if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
+ }
+ return inside;
+}
+test('female closed helmets hide the rear mane and muzzle without cutting the braid or cloak',()=>{
+ for(const form of ['silver','shadow'])for(const look of ['common','uncommon','rare','epic','legendary','fenrir','north']){
+  const {cut}=campCrest(form,[on('helmet',look)]);
+  for(const [x,y] of [[255,150],[265,195],[250,220],[431,208]])assert.equal(contains(cut,x,y),false,look);
+  for(const [x,y] of [[330,270],[215,270],[361,307]])assert.equal(contains(cut,x,y),true,look);
  }
 });
 test('independent visuals, no inventory changes, hide/show works',()=>{
