@@ -582,37 +582,19 @@ async function localMates(tx,home,district,others){
  }
  return mates;
 }
-// One-off correction in the first district. Identify the three original lots by
-// their occupied squares, since more than one saved cell can represent a lot.
-const anchor=73*SIZE+122;
-const lots=[
- {name:"BASTET",from:anchor-5,to:anchor-4*SIZE},
- {name:"WolfQueen",from:anchor-2*SIZE+1,to:anchor-2*SIZE},
- {name:"-Centurion-",from:anchor,to:anchor}
-];
-export function rowCandidate(map,name){
- return map&&!map.aligned&&districtOf(map)===FIRST&&lots.slice(0,2).some(l=>l.name===name&&l.from===blockOf(map.home).cells[0]);
+// Undo only BASTET's temporary test placement. A later manual move
+// (including a deliberate return to the test square) must always win.
+const testHome=69*SIZE+122,originalHome=73*SIZE+117;
+export function restoreCandidate(map,name){
+ return name==="BASTET"&&map?.aligned===true&&!map.testReturned&&districtOf(map)===FIRST&&map.home===testHome;
 }
-export async function alignLegacyHome(tx,map,army){
- if(!map||map.aligned||districtOf(map)!==FIRST||army.march||army.strike||army.boss||army.guard||army.fort||army.parts?.length)return map;
- const {world}=settleForts(fortWorld(await tx.readForts(true)),await tx.serverTime());
- const name=world.members.get(world.me)?.name;
- if(!rowCandidate(map,name)||!world.clan||world.forts[0].clan!==world.clan)return map;
- const others=await tx.lockHomes(FIRST),mates=new Set(await tx.readMates());
- if((await tx.readStrikes()).length)return map;
- const occupied=new Map(others.filter(h=>near(h,anchor)<=7).map(h=>[blockOf(h).cells[0],h]));
- const far=others.filter(h=>near(h,anchor)<=7&&!lots.some(l=>l.name!==name&&[l.from,l.to].includes(blockOf(h).cells[0])));
- for(const lot of lots){
-  if(!canLive(lot.to,true)||blockOf(lot.to).cells[0]!==lot.to||tooClose(lot.to,far))return map;
-  if(lot.name===name)continue;
-  const cell=occupied.get(lot.from)??occupied.get(lot.to);
-  if(cell===undefined)return map;
-  const target=await tx.lockTarget(FIRST,cell);
-  if(!target||target.row.name!==lot.name||!mates.has(target.row.key))return map;
- }
- const home=lots.find(l=>l.name===name).to;
- if(tooClose(home,others))return map;
- return {...map,home,aligned:true};
+async function restoreTestHome(tx,map,army){
+ if(!map||army.march||army.strike||army.boss||army.guard||army.fort||army.parts?.length)return map;
+ const world=fortWorld(await tx.readForts(true));
+ if(!restoreCandidate(map,world.members.get(world.me)?.name))return map;
+ const others=await tx.lockHomes(FIRST);
+ if(!canLive(originalHome,true)||tooClose(originalHome,others)||(await tx.readStrikes()).length)return map;
+ return {...map,home:originalHome,testReturned:true};
 }
 export async function payLairRewards(tx,welcomeDue,align=false){
  if(!await tx.lockCharacter())return;
@@ -621,7 +603,7 @@ export async function payLairRewards(tx,welcomeDue,align=false){
  let next=raw;
  if(raw.dust?.e>0)next={...next,dust:saved.dust};
  if(align){
-  const map=await alignLegacyHome(tx,raw.map,saved.army);
+  const map=await restoreTestHome(tx,raw.map,saved.army);
   if(map!==raw.map)next={...next,map};
  }
  if(!saved.wallPaid&&settleLair(saved,await tx.serverTime()).levels.wall>0){

@@ -210,30 +210,26 @@ test("a horn preserves work time, the return leg and the reserved harvest",async
  w.now=k.leave;await a.act("haste:horn:take-back:"+k.end);
  w.now=a.lair.army.march.end;assert.deepEqual((await a.act("collect")).loot,m.loot);
 });
-test("one-off clan row keeps the palace defender fixed and aligns the two neighbours in either order",async()=>{
- const {payLairRewards}=await import("./lair/service.mjs");
- const anchor=73*SIZE+122,clan="A";
- for(const order of [[0,1],[1,0]]){
-  const names=["BASTET","WolfQueen","-Centurion-"],homes=[anchor-5,anchor-399,anchor],keys=["a","b","c"];
-  const state=homes.map(home=>({...newLair(T),map:{home,moved:true,day:null,used:[]},last:{id:"old"}}));
-  const fort={palace:true,clan,since:T,paid:T,truce:0,tired:0,coming:[],gone:[],log:[],squads:[{k:"c",c:clan,n:names[2],h:anchor,u:{scout:3,fang:0,guard:0},a:1,d:1,start:T,there:T,r:1,f:0}]};
-  for(const i of order){
-   const tx={lockCharacter:async()=>true,readLair:async()=>state[i],saveLair:async v=>{state[i]=v;homes[i]=v.map.home;},serverTime:async()=>T,
-    readForts:async()=>({me:keys[i],clan,clans:[{id:clan,name:"A",crest:1}],members:names.map((n,j)=>({k:keys[j],n,c:clan})),forts:[{id:1,state:fort}]}),
-    readMates:async()=>keys.filter(k=>k!==keys[i]),lockHomes:async()=>homes.filter((_,j)=>i!==j),readStrikes:async()=>[],
-    lockTarget:async(_,h)=>({row:{key:keys[homes.indexOf(h)],name:names[homes.indexOf(h)]}})};
-   const before=state[i];
-   await payLairRewards({...tx,readMates:async()=>[]},false,true);
-   await payLairRewards({...tx,readStrikes:async()=>[{}]},false,true);
-   await payLairRewards({...tx,lockHomes:async()=>[...await tx.lockHomes(),anchor-800+i*400]},false,true);
-   assert.equal(state[i],before);
-   await payLairRewards(tx,false,true);
-   assert.deepEqual(state[i],{...before,map:{...before.map,aligned:true,home:anchor-800+i*400}});
-   await payLairRewards({...tx,saveLair:assert.fail},false,true);
-  }
-  assert.deepEqual(homes,[13922,14322,14722]);
-  assert.equal(new Set(homes.flatMap(h=>blockOf(h).cells)).size,12);
+test("only BASTET returns once from the test row to her original free lot",async()=>{
+ const {payLairRewards,restoreCandidate}=await import("./lair/service.mjs");
+ const map={home:13922,aligned:true,moved:true,day:null,used:[],calm:T};
+ const before={...newLair(T),map,last:{id:"old"}};
+ let state=before;
+ const forts=n=>({me:"a",members:[{k:"a",n,c:"A"}],clans:[],forts:[]});
+ const tx={lockCharacter:async()=>true,readLair:async()=>state,saveLair:async v=>{state=v;},serverTime:async()=>T,
+  readForts:async()=>forts("BASTET"),lockHomes:async()=>[14322,14722],readStrikes:async()=>[]};
+ assert.ok(restoreCandidate(map,"BASTET"));
+ for(const home of [14717,14322,14722,13923])assert.ok(!restoreCandidate({...map,home},"BASTET"));
+ for(const name of ["WolfQueen","-Centurion-"])assert.ok(!restoreCandidate(map,name));
+ assert.ok(!restoreCandidate({...map,aligned:false},"BASTET"));
+ for(const change of [{readForts:async()=>forts("WolfQueen")},{lockHomes:async()=>[14718]},{readStrikes:async()=>[{}]}]){
+  assert.equal(await payLairRewards({...tx,...change},false,true),false);
+  assert.equal(state,before);
  }
+ assert.equal(await payLairRewards(tx,false,true),true);
+ assert.deepEqual(state,{...before,map:{...map,home:14717,testReturned:true}});
+ state.map.home=13922;
+ assert.equal(await payLairRewards({...tx,saveLair:assert.fail},false,true),false);
 });
 
 test("the server accepts a full edge in all four directions and protects active sites",async()=>{

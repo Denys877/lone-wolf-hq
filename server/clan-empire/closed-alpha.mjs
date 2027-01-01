@@ -74,7 +74,7 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
    const store=createHuntStore(d,{persistLairs:true,persistInvites,persistClans:align,persistMap:align,persistStrikes:align,persistForts:align});
    return store.transaction(await verify(proof),tx=>payLairRewards(tx,welcomeDue,align));
   }));
-  if(moved){districts.stale(proof);console.log("CLAN_ROW_HOME_ALIGNED");}
+  if(moved){districts.stale(proof);console.log("TEST_HOME_RESTORED");}
  };
  const readSips=(proof,now)=>action("potion",proof,async(verify,d)=>{const who=await verify(proof);return d.transaction(query=>sipsToday(query,who,now));});
  const inventory=async(method,proof,...args)=>{
