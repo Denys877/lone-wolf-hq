@@ -45,13 +45,14 @@ const HATS=Object.freeze({
  moon:{at:[[206,7,300,320],[206,7,300,320]],cut:["300,36 "+HOOD,"300,36 "+HOOD],lined:true},
  shade:{at:[[210,13,300,320],[210,13,300,320]],cut:["300,40 317,49 350,45 368,51 390,51 424,34 427,88 437,111 446,121 447,152 479,194 474,204","300,40 317,49 350,45 368,51 390,51 424,34 427,88 437,111 446,121 447,152 479,194 474,204"],lined:true},
  lord:{at:[[308,96,131,55],[314,92,131,55]]},
- emperor:{at:[[300,4,138,139],[307,0,138,139]]}
+ emperor:{at:[[305,90,126,50],[312,86,126,50]]}
 });
 // The five ordinary helmets are the pictures of the hall, 512 x 768, a little larger.
 const PLAIN={at:[[-72,16,849.92,1274.88],[-66,14,829.44,1244.16]],cut:["300,156 312,141 313,118 330,63 356,98 378,96 399,99 416,74 423,111 424,141 432,156 433,167 430,189 423,204","300,147 309,136 310,114 326,60 351,94 373,92 393,95 410,72 418,137 425,150 426,161 416,204"]};
-// Shields are those of the hall in their true size: where the picture is moved so that
-// each stands on its lower tip by the left end of the log.
-const SHIELDS=Object.freeze({common:[-231,420],uncommon:[-225,418],rare:[-222,417],epic:[-229,418],legendary:[-229,418],moon:[-300,439],north:[-292,352],shade:[-295,374],fenrir:[-284,371],lord:[-286,380],emperor:[-281,368]});
+// Most shields borrow the hall artwork; the shade shield has a camp-specific
+// face and size so its broad plate can rest on the ground against the log.
+const SHIELDS=Object.freeze({common:[-231,420],uncommon:[-225,418],rare:[-222,417],epic:[-229,418],legendary:[-229,418],moon:[-300,439],north:[-292,352],fenrir:[-284,371],lord:[-286,380],emperor:[-281,368]});
+const SHADE_SHIELD=[25,595,180,309];
 const LINING=[303,91,171,152];
 const place=([x,y,w,h])=>({left:x/7.2+"%",top:y/9.6+"%",width:w/7.2+"%",height:h/9.6+"%"});
 const outline=cut=>"polygon(0 -10%,41.67% -10%,"+cut.split(" ").map(p=>{const [x,y]=p.split(",");return (x/7.2).toFixed(2)+"% "+(y/9.6).toFixed(2)+"%";}).join(",")+",100% 21.35%,100% 100%,0 100%)";
@@ -60,7 +61,7 @@ export function campCrest(form,items){
  const on=Object.fromEntries(equipped(items).map(({slot,name})=>[slot,name])),her=["silver","shadow"].includes(form)?1:0,look=on.helmet?.split("_")[1],hat=look?HATS[look]??PLAIN:null;
  return {helmet:hat?{path:hat===PLAIN?portraitWolf(form,on.helmet):"./assets/scenes/wolf/"+on.helmet+".webp",at:place(hat.at[her])}:null,
   lining:hat?.lined?{path:"./assets/scenes/wolf/lining.webp",at:place(LINING)}:null,cut:hat?.cut?outline(hat.cut[her]):"",
-  shield:on.shield?{path:portraitWolf(form,on.shield),at:place([...SHIELDS[on.shield.split("_")[1]],512,768])}:null};
+  shield:on.shield==="shield_shade"?{path:"./assets/scenes/wolf/shield_shade.webp",at:place(SHADE_SHIELD)}:on.shield?{path:portraitWolf(form,on.shield),at:place([...SHIELDS[on.shield.split("_")[1]],512,768])}:null};
 }
 // The layers the head is painted on; only they end at the line.
 export const HEADED=Object.freeze(["armor","top"]);

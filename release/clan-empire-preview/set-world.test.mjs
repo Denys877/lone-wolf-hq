@@ -46,9 +46,18 @@ test("helmet and shield in the camp: every look on every wolf, each in its place
    assert.equal(!!lining,["moon","shade"].includes(look));assert.equal(cut==="",["lord","emperor"].includes(look),look);
    // The head is only cut above the shoulders and right of the mane; bow and fur of the armour stay.
    if(cut){const pts=cut.slice(8,-1).split(",").map(p=>p.split(" ").map(num));assert.ok(pts.every(p=>p.length===2&&p.every(Number.isFinite)));assert.ok(pts.slice(2,-3).every(([x,y])=>x>=41.6&&x<=67&&y>2&&y<=21.35),look);}
-   assert.ok(num(helmet.at.top)>=0&&num(shield.at.left)<0);
-   // Shields are the ones of the hall, no second copy lies in the camp.
-   assert.match(shield.path,/characters\/wolf\/gear/);
+   assert.ok(num(helmet.at.top)>=0);
+   if(look==="shade"){
+    assert.equal(shield.path,"./assets/scenes/wolf/shield_shade.webp");
+    assert.ok(num(shield.at.left)>=0&&num(shield.at.left)+num(shield.at.width)<33);
+    assert.ok(num(shield.at.top)+num(shield.at.height)>92&&num(shield.at.top)+num(shield.at.height)<96);
+    assert.equal(portraitWolf(form,"shield_shade"),"./assets/characters/wolf/gear/black/shield_shade.webp");
+   }else{assert.ok(num(shield.at.left)<0);assert.match(shield.path,/characters\/wolf\/gear/);}
+   if(look==="emperor"){
+    assert.equal(helmet.path,"./assets/scenes/wolf/helmet_emperor.webp");
+    assert.ok(num(helmet.at.top)>8&&num(helmet.at.top)+num(helmet.at.height)<15);
+    assert.ok(num(helmet.at.height)<6);
+   }
   }
  }
  assert.equal(campCrest("black",[{...on("helmet","fenrir"),equipped:false}]).helmet,null);
