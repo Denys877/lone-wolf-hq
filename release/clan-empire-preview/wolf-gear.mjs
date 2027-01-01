@@ -85,6 +85,9 @@ export const HEADED=Object.freeze(["armor","top"]);
 // A helmet or a shield can be put out of sight. Only the pictures change: the thing stays
 // worn, and what is worn is what the server counts. The choice is kept on this device.
 export const HIDEABLE=Object.freeze(["helmet","shield"]);
+// At the camp, whether it is ours or another wolf\'s, every face stays open.
+// This is only a drawing filter: the inventory, hall and battles keep all equipment.
+export const campVisibleGear=items=>Array.isArray(items)?items.filter(i=>!HIDEABLE.includes(i?.slot)):items;
 const HIDDEN="clan-empire.hidden-gear",memory=new WeakMap();
 export function hiddenGear(win){
  if(!win)return [];

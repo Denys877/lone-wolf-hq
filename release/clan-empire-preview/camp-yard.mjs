@@ -2,9 +2,9 @@ import {FIRE,mountFire} from "./camp-fire.mjs";
 import {WIND,mountWind} from "./camp-wind.mjs";
 import {PITS,RAISE} from "./camp-pits.mjs";
 import {BAG,SCENE,WOLF,campFrame,mountSides,stageOf} from "./camp-scene.mjs";
-import {HEADED,campBag,campCrest,campLayers,campSeat,campWolf} from "./wolf-gear.mjs";
+import {HEADED,campBag,campCrest,campLayers,campSeat,campWolf,campVisibleGear} from "./wolf-gear.mjs";
 // The camp of another wolf as a visitor sees it: the painting of its lair, its
-// own fire pit and the wolf in the things it wears. Nothing here can be tapped.
+// own fire pit and the wolf in the things it wears (without a helmet or shield in the camp). Nothing here can be tapped.
 export function mountYard({doc,root}){
  const win=doc.defaultView,make=(cls,to,tag="div")=>{const n=doc.createElement(tag);n.className=cls;to.append(n);return n;};
  const track=make("camp-track",root),back=make("camp-back",track),sides=mountSides({doc,track,back}),air=make("camp-wind",track,"canvas"),under=make("camp-pitground",track),pit=make("camp-pit",track),canvas=make("camp-flame",track,"canvas"),still=make("camp-pitflame",track);
@@ -37,7 +37,7 @@ export function mountYard({doc,root}){
    const place=stageOf(den),{art}=PITS[yard?.pit??"common"],[l,t,r,b]=FIRE.box;
    root.hidden=false;if(!on){on=true;watch?.observe(root);}
    const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){fill(back,[scene]);blow();}sides.at(place);fill(bag,[campBag]);
-   const worn=yard?.worn.map(i=>({...i,equipped:true})),sheets=yard?campLayers(worn).filter(x=>x.name):[],crest=yard?campCrest(form,worn):{};
+   const worn=campVisibleGear(yard?.worn.map(i=>({...i,equipped:true}))),sheets=yard?campLayers(worn).filter(x=>x.name):[],crest=yard?campCrest(form,worn):{};
    fill(seat,yard?[campSeat(form,worn)]:[]);
    fill(figure,[crest.lining,...sheets.map(x=>({path:campWolf(form,x.name),cut:HEADED.includes(x.slot)?crest.cut:""})),crest.helmet]);fill(guard,[crest.shield]);
    track.classList.toggle("camp-ownpit",!!art);fire.alone(!!art);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {campCrest,portraitWolf,shownGear,hideGear,wolfLayers,campLayers,fightLayers} from './wolf-gear.mjs';
+import {campCrest,campVisibleGear,campSeat,portraitWolf,shownGear,hideGear,wolfLayers,campLayers,fightLayers} from './wolf-gear.mjs';
 import {SETS,SET_IDS} from './set-world.mjs';
 import {image,createRenderAlphaServer} from '../../server/clan-empire/render-alpha.mjs';
 const forms=['black','silver','shadow','marked'];
@@ -99,4 +99,35 @@ test('real HTTP gateway serves only intended WebP with proper MIME, ETag and 304
   }
   assert.equal((await fetch(base+'assets/scenes/wolf/shield_random.webp')).status,404);
  }finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+test('own and visited camps always hide helmets and shields without altering equipment',()=>{
+ for(const form of forms)for(const look of looks){
+  const items=['armor','amulet','boots','gloves','weapon','helmet','shield'].map(slot=>on(slot,look));
+  const before=structuredClone(items),standing=wolfLayers(items),battle=fightLayers(form,items);
+  // Server inventory and the visitor's worn list are different representations.
+  const guest=items.map(({equipped,...i})=>i).map(i=>({...i,equipped:true}));
+  for(const input of [items,guest]){
+   const visible=campVisibleGear(input);
+   assert.deepEqual(visible.map(i=>i.slot),['armor','amulet','boots','gloves','weapon']);
+   assert.deepEqual(campCrest(form,visible),{helmet:null,lining:null,cut:'',shield:null});
+   assert.deepEqual(campLayers(visible),campLayers(items));
+   assert.equal(campSeat(form,visible),campSeat(form,items));
+  }
+  assert.deepEqual(items,before);
+  assert.deepEqual(wolfLayers(items),standing);
+  assert.deepEqual(fightLayers(form,items),battle);
+  assert.ok(standing.some(i=>i.slot==='helmet'&&i.name));
+  assert.ok(standing.some(i=>i.slot==='shield'&&i.name));
+  assert.ok(battle.some(i=>i.slot==='helmet')&&battle.some(i=>i.slot==='shield'));
+ }
+ assert.equal(campVisibleGear(undefined),undefined);
+ assert.deepEqual(campVisibleGear([]),[]);
+});
+test('both courtyard renderers use the presentation filter, not the hall preference',async()=>{
+ const own=await readFile(new URL('./camp-scene.mjs',import.meta.url),'utf8');
+ const guest=await readFile(new URL('./camp-yard.mjs',import.meta.url),'utf8');
+ assert.match(own,/items=campVisibleGear\(snapshot\.inventory\?\.items\)/);
+ assert.match(guest,/worn=campVisibleGear\(yard\?\.worn\.map/);
+ assert.doesNotMatch(own,/shownGear\(/);
 });

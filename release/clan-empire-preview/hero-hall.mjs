@@ -12,7 +12,7 @@ const words={
  zh:["首领","装备","属性","总战力","装备战力","试穿","装备","结束"],
  fr:["Chef","Équipement","Attributs","Puissance totale","Puissance d’équipement","Essai","Équiper","Terminer"]
 };
-// Whether the helmet and the shield are seen on the wolf, here and in the camp.
+// Whether the helmet and the shield are seen on the wolf in the hall.
 const eyes={ru:["Показывать шлем","Показывать щит"],uk:["Показувати шолом","Показувати щит"],en:["Show the helmet","Show the shield"],ar:["إظهار الخوذة","إظهار الدرع"],zh:["显示头盔","显示盾牌"],fr:["Montrer le casque","Montrer le bouclier"]};
 export const eyeWords=language=>eyes[language]??eyes.ru;
 export const TABS=Object.freeze(["leader","gear","stats"]);

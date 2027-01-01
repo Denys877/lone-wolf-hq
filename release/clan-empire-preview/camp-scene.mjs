@@ -1,4 +1,4 @@
-import {HEADED,campCrest,campLayers,campSeat,campWolf,campBag,shownGear} from "./wolf-gear.mjs";
+import {HEADED,campCrest,campLayers,campSeat,campWolf,campBag,campVisibleGear} from "./wolf-gear.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {FIRE,mountFire} from "./camp-fire.mjs";
 import {WIND,mountWind} from "./camp-wind.mjs";
@@ -193,7 +193,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
    }
    // Once per visit everything that can be tapped shimmers, one after another.
    if(!greeted){greeted=true;[...spots.keys(),"moon"].forEach((id,i)=>{for(const n of lights[id]??[glows.get(id)]){n.style.animationDelay=.9+i*.12+"s";n.classList.add("camp-hello");n.addEventListener("animationend",e=>{if(e.animationName.startsWith("camp-hello"))n.classList.remove("camp-hello");});}});}
-   const {form}=snapshot.character,items=shownGear(snapshot.inventory?.items,doc.defaultView),crest=campCrest(form,items);
+   const {form}=snapshot.character,items=campVisibleGear(snapshot.inventory?.items),crest=campCrest(form,items);
    picture(seat,campSeat(form,items));
    for(const {slot,name} of campLayers(items))picture(worn.get(slot),name&&campWolf(form,name));
    // The head ends at the edge of a helmet only once the helmet is there.
