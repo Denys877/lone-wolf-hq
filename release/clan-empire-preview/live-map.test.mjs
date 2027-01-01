@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {read} from "./live-files.mjs";
 import {along,route} from "./map-ground.mjs";
 import {progress} from "./map-view.mjs";
-import {packOf,showing,veil,veils,workOf} from "./map-squads.mjs";
+import {createSquads,marchPose,packOf,showing,veil,veils,workOf} from "./map-squads.mjs";
 import {alarmWords,countdown,defenseSum} from "./map-alarm.mjs";
 import {spread} from "./map-tags.mjs";
 import {ROADS,aidTrip,marchWords} from "./map-march.mjs";
@@ -141,4 +141,19 @@ test("the card tells how much of the help counts",()=>{
  const d=defenseSum({own:45,help:300},"en");assert.match(d.total,/ 90$/);assert.match(d.parts[1],/\+45 .* 45 .* 300$/);assert.ok(d.extra);
  const all=defenseSum({own:435,help:300},"en");assert.match(all.total,/ 735$/);assert.match(all.parts[1],/\+300 .* 435$/);assert.equal(all.extra,"");
  const none=defenseSum({own:178,help:0},"en");assert.match(none.total,/ 178$/);assert.match(none.parts[1],/nobody here now .* 178$/);
+});
+
+test("palace marches keep all eight steps in light mode, stop at the gate and respect reduced motion",()=>{
+ const doc={createElement(){const sheet={getContext:()=>({drawImage:(_,x)=>{sheet.frame=x;}})};return sheet;}};
+ const army=createSquads({doc,load:(_,ready)=>ready({})}),r=road();
+ const frames=(k,back,calm=false)=>{
+  const [leader]=packOf(r,k,back,2),seen=new Set();
+  const c={save(){},restore(){},translate(){},scale(){},beginPath(){},ellipse(){},fill(){},drawImage(sheet){seen.add(sheet.frame);}};
+  for(let t=0;t<840;t+=105)army.draw(c,leader,t,marchPose(calm,2));
+  return seen.size;
+ };
+ assert.equal(frames(.5,false),8);
+ assert.equal(frames(.5,true),8);
+ assert.equal(frames(1,false),1);
+ assert.equal(frames(.5,false,true),1);
 });

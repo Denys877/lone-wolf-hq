@@ -49,6 +49,8 @@ export function workOf(end,n,stamp,calm){
  });
 }
 export const STANDS=STAND;
+// Light mode simplifies shadows and flags, but moving feet still cycle through the atlas.
+export const marchPose=(calm,plain,crest)=>({still:!!calm,crest,few:plain>0,calm:calm||plain>1});
 export function createSquads({doc,load}){
  let pic=null;load("march",i=>{pic=i;});
  const cut=createPieces(doc,72),cells=ROWS.map(([y,h])=>Array.from({length:N},(_,f)=>[f*CW,y,CW,h])),shades=new Map(),dyed=new Map(),turns=new Map();

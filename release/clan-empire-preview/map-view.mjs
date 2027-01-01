@@ -2,7 +2,7 @@ import {wolfName,worldWolf,worldLabel} from "./map-world.mjs";
 import {fallen,strikeHurt,BOSS_SPOTS,bossCell,SECTORS,SIZE,GREEN,RED,HALF,moveZone,fitHome,blockOf,placesIn,openIn,tooClose,isLive,sectorOf,near,goneAt,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeLoad,strikeWalk} from "./map-world.mjs";
 import {underAttack,shieldOf,hides,drawAlarm,drawAssault,drawBlaze,drawRain,drawReflect,drawRing,drawDome,drawSiege} from "./map-battle.mjs";
 import {createHomes,lookOf,wideHome,tallHome} from "./map-homes.mjs";
-import {createSquads,drawDust,drawMark,packOf,showing,veil,workOf} from "./map-squads.mjs";
+import {createSquads,marchPose,drawDust,drawMark,packOf,showing,veil,workOf} from "./map-squads.mjs";
 import {ROADS,aidTrip,drawRoad,marchCard,marchWords} from "./map-march.mjs";
 import {drawMist,mistIn} from "./map-weather.mjs";
 import {castShadow,createLand} from "./map-land.mjs";
@@ -411,7 +411,7 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
   const list=players(),sieges=(world?.forts?.moving??[]).filter(m=>m.end>clock());let moving=false,glow=false;
   if(!dirty&&stamp-last<(calm?1000:pace)){frame=win.requestAnimationFrame(paint);return;}
   // A phone that cannot keep up while the land is moving gets fewer pixels, not fewer trees.
-  // The mist and the sparks go first, then the steps of the squads.
+  // The mist and the sparks go first, then extra squad members and flag motion.
   if(dirty&&(fingers.size||glide)&&stamp-last<250){slow=Math.max(0,slow+(stamp-last>40?1:-1));if(slow>5&&plain<2){plain++;slow=0;}else if(slow>15&&sharp>1){sharp-=.5;slow=0;fit();}}
   drift+=Math.min(66,stamp-last);last=stamp;dirty=false;const now=clock();
   const under=floor?.begin(w,h,dpr);if(under){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);}
@@ -507,7 +507,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
    // On the spot of a raid the fight is drawn instead: it begins where the squad has stopped and ends there.
    if(busy&&kind==="raid"){const f=full.find(f=>f.id==="raid."+trip.goal+"."+m.there+"."+p.home);if(f){f.from??=packOf(r,1,false,Math.min(9,p.me?showing(trip.n):3)).sort((a,b)=>a.i-b.i).map(({x,y})=>({x,y}));squads.at(-1).n=0;continue;}}
    if(kind==="fort"&&back&&siege1&&full.includes(siege1)&&Math.hypot(q.x-siege1.x,q.y-siege1.y)<760)continue;
-   const fight=busy&&(kind==="boss"||kind==="take"&&!safe),carry=back&&(kind==="take"?safe||trip.sure:!!trip.loot),pose={still:calm||plain>1,crest:p.clan?.crest,few:plain>0,calm:calm||plain>1};
+   const fight=busy&&(kind==="boss"||kind==="take"&&!safe),carry=back&&(kind==="take"?safe||trip.sure:!!trip.loot),pose=marchPose(calm,plain,p.clan?.crest);
    for(const q of busy&&kind==="take"&&safe?workOf(r.p.at(-1),n,stamp,calm||plain>1):packOf(r,k,back,n)){
     if(carry&&(q.i>1&&q.i%3===2||n===1))q.sack=true;wolves.push(q);q.id=p.home+(trip.key??kind)+q.i;const last=squads.at(-1);last.low=Math.max(last.low??q.y,q.y);
     if(fight&&q.i!==1){items.push({y:q.y,f:()=>drawAssault(c,img.clash,q,stamp,pose.calm)});continue;}
