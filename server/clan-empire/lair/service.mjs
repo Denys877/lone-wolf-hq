@@ -130,18 +130,24 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(item!=="wood")await tx.spendMaterial(item,n);
      return finish(item==="wood"?{...s,wood:s.wood-n}:s,{trade:"sell",item,n});
     }
+    const receive=async got=>{
+     if(got.item!=="wood")await tx.gainMaterial(got.item,got.n);
+     return got.item==="wood"?{...s,wood:s.wood+got.n}:s;
+    };
     if(trade.action==="buy"){
      const lot=await ask("peek",{lot:trade.lot,buys:MARKET.buys});
      // The page showed this price; a lot never changes it.
      if(lot.price!==trade.price)throw Error("lot_gone");
      await tx.debitGold("lair:"+requestId,lot.price);
      const {arrives}=await ask("buy",{lot:trade.lot,road:roadMs(lot.home,s.map.home)});
-     return finish(s,{trade:"buy",item:lot.item,n:lot.n,arrives});
+     // Debit, reserve, collect and credit together. Any failure rolls all four back.
+     const got=await ask("take",{lot:trade.lot});
+     if(got.item!==lot.item||got.n!==lot.n)unavailable();
+     return finish(await receive(got),{trade:"buy",item:got.item,n:got.n,arrives});
     }
     const got=await ask("take",{lot:trade.lot});
     if(got.gold!==undefined){if(got.gold)await tx.creditGold("lair:"+requestId,got.gold);return finish(s,{trade:"gold",gold:got.gold});}
-    if(got.item!=="wood")await tx.gainMaterial(got.item,got.n);
-    return finish(got.item==="wood"?{...s,wood:s.wood+got.n}:s,{trade:"goods",item:got.item,n:got.n});
+    return finish(await receive(got),{trade:"goods",item:got.item,n:got.n});
    }
    if(clan){
     if(typeof tx.changeClan!=="function"||clan.action==="found"&&(s.levels.den<CLAN.den||clan.price!==PRICES.clan))unavailable();

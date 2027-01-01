@@ -14,7 +14,7 @@ import {newLair,cleanLair} from "./lair/rules.mjs";
 import {newHome} from "./lair/map.mjs";
 import {emptyArmy} from "./lair/army.mjs";
 import {pickHome} from "../../release/clan-empire-preview/map-world.mjs";
-import {isMarketPage,netOf,roadMs} from "../../release/clan-empire-preview/market-world.mjs";
+import {isMarketPage,netOf} from "../../release/clan-empire-preview/market-world.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -63,18 +63,17 @@ try{
  const purses=await Promise.all([1,2,3,4,5,6,7].map(gold)),rush=await Promise.all([1,2,3,4,5,6,7].map(i=>act(i,"market-buy:"+lot.id+":500")));
  assert.equal(rush.filter(r=>r.trade==="buy").length,1,JSON.stringify(rush));assert.ok(rush.every(r=>r.trade||r.error==="lot_gone"));
  const w=1+rush.findIndex(r=>r.trade),after=await Promise.all([1,2,3,4,5,6,7].map(gold));assert.deepEqual(after,purses.map((g,k)=>k===w-1?g-500:g),"only the buyer has paid");
- const road=(await page(w)).coming[0];assert.equal(road.arrives-road.start,roadMs(homes[0],homes[w]));assert.equal((await act(w,"market-take:"+lot.id)).error,"lot_gone","still on the road");assert.equal(await stock(w),100);
+ assert.deepEqual((await page(w)).coming,[]);assert.equal(await stock(w),110,"ore credited on purchase");assert.equal((await view(w)).market.due,0);
  // The seller is told and is paid once, less the share of the market.
  assert.equal((await view(0)).market.due,1);const paid=await Promise.all([act(0,"market-take:"+lot.id),act(0,"market-take:"+lot.id)]);assert.equal(paid.filter(r=>r.trade==="gold").length,1,JSON.stringify(paid));assert.equal(await gold(0),base+netOf(500));assert.equal((await view(0)).market.due,0);
- await owner.unsafe("update clan_empire.market_lots set arrives=sold_at where id=$1",[lot.id]);assert.equal((await view(w)).market.due,1);
- const came=await Promise.all([act(w,"market-take:"+lot.id),act(w,"market-take:"+lot.id)]);assert.equal(came.filter(r=>r.trade==="goods").length,1);assert.equal(await stock(w),110);assert.equal((await view(w)).market.due,0);
+ const came=await Promise.all([act(w,"market-take:"+lot.id),act(w,"market-take:"+lot.id)]);assert.ok(came.every(r=>r.error==="lot_gone"));assert.equal(await stock(w),110);assert.equal((await view(w)).market.due,0);
  console.log("PASS seven buyers at once, one deal, one payment, one delivery; the seller gets "+netOf(500)+" of 500.");
  // Taking back and buying at the same moment: one of the two, never both.
  for(let round=0;round<4;round++){
   const had=[await stock(1,"hide"),await stock(2,"hide")];assert.equal((await act(1,"market-sell:hide.10:300")).trade,"sell");const l=(await page(2)).lots.find(x=>x.item==="hide");
   const [back,sale]=await Promise.all([act(1,"market-take:"+l.id),act(2,"market-buy:"+l.id+":300")]);
   assert.ok(back.trade==="goods"&&sale.error==="lot_gone"||sale.trade==="buy"&&(back.trade==="gold"||back.error==="lot_gone"),JSON.stringify([back,sale]));
-  assert.equal(await stock(1,"hide"),back.trade==="goods"?had[0]:had[0]-10);assert.equal(await stock(2,"hide"),had[1]);
+  assert.equal(await stock(1,"hide"),back.trade==="goods"?had[0]:had[0]-10);assert.equal(await stock(2,"hide"),had[1]+(sale.trade==="buy"?10:0));
  }
  // Wood comes from the storehouse; an unsold lot disappears from the counter and waits for its owner.
  const wood=(await lair(3)).wood;assert.equal((await act(3,"market-sell:wood.15:8")).error,"lair_unavailable");assert.equal((await act(3,"market-sell:wood.200:100")).trade,"sell");assert.ok((await lair(3)).wood<=wood-200+2);
@@ -82,15 +81,25 @@ try{
  assert.ok(!(await page(4)).lots.some(l=>l.id===late.id));assert.equal((await act(4,"market-buy:"+late.id+":100")).error,"lot_gone");assert.equal((await view(3)).market.due,1);assert.equal((await act(3,"market-take:"+late.id)).n,200);assert.ok((await lair(3)).wood>=wood);
  // The daily limits, also in a rush; poor wolves and empty bags change nothing.
  for(let i=5;i<8;i++)for(let k=0;k<2;k++)assert.equal((await act(i,"market-sell:ore.1:50")).trade,"sell");
- const open=(await page(4)).lots;assert.equal(open.length,6);const bought=[];for(const l of open)bought.push(await act(4,"market-buy:"+l.id+":50"));assert.deepEqual(bought.map(r=>r.error??r.trade),["buy","buy","buy","buy","buy","trade_limit"]);
- const many=await Promise.all(Array.from({length:12},()=>act(4,"market-sell:ore.1:50")));assert.equal(many.filter(r=>r.trade).length,6);assert.ok(many.every(r=>r.trade||r.error==="trade_limit"));
- for(const l of (await page(4)).mine)assert.equal((await act(4,"market-take:"+l.id)).trade,"goods");const more=[];for(let k=0;k<6;k++)more.push(await act(4,"market-sell:ore.1:50"));assert.equal(more.filter(r=>r.trade).length,4,"ten a day");
+ const daily=w===4?3:4;
+ const open=(await page(daily)).lots;assert.equal(open.length,6);const bought=[];for(const l of open)bought.push(await act(daily,"market-buy:"+l.id+":50"));assert.deepEqual(bought.map(r=>r.error??r.trade),["buy","buy","buy","buy","buy","trade_limit"]);
+ const many=await Promise.all(Array.from({length:12},()=>act(daily,"market-sell:ore.1:50")));assert.equal(many.filter(r=>r.trade).length,6);assert.ok(many.every(r=>r.trade||r.error==="trade_limit"));
+ for(const l of (await page(daily)).mine)assert.equal((await act(daily,"market-take:"+l.id)).trade,"goods");const more=[];for(let k=0;k<6;k++)more.push(await act(daily,"market-sell:ore.1:50"));assert.equal(more.filter(r=>r.trade).length,4,"ten a day");
  const rest=(await page(1)).lots[0];await owner.unsafe("update clan_empire.wallets set gold=10 where account_id=$1",[ids[6]]);assert.equal((await act(6,"market-buy:"+(await page(6)).lots[0].id+":50")).error,"insufficient_gold");assert.ok((await page(1)).lots.some(l=>l.id===rest.id),"a refused purchase leaves the lot");
  await owner.unsafe("update clan_empire.material_stock set quantity=0 where account_id=$1 and material_id='hide'",[ids[7]]);assert.equal((await act(7,"market-sell:hide.10:300")).error,"insufficient_materials");
+ // Wood is credited to the storehouse in the purchase transaction, including duplicate requests.
+ const woodBefore=(await lair(7)).wood,goldBefore=await gold(7);
+ assert.equal((await act(0,"market-sell:wood.10:5")).trade,"sell");
+ const woodLot=(await page(7)).lots.find(l=>l.item==="wood");assert.ok(woodLot);
+ const buyId=randomUUID(),buyWood="market-buy:"+woodLot.id+":5";
+ const sameBuy=await Promise.all([act(7,buyWood,buyId),act(7,buyWood,buyId)]);assert.deepEqual(sameBuy[0],sameBuy[1]);assert.equal(sameBuy[0].trade,"buy");assert.equal(sameBuy[0].n,10);
+ const woodAfter=(await lair(7)).wood;assert.ok(woodAfter>=woodBefore+10&&woodAfter<=woodBefore+12,"ten wood credited once");assert.equal(await gold(7),goldBefore-5);assert.deepEqual((await page(7)).coming,[]);
+ assert.equal((await act(7,"market-take:"+woodLot.id)).error,"lot_gone");assert.equal((await lair(7)).wood,woodAfter);assert.equal((await act(0,"market-take:"+woodLot.id)).trade,"gold");
+ console.log("PASS instant wood purchase on two devices: one debit, one credit, no delivery to claim.");
  // Settled deals are forgotten, everything that still waits for somebody stays.
  await owner.unsafe("update clan_empire.market_lots set created=1,until=2,sold_at=case when buyer is null then null else 1 end");const waiting=(await owner.unsafe("select count(*)::int as n from clan_empire.market_lots where not goods_out or buyer is not null and not gold_out"))[0].n;
  for(let i=0;i<8;i++){const m=(await page(i)).mine.length;if(m<6)await act(i,"market-sell:ore.1:50");}
- assert.ok((await owner.unsafe("select count(*)::int as n from clan_empire.market_lots where created=1 and (not goods_out or buyer is not null and not gold_out)"))[0].n===waiting);assert.ok((await owner.unsafe("select count(*)::int as n from clan_empire.market_lots where created=1 and goods_out and (buyer is null or gold_out) and seller<>all($1::uuid[])",[[ids[4]]]))[0].n===0);
+ assert.ok((await owner.unsafe("select count(*)::int as n from clan_empire.market_lots where created=1 and (not goods_out or buyer is not null and not gold_out)"))[0].n===waiting);assert.ok((await owner.unsafe("select count(*)::int as n from clan_empire.market_lots where created=1 and goods_out and (buyer is null or gold_out) and seller<>all($1::uuid[])",[[ids[daily]]]))[0].n===0);
  console.log("PASS withdrawals against purchases, unsold lots, daily limits in a rush, refusals change nothing, only settled deals are forgotten.");
  // Direct access stays closed.
  const as=(account,q,args)=>runtime.begin(async tx=>{await tx.unsafe("set local role render_alpha_hunt");await tx.unsafe("select set_config('clan_empire.alpha_account',$1,true)",[account]);return tx.unsafe(q,args);});

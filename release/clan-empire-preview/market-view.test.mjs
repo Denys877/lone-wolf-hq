@@ -12,8 +12,8 @@ test("prices of the market follow the shop: a crystal is a hundred gold",()=>{
  for(const id of TRADE_IDS)for(let l=1;l<=5;l++){const n=cartOf(l,id),[low,high]=priceRange(id,n);assert.ok(low<high&&high<WORTH[id]*n&&high<1e6&&n<1e4);}
  assert.equal(MARKET.lots.length,COSTS.market.length);assert.equal(MARKET.cart.length,COSTS.market.length);
 });
-test("a cart needs from ten minutes to an hour",()=>{
- assert.equal(roadMs(5,5),MARKET.load);assert.equal(roadMs(0,3),MARKET.load+30000);assert.equal(roadMs(0,39999),Math.min(MARKET.road,roadMs(0,39999)));assert.ok(roadMs(0,39999)<=3600000);
+test("new purchases arrive instantly even across the map",()=>{
+ assert.equal(roadMs(5,5),0);assert.equal(roadMs(0,3),0);assert.equal(roadMs(0,39999),0);
 });
 test("only whole and fair orders are understood",()=>{
  assert.deepEqual(parseMarket("market-sell:ore.10:500"),{action:"sell",item:"ore",n:10,price:500});assert.deepEqual(parseMarket("market-buy:7:500"),{action:"buy",lot:7,price:500});assert.deepEqual(parseMarket("market-take:7"),{action:"take",lot:7});
@@ -33,5 +33,6 @@ test("every refusal of the market is explained and releases the order",async()=>
  const controller=await readFile(new URL("./v04-controller.mjs",import.meta.url),"utf8"),api=await readFile(new URL("../../server/clan-empire/character-api.mjs",import.meta.url),"utf8"),known=/lair:\[([^\]]+)\]/.exec(controller)[1];
  for(const why of ["lot_gone","trade_limit","insufficient_gold","insufficient_materials","lair_unavailable"]){assert.ok(known.includes(`"${why}"`)&&api.includes(`"${why}"`),why);for(const l of ["ru","uk","en","fr","zh","ar"])assert.ok(marketError(why,l).length>(l==="zh"?4:10));}
  const t={wood:"W"};for(const l of ["ru","uk","en","fr","zh","ar"])for(const r of [{trade:"sell",item:"wood",n:10},{trade:"buy",item:"ore",n:1,arrives:1},{trade:"goods",item:"claw",n:1},{trade:"gold",gold:5}])assert.doesNotMatch(marketMessage(r,l,t),/undefined|^$/);
+ assert.equal(marketMessage({trade:"buy",item:"wood",n:10,arrives:1},"ru",t),"⚖️ Куплено и получено: W ×10");
  assert.equal(marketMessage(null,"ru",t),"");
 });
