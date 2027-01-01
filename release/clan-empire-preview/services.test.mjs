@@ -31,3 +31,28 @@ test("speed order steps by one, stays in budget and sends the displayed price on
  await new Promise(resolve=>setTimeout(resolve,510));yes.onclick();yes.onclick();
  assert.deepEqual(orders,["buy:hornm.2:4"]);
 });
+test("Services sells all nine speed-ups with the shop order dialog, without duplicating them in resources",async()=>{
+ const {renderServices,renderGoods}=await import("./services.mjs");
+ const {SPEED}=await import("../../server/clan-empire/prices.mjs");
+ const doc={createElement(tag){return {tag,ownerDocument:doc,dataset:{},children:[],append(...nodes){for(const node of nodes){node.parentElement=this;this.children.push(node);}},prepend(){},setAttribute(){},addEventListener(){},showModal(){},close(){}};}};
+ doc.body=doc.createElement("body");
+ const all=n=>[n,...n.children.flatMap(all)],orders=[];
+ const snapshot={character:{},inventory:{items:[]},wallet:{crystals:10},lair:{prices:{speed:SPEED,goods:{}},haste:{hornm:4},dust:{q:99}}};
+ for(const language of ["ru","uk","en","ar","zh","fr"]){
+  const root=doc.createElement("div"),options={snapshot,language,state:{},onBuy:x=>orders.push(x)};
+  renderServices(root,options);renderGoods(root,{...options,run:options.onBuy});
+  const [services,goods]=root.children.map(all);
+  assert.ok(services.some(n=>n.textContent==="⏩ "+serviceWords(language).speedTitle));
+  const buttons=services.filter(n=>n.dataset.service);
+  assert.equal(buttons.length,9);
+  assert.deepEqual(goods.filter(n=>n.dataset.goods).map(n=>n.dataset.goods),["rain"]);
+  for(const b of buttons){
+   assert.equal(b.children[1].textContent,SPEED[b.dataset.service][1]+" 💎");
+   assert.equal(b.disabled,b.dataset.service==="dustquarter");
+  }
+  if(language==="ru")buttons.find(n=>n.dataset.service==="hornm").onclick();
+ }
+ const dialog=doc.body.children[0];dialog.children[3].children[2].onclick();
+ await new Promise(resolve=>setTimeout(resolve,510));dialog.children.at(-1).onclick();
+ assert.deepEqual(orders,["buy:hornm.2:4"]);
+});

@@ -35,7 +35,7 @@ const texts={
  ru:{title:"Как играть",next:"Дальше",done:"Первые шаги пройдены!",
   aim:["Цель игры","Ты начинаешь одиноким волком. Прокачай героя, подними логово, собери воинов и вступи в клан. Главная цель: вместе с кланом взять дворец в центре карты и удержать его."],
   speedTitle:"⏩ Ускорения",speed:[
-   ["💎 Получение и покупка",`Внеси в казну клана за сутки суммарно ${GIVE.sum} золота и дерева. Раз в сутки получишь 🌙 ×${GIVE.dust.q}, 📯 и 🪶 по ${thanks} мин. В магазине выбери предмет на ${thanks} мин, ${half} мин или ${hours(DUST.h)} ч. Кнопками «−» и «+» задай количество и проверь сумму в кристаллах перед покупкой.`],
+   ["💎 Получение и покупка",`Внеси в казну клана за сутки суммарно ${GIVE.sum} золота и дерева. Раз в сутки получишь 🌙 ×${GIVE.dust.q}, 📯 и 🪶 по ${thanks} мин. В магазине открой «Услуги» → «Ускорения» и выбери предмет на ${thanks} мин, ${half} мин или ${hours(DUST.h)} ч. Кнопками «−» и «+» задай количество и проверь сумму в кристаллах перед покупкой.`],
    ["📯 Волчий рог",`Нажми на свой отряд в пути на карте и выбери «Волчий рог». Для вылазки открой казармы. Один рог сокращает текущий путь к цели или домой на ${thanks} мин, ${half} мин или ${hours(DUST.h)} ч. На все отряды можно потратить до ${HORN_DAY} рогов в сутки. Время боя и сбора ресурсов не меняется.`],
    ["🌙 Лунная пыль",`Открой строящееся здание и под его таймером выбери, на сколько сократить ожидание — ${thanks} мин, ${half} мин или ${hours(DUST.h)} ч. Пыль подходит для любого здания. Если идут две стройки, ускорится только выбранная. Так же можно ускорить обучение воинов в казармах.`],
    ["🪶 Перо ворона",`Открой лазарет в Ратуше и нажми «Перо ворона». Одно перо сокращает лечение сразу всех раненых на ${thanks} мин, ${half} мин или ${hours(DUST.h)} ч. Воины, которым осталось лечиться не больше этого времени, сразу вернутся в строй.`]],
@@ -104,7 +104,7 @@ const texts={
  uk:{title:"Як грати",next:"Далі",done:"Перші кроки пройдено!",
   aim:["Мета гри","Ти починаєш самотнім вовком. Прокачай героя, підніми лігво, збери воїнів і вступи до клану. Головна мета: разом із кланом узяти палац у центрі мапи й утримати його."],
   speedTitle:"⏩ Прискорення",speed:[
-   ["💎 Отримання й купівля",`Внеси до скарбниці клану за добу загалом ${GIVE.sum} золота й деревини. Раз на добу отримаєш 🌙 ×${GIVE.dust.q}, 📯 і 🪶 по ${thanks} хв. У крамниці вибери предмет на ${thanks} хв, ${half} хв або ${hours(DUST.h)} год. Кнопками «−» і «+» зміни кількість і перевір суму в кристалах.`],
+   ["💎 Отримання й купівля",`Внеси до скарбниці клану за добу загалом ${GIVE.sum} золота й деревини. Раз на добу отримаєш 🌙 ×${GIVE.dust.q}, 📯 і 🪶 по ${thanks} хв. У крамниці відкрий «Послуги» → «Прискорення» й вибери предмет на ${thanks} хв, ${half} хв або ${hours(DUST.h)} год. Кнопками «−» і «+» зміни кількість і перевір суму в кристалах.`],
    ["📯 Вовчий ріг",`Натисни на свій загін у дорозі на мапі й вибери «Вовчий ріг». Для вилазки відкрий казарми. Один ріг скорочує поточний шлях до цілі або додому на ${thanks} хв, ${half} хв або ${hours(DUST.h)} год. На всі загони можна витратити до ${HORN_DAY} рогів на добу. Час бою та збору ресурсів не змінюється.`],
    ["🌙 Місячний пил",`Відкрий будівлю, яку зводиш, і під її таймером вибери, на скільки скоротити очікування — ${thanks} хв, ${half} хв або ${hours(DUST.h)} год. Пил підходить для будь-якої будівлі. Якщо тривають два будівництва, прискориться лише вибране. Так само можна прискорити навчання воїнів у казармах.`],
    ["🪶 Перо ворона",`Відкрий лазарет у Ратуші й натисни «Перо ворона». Одне перо скорочує лікування одразу всіх поранених на ${thanks} хв, ${half} хв або ${hours(DUST.h)} год. Воїни, яким залишилося лікуватися не довше цього часу, одразу повернуться до строю.`]],
@@ -173,7 +173,7 @@ const texts={
  en:{title:"How to play",next:"Next",done:"First steps complete!",
   aim:["Aim of the game","You start as a lone wolf. Train your hero, raise your lair, gather warriors and join a clan. The main aim: take the palace in the middle of the map with your clan and hold it."],
   speedTitle:"⏩ Speed-ups",speed:[
-   ["💎 Rewards and purchases",`Give a combined ${GIVE.sum} gold and wood to the clan treasury in a day. Once daily you get 🌙 ×${GIVE.dust.q}, 📯 and 🪶, each worth ${thanks} min. In the shop choose ${thanks} min, ${half} min or ${hours(DUST.h)} h. Adjust the quantity with − and + and check the crystal total before buying.`],
+   ["💎 Rewards and purchases",`Give a combined ${GIVE.sum} gold and wood to the clan treasury in a day. Once daily you get 🌙 ×${GIVE.dust.q}, 📯 and 🪶, each worth ${thanks} min. In the shop, open Services → Speed-ups and choose ${thanks} min, ${half} min or ${hours(DUST.h)} h. Adjust the quantity with − and + and check the crystal total before buying.`],
    ["📯 Wolf horn",`Tap your moving squad on the map and choose Wolf horn. For an expedition, open the barracks. One horn cuts ${thanks} min, ${half} min or ${hours(DUST.h)} h off the current outbound or return trip. All squads share a limit of ${HORN_DAY} uses per day. Combat and gathering time stay the same.`],
    ["🌙 Moon dust",`Open any building under construction and choose ${thanks} min, ${half} min or ${hours(DUST.h)} h under its timer. If two builds are underway, only the selected build speeds up. You can also use dust to shorten training in the barracks.`],
    ["🪶 Raven feather",`Open the Infirmary in the Hall and tap Raven feather. One feather cuts ${thanks} min, ${half} min or ${hours(DUST.h)} h off healing for every wounded warrior. Anyone with that much time or less remaining returns to duty immediately.`]],
@@ -242,7 +242,7 @@ const texts={
  ar:{title:"كيف تلعب",next:"التالي",done:"اكتملت الخطوات الأولى!",
   aim:["هدف اللعبة","تبدأ ذئبًا وحيدًا. قوِّ البطل، وطوّر العرين، واجمع المحاربين، وانضم إلى عشيرة. الهدف الأكبر: الاستيلاء مع العشيرة على القصر في وسط الخريطة والاحتفاظ به."],
   speedTitle:"⏩ التسريع",speed:[
-   ["💎 المكافآت والشراء",`تبرع لخزينة العشيرة بما مجموعه ${GIVE.sum} من الذهب والخشب في يوم واحد. تحصل مرة يوميًا على 🌙 ×${GIVE.dust.q} و📯  و🪶 ، مدة كل منها ${thanks} دقيقة. اختر في المتجر ${thanks} دقيقة أو ${half} دقيقة أو ${hours(DUST.h)} ساعة، وعدّل الكمية بعلامتي − و+ وراجع ثمن البلورات.`],
+   ["💎 المكافآت والشراء",`تبرع لخزينة العشيرة بما مجموعه ${GIVE.sum} من الذهب والخشب في يوم واحد. تحصل مرة يوميًا على 🌙 ×${GIVE.dust.q} و📯  و🪶 ، مدة كل منها ${thanks} دقيقة. افتح الخدمات ثم التسريع في المتجر واختر ${thanks} دقيقة أو ${half} دقيقة أو ${hours(DUST.h)} ساعة، وعدّل الكمية بعلامتي − و+ وراجع ثمن البلورات.`],
    ["📯 بوق الذئب",`اضغط على فرقتك المتحركة على الخريطة واختر بوق الذئب. للحملة افتح الثكنة. يختصر البوق الرحلة الحالية ذهابًا أو إيابًا بمقدار ${thanks} دقيقة أو ${half} دقيقة أو ${hours(DUST.h)} ساعة. الحد المشترك لكل الفرق هو ${HORN_DAY} مرات يوميًا. لا تتغير مدة القتال وجمع الموارد.`],
    ["🌙 غبار القمر",`افتح أي مبنى قيد الإنشاء واختر تحت المؤقت تقصير الوقت بمقدار ${thanks} دقيقة أو ${half} دقيقة أو ${hours(DUST.h)} ساعة. إذا كان هناك بناءان جاريان يتسارع البناء المختار فقط. يمكنك أيضًا تسريع تدريب المحاربين في الثكنة.`],
    ["🪶 ريشة الغراب",`افتح المشفى في القاعة واضغط على ريشة الغراب. تختصر ريشة واحدة علاج جميع الجرحى بمقدار ${thanks} دقيقة أو ${half} دقيقة أو ${hours(DUST.h)} ساعة. يعود فورًا كل محارب بقي له هذا الوقت أو أقل.`]],
@@ -311,7 +311,7 @@ const texts={
  zh:{title:"游戏帮助",next:"下一步",done:"第一步都完成了！",
   aim:["游戏目标","你从一只孤狼开始。锻炼英雄，发展巢穴，召集战士，加入氏族。最大的目标：和氏族一起夺取地图中央的宫殿，并守住它。"],
   speedTitle:"⏩ 加速",speed:[
-   ["💎 获取和购买",`每天向氏族金库捐献合计${GIVE.sum}金币和木材，可领取一次🌙 ×${GIVE.dust.q}、📯 和🪶 ，每件加速${thanks}分钟。商店可选${thanks}分钟、${half}分钟或${hours(DUST.h)}小时。用“−”和“+”调整数量，确认水晶总价后购买。`],
+   ["💎 获取和购买",`每天向氏族金库捐献合计${GIVE.sum}金币和木材，可领取一次🌙 ×${GIVE.dust.q}、📯 和🪶 ，每件加速${thanks}分钟。在商店打开“服务”→“加速”，选择${thanks}分钟、${half}分钟或${hours(DUST.h)}小时。用“−”和“+”调整数量，确认水晶总价后购买。`],
    ["📯 狼号角",`在地图上点选行进中的己方小队，选择狼号角。远征请打开兵营。每个号角可将当前去程或返程缩短${thanks}分钟、${half}分钟或${hours(DUST.h)}小时，所有小队每天共可使用${HORN_DAY}次。战斗和采集时间不变。`],
    ["🌙 月尘",`打开任意正在建造的建筑，在计时器下方选择缩短${thanks}分钟、${half}分钟或${hours(DUST.h)}小时。若同时建造两座建筑，只有选中的建筑会加速。也可在兵营中加速战士训练。`],
    ["🪶 渡鸦羽毛",`在大厅打开医馆，点击渡鸦羽毛。一根羽毛可将所有伤员的治疗时间缩短${thanks}分钟、${half}分钟或${hours(DUST.h)}小时。剩余治疗时间不超过该时长的战士会立即归队。`]],
@@ -380,7 +380,7 @@ const texts={
  fr:{title:"Comment jouer",next:"Suivant",done:"Premiers pas terminés !",
   aim:["Le but du jeu","Tu commences en loup solitaire. Entraîne ton héros, développe ton repaire, rassemble des guerriers et rejoins un clan. Le grand but : prendre avec ton clan le palais au milieu de la carte et le garder."],
   speedTitle:"⏩ Les accélérations",speed:[
-   ["💎 Dons et achats",`Donne un total de ${GIVE.sum} en or et en bois au clan dans la journée. Une fois par jour, tu reçois 🌙 ×${GIVE.dust.q}, 📯 et 🪶 de ${thanks} min chacun. À la boutique, choisis ${thanks} min, ${half} min ou ${hours(DUST.h)} h. Règle la quantité avec − et + et vérifie le prix en cristaux.`],
+   ["💎 Dons et achats",`Donne un total de ${GIVE.sum} en or et en bois au clan dans la journée. Une fois par jour, tu reçois 🌙 ×${GIVE.dust.q}, 📯 et 🪶 de ${thanks} min chacun. À la boutique, ouvre Services → Accélérations et choisis ${thanks} min, ${half} min ou ${hours(DUST.h)} h. Règle la quantité avec − et + et vérifie le prix en cristaux.`],
    ["📯 Cor du loup",`Touche ta troupe en marche sur la carte et choisis le Cor du loup. Pour une expédition, ouvre la caserne. Un cor raccourcit le trajet en cours, aller ou retour, de ${thanks} min, ${half} min ou ${hours(DUST.h)} h. Toutes les troupes se partagent ${HORN_DAY} utilisations par jour. La durée du combat et de la collecte reste la même.`],
    ["🌙 Poussière de lune",`Ouvre un bâtiment en construction et choisis de gagner ${thanks} min, ${half} min ou ${hours(DUST.h)} h sous le compteur. Si deux chantiers sont en cours, seul celui choisi avance plus vite. Tu peux aussi accélérer la formation des guerriers à la caserne.`],
    ["🪶 Plume de corbeau",`Ouvre l’Infirmerie dans la Salle et touche la Plume de corbeau. Une plume réduit de ${thanks} min, ${half} min ou ${hours(DUST.h)} h les soins de tous les blessés. Ceux qui ont encore cette durée ou moins à attendre reprennent aussitôt du service.`]],
