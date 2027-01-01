@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {newLair,cleanLair,lairView,settleLair,startBuild,buildBlock,WOOD_RATE} from "./lair/rules.mjs";
+import {ALL_BUILDINGS,newLair,cleanLair,lairView,settleLair,startBuild,buildBlock,WOOD_RATE} from "./lair/rules.mjs";
 import {emptyArmy} from "./lair/army.mjs";
 import {addDust,dailyDust,foundDust,hurry} from "./lair/dust.mjs";
 import {createLairService} from "./lair/service.mjs";
@@ -40,12 +40,17 @@ test("the dust of the day comes once a day and a repeated press spends one",asyn
  await assert.rejects(w.act("dust-day"),/lair_unavailable/);w.now+=DAY;await w.act("dust-day");assert.equal(w.lair.dust.q,2*DUST_DAY);
  const {end}=await w.act("build:barracks:4"),id=randomUUID(),r=await w.act("dust:barracks.4:q",id);assert.deepEqual(await w.act("dust:barracks.4:q",id),r);
  assert.deepEqual([w.lair.build.end,w.lair.dust.q],[end-DUST.q,3]);
- for(const bad of ["dust:barracks.4:h","dust:barracks.3:q","dust:den.5:q","dust:train:q","dust:heal:q"])await assert.rejects(w.act(bad),/lair_unavailable/,bad);assert.equal(w.lair.dust.q,3);
- for(const bad of ["dust:barracks.4","dust:barracks.4:x","dust:heal.1:q","dust-day:1","dust:train:q:q"]){assert.equal(isDustOrder(bad),false);await assert.rejects(w.act(bad),/invalid_request/,bad);}
+ for(const bad of ["dust:barracks.4:h","dust:barracks.3:q","dust:den.5:q","dust:train:q"])await assert.rejects(w.act(bad),/lair_unavailable/,bad);assert.equal(w.lair.dust.q,3);
+ for(const bad of ["dust:heal:q","dust:barracks.4","dust:barracks.4:x","dust:heal.1:q","dust-day:1","dust:train:q:q"]){assert.equal(isDustOrder(bad),false);await assert.rejects(w.act(bad),/invalid_request/,bad);}
 });
-test("dust hurries training and everybody in the infirmary; a finished work never goes into the past",async()=>{
+test("dust hurries training and feathers heal everybody in the infirmary; a finished work never goes into the past",async()=>{
  const w=world(4,{dust:{q:9,h:9,e:9,day:0,d:0,n:0}});w.lair.army.hurt=[{units:units(0,1,0),from:T,until:T+H/2},{units:units(0,2,0),until:T+3*H}];
- await w.act("dust:heal:h");assert.deepEqual([w.lair.army.units.guard,w.lair.army.hurt.map(h=>h.until)],[6,[T+2*H]]);
+ w.lair.haste={horn:3,feather:2,rain:0,d:Math.floor(T/DAY),n:3};
+ const cmd="haste:feather:"+(T+3*H),id=randomUUID(),first=await w.act(cmd,id);
+ assert.deepEqual(await w.act(cmd,id),first);
+ await assert.rejects(w.act(cmd),/lair_unavailable/);
+ assert.deepEqual([first.end,w.lair.haste.feather,w.lair.haste.horn,w.lair.dust.h],[T+2*H,1,3,9]);
+ assert.deepEqual([w.lair.army.units.guard,w.lair.army.hurt.map(h=>h.until)],[6,[T+2*H]]);
  await w.act("train:guard:5");const r=await w.act("dust:train:e");assert.deepEqual([r.end,w.lair.army.train,w.lair.army.units.guard],[T,null,11]);
  await w.act("build:barracks:4");await w.act("dust:barracks.4:e");await w.act("dust:barracks.4:e");await w.act("dust:barracks.4:e");assert.deepEqual([w.lair.levels.barracks,w.lair.build,w.lair.dust.e],[4,null,5]);
  assert.ok(validateLair(lairView(cleanLair(w.lair),w.now,100)));
@@ -55,4 +60,13 @@ test("the map gives dust from level three, a little a day; the boss more for a b
  assert.equal(addDust(s,{q:500}).dust.q,DUST_MAX);assert.equal(dailyDust(dailyDust(s,T),T),null);assert.equal(hurry(s,"heal","q",T),null);
  for(let i=0;i<=5;i++)assert.ok(Object.keys(bossDust(i)).length);assert.match(dustText({q:1,e:2},{h:"ч",m:"мин"}),/15 мин ×1.*8 ч ×2/);
  for(const bad of [{},{q:1,h:0,e:0},{q:-1,h:0,e:0,day:0,d:0,n:0},{q:100,h:0,e:0,day:0,d:0,n:0}])assert.throws(()=>cleanLair(lair(4,{dust:bad})),/invalid_lair_state/);
+});
+test("moon dust targets every building in either slot without touching the other timer",async()=>{
+ for(const id of ALL_BUILDINGS)for(const slot of ["build","second"]){
+  const w=world(4,{dust:{q:1,h:0,e:0,day:0,d:0,n:0}}),other=slot==="build"?"second":"build";
+  const job=name=>({id:name,to:(w.lair.levels[name]??0)+1,start:T,end:T+H});
+  w.lair[slot]=job(id);w.lair[other]=job(id==="store"?"sawmill":"store");
+  await w.act("dust:"+id+"."+w.lair[slot].to+":q");
+  assert.deepEqual([w.lair[slot].end,w.lair[other].end,w.lair.dust.q],[T+H-DUST.q,T+H,0],id+" "+slot);
+ }
 });

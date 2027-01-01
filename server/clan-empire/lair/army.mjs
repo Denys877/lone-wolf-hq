@@ -34,7 +34,7 @@ const isHunt=k=>plain(k)&&isSquad(k.units)&&total(k.units)>0&&[k.start,k.there,k
 // A squad in the lair of a clanmate: id names the squad, v is the account of the host, defense is
 // fixed at departure, gone and end appear when the squad is called back.
 export const isGuard=k=>plain(k)&&/^[0-9a-f]{8}$/.test(k.id)&&typeof k.v==="string"&&/^[0-9a-f-]{36}$/.test(k.v)&&typeof k.name==="string"&&isCell(k.home)&&isSquad(k.units)&&total(k.units)>0&&
- [k.start,k.there,k.defense].every(whole)&&k.start<=k.there&&(k.gone===undefined&&k.end===undefined||whole(k.gone)&&whole(k.end)&&k.start<=k.gone&&k.gone<=k.end);
+ [k.start,k.there,k.defense,k.road??0].every(whole)&&k.start<=k.there&&(k.gone===undefined&&k.end===undefined||whole(k.gone)&&whole(k.end)&&k.start<=k.gone&&k.gone<=k.end);
 // A part of the squad called home from the palace: the healthy walk in at end, the wounded lie down then.
 export const MAX_PARTS=5;
 const isPart=k=>plain(k)&&isSquad(k.units)&&isSquad(k.hurt)&&total(k.units)+total(k.hurt)>0&&[k.start,k.end,k.until].every(whole)&&k.start<=k.end&&k.end<=k.until;
@@ -120,7 +120,7 @@ export function armyView(a,level,lead,teach,stats,wins){
   ...(a.boss?{boss:{n:total(a.boss.units),units:UNITS.map(id=>a.boss.units[id]),dmg:a.boss.dmg,start:a.boss.start,there:a.boss.there,leave:a.boss.leave,end:a.boss.end}}:{}),
   ...(a.fort?{fort:postView(a.fort),...(a.more?.length?{more:a.more.map(postView)}:{})}:{}),
   ...(a.parts?.length?{parts:a.parts.map(k=>({n:total(k.units)+total(k.hurt),start:k.start,end:k.end}))}:{}),
-  ...(a.guard?{guard:{home:a.guard.home,name:a.guard.name,n:total(a.guard.units),units:UNITS.map(id=>a.guard.units[id]),start:a.guard.start,there:a.guard.there,...(a.guard.end===undefined?{}:{end:a.guard.end})}}:{}),
+  ...(a.guard?{guard:{home:a.guard.home,name:a.guard.name,n:total(a.guard.units),units:UNITS.map(id=>a.guard.units[id]),start:a.guard.start,there:a.guard.there,...(a.guard.end===undefined?{}:{gone:a.guard.gone,end:a.guard.end})}}:{}),
   minSquad:MIN_SQUAD,raids:Object.keys(RAIDS).map(id=>({id,...raidOffer(id,a.units,bonus),
    led:Object.fromEntries(Object.keys(a.leaders).map(k=>{const o=raidOffer(id,a.units,bonus,leadership(k,a.leaders[k]));return [k,{ms:o.ms,chance:o.chance}];}))})),
   leaders:leadersView(a.leaders,level,wins)};

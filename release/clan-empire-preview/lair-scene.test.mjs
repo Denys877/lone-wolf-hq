@@ -64,3 +64,14 @@ test("barracks offer confirmation, a way to continue and only collection at expi
   buttons[0].onclick();options.now=army.raid.end;draw();assert.deepEqual(orders,["return"]);
  }
 });
+test("the infirmary offers a feather for all groups only while healing",async()=>{
+ const {renderWard}=await import("./ward-view.mjs"),buttons=[];
+ const kit={t:{h:"ч"},add(){},bar(){},into(){return this;},button(label,command){buttons.push([label,command]);}};
+ const group=until=>({units:[1,0,0],from:0,until}),ward=[group(7200000),group(3600000)];
+ const options={snapshot:{lair:{haste:{feather:2}}},language:"ru",ward,now:1};
+ renderWard(kit,options);
+ renderWard(kit,{...options,ward:[]});
+ renderWard(kit,{...options,now:7200000});
+ assert.deepEqual(buttons,[["🪶 Перо ворона −1 ч · ×2","haste:feather:7200000"]]);
+ assert.match(armyMessage({haste:"feather"},"ru"),/Лечение/);
+});

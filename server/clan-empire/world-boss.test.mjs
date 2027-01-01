@@ -84,3 +84,17 @@ test("bad orders and damaged records are refused, and old servers keep it hidden
  assert.equal(bossView([{name:"X",boss:{n:"?"}},{name:"Y",boss:{n:R.n,hits:[[T,50]],paid:false}}],T).boss.damage,50);
  assert.deepEqual([0,999,1000,29999,30000].map(bossStage),[0,0,1,4,5]);
 });
+
+test("a horn moves the existing boss blow without duplicating damage",async()=>{
+ const w=world({fang:20,guard:10}),[a]=w.players;
+ a.lair.haste={horn:2,feather:0,rain:0,d:0,n:0};
+ await a.act("hunt:0.10.20");
+ const h=a.lair.army.boss;
+ await a.act("haste:horn:boss-out:"+h.there);
+ const k=a.lair.army.boss;
+ w.now=k.there;assert.equal(w.view(a).boss.damage,h.dmg);
+ assert.equal(k.leave-k.there,BOSS.fight);
+ assert.equal(k.end-k.leave,h.end-h.leave);
+ w.now=k.leave;await a.act("haste:horn:boss-back:"+k.end);
+ w.now=h.end;assert.equal(w.view(a).boss.damage,h.dmg);
+});

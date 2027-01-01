@@ -6,7 +6,8 @@ import {progress} from "./map-view.mjs";
 import {createSquads,marchPose,packOf,showing,veil,veils,workOf} from "./map-squads.mjs";
 import {alarmWords,countdown,defenseSum} from "./map-alarm.mjs";
 import {spread} from "./map-tags.mjs";
-import {ROADS,aidTrip,marchWords} from "./map-march.mjs";
+import {hornOrder,isHasteOrder} from "./dust-world.mjs";
+import {ROADS,aidTrip,marchWords,marchCard} from "./map-march.mjs";
 import {mistIn} from "./map-weather.mjs";
 import {createFloor,createShelf} from "./map-gl.mjs";
 import {createReports,mountWorld,parts} from "./map-door.mjs";
@@ -156,4 +157,21 @@ test("palace marches keep all eight steps in light mode, stop at the gate and re
  assert.equal(frames(.5,true),8);
  assert.equal(frames(1,false),1);
  assert.equal(frames(.5,false,true),1);
+});
+
+test("the moving squad card uses the horn on the selected leg, not while working",()=>{
+ const add=()=>({dataset:{},style:{},append(){},setAttribute(){}}),buttons=[],orders=[];
+ const button=(label,click,disabled)=>{const b={label,click,disabled};buttons.push(b);return b;};
+ const snapshot={character:{nickname:"Wolf",form:"black"},lair:{haste:{horn:5,left:2}}};
+ const m={start:10,there:100,leave:300,end:400};
+ const tick=marchCard({add,button,language:"ru",t:{h:"ч",m:"мин"},trip:{key:"take",kind:"take",m,n:4},cell:50,snapshot,progress,watched:()=>false,run:x=>orders.push(x)});
+ const horn=buttons.find(b=>b.label.includes("Волчий рог"));
+ tick(25);assert.equal(horn.hidden,false);horn.click();
+ tick(110);assert.equal(horn.hidden,true);horn.click();
+ tick(301);assert.equal(horn.hidden,false);horn.click();
+ tick(400);assert.equal(horn.hidden,true);
+ assert.deepEqual(orders,["haste:horn:take-out:100","haste:horn:take-back:400"]);
+ for(const key of ["take","raid","boss","aid","fort","fort1","fort2","part0","part4"])
+  assert.ok(isHasteOrder(hornOrder(key,m,310)));
+ assert.equal(hornOrder("aid",aidTrip({start:0,there:20}),30),null);
 });

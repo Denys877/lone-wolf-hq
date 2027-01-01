@@ -1,3 +1,5 @@
+import {FEATHER,HASTE_SIGN} from "./dust-world.mjs";
+import {serviceWords,openSpeed} from "./services.mjs";
 import {duration} from "./lair-view.mjs";
 import {unitNames} from "./army-view.mjs";
 // The infirmary: how many warriors are healing and when each group gets up.
@@ -10,14 +12,22 @@ const words={
  fr:{title:"Infirmerie",all:"Guérison",last:"Tout le monde va bien dans",up:"Sur pied dans",ready:"Déjà guéris. Actualise le jeu",empty:"L’infirmerie est vide : tous les guerriers vont bien.",hint:"Les blessés se remettent tout seuls. Grise en expédition et l’Herboriste des sentiers du loup accélèrent la guérison."}
 };
 export const wardWords=language=>words[language]??words.ru;
-export function renderWard(kit,{ward,language,now}){
+export function renderWard(kit,{ward,language,now,snapshot,doc,onBuy,onError}){
  const w=wardWords(language),{t,add,bar}=kit,names=Object.values(unitNames(language)),sum=u=>u.reduce((a,b)=>a+b,0),card=add("article",undefined,"lair-card");
  add("h3","🩹 "+w.title,"",card);
  if(!ward.length)add("p",w.empty,"",card);
  else{
   const last=Math.max(...ward.map(h=>h.until));
   add("p",w.all+": "+ward.reduce((n,h)=>n+sum(h.units),0)+(last>now?" · "+w.last+" "+duration(last-now,t):""),"",card);
-  if(last>now)kit.dust("heal",card);
+  if(last>now){
+   const {haste,prices}=snapshot.lair,price=prices?.speed?.feather;
+   const label=HASTE_SIGN.feather+" "+serviceWords(language).feather+" −"+duration(FEATHER,t)+" · ";
+   if(haste?.feather)kit.button(label+"×"+haste.feather,"haste:feather:"+last,false,card);
+   else if(price&&onBuy){
+    const button=kit.button(label+price[1]+" 💎","buy-feather",false,card);
+    button.onclick=()=>{if(!button.disabled)openSpeed(doc,"feather",{snapshot,language,run:onBuy,onError});};
+   }
+  }
   for(const h of ward){
    const row=kit.into(add("div",undefined,"ward-row",card)),left=h.until-now;
    row.add("p",h.units.map((n,i)=>n?names[i]+" ×"+n:"").filter(Boolean).join(" · "));

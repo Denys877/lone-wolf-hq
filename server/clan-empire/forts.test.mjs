@@ -229,3 +229,32 @@ test("yellow moves require the current palace holder, even on paid confirmation"
  assert.deepEqual(charges,[PRICES.move]);assert.equal(b.lair.map.home,next);
  assert.equal((await b.act("move:"+cells[25]+":"+PRICES.move)).home,cells[25]);
 });
+
+test("one horn targets one palace wave, partial and full returns keep their own clocks",async()=>{
+ const w=world([A]),[a]=w.players;w.roll=winning(5);
+ a.lair.haste={horn:3,feather:0,rain:0,d:0,n:0};
+ await a.act("fort-send:1:"+all);
+ const post=a.lair.army.fort,road=post.there-post.start;
+ const cmd="haste:horn:fort-out:"+post.there;
+ await a.act(cmd);assert.equal(a.lair.army.fort.there,w.now);
+ assert.equal(a.view().me.phase,"in");
+ await assert.rejects(a.act(cmd),/lair_unavailable/);
+ const part=await a.act("fort-part:0.3.0");
+ assert.equal(part.end,w.now+road);
+ await a.act("haste:horn:part0-back:"+part.end);
+ const back=await a.act("fort-back");assert.equal(back.end,w.now+road);
+ await a.act("haste:horn:fort-back:"+back.end);
+ assert.equal(a.view().me.at,w.now);
+ await a.act("fort-home");assert.equal(headcount(a.lair.army),40);assert.equal(a.lair.haste.horn,0);
+});
+
+test("the horn selects the correct palace squad even with identical arrival times",async()=>{
+ const w=world([A]),[a]=w.players;w.roll=winning(5);
+ a.lair.haste={horn:1,feather:0,rain:0,d:0,n:0};
+ await a.act("fort-send:1:0.10.10");a.arrive();
+ const {end}=await a.act("fort-send:1:0.5.0");
+ await a.act("fort-send:1:0.0.5");
+ await a.act("haste:horn:fort2-out:"+end);
+ assert.deepEqual(a.lair.army.more.map(q=>q.there),[end,w.now]);
+ assert.deepEqual(a.view().mine.map(q=>[q.w,q.phase]),[[0,"in"],[1,"going"],[2,"in"]]);
+});

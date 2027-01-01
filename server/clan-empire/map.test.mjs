@@ -197,3 +197,16 @@ test("only palace holders can move into yellow and newcomers always start in gre
  }
  assert.equal(inside,10000);for(let i=0;i<100;i++)assert.equal(landOf(pickHome([],seeded(i+1))),0);
 });
+
+test("a horn preserves work time, the return leg and the reserved harvest",async()=>{
+ const w=world(),[a]=w.players;await a.start({scout:5});
+ a.lair.haste={horn:2,feather:0,rain:0,d:0,n:0};
+ await a.act("march:"+find("mine").id+":5.0.0");
+ const m=a.lair.army.march;
+ await a.act("haste:horn:take-out:"+m.there);
+ const k=a.lair.army.march;
+ assert.equal(k.leave-k.there,m.leave-m.there);assert.equal(k.end-k.leave,m.end-m.leave);
+ w.now=k.there;await assert.rejects(a.act("haste:horn:take-back:"+k.end),/lair_unavailable/);
+ w.now=k.leave;await a.act("haste:horn:take-back:"+k.end);
+ w.now=a.lair.army.march.end;assert.deepEqual((await a.act("collect")).loot,m.loot);
+});

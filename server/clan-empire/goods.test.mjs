@@ -96,12 +96,18 @@ test("a horn takes an hour off this very expedition, three times a day",async()=
  w.now+=86400000;w.lair.army.raid=raid(w.now,8*HOUR);await w.act("haste:horn:"+w.now);assert.equal(w.lair.haste.horn,5);
  for(const bad of ["haste:horn","haste:wing:1","haste:horn:01","haste:horn:-1"])await assert.rejects(w.act(bad),/invalid_request/,bad);
 });
-test("a feather works only on the way home, never towards a neighbour",async()=>{
+test("horns speed up both legs of a strike without skipping combat",async()=>{
  const w=world(),m=60000,strike={v:"11111111-1111-4111-8111-111111111111",name:"B",home:15,level:3,start:T-20*m,there:T+m,leave:T+2*m,end:T+30*m,units:{scout:3,guard:0,fang:0},attack:80,carry:1,roll:0,gold:0};
- w.lair.haste={horn:0,feather:2,rain:0,d:0,n:0};w.lair.army.strike=strike;
- await assert.rejects(w.act("haste:feather:"+strike.start),/lair_unavailable/);w.now=T+m+1;await assert.rejects(w.act("haste:feather:"+strike.start),/lair_unavailable/);
- w.now=T+5*m;await w.act("haste:feather:"+strike.start);assert.deepEqual([w.lair.army.strike.end,w.lair.army.strike.there,w.lair.haste.feather],[w.now,strike.there,1]);
- await assert.rejects(w.act("haste:feather:"+strike.start),/lair_unavailable/);assert.equal(w.lair.haste.feather,1);
+ w.lair.haste={horn:2,feather:0,rain:0,d:0,n:0};w.lair.army.strike=strike;
+ await assert.rejects(w.act("haste:feather:"+strike.there),/lair_unavailable/);
+ const cmd="haste:horn:raid-out:"+strike.there;
+ await w.act(cmd);assert.equal(w.lair.army.strike.there,T);
+ assert.equal(w.lair.army.strike.leave,T+m);
+ await assert.rejects(w.act(cmd),/lair_unavailable/);
+ const back="haste:horn:raid-back:"+w.lair.army.strike.end;
+ await assert.rejects(w.act(back),/lair_unavailable/);
+ assert.equal(w.lair.haste.horn,1);w.now=T+5*m;await w.act(back);
+ assert.deepEqual([w.lair.army.strike.end,w.lair.haste.horn,w.lair.haste.feather],[w.now,0,0]);
 });
 
 test("the rain puts out this very fire once and is not spent without a fire",async()=>{

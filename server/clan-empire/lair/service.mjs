@@ -13,7 +13,7 @@ import {forget,leading,learn,quicker} from "./paths.mjs";
 import {isPathOrder} from "../../../release/clan-empire-preview/path-world.mjs";
 import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from "./world-boss.mjs";
 import {parseClan,politeClan} from "./clan.mjs";
-import {allOf,comeHome,fortBonus,setHerald,fortWorld,payments,recall,recallPart,saved as fortRows,sendTo,settleForts,prizeUntil} from "./forts.mjs";
+import {hurryFort,allOf,comeHome,fortBonus,setHerald,fortWorld,payments,recall,recallPart,saved as fortRows,sendTo,settleForts,prizeUntil} from "./forts.mjs";
 import {FORT,FORT_PRIZE,fortOf,fortWalk,landOf} from "../../../release/clan-empire-preview/fort-world.mjs";
 import {CIRCLE,circlePay,GIFTS,parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
 import {CLAN,CLAN_TASKS,GIVE} from "../../../release/clan-empire-preview/clan-world.mjs";
@@ -36,11 +36,11 @@ const unavailable=()=>{throw Error("lair_unavailable");};
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
 // "lock:EIGHT SIGNS:on" | "lock:EIGHT SIGNS:off" (a thing of the backpack) | "bell:LANGUAGE" | "bell:off" (messages of the bot about raids) | "herald:LANGUAGE" | "herald:off" (about the palace of the clan) |
 // "traps:FROM:TO" (traps of the palisade) |
-// "dust-day" | "dust:BUILDING.LEVEL|train|heal:SIZE" (moon dust) |
+// "dust-day" | "dust:BUILDING.LEVEL|train:SIZE" (moon dust) |
 // "market-..." (see market-world.mjs) |
 // "path:SKILL:LEVEL" | "path-reset" (the trails of the wolf) |
 // "chest:LAST" | "week:DAY" (gifts for coming often) |
-// "haste:horn|feather|rain:START" (an expedition or a raid on its way home) |
+// "haste:horn:START" | "haste:horn:TRIP-DIRECTION:DEADLINE" | "haste:feather:END" | "haste:rain:END" |
 // "buy:WHAT.PACKS:CRYSTALS" (health, energy and resources for crystals) |
 // "settle" | "move:CELL" (the free one) | "move:CELL:CRYSTALS" | "march:POINT:SCOUTS.GUARDS.FANGS" | "collect" (world map). The character row stays locked, so
 // gold, materials, wood and the building commit together or not at all.
@@ -233,9 +233,16 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     return finish(stow(next.state,next.gifts),{gifts:next.gifts});
    }
    if(action==="haste"){
-    const next=hasten(s,id,Number(level),now);
+    const [, , ,stamp]=command.split(":"),target=stamp===undefined?null:level,deadline=Number(stamp??level);
+    let forts;
+    if(target?.startsWith("fort")){
+     if(typeof tx.readForts!=="function")unavailable();
+     forts=settleForts(fortWorld(await tx.readForts(true)),now);
+    }
+    const next=hasten(s,id,deadline,now,target,ms=>hurryFort(forts.world,s,target,deadline,now,ms));
     if(!next)unavailable();
-    return finish(next.state,{haste:id,end:next.end});
+    if(forts)await tx.saveForts({forts:fortRows(next.world),income:payments(forts.income)});
+    return finish(id==="feather"?settleLair(next.state,now):next.state,{haste:id,end:next.end});
    }
    if(action==="path"||action==="path-reset"){
     // The level in the request makes a doubled press harmless.
@@ -324,7 +331,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(action==="guard-back"){
      if(g.end!==undefined)unavailable();
      // From the road it turns around at once, otherwise the way back is as long as the way there.
-     const end=now+Math.min(now-g.start,g.there-g.start);
+     const end=now+(now>=g.there?(g.road??g.there-g.start):now-g.start);
      return finish({...s,army:{...army,guard:{...g,gone:now,end}}},{end});
     }
     if(action==="guard-home"){

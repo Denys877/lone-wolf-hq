@@ -1,7 +1,7 @@
 import {foldCard} from "./fold.mjs";
 import {duration,words as lairWords} from "./lair-view.mjs";
 import {materialDescription} from "./materials.mjs";
-import {HASTE_SIGN,HORN,HORN_DAY,dustText} from "./dust-world.mjs";
+import {HASTE_SIGN,HORN,HORN_DAY,hornOrder,dustText} from "./dust-world.mjs";
 import {openDialog,openSpeed,serviceWords} from "./services.mjs";
 import {names as bossNames} from "./boss-names.mjs";
 // The barracks, the squad and its raids, exactly as the server reported them.
@@ -14,7 +14,7 @@ const words={
   attack:"Атака",defense:"Защита",carry:"Добыча",places:"Мест занято",hero:"Герой усиливает отряд",room:"мест",ready:"готовы",hurt:"ранены",
   train:"Нанять",opens:"Нужны казармы ур.",noRoom:"Нет свободных мест",training:"Идёт обучение",left:"осталось",done:"Готово! Обнови игру",
   squad:"Отряд в логове",power:"Сила отряда",raid:"Вылазка",chance:"Шанс успеха",loot:"При победе",send:"Отправить всех",need:"Нужно воинов",
-  onMap:"На карте мира",crew:["Дома","В походе","Ранены","Учатся"],there:"туда",homeward:"домой",arrived:"вернулся",horn:"Рог протрубил: отряд вернётся раньше.",feather:"Отряд уже дома. Забери добычу на карте.",spent:"На сегодня хватит",rain:"Дождь потушил логово.",stays:"на месте",boss:"Мировой босс",palace:"Дворец",back:"Отряд вернулся! Забрать добычу",road:"Отряд в пути",heal:"Первые раненые вернутся через",hint:"В вылазках воины не погибают: раненые выздоравливают за 3 часа. При неудаче добыча вчетверо меньше.",
+  onMap:"На карте мира",crew:["Дома","В походе","Ранены","Учатся"],there:"туда",homeward:"домой",arrived:"вернулся",horn:"Путь отряда сокращён.",feather:"Лечение раненых ускорено.",spent:"На сегодня хватит",rain:"Дождь потушил логово.",stays:"на месте",boss:"Мировой босс",palace:"Дворец",back:"Отряд вернулся! Забрать добычу",road:"Отряд в пути",heal:"Первые раненые вернутся через",hint:"В вылазках воины не погибают: раненые выздоравливают за 3 часа. При неудаче добыча вчетверо меньше.",
   trained:"Обучение началось. Можно выйти из игры, оно продолжится.",sent:"Отряд вышел в путь.",won:"Победа! Отряд вернулся с добычей.",lost:"Отряд отступил.",wounded:"Ранено",dead:"Погибло",gold:"Золото",wood:"Дерево",built:"Стройка началась. Можно выйти из игры, она продолжится."},
  uk:{disband:"Розформувати",forever:"Ці воїни підуть назавжди. Золото й ресурси за них не повернуться.",parted:"Воїни пішли із загону",keep:"Продовжити вилазку",cancel:"Скасувати вилазку",confirm:"Повернути загін без здобичі й досвіду?",recalled:"Загін повернувся без втрат.",tabs:{raids:"Вилазки",hire:"Воїни",leaders:"Командири"},who:"Хто поведе загін",alone:"Без командира",
   leaders:{wind:["🌬","Вітер","Розвідник. Молодий і зухвалий.","Вилазка швидша на N%"],granite:["🗿","Граніт","Захисник. Мовчазний і надійний.","Захист +N%, поранених менше на N%"],snarl:["🩸","Рик","Боєць. Запальний, б’є першим.","Атака загону +N%"],sage:["🌿","Сива","Знахарка. Стара й мудра.","Поранені встають через N"]},
@@ -24,7 +24,7 @@ const words={
   attack:"Атака",defense:"Захист",carry:"Здобич",places:"Місць зайнято",hero:"Герой підсилює загін",room:"місць",ready:"готові",hurt:"поранені",
   train:"Найняти",opens:"Потрібні казарми рів.",noRoom:"Немає вільних місць",training:"Триває навчання",left:"залишилось",done:"Готово! Онови гру",
   squad:"Загін у лігві",power:"Сила загону",raid:"Вилазка",chance:"Шанс успіху",loot:"За перемоги",send:"Відправити всіх",need:"Потрібно воїнів",
-  onMap:"На мапі світу",crew:["Вдома","У поході","Поранені","Навчаються"],there:"туди",homeward:"додому",arrived:"повернувся",horn:"Ріг просурмив: загін повернеться раніше.",feather:"Загін уже вдома. Забери здобич на карті.",spent:"На сьогодні досить",rain:"Дощ загасив лігво.",stays:"на місці",boss:"Світовий бос",palace:"Палац",back:"Загін повернувся! Забрати здобич",road:"Загін у дорозі",heal:"Перші поранені повернуться через",hint:"У вилазках воїни не гинуть: поранені одужують за 3 години. За невдачі здобич учетверо менша.",
+  onMap:"На мапі світу",crew:["Вдома","У поході","Поранені","Навчаються"],there:"туди",homeward:"додому",arrived:"повернувся",horn:"Шлях загону скорочено.",feather:"Лікування поранених прискорено.",spent:"На сьогодні досить",rain:"Дощ загасив лігво.",stays:"на місці",boss:"Світовий бос",palace:"Палац",back:"Загін повернувся! Забрати здобич",road:"Загін у дорозі",heal:"Перші поранені повернуться через",hint:"У вилазках воїни не гинуть: поранені одужують за 3 години. За невдачі здобич учетверо менша.",
   trained:"Навчання почалося. Можна вийти з гри, воно триватиме.",sent:"Загін вирушив у дорогу.",won:"Перемога! Загін повернувся зі здобиччю.",lost:"Загін відступив.",wounded:"Поранено",dead:"Загинуло",gold:"Золото",wood:"Деревина",built:"Будівництво почалося. Можна вийти з гри, воно триватиме."},
  en:{disband:"Dismiss",forever:"These warriors leave for good. Their gold and resources do not come back.",parted:"Warriors dismissed",keep:"Continue raid",cancel:"Cancel raid",confirm:"Recall without loot or XP?",recalled:"Squad returned without losses.",tabs:{raids:"Raids",hire:"Warriors",leaders:"Commanders"},who:"Who leads the squad",alone:"No commander",
   leaders:{wind:["🌬","Wind","Scout. Young and bold.","Raids are N% faster"],granite:["🗿","Granite","Defender. Silent and steady.","Defense +N%, N% fewer wounded"],snarl:["🩸","Snarl","Fighter. Hot-tempered, strikes first.","Squad attack +N%"],sage:["🌿","Grey","Healer. Old and wise.","The wounded recover in N"]},
@@ -34,7 +34,7 @@ const words={
   attack:"Attack",defense:"Defense",carry:"Loot",places:"Places taken",hero:"Your hero strengthens the squad",room:"places",ready:"ready",hurt:"wounded",
   train:"Hire",opens:"Requires barracks Lv.",noRoom:"No free places",training:"In training",left:"left",done:"Done! Refresh the game",
   squad:"Squad at home",power:"Squad power",raid:"Raid",chance:"Chance of success",loot:"On victory",send:"Send everyone",need:"Warriors needed",
-  onMap:"On the world map",crew:["At home","Away","Wounded","In training"],there:"on the way there",homeward:"on the way home",arrived:"is back",horn:"The horn has sounded: the squad will be back sooner.",feather:"The squad is home. Take the loot on the map.",spent:"Enough for today",rain:"The rain has put out the fire.",stays:"in place",boss:"World boss",palace:"Palace",back:"The squad is back! Collect the loot",road:"The squad is away",heal:"First wounded return in",hint:"Warriors never die on these raids: the wounded recover in 3 hours. A defeat brings a quarter of the loot.",
+  onMap:"On the world map",crew:["At home","Away","Wounded","In training"],there:"on the way there",homeward:"on the way home",arrived:"is back",horn:"Squad travel time reduced.",feather:"Healing sped up.",spent:"Enough for today",rain:"The rain has put out the fire.",stays:"in place",boss:"World boss",palace:"Palace",back:"The squad is back! Collect the loot",road:"The squad is away",heal:"First wounded return in",hint:"Warriors never die on these raids: the wounded recover in 3 hours. A defeat brings a quarter of the loot.",
   trained:"Training has begun. It continues even if you close the game.",sent:"The squad has set out.",won:"Victory! The squad returned with loot.",lost:"The squad retreated.",wounded:"Wounded",dead:"Dead",gold:"Gold",wood:"Wood",built:"Building has begun. It continues even if you close the game."},
  ar:{disband:"تسريح",forever:"سيرحل هؤلاء المحاربون إلى الأبد. لن يعود الذهب ولا الموارد التي أُنفقت عليهم.",parted:"رحل المحاربون",keep:"متابعة الحملة",cancel:"إلغاء الحملة",confirm:"إعادة الفرقة بلا غنائم وبلا خبرة؟",recalled:"عادت الفرقة إلى البيت بلا خسائر.",tabs:{raids:"الحملات",hire:"المحاربون",leaders:"القادة"},who:"من يقود الفرقة",alone:"بلا قائد",
   leaders:{wind:["🌬","السريع","كشّاف. شاب وجريء.","الحملات أسرع بنسبة N%"],granite:["🗿","الصخرة","حارس. صامت وموثوق.","الدفاع +N%، والجرحى أقل بنسبة N%"],snarl:["🩸","الزئير","مقاتل. حاد الطبع ويضرب أولًا دائمًا.","هجوم الفرقة +N%"],sage:["🌿","الشيباء","مداوية. كبيرة في السن وحكيمة.","يتعافى الجرحى خلال N"]},
@@ -44,7 +44,7 @@ const words={
   attack:"الهجوم",defense:"الدفاع",carry:"الغنائم",places:"الأماكن المشغولة",hero:"البطل يزيد قوة الفرقة",room:"أماكن",ready:"جاهزون",hurt:"جرحى",
   train:"تجنيد",opens:"مستوى الثكنة المطلوب",noRoom:"لا توجد أماكن شاغرة",training:"قيد التدريب",left:"باقٍ",done:"جاهز! حدّث اللعبة",
   squad:"الفرقة في البيت",power:"قوة الفرقة",raid:"حملة",chance:"فرصة النجاح",loot:"عند الفوز",send:"إرسال الجميع",need:"المحاربون المطلوبون",
-  onMap:"على خريطة العالم",crew:["في البيت","في الخارج","الجرحى","قيد التدريب"],there:"في الطريق إلى",homeward:"في طريق العودة",arrived:"عادت",horn:"دوّى البوق: ستعود الفرقة أبكر.",feather:"الفرقة في البيت. خذ الغنائم من الخريطة.",spent:"هذا يكفي لليوم",rain:"أطفأ المطر النار.",stays:"في المكان",boss:"زعيم العالم",palace:"القصر",back:"عادت الفرقة! خذ الغنائم",road:"الفرقة في الطريق",heal:"سيتعافى أول الجرحى خلال",hint:"لا يموت المحاربون في الحملات: يتعافى الجرحى خلال 3 ساعات. الفشل يجلب ربع الغنائم فقط.",
+  onMap:"على خريطة العالم",crew:["في البيت","في الخارج","الجرحى","قيد التدريب"],there:"في الطريق إلى",homeward:"في طريق العودة",arrived:"عادت",horn:"تم تقصير رحلة الفرقة.",feather:"تسارع علاج الجرحى.",spent:"هذا يكفي لليوم",rain:"أطفأ المطر النار.",stays:"في المكان",boss:"زعيم العالم",palace:"القصر",back:"عادت الفرقة! خذ الغنائم",road:"الفرقة في الطريق",heal:"سيتعافى أول الجرحى خلال",hint:"لا يموت المحاربون في الحملات: يتعافى الجرحى خلال 3 ساعات. الفشل يجلب ربع الغنائم فقط.",
   trained:"بدأ التدريب. يستمر واللعبة مغلقة.",sent:"خرجت الفرقة.",won:"نصر! عادت الفرقة بالغنائم.",lost:"تراجعت الفرقة.",wounded:"الجرحى",dead:"القتلى",gold:"ذهب",wood:"خشب",built:"بدأ البناء. يستمر واللعبة مغلقة."},
  zh:{disband:"遣散",forever:"这些战士会永远离开，花在他们身上的金币和资源不会退回。",parted:"战士已离队",keep:"继续远征",cancel:"取消远征",confirm:"不带战利品和经验召回小队？",recalled:"小队无损返回。",tabs:{raids:"远征",hire:"战士",leaders:"指挥官"},who:"由谁带队",alone:"不带指挥官",
   leaders:{wind:["🌬","疾风","侦察手。年轻又大胆。","远征速度加快N%"],granite:["🗿","磐石","守护者。沉默而可靠。","防御+N%，伤员减少N%"],snarl:["🩸","咆哮","斗士。脾气火爆，总是先出手。","小队攻击+N%"],sage:["🌿","苍鬃","女医者。年长而睿智。","伤员恢复需要N"]},
@@ -54,7 +54,7 @@ const words={
   attack:"攻击",defense:"防御",carry:"战利品",places:"已占名额",hero:"英雄为小队增强",room:"个名额",ready:"可出战",hurt:"受伤",
   train:"招募",opens:"需要兵营等级",noRoom:"没有空名额",training:"训练中",left:"还剩",done:"完成！请刷新游戏",
   squad:"家中的小队",power:"小队战力",raid:"远征",chance:"成功率",loot:"胜利可得",send:"全员出发",need:"需要战士",
-  onMap:"在世界地图上",crew:["在家","在外","伤员","训练中"],there:"前往中",homeward:"返回中",arrived:"已返回",horn:"号角吹响：小队会更早回来。",feather:"小队已到家。请在地图上领取战利品。",spent:"今天已经够了",rain:"雨水浇灭了火焰。",stays:"在原地",boss:"世界首领",palace:"宫殿",back:"小队回来了！领取战利品",road:"小队在路上",heal:"首批伤员恢复还需",hint:"远征中战士不会死亡：伤员3小时后恢复。失败只带回四分之一的战利品。",
+  onMap:"在世界地图上",crew:["在家","在外","伤员","训练中"],there:"前往中",homeward:"返回中",arrived:"已返回",horn:"行军时间已缩短。",feather:"治疗已加速。",spent:"今天已经够了",rain:"雨水浇灭了火焰。",stays:"在原地",boss:"世界首领",palace:"宫殿",back:"小队回来了！领取战利品",road:"小队在路上",heal:"首批伤员恢复还需",hint:"远征中战士不会死亡：伤员3小时后恢复。失败只带回四分之一的战利品。",
   trained:"训练已开始。关掉游戏也会继续。",sent:"小队出发了。",won:"胜利！小队带着战利品回来了。",lost:"小队撤退了。",wounded:"伤员",dead:"阵亡",gold:"金币",wood:"木材",built:"建造已开始。关掉游戏也会继续。"},
  fr:{disband:"Renvoyer",forever:"Ces guerriers partent pour toujours. L’or et les ressources dépensés pour eux ne reviennent pas.",parted:"Guerriers renvoyés",keep:"Continuer l’expédition",cancel:"Annuler l’expédition",confirm:"Rappeler la troupe sans butin ni expérience ?",recalled:"La troupe est revenue sans pertes.",tabs:{raids:"Expéditions",hire:"Guerriers",leaders:"Commandants"},who:"Qui mène la troupe",alone:"Sans commandant",
   leaders:{wind:["🌬","Vent","Éclaireur. Jeune et audacieux.","Expédition plus rapide de N%"],granite:["🗿","Granit","Défenseur. Silencieux et solide.","Défense +N%, N% de blessés en moins"],snarl:["🩸","Rugissant","Combattant. Sanguin, il frappe le premier.","Attaque de la troupe +N%"],sage:["🌿","Grise","Guérisseuse. Vieille et sage.","Les blessés se remettent en N"]},
@@ -64,7 +64,7 @@ const words={
   attack:"Attaque",defense:"Défense",carry:"Butin",places:"Places occupées",hero:"Ton héros renforce la troupe",room:"places",ready:"prêts",hurt:"blessés",
   train:"Recruter",opens:"Il faut une caserne de niv.",noRoom:"Aucune place libre",training:"En formation",left:"reste",done:"C’est prêt ! Actualise le jeu",
   squad:"Troupe au repaire",power:"Force de la troupe",raid:"Expédition",chance:"Chance de réussite",loot:"En cas de victoire",send:"Envoyer tout le monde",need:"Guerriers nécessaires",
-  onMap:"Sur la carte du monde",crew:["Au repaire","En marche","Blessés","En formation"],there:"à l’aller",homeward:"au retour",arrived:"est de retour",horn:"Le cor a sonné : la troupe reviendra plus tôt.",feather:"La troupe est rentrée. Prends le butin sur la carte.",spent:"C’est assez pour aujourd’hui",rain:"La pluie a éteint l’incendie.",stays:"sur place",boss:"Boss mondial",palace:"Palais",back:"La troupe est de retour ! Prendre le butin",road:"La troupe est en route",heal:"Premiers blessés remis dans",hint:"Les guerriers ne meurent jamais en expédition : les blessés se remettent en 3 heures. Une défaite rapporte un quart du butin.",
+  onMap:"Sur la carte du monde",crew:["Au repaire","En marche","Blessés","En formation"],there:"à l’aller",homeward:"au retour",arrived:"est de retour",horn:"Trajet de la troupe raccourci.",feather:"Soins accélérés.",spent:"C’est assez pour aujourd’hui",rain:"La pluie a éteint l’incendie.",stays:"sur place",boss:"Boss mondial",palace:"Palais",back:"La troupe est de retour ! Prendre le butin",road:"La troupe est en route",heal:"Premiers blessés remis dans",hint:"Les guerriers ne meurent jamais en expédition : les blessés se remettent en 3 heures. Une défaite rapporte un quart du butin.",
   trained:"La formation a commencé. Elle continue même si tu fermes le jeu.",sent:"La troupe s’est mise en route.",won:"Victoire ! La troupe est revenue avec du butin.",lost:"La troupe a battu en retraite.",wounded:"Blessés",dead:"Morts",gold:"Or",wood:"Bois",built:"La construction a commencé. Elle continue même si tu fermes le jeu."}
 };
 const bosses=["forest_guardian","blood_fang","cursed_werewolf","ancient_alpha","dark_lord"];
@@ -164,12 +164,19 @@ function addStory(add,card,view,language,id){
 }
 
 // Where every squad outside the lair is, whom it went to, how many went and when it changes.
+function awayTrips(a,w){
+ const rows=[["march","🗺",w.onMap,"take"],["strike","⚔️",a.strike?.name,"raid"],["boss","👹",w.boss,"boss"],["guard","🛡",a.guard?.name,"aid"]]
+  .filter(([k])=>a[k]).map(([k,icon,name,key])=>({m:a[k],icon,name,key}));
+ for(const m of [a.fort,...(a.more??[])])if(m)rows.push({m,icon:"🏰",name:w.palace,key:m.w?"fort"+m.w:"fort"});
+ for(const [i,p] of (a.parts??[]).entries())rows.push({m:{...p,there:p.start,leave:p.start},icon:"🏰",name:w.palace,key:"part"+i});
+ return rows;
+}
 export function awayLines(a,w,t,now){
  const trip=(m,icon,name)=>{
-  const gone=m.leave??m.there,[word,until]=now<m.there?[w.there,m.there]:m.end===undefined||now<gone?[w.stays,m.end===undefined?0:gone]:now<m.end?[w.homeward,m.end]:[w.arrived,0];
+  const gone=m.gone??m.leave??m.there,[word,until]=now<Math.min(m.there,gone)?[w.there,m.there]:m.end===undefined||now<gone?[w.stays,m.end===undefined?0:gone]:now<m.end?[w.homeward,m.end]:[w.arrived,0];
   return icon+" "+name+" · 👥 "+m.n+" · "+word+(until?" "+duration(until-now,t):"");
  };
- return [["march","🗺",w.onMap],["strike","⚔️",a.strike?.name],["boss","👹",w.boss],["guard","🛡",a.guard?.name],["fort","🏰",w.palace]].filter(([k])=>a[k]).map(([k,icon,name])=>trip(a[k],icon,name)).concat((a.parts??[]).map(k=>trip({n:k.n,there:k.start,leave:k.start,end:k.end},"🏰",w.palace)));
+ return awayTrips(a,w).map(({m,icon,name})=>trip(m,icon,name));
 }
 // Every occupied place once: at home, away, wounded, in training.
 export function crewLine(a,w){
@@ -200,25 +207,33 @@ export function openLeave(doc,units,{language,title,note,least=0,leave}){
  setTimeout(()=>{ready=true;show();},500);
  show();dialog.showModal();
 }
+export function hornLabel(snapshot,language,t){
+ const h=snapshot.lair.haste,price=snapshot.lair.prices?.speed?.horn;
+ const cost=h.horn?"×"+h.horn:price?price[1]+" 💎":"×0";
+ return HASTE_SIGN.horn+" "+serviceWords(language).horn+" −"+duration(HORN,t)+" · "+(h.left?cost+" · "+h.left+" / "+HORN_DAY:wordsFor(language).spent);
+}
 export function renderArmy(kit,root,{snapshot,now,language,onBuy:buy,onError},redraw){
  const view=views.get(root)??{};views.set(root,view);
  const a=snapshot.lair.army,w=wordsFor(language),{t,add,button,status,bar}=kit,loot=l=>lootText(l,language);
  // One in stock is used at once; with none the same button opens the order.
- const haste=(id,start)=>{
-  const h=snapshot.lair.haste,price=snapshot.lair.prices?.speed?.[id];if(!h)return;
-  const spent=id==="horn"&&h.left<1,name=HASTE_SIGN[id]+" "+serviceWords(language)[id]+(id==="horn"?" −"+duration(HORN,t):"");
-  if(h[id])button(name+(spent?" · "+w.spent:" · ×"+h[id]+(id==="horn"?" · "+h.left+" / "+HORN_DAY:"")),"haste:"+id+":"+start,spent);
-  else if(price&&buy){const b=button(name+" · "+(spent?w.spent:price[1]+"\u{a0}💎"),"buy-"+id,spent);b.onclick=()=>{if(!b.disabled)openSpeed(root.ownerDocument,id,{snapshot,language,run:buy,onError});};}
+ const haste=command=>{
+  const h=snapshot.lair.haste,price=snapshot.lair.prices?.speed?.horn;if(!h||!command)return;
+  const spent=h.left<1,name=hornLabel(snapshot,language,t);
+  if(h.horn||spent)button(name,command,spent);
+  else if(price&&buy){const b=button(name,"buy-"+command,false);b.onclick=()=>{if(!b.disabled)openSpeed(root.ownerDocument,"horn",{snapshot,language,run:buy,onError});};}
  };
  if(!a.barracks.level)add("p",w.intro);
  else{
-  for(const line of awayLines(a,w,t,now))status(line);
-  if(a.strike&&a.strike.leave<=now&&now<a.strike.end)haste("feather",a.strike.start);
+  const lines=awayLines(a,w,t,now);
+  for(const [i,{key,m}] of awayTrips(a,w).entries()){
+   status(lines[i]);
+   haste(hornOrder(key,m.gone===undefined?m:{...m,there:Math.min(m.there,m.gone),leave:m.gone},now));
+  }
   if(a.raid){
    const left=a.raid.end-now,[icon,name]=w.raids[a.raid.id];
    status(icon+" "+name+" · "+a.raid.n+" · "+w.chance+" "+a.raid.chance+"%"+(a.raid.lead?" · "+w.leads+" "+w.leaders[a.raid.lead][1]:"")+(left>0?" · "+w.left+" "+duration(left,t):""));
    bar(w.road,now-a.raid.start,a.raid.end-a.raid.start,"wild-you");
-   if(left>0)haste("horn",a.raid.start);
+   if(left>0)haste("haste:horn:"+a.raid.start);
    if(left<=0)button(w.back,"return",false);
    else if(view.recall===a.raid.start){
     button(w.confirm,"recall:"+a.raid.start,false);

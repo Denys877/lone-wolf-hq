@@ -292,6 +292,7 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .world-card .world-facts{color:#ddd5c5;font-size:.875rem}
 .world-card button{display:block;width:100%;min-height:48px;margin:8px 0 0;padding:8px 16px;border:1px solid #8a7aa8;border-radius:12px;background:#1b1524;color:#f3e6c8;font:inherit}
 .world-card .world-send{position:sticky;bottom:0;border-color:#b58cf2;background:linear-gradient(#6a3fb0,#35195f);color:#fff0c9;font-weight:700}
+.world-card button[hidden]{display:none}
 .world-card button:disabled,.world-march:disabled{opacity:.55}
 .world-card .world-close{position:absolute;top:8px;right:8px;width:44px;min-height:44px;margin:0;padding:0;border-color:#5d5472;border-radius:50%;background:#18151c;color:#f0d9a6}
 .world-health{display:block;width:100%;height:12px;margin:0 0 8px;overflow:hidden;appearance:none;border:0;border-radius:4px;background:#3c2420}

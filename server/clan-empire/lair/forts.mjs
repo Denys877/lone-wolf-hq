@@ -17,7 +17,7 @@ export const FORTS_SQL="select clan_empire.read_forts_v1($1::text,$2::text) as f
 const HOUR=3600000,LOG=8;
 const whole=n=>Number.isSafeInteger(n)&&n>=0,plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v),text=v=>typeof v==="string";
 const units=u=>plain(u)&&UNITS.every(id=>whole(u[id]))&&total(u)>0;
-const isSquad=s=>plain(s)&&[s.k,s.c,s.n].every(text)&&isCell(s.h)&&units(s.u)&&[s.a,s.d,s.start,s.there,s.r,s.f].every(whole)&&s.start<=s.there&&s.r>0;
+const isSquad=s=>plain(s)&&[s.k,s.c,s.n].every(text)&&isCell(s.h)&&units(s.u)&&[s.a,s.d,s.start,s.there,s.r,s.f,s.road??0].every(whole)&&s.start<=s.there&&s.r>0;
 const isGone=g=>plain(g)&&[g.k,g.n].every(text)&&isCell(g.h)&&[g.at,g.road,g.hurt].every(whole)&&g.hurt<=100&&FORT_WHY.includes(g.why);
 const fresh=()=>({palace:true,clan:null,since:0,paid:0,truce:0,tired:0,squads:[],coming:[],gone:[],log:[]});
 const empty=raw=>plain(raw)&&!Object.keys(raw).length;
@@ -41,7 +41,7 @@ export const defenseOf=s=>Math.floor(weary(s.d,s.f,FORT.tired.defense));
 export const guardsOf=f=>f.clan?0:Math.floor(weary(FORT.guards,f.tired,FORT.tired.defense));
 const bruises=s=>Math.min(FORT.hurt.most,s.f*FORT.hurt.fight);
 const is=(x,k,w=0)=>x.k===k&&(x.w??0)===w;
-const leaves=(s,at,why,hurt=bruises(s))=>({k:s.k,...(s.w?{w:s.w}:{}),n:s.n,h:s.h,at,road:s.there-s.start,hurt,why});
+const leaves=(s,at,why,hurt=bruises(s))=>({k:s.k,...(s.w?{w:s.w}:{}),n:s.n,h:s.h,at,road:s.road??s.there-s.start,hurt,why});
 const roll=r=>r*48271%2147483647;
 // Everything that has happened until now: {world, income: Map(clan -> {gold, wood})}.
 export function settleForts(world,now){
@@ -122,11 +122,27 @@ export function sendTo(world,id,{w=0,used=[],units:u,power,home,now,there,dice})
  const clear={...world,forts:world.forts.map(x=>({...x,gone:x.gone.filter(g=>g.k!==world.me||used.includes(g.w??0))}))};
  return change(clear,id,x=>({...x,coming:[...x.coming,{k:world.me,...(w?{w}:{}),c:mine,n:name,h:home,u,a:power.attack,d:power.defense,start:now,there,r:1+dice%2147483646,f:0}]}));
 }
+// Match the locked palace record as well as the local squad. A horn affects one wave only.
+export function hurryFort(world,state,target,deadline,now,ms){
+ const [key,dir]=target.split("-"),w=Number(key.slice(4)),f=world.forts[0],back=dir==="back";
+ const slot=back?"gone":"coming",q=f[slot].find(x=>is(x,world.me,w));
+ if(!q||deadline<=now||deadline!==(back?q.at+q.road:q.there))return null;
+ const end=Math.max(now,deadline-ms);
+ if(!back&&f.clan!==q.c&&f.truce>end)return null;
+ const next=back?{...q,road:end-q.at}:{...q,there:end,road:q.road??q.there-q.start};
+ const army=state.army,posts=[army.fort,...(army.more??[])].filter(Boolean),post=posts.find(p=>(p.w??0)===w);
+ if(!post||!back&&(post.start!==q.start||post.there!==deadline))return null;
+ if(!back){
+  const update=p=>p===post?{...p,there:end}:p;
+  state={...state,army:{...army,fort:update(army.fort),...(army.more?{more:army.more.map(update)}:{})}};
+ }
+ return {state,end,world:change(world,f.id,x=>({...x,[slot]:x[slot].map(v=>v===q?next:v)}))};
+}
 // All squads of the player that stand inside go home together.
 export function recall(world,now){
  const place=allOf(world,world.me).find(p=>p.phase==="in");
  if(!place)return null;
- return {end:now+Math.max(...world.forts.find(f=>f.id===place.f).squads.filter(s=>s.k===world.me).map(s=>s.there-s.start)),
+ return {end:now+Math.max(...world.forts.find(f=>f.id===place.f).squads.filter(s=>s.k===world.me).map(s=>s.road??s.there-s.start)),
   world:settleForts(change(world,place.f,f=>({...f,squads:f.squads.filter(s=>s.k!==world.me),gone:[...f.gone,...f.squads.filter(s=>s.k===world.me).map(s=>leaves(s,now,"recall"))]})),now).world};
 }
 // Some of the squad go home, the others stay and hold the palace. Strength was fixed at
@@ -137,7 +153,7 @@ export function recallPart(world,u,now,w=0){
  const s=world.forts.find(f=>f.id===place.f).squads.find(x=>is(x,world.me,w)),rest=Object.fromEntries(UNITS.map(id=>[id,s.u[id]-u[id]]));
  if(!total(u)||UNITS.some(id=>rest[id]<0)||total(rest)<MIN_SQUAD)return null;
  const plain={attack:0,defense:0},before=squadPower(s.u,plain),after=squadPower(rest,plain),left={...s,u:rest,a:Math.floor(s.a*after.attack/before.attack),d:Math.floor(s.d*after.defense/before.defense)};
- return {rest,end:now+s.there-s.start,...wound(u,Math.floor(total(u)*bruises(s)/100)),world:change(world,place.f,f=>({...f,squads:f.squads.map(x=>is(x,world.me,w)?left:x)}))};
+ return {rest,end:now+(s.road??s.there-s.start),...wound(u,Math.floor(total(u)*bruises(s)/100)),world:change(world,place.f,f=>({...f,squads:f.squads.map(x=>is(x,world.me,w)?left:x)}))};
 }
 // The squad stands at its own gate again, or nobody remembers it any more.
 export function comeHome(world,army,now){

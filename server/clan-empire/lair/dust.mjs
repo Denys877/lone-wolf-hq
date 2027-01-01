@@ -1,4 +1,4 @@
-import {HASTE_IDS,HORN,HORN_DAY,DUST,DUST_DAY,DUST_IDS,DUST_MAP,DUST_MAX,isDust,mapDust} from "../../../release/clan-empire-preview/dust-world.mjs";
+import {HASTE_IDS,FEATHER,HORN,HORN_DAY,DUST,DUST_DAY,DUST_IDS,DUST_MAP,DUST_MAX,isDust,mapDust} from "../../../release/clan-empire-preview/dust-world.mjs";
 // Moon dust inside the lair state: {q,h,e, day: last gift, d: day of the map count, n: found on the map that day}.
 const DAY=86400000,none={q:0,h:0,e:0,day:0,d:0,n:0},whole=n=>Number.isSafeInteger(n)&&n>=0;
 export function cleanDust(d){if(d!==undefined&&(!isDust(d)||![d.day,d.d,d.n].every(whole)))throw Error("invalid_lair_state");}
@@ -13,17 +13,62 @@ export function stockSpeed(s,id,n){
  const size=id.slice(4);return (s.dust??none)[size]+n>DUST_MAX?null:addDust(s,{[size]:n});
 }
 const blown=(h,now)=>h.d===today(now)?h.n:0;
-// start names the very trip the button was drawn for.
-export function hasten(s,id,start,now){
- const h=s.haste??bare,{army}=s;if(!(h[id]>0))return null;
- if(id==="horn"){
-  const r=army.raid,n=blown(h,now);if(!r||r.start!==start||r.end<=now||n>=HORN_DAY)return null;
-  const end=Math.max(now,r.end-HORN);return {state:{...s,haste:{...h,horn:h.horn-1,d:today(now),n:n+1},army:{...army,raid:{...r,end}}},end};
+function shortenTrip(s,target,deadline,now){
+ const {army}=s;
+ if(!target){
+  const r=army.raid;
+  if(!r||r.start!==deadline||r.end<=now)return null;
+  const end=Math.max(now,r.end-HORN);
+  return {state:{...s,army:{...army,raid:{...r,end}}},end};
  }
- // The fire is named by its end.
- if(id==="rain")return s.map?.fire===start&&start>now?{state:{...s,haste:{...h,rain:h.rain-1},map:{...s.map,fire:0}},end:now}:null;
- const k=army.strike;if(!k||k.start!==start||k.leave>now||k.end<=now)return null;
- return {state:{...s,haste:{...h,feather:h.feather-1},army:{...army,strike:{...k,end:now}}},end:now};
+ const [key,direction]=target.split("-"),back=direction==="back";
+ if(key.startsWith("part")){
+  const i=Number(key.slice(4)),part=army.parts?.[i];
+  if(!back||!part||part.end!==deadline||deadline<=now)return null;
+  const end=Math.max(now,deadline-HORN),parts=army.parts.slice();
+  parts[i]={...part,end,until:end+(part.until-deadline)};
+  return {state:{...s,army:{...army,parts}},end};
+ }
+ const slot={take:"march",raid:"strike",boss:"boss",aid:"guard"}[key],m=army[slot];
+ if(!m||deadline<=now||deadline!==(back?m.end:m.there))return null;
+ const end=Math.max(now,deadline-HORN),delta=deadline-end;
+ let map=s.map,next;
+ if(back){
+  if(now<(slot==="guard"?m.gone:m.leave))return null;
+  next={...m,end};
+ }else if(slot==="guard"){
+  if(m.gone!==undefined)return null;
+  next={...m,there:end,road:m.road??m.there-m.start};
+ }else{
+  next={...m,there:end,leave:m.leave-delta,end:m.end-delta};
+  if(slot==="boss"){
+   // Damage was scheduled at departure. Move that hit instead of adding another.
+   const i=map?.boss?.hits.findIndex(([at,dmg])=>at===deadline&&dmg===m.dmg);
+   if(!(i>=0))return null;
+   const hits=map.boss.hits.slice();hits[i]=[end,m.dmg];
+   map={...map,boss:{...map.boss,hits}};
+  }
+ }
+ return {state:{...s,map,army:{...army,[slot]:next}},end};
+}
+export function hasten(s,id,deadline,now,target,fort){
+ const h=s.haste??bare;
+ if(!h[id])return null;
+ if(id==="rain")return s.map?.fire===deadline&&deadline>now?{state:{...s,haste:{...h,rain:h.rain-1},map:{...s.map,fire:0}},end:now}:null;
+ if(id==="feather"){
+  const {army}=s;
+  if(deadline<=now||deadline!==Math.max(...army.hurt.map(group=>group.until)))return null;
+  const hurt=army.hurt.map(group=>{
+   const until=sooner(group.until,now,FEATHER);
+   return {...group,until,...(group.from===undefined?{}:{from:Math.min(group.from,until)})};
+  });
+  return {state:{...s,haste:{...h,feather:h.feather-1},army:{...army,hurt}},end:sooner(deadline,now,FEATHER)};
+ }
+ const n=blown(h,now);
+ if(id!=="horn"||n>=HORN_DAY)return null;
+ const result=target?.startsWith("fort")?fort?.(HORN):shortenTrip(s,target,deadline,now);
+ if(!result)return null;
+ return {...result,state:{...result.state,haste:{...h,horn:h.horn-1,d:today(now),n:n+1}}};
 }
 export const hasteView=(s,now)=>{const h=s.haste??bare;return {horn:h.horn,feather:h.feather,rain:h.rain,left:HORN_DAY-blown(h,now)};};
 export const addDust=(s,gain)=>{const d=s.dust??none;return {...s,dust:{...d,...Object.fromEntries(DUST_IDS.map(id=>[id,Math.min(DUST_MAX,d[id]+(gain[id]??0))]))}};};
@@ -37,16 +82,11 @@ export function foundDust(s,level,now){
  const next=addDust(s,{q});return {state:{...next,dust:{...next.dust,d:today(now),n:had+q}},gain:{q}};
 }
 const sooner=(end,now,ms)=>Math.max(now,end-ms);
-// target: "den.4" (a construction by name and level), "train" or "heal". null: nothing to hurry.
+// target: "den.4" (a construction by name and level) or "train". null: nothing to hurry.
 export function hurry(s,target,size,now){
  if(!(s.dust?.[size]>0))return null;
  const ms=DUST[size],paid={...s,dust:{...s.dust,[size]:s.dust[size]-1}},{army}=s;
  if(target==="train")return army.train?{state:{...paid,army:{...army,train:{...army.train,end:sooner(army.train.end,now,ms)}}},end:sooner(army.train.end,now,ms)}:null;
- if(target==="heal"){
-  if(!army.hurt.length)return null;
-  const hurt=army.hurt.map(h=>({...h,until:sooner(h.until,now,ms),...(h.from===undefined?{}:{from:Math.min(h.from,sooner(h.until,now,ms))})}));
-  return {state:{...paid,army:{...army,hurt}},end:Math.max(...hurt.map(h=>h.until))};
- }
  const slot=["build","second"].find(k=>s[k]&&s[k].id+"."+s[k].to===target);
  return slot?{state:{...paid,[slot]:{...s[slot],end:sooner(s[slot].end,now,ms)}},end:sooner(s[slot].end,now,ms)}:null;
 }

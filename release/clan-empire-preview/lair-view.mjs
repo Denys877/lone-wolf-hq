@@ -38,7 +38,7 @@ function army(a){
  if(a.bonus.carry!==undefined)need(int(a.bonus.carry));
  for(const k of [...(a.fort===undefined?[]:[a.fort]),...(a.more??[])])need(plain(k)&&!!fortOf(k.f)&&[k.n,k.start,k.there,k.w??0].every(int)&&(k.units===undefined||Array.isArray(k.units)&&k.units.length===units.length&&k.units.every(int)));
  if(a.parts!==undefined)need(Array.isArray(a.parts)&&a.parts.every(k=>plain(k)&&[k.n,k.start,k.end].every(int)&&k.end>=k.start));
- if(a.guard!==undefined)need(plain(a.guard)&&isCell(a.guard.home)&&typeof a.guard.name==="string"&&[a.guard.n,a.guard.start,a.guard.there,a.guard.end??0].every(int));
+ if(a.guard!==undefined)need(plain(a.guard)&&isCell(a.guard.home)&&typeof a.guard.name==="string"&&[a.guard.n,a.guard.start,a.guard.there,a.guard.gone??0,a.guard.end??0].every(int));
  need(a.raid===null||plain(a.raid)&&raids.includes(a.raid.id)&&[a.raid.n,a.raid.chance,a.raid.start,a.raid.end].every(int)&&a.raid.end>=a.raid.start&&(a.raid.lead===undefined||leaders.includes(a.raid.lead)));
 }
 function strikes(m){
@@ -79,7 +79,7 @@ export const words={
   hero:"Нужен герой ур.",den:"Сначала улучши логово",busy:"Сначала закончи стройку",max:"Максимальный уровень",building:"Идёт стройка",left:"осталось",ready:"Готово! Обнови игру",speed:"Закончить сразу",poor:"Мало кристаллов",hurried:"Стройка закончена сразу. Потрачено 💎",
   rest:"Отдохнуть",restIn:"Отдых через",healthy:"Здоровье и энергия полны",hunting:"Сначала закончи охоту",
   founded:"Логово основано. На складе уже лежит немного дерева.",started:"Стройка началась. Можно выйти из игры, она продолжится.",healed:"Ты отдохнул у огня.",
-  dust:"Лунная пыль",take:"Взять пыль дня",taken:"Пыль дня уже взята. Её ещё дают мировой босс и точки ур. 3–4 на карте.",sped:"Лунная пыль сработала: ждать осталось меньше.",got:"Ты берёшь лунную пыль дня. Ею можно ускорить стройку, обучение и лечение.",second:"Вторая стройка одновременно откроется с логовом ур.",
+  dust:"Лунная пыль",take:"Взять пыль дня",taken:"Пыль дня уже взята. Её ещё дают мировой босс и точки ур. 3–4 на карте.",sped:"Лунная пыль сработала: ждать осталось меньше.",got:"Ты берёшь лунную пыль дня. Ею можно ускорить любую стройку и обучение.",second:"Вторая стройка одновременно откроется с логовом ур.",
   d:"д",h:"ч",m:"мин",
   errors:{lair_unavailable:"Сейчас это недоступно. Обнови игру.",insufficient_crystals:"Не хватает кристаллов.",insufficient_gold:"Не хватает золота.",insufficient_materials:"Не хватает материалов.",already_full:"Здоровье уже полное."}},
  uk:{title:"Лігво",intro:"Тут вовк відпочиває і набирається сил. Збудуй своє лігво: з нього почнеться твоя фортеця.",found:"Заснувати лігво · безкоштовно",close:"Закрити",tap:"Натисни на будівлю, щоб покращити її.",squad:"Загін",home:"Загін повернувся!",away:"Загін у дорозі",training:"Навчання",plot:"Збудувати",
@@ -89,7 +89,7 @@ export const words={
   hero:"Потрібен герой рів.",den:"Спершу покращ лігво",busy:"Спершу заверши будівництво",max:"Максимальний рівень",building:"Триває будівництво",left:"залишилось",ready:"Готово! Онови гру",speed:"Завершити одразу",poor:"Мало кристалів",hurried:"Будівництво завершено одразу. Витрачено 💎",
   rest:"Відпочити",restIn:"Відпочинок через",healthy:"Здоров’я та енергія повні",hunting:"Спершу заверши полювання",
   founded:"Лігво засновано. На складі вже є трохи деревини.",started:"Будівництво почалося. Можна вийти з гри, воно триватиме.",healed:"Ти відпочив біля вогню.",
-  dust:"Місячний пил",take:"Взяти пил дня",taken:"Пил дня вже взято. Його ще дають світовий бос і точки рів. 3–4 на мапі.",sped:"Місячний пил спрацював: чекати лишилося менше.",got:"Ти береш місячний пил дня. Ним можна прискорити будівництво, навчання й лікування.",second:"Друге будівництво одночасно відкриється з лігвом рів.",
+  dust:"Місячний пил",take:"Взяти пил дня",taken:"Пил дня вже взято. Його ще дають світовий бос і точки рів. 3–4 на мапі.",sped:"Місячний пил спрацював: чекати лишилося менше.",got:"Ти береш місячний пил дня. Ним можна прискорити будь-яке будівництво й навчання.",second:"Друге будівництво одночасно відкриється з лігвом рів.",
   d:"д",h:"год",m:"хв",
   errors:{lair_unavailable:"Зараз це недоступно. Онови гру.",insufficient_crystals:"Бракує кристалів.",insufficient_gold:"Бракує золота.",insufficient_materials:"Бракує матеріалів.",already_full:"Здоров’я вже повне."}},
  en:{title:"Lair",intro:"A place where the wolf rests and grows strong. Build your own lair: your fortress starts here.",found:"Found the lair · free",close:"Close",tap:"Tap a building to upgrade it.",squad:"Squad",home:"The squad is back!",away:"Squad away",training:"Training",plot:"Build",
@@ -99,7 +99,7 @@ export const words={
   hero:"Requires hero Lv.",den:"Upgrade the den first",busy:"Finish the current building first",max:"Maximum level",building:"Under construction",left:"left",ready:"Done! Refresh the game",speed:"Finish now",poor:"Not enough crystals",hurried:"Finished at once. Spent 💎",
   rest:"Rest",restIn:"Rest again in",healthy:"Health and energy are full",hunting:"Finish your hunt first",
   founded:"The lair is founded. A little wood is already in store.",started:"Building has begun. It continues even if you close the game.",healed:"You rested by the fire.",
-  dust:"Moon dust",take:"Take the dust of the day",taken:"The dust of the day is taken. The world boss and places of lv. 3–4 on the map give more.",sped:"The moon dust worked: less time to wait.",got:"You take the moon dust of the day. It speeds up building, training and healing.",second:"A second construction at the same time opens with a den of lv.",
+  dust:"Moon dust",take:"Take the dust of the day",taken:"The dust of the day is taken. The world boss and places of lv. 3–4 on the map give more.",sped:"The moon dust worked: less time to wait.",got:"You take the moon dust of the day. It speeds up all construction and training.",second:"A second construction at the same time opens with a den of lv.",
   d:"d",h:"h",m:"min",
   errors:{lair_unavailable:"Not available right now. Refresh the game.",insufficient_crystals:"Not enough crystals.",insufficient_gold:"Not enough gold.",insufficient_materials:"Not enough materials.",already_full:"Health is already full."}},
  ar:{title:"العرين",intro:"هنا يستريح الذئب ويجمع قوته. أسس عرينك: من هنا يبدأ حصنك.",found:"أسس العرين · مجانًا",close:"إغلاق",tap:"المس مبنى لترقيته.",squad:"الفرقة",home:"عادت الفرقة!",away:"الفرقة في الخارج",training:"تدريب",plot:"بناء",
@@ -109,7 +109,7 @@ export const words={
   hero:"مستوى البطل المطلوب",den:"رقِّ العرين الرئيسي أولًا",busy:"أنهِ البناء الجاري أولًا",max:"أعلى مستوى",building:"قيد البناء",left:"باقٍ",ready:"جاهز! حدّث اللعبة",speed:"إنهاء فورًا",poor:"البلورات لا تكفي",hurried:"اكتمل فورًا. المدفوع 💎",
   rest:"راحة",restIn:"الراحة التالية بعد",healthy:"الصحة والطاقة كاملتان",hunting:"أنهِ الصيد أولًا",
   founded:"تأسس العرين. في المستودع قليل من الخشب.",started:"بدأ البناء. يستمر واللعبة مغلقة.",healed:"استرحت عند النار.",
-  dust:"غبار القمر",take:"خذ غبار اليوم",taken:"أُخذ غبار اليوم. المزيد من زعيم العالم ومن أماكن المستوى 3–4 على الخريطة.",sped:"عمل غبار القمر: قصر الانتظار.",got:"أخذت غبار اليوم. يسرّع البناء والتدريب والعلاج.",second:"يُتاح بناء ثانٍ في الوقت نفسه عند مستوى العرين الرئيسي",
+  dust:"غبار القمر",take:"خذ غبار اليوم",taken:"أُخذ غبار اليوم. المزيد من زعيم العالم ومن أماكن المستوى 3–4 على الخريطة.",sped:"عمل غبار القمر: قصر الانتظار.",got:"أخذت غبار اليوم. يسرّع البناء والتدريب.",second:"يُتاح بناء ثانٍ في الوقت نفسه عند مستوى العرين الرئيسي",
   d:"ي",h:"س",m:"د",
   errors:{lair_unavailable:"غير متاح الآن. حدّث اللعبة.",insufficient_crystals:"البلورات لا تكفي.",insufficient_gold:"الذهب لا يكفي.",insufficient_materials:"المواد لا تكفي.",already_full:"الصحة كاملة."}},
  zh:{title:"巢穴",intro:"狼在这里休息、积蓄力量。建造自己的巢穴：你的堡垒从这里开始。",found:"建立巢穴 · 免费",close:"关闭",tap:"点一座建筑来升级。",squad:"小队",home:"小队回来了！",away:"小队在外",training:"训练",plot:"建造",
@@ -119,7 +119,7 @@ export const words={
   hero:"需要英雄等级",den:"先升级主巢",busy:"先完成当前的建造",max:"已满级",building:"建造中",left:"还剩",ready:"完成！请刷新游戏",speed:"立即完成",poor:"水晶不足",hurried:"已立即完成。花费💎",
   rest:"休息",restIn:"再次休息还需",healthy:"生命和体力都满了",hunting:"先结束狩猎",
   founded:"巢穴建好了。仓库里已有一点木材。",started:"建造已开始。关掉游戏也会继续。",healed:"你在火边休息好了。",
-  dust:"月尘",take:"领取今天的月尘",taken:"今天的月尘已领取。世界首领和地图上3–4级的地点还会给。",sped:"月尘生效了：等待时间缩短。",got:"你领取了今天的月尘。它能加快建造、训练和治疗。",second:"第二项同时建造开放需要主巢等级",
+  dust:"月尘",take:"领取今天的月尘",taken:"今天的月尘已领取。世界首领和地图上3–4级的地点还会给。",sped:"月尘生效了：等待时间缩短。",got:"你领取了今天的月尘。它能加快所有建造和训练。",second:"第二项同时建造开放需要主巢等级",
   d:"天",h:"小时",m:"分钟",
   errors:{lair_unavailable:"现在不可用。请刷新游戏。",insufficient_crystals:"水晶不足。",insufficient_gold:"金币不足。",insufficient_materials:"材料不足。",already_full:"生命已经满了。"}},
  fr:{title:"Repaire",intro:"Le lieu où le loup se repose et prend des forces. Bâtis ton repaire : ta forteresse commence ici.",found:"Fonder le repaire · gratuit",close:"Fermer",tap:"Touche un bâtiment pour l’améliorer.",squad:"Troupe",home:"La troupe est de retour !",away:"Troupe en route",training:"Entraînement",plot:"Construire",
@@ -129,7 +129,7 @@ export const words={
   hero:"Il faut un héros de niv.",den:"Améliore d’abord la tanière",busy:"Termine d’abord la construction en cours",max:"Niveau maximum",building:"En construction",left:"reste",ready:"C’est prêt ! Actualise le jeu",speed:"Terminer maintenant",poor:"Pas assez de cristaux",hurried:"Terminé d’un coup. Dépensé 💎",
   rest:"Se reposer",restIn:"Repos possible dans",healthy:"Santé et énergie au maximum",hunting:"Termine d’abord ta chasse",
   founded:"Le repaire est fondé. Il y a déjà un peu de bois en réserve.",started:"La construction a commencé. Elle continue même si tu fermes le jeu.",healed:"Le repos près du feu t’a fait du bien.",
-  dust:"Poussière de lune",take:"Prendre la poussière du jour",taken:"La poussière du jour est prise. Le boss mondial et les lieux de niv. 3–4 sur la carte en donnent aussi.",sped:"La poussière de lune a agi : l’attente est plus courte.",got:"Tu prends la poussière de lune du jour. Elle accélère les constructions, la formation et les soins.",second:"Une deuxième construction en même temps s’ouvre avec une tanière de niv.",
+  dust:"Poussière de lune",take:"Prendre la poussière du jour",taken:"La poussière du jour est prise. Le boss mondial et les lieux de niv. 3–4 sur la carte en donnent aussi.",sped:"La poussière de lune a agi : l’attente est plus courte.",got:"Tu prends la poussière de lune du jour. Elle accélère toutes les constructions et la formation.",second:"Une deuxième construction en même temps s’ouvre avec une tanière de niv.",
   d:"j",h:"h",m:"min",
   errors:{lair_unavailable:"Impossible pour l’instant. Actualise le jeu.",insufficient_crystals:"Pas assez de cristaux.",insufficient_gold:"Pas assez d’or.",insufficient_materials:"Pas assez de matériaux.",already_full:"La santé est déjà pleine."}}
 };

@@ -109,7 +109,7 @@ export function renderLair(root,options){
  detail.dataset.of=open;
  const shut=add("button","✕","lair-close",detail);shut.type="button";shut.dataset.key="close";shut.setAttribute("aria-label",t.close);
  shut.onclick=()=>{chosen.set(root,null);renderLair(root,options);};
- if(open==="ward"){renderWard(kit,{ward:a.ward,language,now});done();return;}
+ if(open==="ward"){renderWard(kit,{...options,ward:a.ward,doc});done();return;}
  if(open==="barracks"&&[l.build,l.second].some(x=>x?.id==="barracks"))inner.construction();
  if(open==="barracks")renderArmy(inner,root,options,()=>renderLair(root,options));
  else{

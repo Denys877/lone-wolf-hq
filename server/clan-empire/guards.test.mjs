@@ -106,3 +106,14 @@ test("the receipt of a raid holds the numbers that decided it, and nothing tells
  assert.deepEqual(threatsOf(rows,T),[{name:"a",there:T+10}]);
  const e=applyStrikes(lair,rows,T+10).map.log[0];assert.deepEqual([e.foes,e.attack,e.defense,e.traps],[20,180,435,2]);
 });
+
+test("a horn speeds up reinforcements without giving a free return",async()=>{
+ const w=world({},{},{units:{guard:40}}),[,b,c]=w.players;
+ c.lair.haste={horn:2,feather:0,rain:0,d:0,n:0};
+ const sent=await c.act(to(b,"0.40.0"));
+ await c.act("haste:horn:aid-out:"+sent.end);
+ assert.equal(b.view().map.guards[0].there,T);
+ const back=await c.act("guard-back");assert.equal(back.end,sent.end);
+ await c.act("haste:horn:aid-back:"+back.end);
+ await c.act("guard-home");assert.equal(c.sum(),40);
+});
