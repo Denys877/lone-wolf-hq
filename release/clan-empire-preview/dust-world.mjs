@@ -1,12 +1,12 @@
 // Moon dust shortens construction and training.
 const minute=60000;
-export const DUST=Object.freeze({q:15*minute,m:30*minute,h:60*minute,e:480*minute}),DUST_IDS=Object.freeze(Object.keys(DUST)),DUST_MAX=99;
+export const DUST=Object.freeze({q:15*minute,m:30*minute,h:60*minute}),DUST_IDS=Object.freeze(Object.keys(DUST)),DUST_MAX=99;
 // The gift of the day, the most the map gives in a day, and the den the second construction needs.
 export const DUST_DAY=2,DUST_MAP=6,SECOND_DEN=4;
 export const mapDust=level=>level>=4?2:level>=3?1:0;
 // The better the pack did against the world boss, the more there is.
 export const bossDust=stage=>stage>=5?{h:11}:stage>=3?{h:2}:stage>=1?{h:1}:{q:1};
-export const isDustOrder=c=>/^dust:((den|sawmill|store|barracks|wall|market)\.([1-9]|10)|train):[qmhe]$/.test(c);
+export const isDustOrder=c=>/^dust:((den|sawmill|store|barracks|wall|market)\.([1-9]|10)|train):[qmh]$/.test(c);
 // Gifts for coming often: a chest every few hours, the last one of a day is the best,
 // and a thing for each day of the check-in week on top of its gold.
 export const CHEST=Object.freeze({ms:4*60*minute,day:4});
@@ -33,6 +33,6 @@ export function hornOrder(key,m,now){
 }
 export const isHaste=h=>h!==null&&typeof h==="object"&&[h.horn,h.feather,h.rain,h.left].every(int)&&HASTE_IDS.every(id=>h[id]===undefined||int(h[id]));
 const int=n=>Number.isSafeInteger(n)&&n>=0;
-export const isDust=d=>d!==null&&typeof d==="object"&&!Array.isArray(d)&&DUST_IDS.every(id=>(id==="m"&&d.m===undefined||int(d[id])&&d[id]<=DUST_MAX));
+export const isDust=d=>d!==null&&typeof d==="object"&&!Array.isArray(d)&&DUST_IDS.every(id=>(id==="m"&&d.m===undefined||int(d[id])&&d[id]<=(id==="h"?9*DUST_MAX:DUST_MAX)));
 export const dustDuration=(id,t)=>DUST[id]<DUST.h?DUST[id]/minute+" "+t.m:DUST[id]/DUST.h+" "+t.h;
-export const dustText=(gain,t)=>DUST_IDS.filter(id=>gain?.[id]).map(id=>"🌙 "+(dustDuration(id,t))+" ×"+gain[id]).join(" · ");
+export const dustText=(gain,t)=>DUST_IDS.filter(id=>gain?.[id]).map(id=>"🌙 "+dustDuration(id,t)+" ×"+gain[id]).join(" · ");

@@ -21,7 +21,7 @@ function world(n=1){
   const tx={lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:T,energy:p.energy,energyAt:w.now},rules:DEFAULT_RULES}),serverTime:async()=>w.now,readLair:async()=>structuredClone(p.lair),
    saveLair:async v=>{assert.ok(JSON.stringify(v).length<4096);p.lair=JSON.parse(JSON.stringify(v));},saveState:async s=>{p.energy=s.energy;},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),
    creditGold:async(k,g)=>{assert.match(k,/^lair:/);p.gold+=g;},gainMaterial:async(k,g)=>{p.stock[k]=(p.stock[k]??0)+g;},
-   ...districtTx(w,p)};
+   ...districtTx(w,p),readMates:async()=>p.mates??[]};
   if(w.closed)delete tx.lockHomes;
   const act=createLairService({random:()=>w.roll,verifySession:async()=>({provider:"telegram",subject:"7"}),store:{transaction:(_,fn)=>fn(tx)}});
   p.act=(command,requestId=randomUUID())=>act({proof:"p",command,requestId});
@@ -209,4 +209,53 @@ test("a horn preserves work time, the return leg and the reserved harvest",async
  w.now=k.there;await assert.rejects(a.act("haste:horn:take-back:"+k.end),/lair_unavailable/);
  w.now=k.leave;await a.act("haste:horn:take-back:"+k.end);
  w.now=a.lair.army.march.end;assert.deepEqual((await a.act("collect")).loot,m.loot);
+});
+test("one-off clan row keeps the palace defender fixed and aligns the two neighbours in either order",async()=>{
+ const {payLairRewards}=await import("./lair/service.mjs");
+ const anchor=73*SIZE+122,clan="A";
+ for(const order of [[0,1],[1,0]]){
+  const names=["BASTET","WolfQueen","-Centurion-"],homes=[anchor-5,anchor-399,anchor],keys=["a","b","c"];
+  const state=homes.map(home=>({...newLair(T),map:{home,moved:true,day:null,used:[]},last:{id:"old"}}));
+  const fort={palace:true,clan,since:T,paid:T,truce:0,tired:0,coming:[],gone:[],log:[],squads:[{k:"c",c:clan,n:names[2],h:anchor,u:{scout:3,fang:0,guard:0},a:1,d:1,start:T,there:T,r:1,f:0}]};
+  for(const i of order){
+   const tx={lockCharacter:async()=>true,readLair:async()=>state[i],saveLair:async v=>{state[i]=v;homes[i]=v.map.home;},serverTime:async()=>T,
+    readForts:async()=>({me:keys[i],clan,clans:[{id:clan,name:"A",crest:1}],members:names.map((n,j)=>({k:keys[j],n,c:clan})),forts:[{id:1,state:fort}]}),
+    readMates:async()=>keys.filter(k=>k!==keys[i]),lockHomes:async()=>homes.filter((_,j)=>i!==j),readStrikes:async()=>[],
+    lockTarget:async(_,h)=>({row:{key:keys[homes.indexOf(h)],name:names[homes.indexOf(h)]}})};
+   const before=state[i];
+   await payLairRewards({...tx,readMates:async()=>[]},false,true);
+   await payLairRewards({...tx,readStrikes:async()=>[{}]},false,true);
+   await payLairRewards({...tx,lockHomes:async()=>[...await tx.lockHomes(),anchor-800+i*400]},false,true);
+   assert.equal(state[i],before);
+   await payLairRewards(tx,false,true);
+   assert.deepEqual(state[i],{...before,map:{...before.map,aligned:true,home:anchor-800+i*400}});
+   await payLairRewards({...tx,saveLair:assert.fail},false,true);
+  }
+  assert.deepEqual(homes,[13922,14322,14722]);
+  assert.equal(new Set(homes.flatMap(h=>blockOf(h).cells)).size,12);
+ }
+});
+
+test("the server accepts a full edge in all four directions and protects active sites",async()=>{
+ const {sideHomes}=await import("../../release/clan-empire-preview/map-world.mjs");
+ const w=world(2),[a,b]=w.players;await a.start({});await b.start({});
+ b.lair.map.home=699;a.mates=["k1"];
+ const before=a.lair;
+ for(const cell of sideHomes(699,[699])){
+  a.lair=before;assert.equal((await a.act("move:"+cell)).home,cell);
+ }
+ a.lair=before;
+ let site;
+ for(let h=500;h<4000&&!site;h++)if(canLive(h)){
+  for(const c of sideHomes(h,[h]))if(c!==null&&blockOf(c).seasonal){
+   const times=Array.from({length:36},(_,i)=>T+i*WAVE);
+   const live=t=>placesAt(t).some(p=>blockOf(c).cells.includes(p.cell)&&isLive(p.id,t,8));
+   const on=times.find(live),off=times.find(t=>!placesAt(t).some(p=>blockOf(c).cells.includes(p.cell)));
+   if(on&&off){site={h,c,on,off};break;}
+  }
+ }
+ assert.ok(site);b.lair.map.home=site.h;w.now=site.on;
+ await assert.rejects(a.act("move:"+site.c),/cell_taken/);
+ w.now=site.off;a.mates=[];await assert.rejects(a.act("move:"+site.c),/lair_unavailable/);
+ a.mates=["k1"];assert.equal((await a.act("move:"+site.c)).home,site.c);
 });

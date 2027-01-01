@@ -93,3 +93,18 @@ test("ordinary yellow taps offer a move even after the free move is spent",()=>{
  assert.deepEqual(movePick(PALACE.cell,[],opts),{war:1});
  assert.match(fortWords("uk").noHome,/жовту зону/);
 });
+test("all four edges snap to the clan plot, even when tapping the outer cell",async()=>{
+ const {sideHomes,blockOf,sideBySide}=await import("./map-world.mjs");
+ const opts={holder:false,choosing:true,first:false,tied:false,mates:[699]};
+ const slots=sideHomes(699,[699]);
+ assert.deepEqual(slots,[299,1099,697,701]);
+ for(const h of slots){
+  assert.ok(sideBySide(h,699));
+  for(const cell of blockOf(h).cells)assert.deepEqual(movePick(cell,[699],opts),{cell:h,free:true});
+ }
+ assert.equal(sideHomes(699,[699,701])[3],null);
+ const palace=73*SIZE+122;
+ assert.deepEqual(sideHomes(palace,[palace],true),[palace-400,null,palace-2,palace+2]);
+ assert.equal(sideHomes(palace,[palace],true,new Set([palace-1]))[2],null);
+ assert.deepEqual(sideHomes(palace,[palace],false),[null,null,null,null]);
+});

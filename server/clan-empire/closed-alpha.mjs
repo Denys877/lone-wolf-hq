@@ -68,12 +68,13 @@ export function createClosedAlpha({enabled,botToken,origin,allowSubject,rateSecr
   };
   return build(verifySession,{transaction:fn=>fn(query)},async(s,p)=>({rows:await query(s,p)}));
  });
- const reconcileLair=async(proof,welcomeDue)=>{
+ const reconcileLair=async(proof,welcomeDue,align)=>{
   const persistInvites=welcomeDue&&await invitesAvailable();
-  return patiently(()=>action("hunt",proof,async(verify,d)=>{
-   const store=createHuntStore(d,{persistLairs:true,persistInvites});
-   return store.transaction(await verify(proof),tx=>payLairRewards(tx,welcomeDue));
+  const moved=await patiently(()=>action("hunt",proof,async(verify,d)=>{
+   const store=createHuntStore(d,{persistLairs:true,persistInvites,persistClans:align,persistMap:align,persistStrikes:align,persistForts:align});
+   return store.transaction(await verify(proof),tx=>payLairRewards(tx,welcomeDue,align));
   }));
+  if(moved){districts.stale(proof);console.log("CLAN_ROW_HOME_ALIGNED");}
  };
  const readSips=(proof,now)=>action("potion",proof,async(verify,d)=>{const who=await verify(proof);return d.transaction(query=>sipsToday(query,who,now));});
  const inventory=async(method,proof,...args)=>{

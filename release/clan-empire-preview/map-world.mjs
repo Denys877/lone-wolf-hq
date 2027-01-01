@@ -117,6 +117,13 @@ export function blockOf(cell){
   const four=[c,c+1,c+SIZE,c+SIZE+1],shut=four.filter(n=>!openInZone(n,belt)).length,v=9*shut+[c-SIZE,c+1-SIZE].filter(n=>!openInZone(n,belt)).length;
   if(v<least){least=v;cells=four;}
  }
+ // Keep every existing legal home stable. A formerly unusable anchor can
+ // also represent a clan plot crossing a seasonal resource spawn.
+ if(least>=9&&x<SIZE-1&&y<SIZE-1&&belt!=="red"){
+  const plot=[cell,cell+1,cell+SIZE,cell+SIZE+1];
+  if(plot.every(n=>zone(n)===belt&&(openInZone(n,belt)||groundOf(sectorOf(n)).sites.some(group=>group.includes(n)))))
+   return {cells:plot,free:false,seasonal:true};
+ }
  return {cells,free:least<9};
 }
 // Newcomers settle on the quiet edge. Two lairs may touch, but never share a cell.
@@ -124,6 +131,33 @@ export const canLive=(cell,holder=false)=>moveZone(cell,holder)&&blockOf(cell).f
 export const tooClose=(cell,homes)=>{const close=homes.filter(h=>near(h,cell)<3);if(!close.length)return false;const own=blockOf(cell).cells;return close.some(h=>blockOf(h).cells.some(c=>own.includes(c)));};
 // The home whose square covers this cell and touches nobody, the cell itself first.
 export const fitHome=(cell,homes,holder=false)=>[cell,cell-1,cell-SIZE,cell-SIZE-1,cell+1,cell+SIZE,cell+SIZE+1,cell+1-SIZE,cell-1+SIZE].find(c=>isCell(c)&&near(c,cell)<2&&canLive(c,holder)&&blockOf(c).cells.includes(cell)&&!tooClose(c,homes))??null;
+// Positions are measured from the occupied square, not the saved cell inside it.
+const cornerOfHome=h=>blockOf(h).cells[0];
+export const homeGap=(a,b)=>near(cornerOfHome(a),cornerOfHome(b));
+export function sideBySide(a,b){
+ const p=at(cornerOfHome(a)),q=at(cornerOfHome(b));
+ return p.x===q.x&&Math.abs(p.y-q.y)===2||p.y===q.y&&Math.abs(p.x-q.x)===2;
+}
+export function sideHomes(home,others,holder=false,blocked=new Set()){
+ const {x,y}=at(cornerOfHome(home));
+ return [[0,-2],[0,2],[-2,0],[2,0]].map(([dx,dy])=>{
+  const X=x+dx,Y=y+dy;if(X<0||Y<0||X+1>=SIZE||Y+1>=SIZE)return null;
+  const start=Y*SIZE+X;
+  const cells=[start,start+1,start+SIZE,start+SIZE+1];
+  if(cells.some(c=>blocked.has(c)))return null;
+  const ordinary=cells.find(c=>canLive(c,holder)&&cornerOfHome(c)===start&&!tooClose(c,others));
+  if(ordinary!==undefined)return ordinary;
+  return moveZone(start,holder)&&blockOf(start).seasonal&&!tooClose(start,others)?start:null;
+ });
+}
+// A full shared edge also permits diagonal neighbours in the next row.
+export const staggered=(home,mates)=>mates.some(h=>homeGap(home,h)===2)&&!mates.some(h=>sideBySide(home,h));
+export function alignedHome(home,mates,others,holder=false,blocked=new Set()){
+ if(!staggered(home,mates))return home;
+ const from=at(cornerOfHome(home)),distance=c=>{const p=at(cornerOfHome(c));return (p.x-from.x)**2+(p.y-from.y)**2;};
+ const options=mates.filter(h=>homeGap(home,h)===2).flatMap(h=>sideHomes(h,others,holder,blocked));
+ return options.filter(c=>c!==null&&zone(c)===zone(home)&&homeGap(home,c)<=2).sort((a,b)=>distance(a)-distance(b)||a-b)[0]??null;
+}
 // A newcomer goes to one of the emptiest sectors, so nobody is crowded into a
 // corner. Inside it the lair stands where it leaves the most room for the next.
 export function pickHome(homes,random){

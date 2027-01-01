@@ -19,7 +19,7 @@ import {CIRCLE,circlePay,GIFTS,parsePack} from "../../../release/clan-empire-pre
 import {CLAN,CLAN_TASKS,GIVE} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
-import {zone,canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
+import {near,staggered,sideBySide,blockOf,moveZone,placesIn,SIZE,zone,canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM,GOODS,SPEED,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
 import {MARKET,cartOf,netOf,parseMarket,roadMs} from "../../../release/clan-empire-preview/market-world.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
@@ -413,7 +413,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(map)return finish(s,{home:map.home});
      const home=pickHome(await tx.lockHomes(FIRST),random);
      if(home===null)throw Error("district_full");
-     return finish({...s,map:newHome(home)},{home});
+     return finish({...s,map:{...newHome(home),aligned:true}},{home});
     }
     if(!map)unavailable();
     if(action==="move"){
@@ -427,11 +427,22 @@ export function createLairService({verifySession,store,random,classicActive=asyn
       const {world}=settleForts(fortWorld(await tx.readForts(true)),now);
       holder=!!world.clan&&world.forts[0].clan===world.clan;
      }
-     if(!canLive(home,holder))unavailable();
-     if(tooClose(home,await tx.lockHomes(districtOf(map))))throw Error("cell_taken");
+     const plot=blockOf(home);
+     if(!moveZone(home,holder)||!plot.free&&!plot.seasonal)unavailable();
+     const district=districtOf(map),others=await tx.lockHomes(district);
+     if(tooClose(home,others))throw Error("cell_taken");
+     const mates=await localMates(tx,home,district,others);
+     if(staggered(home,mates))throw Error("cell_taken");
+     if(plot.seasonal){
+      if(!mates.some(h=>sideBySide(home,h)))unavailable();
+      for(const sector of new Set(plot.cells.map(sectorOf))){
+       const {here,all}=await tx.countHomes(district,sector);
+       if(placesIn(sector,now,openIn(sector,here+1,all+CAPACITY/20)).some(p=>plot.cells.includes(p.cell)))throw Error("cell_taken");
+      }
+     }
      if(paid)await tx.debitCrystals("move:"+requestId,PRICES.move);
      // Free or paid, whoever has just moved leaves the neighbours alone for a while.
-     return finish({...s,map:{...map,home,moved:true,calm:now+MOVE_CALM}},{home});
+     return finish({...s,map:{...map,home,aligned:true,moved:true,calm:now+MOVE_CALM}},{home});
     }
     if(action==="march"){
      const units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)])),point=isLive(id,now)?pointOf(id):null;
@@ -439,6 +450,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      const district=districtOf(map),sector=sectorOf(point.cell),{here,all}=await tx.countHomes(district,sector);
      // The page may be a little behind: a place that has just closed still counts.
      if(!isLive(id,now,openIn(sector,here+1,all+CAPACITY/20)))unavailable();
+     // A seasonal resource slot sleeps while an allied base occupies it.
+     if([map.home,...await tx.lockHomes(district)].some(h=>near(h,point.cell)<2&&blockOf(h).cells.includes(point.cell)))throw Error("place_taken");
      const land=landOf(point.cell),bonus=land&&typeof tx.readForts==="function"?fortBonus(settleForts(fortWorld(await tx.readForts(false)),now).world,land):0;
      const {walk:road,work,energy,chance,loot}=marchOffer(point,map.home,squadPower(units,await lead()),leftToday(map.day,now),total(units),now,bonus);
      if(energy){
@@ -558,21 +571,69 @@ export function createLairService({verifySession,store,random,classicActive=asyn
  };
 }
 
-// A snapshot can be stale by the time the character lock is acquired.
-// Only the locked state, database clock and referral claims authorize payment.
-export async function payLairRewards(tx,welcomeDue){
+async function localMates(tx,home,district,others){
+ // Two touching footprints can have their saved cells up to three cells apart.
+ const close=others.filter(h=>near(home,h)<=3);
+ if(!close.length||!tx.readMates||!tx.lockTarget)return [];
+ const keys=new Set(await tx.readMates()),mates=[];
+ if(keys.size)for(const h of close.sort((a,b)=>a-b)){
+  const target=await tx.lockTarget(district,h);
+  if(target&&keys.has(target.row.key))mates.push(h);
+ }
+ return mates;
+}
+// One-off correction in the first district. Identify the three original lots by
+// their occupied squares, since more than one saved cell can represent a lot.
+const anchor=73*SIZE+122;
+const lots=[
+ {name:"BASTET",from:anchor-5,to:anchor-4*SIZE},
+ {name:"WolfQueen",from:anchor-2*SIZE+1,to:anchor-2*SIZE},
+ {name:"-Centurion-",from:anchor,to:anchor}
+];
+export function rowCandidate(map,name){
+ return map&&!map.aligned&&districtOf(map)===FIRST&&lots.slice(0,2).some(l=>l.name===name&&l.from===blockOf(map.home).cells[0]);
+}
+export async function alignLegacyHome(tx,map,army){
+ if(!map||map.aligned||districtOf(map)!==FIRST||army.march||army.strike||army.boss||army.guard||army.fort||army.parts?.length)return map;
+ const {world}=settleForts(fortWorld(await tx.readForts(true)),await tx.serverTime());
+ const name=world.members.get(world.me)?.name;
+ if(!rowCandidate(map,name)||!world.clan||world.forts[0].clan!==world.clan)return map;
+ const others=await tx.lockHomes(FIRST),mates=new Set(await tx.readMates());
+ if((await tx.readStrikes()).length)return map;
+ const occupied=new Map(others.filter(h=>near(h,anchor)<=7).map(h=>[blockOf(h).cells[0],h]));
+ const far=others.filter(h=>near(h,anchor)<=7&&!lots.some(l=>l.name!==name&&[l.from,l.to].includes(blockOf(h).cells[0])));
+ for(const lot of lots){
+  if(!canLive(lot.to,true)||blockOf(lot.to).cells[0]!==lot.to||tooClose(lot.to,far))return map;
+  if(lot.name===name)continue;
+  const cell=occupied.get(lot.from)??occupied.get(lot.to);
+  if(cell===undefined)return map;
+  const target=await tx.lockTarget(FIRST,cell);
+  if(!target||target.row.name!==lot.name||!mates.has(target.row.key))return map;
+ }
+ const home=lots.find(l=>l.name===name).to;
+ if(tooClose(home,others))return map;
+ return {...map,home,aligned:true};
+}
+export async function payLairRewards(tx,welcomeDue,align=false){
  if(!await tx.lockCharacter())return;
  const raw=await tx.readLair(),saved=cleanLair(raw);
  if(!saved)return;
+ let next=raw;
+ if(raw.dust?.e>0)next={...next,dust:saved.dust};
+ if(align){
+  const map=await alignLegacyHome(tx,raw.map,saved.army);
+  if(map!==raw.map)next={...next,map};
+ }
  if(!saved.wallPaid&&settleLair(saved,await tx.serverTime()).levels.wall>0){
   await tx.creditPrize("lair:wall:first",0,WALL_PRIZE);
-  // Keep the command receipt, construction queue and deferred map events intact.
-  await tx.saveLair({...raw,wallPaid:true});
+  next={...next,wallPaid:true};
  }
+ if(next!==raw)await tx.saveLair(next);
  if(welcomeDue&&tx.claimReferral){
   for(const level of [1,5]){
    const gift=await tx.claimReferral(null,level);
    if(gift?.claimed===true)await tx.creditGold("lair:welcome:"+level,GIFTS[level].gold);
   }
  }
+ return next.map?.home!==raw.map?.home;
 }

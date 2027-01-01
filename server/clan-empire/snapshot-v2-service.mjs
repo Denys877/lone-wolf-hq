@@ -1,3 +1,4 @@
+import {rowCandidate} from "./lair/service.mjs";
 import {energyRules,energyClock} from "./rules.mjs";
 // Unwired v2 draft adapter; no runtime/edge route or hosted database access.
 import {createHash} from "node:crypto";
@@ -125,10 +126,13 @@ export function createSnapshotV2Service({isAdmin=()=>false,quiet=new Set(),forge
    // A damaged lair must never keep a player out of the rest of the game.
    try{const at=snapshot.character.serverTime;snapshot={...snapshot,lair:lairView(raids?applyStrikes(cleanLair(state.rows[0].state),raids,at,snapshot.wallet.gold):state.rows[0].state,at,snapshot.character.level,combatStats(snapshot.character.totalXp,armyGear(snapshot.inventory.bonuses),result.rows[0].snapshot.character.rules),snapshot.bosses,{map,bosses,clans,...(raids?{threats:threatsOf(raids,at),defense:s=>defenseView(s,guardRows(guards??[]),at),...(guards?{guards:s=>guardsView(s,guardRows(guards),at)}:{})}:{})})};}
    catch{console.error("LAIR_STATE_INVALID");}
+   const army=lairState.army;
+   const align=map&&clans&&guards&&!guards.length&&rowCandidate(lairState.map,snapshot.character.nickname)&&
+    !army?.march&&!army?.strike&&!army?.guard&&!army?.boss&&!army?.fort&&!army?.parts?.length;
    if(!reconciled&&reconcileLair&&!quiet.has(proof)&&snapshot.lair?.founded&&
-      (lairState.welcomeDue===true||snapshot.lair.wall.level>0&&!lairState.wallPaid)){
+      (align||lairState.dust?.e>0||lairState.welcomeDue===true||snapshot.lair.wall.level>0&&!lairState.wallPaid)){
     try{
-     await reconcileLair(proof,lairState.welcomeDue===true);
+     await reconcileLair(proof,lairState.welcomeDue===true,!!align);
      // Read the committed wallet, including a concurrent payment from another device.
      return read(proof,true);
     }catch(error){

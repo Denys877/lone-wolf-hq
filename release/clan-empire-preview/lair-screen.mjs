@@ -60,7 +60,7 @@ export function renderLair(root,options){
  }
  const ward=levels.barracks>0&&Array.isArray(a?.ward);
  if(l.founded&&l.dust){
-  const row=add("div",undefined,"lair-dust");add("span","🌙 "+t.dust+": "+DUST_IDS.filter(id=>id!=="e"||l.dust.e).map(id=>dustDuration(id,t)+" ×"+(l.dust[id]??0)).join(" · "),"",row);
+  const row=add("div",undefined,"lair-dust");add("span","🌙 "+t.dust+": "+DUST_IDS.map(id=>dustDuration(id,t)+" ×"+(l.dust[id]??0)).join(" · "),"",row);
   if(l.dust.day)button(t.take+" · +2","dust-day",false,row);
  }
  const frame=add("div",undefined,"lair-scene");pan=add("div",undefined,"lair-pan",frame);

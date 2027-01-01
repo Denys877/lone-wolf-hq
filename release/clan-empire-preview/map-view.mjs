@@ -1,5 +1,5 @@
 import {wolfName,worldWolf,worldLabel} from "./map-world.mjs";
-import {fallen,strikeHurt,BOSS_SPOTS,bossCell,SECTORS,SIZE,GREEN,RED,HALF,moveZone,fitHome,blockOf,placesIn,openIn,tooClose,isLive,sectorOf,near,goneAt,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeLoad,strikeWalk} from "./map-world.mjs";
+import {fallen,strikeHurt,BOSS_SPOTS,bossCell,SECTORS,SIZE,GREEN,RED,HALF,moveZone,fitHome,alignedHome,sideHomes,blockOf,placesIn,openIn,tooClose,isLive,sectorOf,near,goneAt,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeLoad,strikeWalk} from "./map-world.mjs";
 import {underAttack,shieldOf,hides,drawAlarm,drawAssault,drawBlaze,drawRain,drawReflect,drawRing,drawDome,drawSiege} from "./map-battle.mjs";
 import {createHomes,lookOf,wideHome,tallHome} from "./map-homes.mjs";
 import {createSquads,marchPose,drawDust,drawMark,packOf,showing,veil,workOf} from "./map-squads.mjs";
@@ -167,12 +167,17 @@ export function progress(m,now){
  return {k:Math.max(0,1-(now-m.leave)/Math.max(1,m.end-m.leave)),back:true};
 }
 // A palace holder may also start a paid move directly from yellow ground.
-export function movePick(cell,others,{holder,choosing,first,tied}){
+export function movePick(cell,others,{holder,choosing,first,tied,mates=[],blocked=new Set()}){
  const war=landOf(cell);
  if(war&&!moveZone(cell,holder))return {war,...(choosing?{choosing:true}:{})};
  if(!war&&!choosing&&!first)return null;
  if(tied)return {choose:true};
- const fit=fitHome(cell,others,holder);
+ for(const mate of mates)if(near(cell,mate)<=3){
+  const exact=sideHomes(mate,others,holder,blocked).find(c=>c!==null&&blockOf(c).cells.includes(cell));
+  if(exact!==undefined)return {cell:exact,free:true};
+ }
+ const raw=fitHome(cell,others,holder);
+ const fit=raw===null?null:alignedHome(raw,mates,others,holder,blocked);
  if(fit!==null)return {cell:fit,free:true};
  if(!war&&!choosing&&!canLive(cell,holder))return null;
  return canLive(cell,holder)?{choose:true,close:true}:{choose:true,bad:true};
@@ -297,8 +302,9 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
   if(!world||!view||!w)return [];
   const now=clock(),taken=new Set(world.closed.filter(c=>c[1]>now).map(c=>c[0])),busy=new Set(players().filter(p=>p.march?.leave>now).map(p=>p.march.p)),seen=area0(1);
   if(march())taken.add(march().p);
+  const occupied=new Set(players().flatMap(p=>blockOf(p.home).cells));
   return [...sectorsIn(seen).flatMap(s=>placesIn(s,now,openAt(s))).filter(p=>!taken.has(p.id)&&!busy.has(p.id)),...[...busy].map(pointOf),...world.closed.filter(c=>c[1]>now&&!busy.has(c[0])).map(c=>({...pointOf(c[0]),spent:c[1]}))]
-   .filter(p=>{const {x,y}=at(p.cell);return x>=seen.x0&&x<=seen.x1&&y>=seen.y0&&y<=seen.y1;}).map(p=>({...p,...middle(p.cell)}));
+   .filter(p=>{const {x,y}=at(p.cell);return !occupied.has(p.cell)&&x>=seen.x0&&x<=seen.x1&&y>=seen.y0&&y<=seen.y1;}).map(p=>({...p,...middle(p.cell)}));
  }
  const wake=()=>{dirty=true;if(!frame&&shown())frame=win.requestAnimationFrame(paint);};
  const loadPic=(name,done)=>{const i=doc.createElement("img");i.onload=()=>{done?.(i);wake();};i.src=new URL("./assets/map/"+name+".webp",import.meta.url).href;return i;};
@@ -766,7 +772,19 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   const clan=facing()?.clan,cell=picked.cell,line=add("p","","world-facts world-clan");
   if(clan)line.append(crestNode(doc,clan.crest));
   add("span",clan?f.clan+" «"+clan.name+"»":f.none,"",line);
-  if(clan?.mine)add("p",f.mate);
+  if(clan?.mine){
+   add("p",f.mate);
+   if(!tied()&&(!own().moved||price())){
+    const others=world.players.filter(p=>!p.me).map(p=>p.home);
+    const slots=sideHomes(cell,others,holder(),new Set(spots().map(p=>p.cell)));
+    add("p",sv.move,"world-facts");
+    const row=add("div",undefined,"world-two");
+    slots.forEach((home,i)=>{
+     const arrow=["↑","↓","←","→"][i];
+     row.append(button(arrow+(home===null?"":" "+spell(home)),()=>pick({cell:home,free:true}),busy||home===null||home===own().home));
+    });
+   }
+  }
   else if(!clan&&["leader","officer"].includes(world.clan.role))button(f.call,()=>{pick(null);void order("clan-invite:"+cell).then(why=>{refusal=why??"";tick();});},busy);
  }
  function neighbour(add,button,order,busy){
@@ -916,7 +934,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   const things=[...[...spots(),...(holds()?strongholds:[]),bossNow()].map(p=>({...p,s:p.id?wideOf(p):size[p.kind]??1152})),...players().map(p=>({...heart(p.home),cell:p.home,name:p.name,level:p.level,...(p.me?{me:true}:{}),s:wideHome(p.level),up:tallHome(p.level)}))];
   // While a new place is being chosen, free land behind a tall neighbour can be tapped too.
   const cell=placeOf(x,y),others=(world?.players??[]).filter(p=>!p.me).map(p=>p.home);
-  const target=movePick(cell,others,{holder:holder(),choosing,first:own()?.moved===false,tied:tied()});
+  const target=movePick(cell,others,{blocked:new Set(things.filter(p=>p.id).map(p=>p.cell)),mates:(world?.mates??[]).map(p=>p.home),holder:holder(),choosing,first:own()?.moved===false,tied:tied()});
   if(choosing&&target?.free&&!blockOf(own().home).cells.includes(cell)&&!things.some(p=>p.id&&p.cell===cell)){pick(target);return;}
   const hit=things.filter(p=>Math.abs(p.x-x)<p.s*.5&&(p.fort?y<keep.y1&&y>p.y-520:y<p.y+66&&y>p.y+40-(p.up?p.up*.9+30:p.s*.85))).sort((a,b)=>!!b.id-!!a.id||b.y-a.y)[0];
   if(hit){const {cell,id,kind,name,level,me,fort,spent}=hit;pick({cell,id,kind,name,level,me,...(spent?{spent}:{}),...(fort?{fort}:{})});return;}

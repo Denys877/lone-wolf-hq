@@ -99,8 +99,8 @@ export function cleanLair(raw){
  if(raw.locks!==undefined&&(typeof raw.locks!=="string"||!/^([0-9a-f]{8}){1,29}$/.test(raw.locks)))throw Error("invalid_lair_state");
  // Messages of the bot about raids: the language and the private chat of the owner.
  if(raw.bell!==undefined&&(!plain(raw.bell)||!BELLS.includes(raw.bell.l)||!/^[1-9][0-9]{0,15}$/.test(raw.bell.to??"")))throw Error("invalid_lair_state");
- cleanPaths(raw.paths);cleanDust(raw.dust);cleanHaste(raw.haste);cleanGifts(raw.gifts);
- return {...raw,levels:{...raw.levels,barracks,wall,market},army:cleanArmy(raw.army),map:cleanMap(raw.map)};
+ cleanPaths(raw.paths);const dust=cleanDust(raw.dust);cleanHaste(raw.haste);cleanGifts(raw.gifts);
+ return {...raw,...(dust?{dust}:{}),levels:{...raw.levels,barracks,wall,market},army:cleanArmy(raw.army),map:cleanMap(raw.map)};
 }
 // The level of the clan is read from the database with the lair; without a clan it is zero.
 export const buildMs=(s,ms)=>Math.round(quicker(s,"builder",ms)*(100-clanPerks(s.clanLevel).build)/100);

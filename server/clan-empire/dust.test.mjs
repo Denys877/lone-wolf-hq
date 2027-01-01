@@ -49,16 +49,16 @@ test("dust hurries training and feathers heal everybody in the infirmary; a fini
  const cmd="haste:feather:"+(T+3*H),id=randomUUID(),first=await w.act(cmd,id);
  assert.deepEqual(await w.act(cmd,id),first);
  await assert.rejects(w.act(cmd),/lair_unavailable/);
- assert.deepEqual([first.end,w.lair.haste.feather,w.lair.haste.horn,w.lair.dust.h],[T+2*H,1,3,9]);
+ assert.deepEqual([first.end,w.lair.haste.feather,w.lair.haste.horn,w.lair.dust.h],[T+2*H,1,3,81]);
  assert.deepEqual([w.lair.army.units.guard,w.lair.army.hurt.map(h=>h.until)],[6,[T+2*H]]);
- await w.act("train:guard:5");const r=await w.act("dust:train:e");assert.deepEqual([r.end,w.lair.army.train,w.lair.army.units.guard],[T,null,11]);
- await w.act("build:barracks:4");await w.act("dust:barracks.4:e");await w.act("dust:barracks.4:e");await w.act("dust:barracks.4:e");assert.deepEqual([w.lair.levels.barracks,w.lair.build,w.lair.dust.e],[4,null,5]);
+ await w.act("train:guard:5");const r=await w.act("dust:train:h");assert.deepEqual([r.end,w.lair.army.train,w.lair.army.units.guard],[T,null,11]);
+ await w.act("build:barracks:4");for(let i=0;i<24;i++)await w.act("dust:barracks.4:h");assert.deepEqual([w.lair.levels.barracks,w.lair.build,w.lair.dust.h,w.lair.dust.e],[4,null,56,undefined]);
  assert.ok(validateLair(lairView(cleanLair(w.lair),w.now,100)));
 });
 test("the map gives dust from level three, a little a day; the boss more for a better result",()=>{
  let s=lair();assert.equal(foundDust(s,2,T).gain,null);let sum=0;for(let i=0;i<9;i++){const f=foundDust(s,4,T);s=f.state;sum+=f.gain?.q??0;}assert.equal(sum,DUST_MAP);assert.equal(foundDust(s,3,T+DAY).gain.q,1);
  assert.equal(addDust(s,{q:500}).dust.q,DUST_MAX);assert.equal(dailyDust(dailyDust(s,T),T),null);assert.equal(hurry(s,"heal","q",T),null);
- for(let i=0;i<=5;i++)assert.ok(Object.keys(bossDust(i)).length);assert.match(dustText({q:1,e:2},{h:"ч",m:"мин"}),/15 мин ×1.*8 ч ×2/);
+ for(let i=0;i<=5;i++)assert.ok(Object.keys(bossDust(i)).length);assert.match(dustText({q:1,h:2},{h:"ч",m:"мин"}),/15 мин ×1.*1 ч ×2/);
  for(const bad of [{},{q:1,h:0,e:0},{q:-1,h:0,e:0,day:0,d:0,n:0},{q:100,h:0,e:0,day:0,d:0,n:0}])assert.throws(()=>cleanLair(lair(4,{dust:bad})),/invalid_lair_state/);
 });
 test("moon dust targets every building in either slot without touching the other timer",async()=>{
@@ -69,4 +69,12 @@ test("moon dust targets every building in either slot without touching the other
   await w.act("dust:"+id+"."+w.lair[slot].to+":q");
   assert.deepEqual([w.lair[slot].end,w.lair[other].end,w.lair.dust.q],[T+H-DUST.q,T+H,0],id+" "+slot);
  }
+});
+test("retired dust becomes hours once, even above the purchase cap",async()=>{
+ const w=world(4,{dust:{q:4,h:98,e:2,day:0,d:0,n:0}});
+ assert.equal(w.view().dust.h,114);assert.equal(w.view().dust.e,undefined);
+ await assert.rejects(w.act("dust:train:e"),/invalid_request/);
+ await w.act("dust-day");assert.equal(w.lair.dust.h,114);
+ assert.equal(cleanLair(w.lair).dust.h,114);
+ assert.equal(hurry(w.lair,"train","e",T),null);
 });
