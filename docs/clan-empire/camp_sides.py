@@ -1,4 +1,7 @@
-"""The wide camp: a wing of night forest on each side of a painting of the camp."""
+"""Archival first-pass forest-wing generator (1088 x 1536, mirror-based).
+Do not overwrite the shipped 1408 x 1536 hand-retouched desktop wings with its output.
+The final wings use 384px artistically retouched, feathered overlaps (see SIZES.md).
+"""
 import cv2,numpy as np,random,sys
 from PIL import Image,ImageFilter,ImageDraw
 SC='empire/release/clan-empire-preview/assets/scenes/';W=1024;H=1536;OV=64

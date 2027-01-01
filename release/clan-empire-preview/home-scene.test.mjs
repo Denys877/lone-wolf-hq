@@ -96,17 +96,31 @@ test("the click flash of ordinary buttons never frames an object of the camp",as
 });
 
 test("beside the camp lies more land, fetched only by a screen that has room for it",async()=>{
- const source=await readFile(new URL("camp-scene.mjs",import.meta.url),"utf8"),css=await readFile(new URL("desk.css",import.meta.url),"utf8");
- for(const stage of [0,1,2,3])for(const side of SIDES)await access(new URL("assets/scenes/camp-"+stage+"-"+side+".webp",import.meta.url));
+ const source=await readFile(new URL("camp-scene.mjs",import.meta.url),"utf8"),css=await readFile(new URL("desk.css",import.meta.url),"utf8"),home=await readFile(new URL("home.css",import.meta.url),"utf8");
+ for(const stage of [0,1,2,3])for(const side of SIDES){
+  const art=await readFile(new URL("assets/scenes/camp-"+stage+"-"+side+".webp",import.meta.url));
+  assert.equal(art.toString("ascii",12,16),"VP8X");assert.ok(art[20]&16,"feathered alpha overlap");
+  assert.deepEqual([art.readUIntLE(24,3)+1,art.readUIntLE(27,3)+1],[1408,SCENE.height]);assert.ok(art.length<300*1024,"desktop wing remains lightweight");
+ }
  const asked=[],nodes=[],doc={createElement:tag=>{const n={tag,kids:[],replaceChildren(...k){n.kids=k;}};if(tag==="img")Object.defineProperty(n,"src",{set(v){asked.push(v.split("/").pop());nodes.push(n);}});return n;}};
  const marks={},sides=mountSides({doc,track:{classList:{toggle:(k,on)=>{marks[k]=on;}}},back:{after(){}}});
  // Every upright phone is filled by the painting alone.
  for(const [w,h] of [[320,340],[360,520],[390,640],[430,760]]){sides.at(2);sides.frame(campFrame(w,h));}
- assert.deepEqual(asked,[]);assert.equal(marks["camp-narrow"],false);
+ assert.deepEqual(asked,[]);assert.equal(marks["camp-narrow"],false);assert.equal(marks["camp-wide"],false);
  const wide=campFrame(1440,644);sides.frame(wide);
  assert.deepEqual(asked.sort(),["camp-2-left.webp","camp-2-right.webp"]);assert.equal(marks["camp-narrow"],true);
- nodes[0].onload();assert.equal(marks["camp-narrow"],true);nodes[1].onload();assert.equal(marks["camp-narrow"],false);
+ nodes[0].onload();assert.equal(marks["camp-narrow"],true);assert.equal(marks["camp-wide"],false);nodes[1].onload();assert.equal(marks["camp-narrow"],false);assert.equal(marks["camp-wide"],true);
  sides.frame(wide);assert.equal(asked.length,2);
+ // A resize back to a phone must not cover the original art with the broad feather.
+ sides.frame(campFrame(390,640));assert.equal(marks["camp-wide"],false);assert.equal(marks["camp-narrow"],false);
+ sides.frame(wide);assert.equal(marks["camp-wide"],true);assert.equal(asked.length,2);
+ // Do not show wings of the old stage while the new stage is fetched.
+ sides.at(3);assert.equal(marks["camp-wide"],false);assert.equal(marks["camp-narrow"],true);assert.equal(asked.length,4);
+ nodes[2].onload();assert.equal(marks["camp-wide"],false);
+ sides.at(2);assert.equal(marks["camp-wide"],true);nodes[3].onload();assert.equal(marks["camp-wide"],true);
+ sides.at(3);assert.equal(asked.length,6);assert.equal(marks["camp-wide"],false);
+ nodes[4].onload();nodes[5].onload();assert.equal(marks["camp-wide"],true);
+ assert.match(home,/\.camp-side\{[^}]*width:137\.5%[^}]*display:none/);assert.match(home,/\.camp-wide \.camp-side\{display:block\}/);
  // The land reaches the edges of an ordinary computer screen under the strip of players.
  for(const [w,h] of [[1200,664],[1440,764],[1920,944],[2560,1304]])assert.ok(campFrame(w,h).left<=SCENE.width*campFrame(w,h).scale,w+"x"+h);
  assert.match(css,/body\[data-view=home\][^{]*#camp/);assert.match(source,/sides\.frame\(f\)/);

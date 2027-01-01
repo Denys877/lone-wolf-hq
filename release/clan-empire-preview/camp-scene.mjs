@@ -60,15 +60,20 @@ export function campFrame(width,height){
 export const SIDES=Object.freeze(["left","right"]);
 export function mountSides({doc,track,back}){
  const land=SIDES.map(side=>{const n=doc.createElement("div");n.className="camp-side camp-side-"+side;back.after(n);return {side,n};});
- let stage=null,left=0,asked=null,ready=false;
+ let stage=null,left=0,asked=null,loaded=null,serial=0;
  function draw(){
-  if(left>=96&&stage!==null&&asked!==stage){
-   const mine=asked=stage;let rest=2;
-   const got=land.map(({side,n})=>{const img=doc.createElement("img");img.alt="";img.draggable=false;img.onload=()=>{if(asked!==mine||--rest)return;for(const g of got)g.n.replaceChildren(g.img);ready=true;draw();};img.onerror=()=>{if(asked===mine)asked=null;};img.src=new URL("./assets/scenes/camp-"+mine+"-"+side+".webp",import.meta.url).href;return {n,img};});
+  const wide=left>=96;
+  if(wide&&stage!==null&&loaded!==stage&&asked!==stage){
+   const mine=asked=stage,request=++serial;let rest=2;
+   const got=land.map(({side,n})=>{const img=doc.createElement("img");img.alt="";img.draggable=false;img.onload=()=>{if(serial!==request||stage!==mine||--rest)return;for(const g of got)g.n.replaceChildren(g.img);loaded=mine;draw();};img.onerror=()=>{if(serial===request){asked=null;serial++;}};img.src=new URL("./assets/scenes/camp-"+mine+"-"+side+".webp",import.meta.url).href;return {n,img};});
   }
+  // Corrections overlap the centre, so never show a stale stage or a desktop
+  // wing on a narrow phone (including after a live resize).
+  const ready=wide&&stage!==null&&loaded===stage;
+  track.classList.toggle("camp-wide",ready);
   track.classList.toggle("camp-narrow",left>1&&!ready);
  }
- return Object.freeze({at(value){stage=value;draw();},frame(f){left=f.left;draw();}});
+ return Object.freeze({at(value){if(stage!==value){stage=value;asked=null;serial++;}draw();},frame(f){left=f.left;draw();}});
 }
 export function mountCamp({doc,open,act=()=>{},readFire=null}){
  const root=doc.getElementById("camp");
@@ -185,7 +190,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
    if(!on){calm();plain();fire.hide();wind.hide();moon.hide();guest.hide();hearth.hide();return;}
    // close() stops the observer, and the same camp can be shown again later.
    if(watch&&!watching){watching=true;watch.observe(root);}
-   place=campStage(snapshot.lair);clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){const stage=place;wind.picture("s",null);picture(back,scene,img=>wind.picture("s",img),()=>moon.picture(stage));}sides.at(place);moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag);under.style.backgroundPosition=(place+1)*25+"% 0";choosePit(snapshot.wilds?.pits?.on??"common");fire.show(place);offers.show(snapshot.wilds?.flame,now,state,language,{fire:snapshot.wilds?.fire===true,meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(language);wind.show(place);
+   place=campStage(snapshot.lair);clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){const stage=place;wind.picture("s",null);picture(back,scene,img=>wind.picture("s",img),()=>{moon.picture(stage);sides.at(stage);});}moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag);under.style.backgroundPosition=(place+1)*25+"% 0";choosePit(snapshot.wilds?.pits?.on??"common");fire.show(place);offers.show(snapshot.wilds?.flame,now,state,language,{fire:snapshot.wilds?.fire===true,meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(language);wind.show(place);
    for(const [id,n] of glows){
     if(id==="fire"){shine();continue;}
     const name=["lair","shop","craft"].includes(id)?id+"-"+place:id,box=id==="eyes"?EYES:GLOWS[name];
