@@ -4,7 +4,8 @@ import {moonRoad} from "./moon.mjs";
 export const SIZE=200,CELL_MS=10000,DAY=86400000,HOUR=3600000,ENERGY=10,MIN_MARCH=3;
 // A newcomer is settled GAP cells away from the others when there is room; players may move side by side; a district holds CAPACITY of them.
 export const GAP=4,CAPACITY=1000;
-export const DAILY=Object.freeze({gold:500,wood:800,items:20});
+// Ore has a count of its own, so hides and meat never take its place; items are all the other materials.
+export const DAILY=Object.freeze({gold:500,wood:800,items:20,ore:20});
 const minute=60000;
 // work = time on the spot, rest = how long a place of the first map stays closed.
 // Loot: a fixed find plus a share per carried load; head = gold for every warrior sent; materials: one piece per that many loads.
@@ -197,7 +198,7 @@ export function squadOf(units,bonus){
 // What is left of the daily limit of the map; raids have none of it.
 export function leftToday(day,now){
  const same=day&&day.d===Math.floor(now/DAY);
- return Object.fromEntries(Object.keys(DAILY).map(k=>[k,Math.max(0,DAILY[k]-(same?day[k]:0))]));
+ return Object.fromEntries(Object.keys(DAILY).map(k=>[k,Math.max(0,DAILY[k]-(same?day[k]??0:0))]));
 }
 // When the daily limit begins anew.
 export const nextDay=now=>(Math.floor(now/DAY)+1)*DAY;
@@ -206,8 +207,8 @@ export const headGold=point=>Math.round((KINDS[point.kind].head??0)*RICH[point.l
 // bonus: per cent more on the land of a stronghold of the own clan, within the same daily limit.
 export function marchOffer(point,home,power,left,count,now,bonus=0){
  const k=KINDS[point.kind],rich=RICH[point.level]*(100+bonus)/100,find=([base,share],max)=>Math.min(max,Math.floor((base+power.carry*share)*rich));
- let items=left.items;const materials={};
- for(const [id,n] of Object.entries(k.materials)){const got=Math.min(items,Math.floor(power.carry*rich/n));if(got){materials[id]=got;items-=got;}}
+ const room={ore:left.ore??left.items,items:left.items},materials={};
+ for(const [id,n] of Object.entries(k.materials)){const own=id==="ore"?id:"items",got=Math.min(room[own],Math.floor(power.carry*rich/n));if(got){materials[id]=got;room[own]-=got;}}
  return {walk:moonRoad(walk(home,point.cell),now),work:k.work,energy:k.energy??0,chance:k.fight?odds(power,NEED[point.level]):100,
   loot:{gold:k.head?Math.min(left.gold,Math.floor(count*headGold(point)*(100+bonus)/100)):find(k.gold,left.gold),wood:find(k.wood,left.wood),materials}};
 }

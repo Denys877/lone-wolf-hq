@@ -4,7 +4,7 @@ import {randomUUID} from "node:crypto";
 import {newLair,cleanLair,lairView} from "./lair/rules.mjs";
 import {emptyArmy,squadPower,UNITS,UNIT} from "./lair/army.mjs";
 import {createLairService} from "./lair/service.mjs";
-import {createDistrictMemory,createMapService,parseArea,reopens} from "./lair/map.mjs";
+import {cleanMap,spendDay,createDistrictMemory,createMapService,parseArea,reopens} from "./lair/map.mjs";
 import {districtRows,districtTx,memoryOf} from "./district-fixture.mjs";
 import {movedHome,movedLair,oldPoint} from "./lair/old-map.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
@@ -156,8 +156,8 @@ test("a mine pays for every warrior, whoever is sent",async()=>{
 test("the daily limit of the map holds and returns the next day",()=>{
  const power={attack:9999,defense:9999,carry:9999},left=leftToday(null,T);
  for(const p of placesAt(T)){const {loot,chance}=marchOffer(p,0,power,left,100);assert.ok(loot.gold<=DAILY.gold&&loot.wood<=DAILY.wood&&Object.values(loot.materials).reduce((a,n)=>a+n,0)<=DAILY.items);assert.equal(chance,KINDS[p.kind].fight?95:100);}
- const day={d:Math.floor(T/DAY),gold:500,wood:800,items:20};
- assert.deepEqual(leftToday(day,T),{gold:0,wood:0,items:0});assert.deepEqual(leftToday(day,T+DAY),DAILY);
+ const day={d:Math.floor(T/DAY),gold:500,wood:800,items:20,ore:20};
+ assert.deepEqual(leftToday(day,T),{gold:0,wood:0,items:0,ore:0});assert.deepEqual(leftToday(day,T+DAY),DAILY);
  assert.deepEqual(marchOffer(find("wood"),0,power,leftToday(day,T)).loot,{gold:0,wood:0,materials:{}});
  assert.equal(NEED.length,5);
 });
@@ -298,8 +298,14 @@ test("a lair in a river, on a bridge or on a road steps aside once, by itself an
  const full={...tx,lockCharacter:async()=>true,readLair:async()=>state,saveLair:async v=>{state=v;saved++;},serverTime:async()=>T,readForts:async()=>({me:"a",members:[{k:"a",n:"W",c:"A"}],clans:[],forts:[]})};
  assert.equal(await payLairRewards(full,false,true),true);assert.equal(state.map.home,first);assert.equal(await payLairRewards(full,false,true),false);assert.equal(saved,1);
 });
-test("all materials of the map share one count: after a full load of hides and meat a mine gives gold alone until the next day",()=>{
- const day=d=>({d:Math.floor(T/DAY),gold:148,wood:0,items:DAILY.items,...d}),mine=placesAt(T).find(p=>p.kind==="mine"&&p.level===4),power={attack:210,defense:234,carry:56},offer=(d,now)=>marchOffer(mine,0,power,leftToday(d,now),36,now).loot;
- assert.deepEqual([offer(day(),T).materials,offer(day(),T).gold],[{},216]);assert.deepEqual(offer(day({items:0}),T).materials,{ore:4});
- const next=nextDay(T);assert.ok(next>T&&next-T<=DAY&&next%DAY===0);assert.deepEqual(leftToday(day(),next-1).items,0);assert.equal(leftToday(day(),next).items,DAILY.items);assert.equal(nextDay(next),next+DAY);
+test("ore has a daily count of its own: hides and meat never take its place, and it never passes its limit",()=>{
+ const d=Math.floor(T/DAY),day=x=>({d,gold:148,wood:0,items:DAILY.items,...x}),find=kind=>placesAt(T).find(p=>p.kind===kind&&p.level===4),power={attack:210,defense:234,carry:56},offer=(kind,x,now=T)=>marchOffer(find(kind),0,power,leftToday(x,now),36,now).loot;
+ // A day saved before the change has no ore in it: the whole count is free.
+ assert.deepEqual(offer("mine",day()),{gold:216,wood:0,materials:{ore:4}});assert.deepEqual(offer("beast",day()).materials,{});
+ assert.deepEqual(offer("mine",day({items:0,ore:DAILY.ore})),{gold:216,wood:0,materials:{}});assert.deepEqual(offer("mine",day({ore:DAILY.ore-3})).materials,{ore:3});assert.ok(offer("beast",day({items:0,ore:DAILY.ore})).materials.hide>0);
+ // Ten marches in turn: every kind stops at its own limit.
+ let now=null;for(let i=0;i<10;i++)for(const kind of ["beast","mine"])now=spendDay(now,offer(kind,now),T);
+ assert.deepEqual([now.items,now.ore],[DAILY.items,DAILY.ore]);
+ const next=nextDay(T);assert.ok(next>T&&next-T<=DAY&&next%DAY===0);assert.equal(leftToday(now,next-1).ore,0);assert.deepEqual(leftToday(now,next),DAILY);assert.equal(nextDay(next),next+DAY);
+ const s={home:4040,moved:true,day:now,used:[]};assert.deepEqual(cleanMap(s).day,now);assert.deepEqual(cleanMap({...s,day:day()}).day,day());assert.throws(()=>cleanMap({...s,day:{...now,ore:-1}}));
 });

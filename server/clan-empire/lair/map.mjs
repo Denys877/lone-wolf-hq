@@ -6,7 +6,7 @@ import {ROLES,isBanner} from "../../../release/clan-empire-preview/clan-world.mj
 import {isScout} from "../../../release/clan-empire-preview/fort-world.mjs";
 import {DISTRICTS,FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
 // The player's own part of the world map, kept inside the lair state:
-// {home, moved, calm (no raids by this player until then), day:{d,gold,wood,items}, used, d (the district, the first one when absent)}. The world boss adds boss. Raids add shield (safe until),
+// {home, moved, calm (no raids by this player until then), day:{d,gold,wood,items,ore (absent before the ore had its own count)}, used, d (the district, the first one when absent)}. The world boss adds boss. Raids add shield (safe until),
 // fire (a robbed lair burns until then), struck (the last raid already counted), helped (wounded of the squads that guard this lair, see strikes.mjs), log (recent battles), spy and scout (the palace of another clan, paid with crystals).
 // Who lives where is read from the homes of all players; a place that somebody
 // has set out for is a row of map_taken. "used" belongs to the first small map.
@@ -15,7 +15,7 @@ const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 export function cleanMap(m){
  if(m===undefined||m===null)return null;
  const d=m?.day;
- if(!plain(m)||!isCell(m.home)||typeof m.moved!=="boolean"||m.d!==undefined&&!DISTRICTS.some(x=>x.id===m.d)||d!==null&&(!plain(d)||![d.d,d.gold,d.wood,d.items].every(whole))||
+ if(!plain(m)||!isCell(m.home)||typeof m.moved!=="boolean"||m.d!==undefined&&!DISTRICTS.some(x=>x.id===m.d)||d!==null&&(!plain(d)||![d.d,d.gold,d.wood,d.items,d.ore??0].every(whole))||
   ![m.shield??0,m.struck??0,m.calm??0,m.fire??0].every(whole)||!Array.isArray(m.log??[])||(m.log??[]).length>8||!(m.log??[]).every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&[e.at,e.wood,e.hurt,e.traps??0,e.help??0].every(whole))||m.helped!==undefined&&(!plain(m.helped)||!Object.values(m.helped).every(whole))||
   m.boss!==undefined&&m.boss!==null&&!isBossRecord(m.boss)||m.spy!==undefined&&m.spy!==null&&!isSpy(m.spy)||m.scout!==undefined&&!isScout(m.scout)||
   !Array.isArray(m.used)||m.used.length>20||!m.used.every(u=>Array.isArray(u)&&u.length===2&&pointOf(u[0])&&whole(u[1])))throw Error("invalid_lair_state");
@@ -26,8 +26,8 @@ export const newHome=home=>({home,moved:false,day:null,used:[]});
 // A taken place is gone for the rest of its wave.
 export const reopens=m=>goneAt(m.p)||m.leave+KINDS[pointOf(m.p).kind].rest;
 export function spendDay(day,loot,now){
- const d=Math.floor(now/DAY),old=day?.d===d?day:{gold:0,wood:0,items:0};
- return {d,gold:old.gold+loot.gold,wood:old.wood+loot.wood,items:old.items+Object.values(loot.materials).reduce((a,n)=>a+n,0)};
+ const d=Math.floor(now/DAY),old=day?.d===d?day:{gold:0,wood:0,items:0},{ore=0,...rest}=loot.materials;
+ return {d,gold:old.gold+loot.gold,wood:old.wood+loot.wood,items:old.items+Object.values(rest).reduce((a,n)=>a+n,0),ore:(old.ore??0)+ore};
 }
 const isMarch=m=>plain(m)&&pointOf(m.p)&&[m.start,m.there,m.leave,m.end].every(whole);
 const isMove=k=>plain(k)&&typeof k.v==="string"&&isCell(k.home)&&[k.start,k.there,k.leave,k.end].every(whole);
