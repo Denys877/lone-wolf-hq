@@ -242,6 +242,8 @@ body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
 @media(prefers-reduced-motion:reduce){.lair-panel .lair-lit{animation:none}}
 .lair-turn:first-of-type{left:4px}.lair-turn:last-of-type{right:4px}
 .lair-panel .lair-turn:disabled{visibility:hidden}
+/* A finger turns the yard itself; the arrows are for a mouse. */
+@media not all and (hover:hover) and (pointer:fine){body[data-view] .lair-panel .lair-turn{display:none}}
 .lair-fire{position:absolute;left:49.8%;top:48.5%;width:28%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#ffb44a55,#e8792b1f 45%,#e8792b00 70%);pointer-events:none;animation:lair-fire 2.6s ease-in-out infinite alternate}
 @keyframes lair-fire{0%{opacity:.35}40%{opacity:.85}65%{opacity:.55}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.lair-fire{animation:none}}
