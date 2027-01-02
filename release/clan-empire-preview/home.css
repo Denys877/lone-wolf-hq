@@ -380,14 +380,15 @@ body[data-players-folded]{--pl-bar:0px}
 .pl-empty{align-self:center;flex:1 1 200px;min-width:200px;margin:0;color:#b9b2a5;font-size:.875rem;line-height:1.3}
 .pl-low{display:flex;gap:4px;padding:4px 8px 0}
 .pl-folded{border-color:#0000!important;background:#060608!important}.pl-folded>:not(.pl-fold){display:none}
-.pl-fold{position:absolute;inset-inline-end:8px;bottom:100%;width:56px;height:32px;margin:0;padding:0;border:1px solid #4a4650;border-bottom:0;border-radius:12px 12px 0 0;background:#0d0c10;-webkit-tap-highlight-color:transparent}
+.pl-fold{position:absolute;inset-inline-end:max(8px,env(safe-area-inset-right));bottom:100%;width:56px;height:32px;margin:0;padding:0;border:1px solid #4a4650;border-bottom:0;border-radius:12px 12px 0 0;background:#0d0c10;-webkit-tap-highlight-color:transparent}
 .pl-fold::before{content:"";position:absolute;inset:-12px 0 0}
 .pl-fold::after{content:"";position:absolute;inset:0;background:url(./assets/players/arrow.webp) center/16px auto no-repeat;transform:rotate(-90deg);filter:brightness(1.7)}
 .pl-folded .pl-fold::after{transform:rotate(90deg)}
 body:has(#camp .camp-card:not([hidden])) .pl-fold{display:none}
 @media (max-height:600px) and (min-width:640px){
 body:not([data-players-folded]){--pl-bar:56px}
-#home-players:not(.pl-folded){display:flex;flex-direction:row-reverse;align-items:start;max-width:none;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+#home-players{max-width:none}
+#home-players:not(.pl-folded){display:flex;flex-direction:row-reverse;align-items:start;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 #home-players .pl-row{flex:1 1 0;min-width:0;padding:0 4px}
 #home-players .pl-low{flex:0 1 auto;max-width:none;margin:0;padding:4px 0 0;padding-inline-start:8px}
 #home-players.pl-search .pl-low{flex:1 1 0}
