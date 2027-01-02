@@ -17,7 +17,7 @@ test("round down each resource independently",()=>{
 for(const first of [true,false])for(const win of [true,false]){
  test("raid settlement: defender first="+first+", win="+win,async()=>{
   let me=lair(6),other=lair(15),victimGold=107,ownGold=1;
-  const strike={...squad,roll:win?0:9999},rows=[{name:"A",strike}];
+  const strike={...squad,attack:win?80:1},rows=[{name:"A",strike}];
   me.army.strike=strike;
   const tx={
    lockCharacter:()=>({state:{totalXp:0},rules:DEFAULT_RULES}),readLair:()=>me,serverTime:()=>strike.end,

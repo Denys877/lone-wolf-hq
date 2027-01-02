@@ -18,9 +18,10 @@ function world(clans){
  const w={now:T,rows:[1,2,3,4].map(id=>({id,state:{}})),clans:[{id:A,name:"Серые",crest:1,gold:0,wood:0},{id:B,name:"Reds",crest:2,gold:0,wood:0}],locks:0};
  w.raw=p=>structuredClone({me:p?.key,clan:p?.clan??null,forts:w.rows,clans:w.clans.map(({id,name,crest})=>({id,name,crest})),members:w.players.filter(o=>o.clan).map(o=>({k:o.key,c:o.clan,n:o.name}))});
  w.players=clans.map((clan,i)=>{
-  const p={key:randomUUID(),clan,name:"W"+i,energy:100,lair:{...newLair(T),levels:{den:3,sawmill:1,store:1,barracks:5},army:{...emptyArmy(),units:{scout:0,guard:20,fang:20}},map:{home:cells[i*7],moved:true,day:null,used:[]}}};
+  const p={key:randomUUID(),clan,name:"W"+i,energy:100,crystals:60,lair:{...newLair(T),levels:{den:3,sawmill:1,store:1,barracks:5},army:{...emptyArmy(),units:{scout:0,guard:20,fang:20}},map:{home:cells[i*7],moved:true,day:null,used:[]}}};
   const tx={lockCharacter:async()=>({state:{totalXp:0,health:100,healthAt:T,energy:p.energy,energyAt:w.now},rules:DEFAULT_RULES}),serverTime:async()=>w.now,readLair:async()=>structuredClone(p.lair),
    saveLair:async v=>{assert.ok(JSON.stringify(v).length<4096);p.lair=JSON.parse(JSON.stringify(v));},saveState:async s=>{p.energy=s.energy;},readEquipmentBonuses:async()=>({strength:0,defense:0,endurance:0}),
+   debitCrystals:async(_,n)=>{if(p.crystals<n)throw Error("insufficient_crystals");p.crystals-=n;},
    ...districtTx(w,p),readForts:async lock=>{if(lock)w.locks++;return w.raw(p);},
    saveForts:async({forts,income})=>{assert.equal(forts.length,4);w.rows=JSON.parse(JSON.stringify(forts));for(const i of income){const c=w.clans.find(x=>x.id===i.c);c.gold+=i.gold;c.wood+=i.wood;}}};
   if(w.closed)delete tx.readForts;
@@ -196,7 +197,9 @@ test("the report tells both clans who fought, with what strength and what it cos
  const w=world([A,A,B,null]),[a,a2,b,c]=w.players;await a.act("fort-send:1:"+all);a.arrive();
  let r=a.view().list[0].log[0].report;assert.deepEqual([r.side,r.foe,r.n,r.duels.length,r.duels[0].d,r.duels[0].won],["atk",null,40,1,FORT.guards,true]);
  await a2.act("fort-send:1:0.3.0");a2.arrive();w.now=a.view().list[0].truce;await b.act("fort-send:1:0.20.10");b.arrive();
- r=b.view().list[0].log[0].report;assert.equal(r.side,"atk");assert.equal(r.foe,"Серые");assert.deepEqual(r.duels.map(d=>[d.name,d.won]),[["W0",false],["W1",false]]);assert.ok(r.a>=180&&r.a<=r.d);assert.deepEqual([r.d,r.hurt,r.dead,r.force],[r.duels[0].d+r.duels[1].d,10,5,[{name:"W2",n:30,a:r.a,hurt:10,dead:5}]]);
+ // Whoever was beaten off sees the own squads only; the defenders see both sides.
+ r=b.view().list[0].log[0].report;assert.deepEqual([r.side,r.foe,r.hidden,r.duels,r.left,r.d,r.rest],["atk","Серые",true,[],0,undefined,undefined]);assert.deepEqual([r.hurt,r.dead,r.force],[10,5,[{name:"W2",n:30,a:r.a,hurt:10,dead:5}]]);
+ {const own=a.view().list[0].log[0].report;assert.equal(own.hidden,undefined);assert.deepEqual(own.duels.map(d=>[d.name,d.won]),[["W0",false],["W1",false]]);assert.ok(r.a>=180&&r.a<=own.d);assert.equal(own.d,own.duels[0].d+own.duels[1].d);}
  assert.equal(a.view().list[0].log[0].report.side,"def");assert.equal(a.view().list[0].log[0].report.left,2);assert.equal(c.view().list[0].log[0].report,undefined);assert.ok(isForts(b.view())&&isForts(c.view()));
  const text=JSON.stringify([a.view(),b.view()]);for(const p of w.players)assert.ok(!text.includes(p.key));for(const id of [A,B])assert.ok(!text.includes(id));
  const home=b.view().me.at;w.now=home;const out=await b.act("fort-home");assert.deepEqual([out.wounded+(out.dead??0)>=r.hurt,out.dead],[true,r.dead]);
@@ -308,10 +311,36 @@ test("wounds follow the strength of the enemy, never pass the most and wear a pa
  const waves=Array.from({length:12},(_,i)=>({k:"w"+i,c:A,a:600,there:T+i*10*MINUTE})),f=hold({clan:B,squads:[{c:B,d:750}],coming:waves}).at(T+3*HOUR).forts[0];assert.equal(f.clan,A);assert.deepEqual(f.log.filter(e=>e.c===A).map(e=>e.won).reverse().slice(0,3),[false,false,true]);
  const held=hold({clan:B,squads:[{c:B,d:3000}],coming:Array.from({length:12},(_,i)=>({k:"w"+i,c:A,a:1190,there:T+i*10*MINUTE}))}).at(T+3*HOUR).forts[0];assert.equal(held.squads[0].b,FORT.hurt.most);assert.equal(held.clan,B);assert.equal(held.log.length,8);
  // Squads saved before this rule count five per cent for each of their fights.
- const old=hold({clan:B,squads:[{c:B,d:200,f:3}]});assert.equal(fortsView(old.raw([{id:1,state:old.state}]),T).list[0].squads[0].defense,170);
+ const old=hold({clan:A,squads:[{c:A,d:200,f:3}]});assert.equal(fortsView(old.raw([{id:1,state:old.state}]),T).list[0].squads[0].defense,170);
 });
 test("a siege of a hundred squads still leaves a small row, and the report names the strongest",()=>{
  const army=(c,n,k)=>Array.from({length:n},(_,i)=>({k:k+i,c,a:10+i,d:10+i,there:T+i}));
  const f=hold({clan:B,squads:army(B,100,"d").map(({there,...s})=>s),coming:army(A,100,"a")}).at(T+HOUR).forts[0],{id,...state}=f,log=f.log[0];
  assert.deepEqual([log.force.length,log.more,log.duels.length,log.rest,log.force[0].name,log.duels[0].name],[12,88,12,88,"a99","d99"]);assert.ok(JSON.stringify({...state,log:Array(8).fill(log)}).length<80000);assert.equal(id,1);
+});
+test("who stands in the palace is known to its clan and to paid scouts only",async()=>{
+ const w=world([A,A,B,null]),[a,a2,b,c]=w.players;
+ // The guards of an empty palace are no secret, and nobody pays to see them.
+ assert.deepEqual([b.view().list[0].guards,b.view().list[0].hidden],[FORT.guards,undefined]);await assert.rejects(b.act("fort-spy:"+FORT.scout),/lair_unavailable/);
+ await a.act("fort-send:1:"+all);a.arrive();await a2.act("fort-send:1:0.20.0");const help=a2.lair.army.fort.there;
+ for(const p of [b,c]){const v=p.view(),f=v.list[0],text=JSON.stringify(v.list);assert.ok(isForts(v));assert.deepEqual([f.hidden,f.squads,f.coming,f.owner.name],[true,[],[],"Серые"]);assert.ok(!text.includes("defense")&&!text.includes("W1"),text);}
+ assert.deepEqual([a.view().list[0].hidden,a.view().list[0].squads.length,a.view().list[0].coming.length],[undefined,1,1]);
+ // The price must be the one the page has shown, and it is paid once for one answer.
+ for(const bad of ["fort-spy:"+(FORT.scout-1),"fort-spy:0"])await assert.rejects(b.act(bad),/lair_unavailable/,bad);for(const bad of ["fort-spy","fort-spy:025","fort-spy:25:1","fort-spy:-25"])await assert.rejects(b.act(bad),/invalid_request/,bad);
+ assert.equal(b.crystals,60);const id=randomUUID(),paid=await b.act("fort-spy:"+FORT.scout,id);assert.deepEqual(await b.act("fort-spy:"+FORT.scout,id),paid);assert.equal(b.crystals,60-FORT.scout);
+ const shown=validateLair(lairView(b.lair,w.now,1,undefined,undefined,{map:true,threats:[]})).map.scout,real=a.view().list[0].squads;assert.deepEqual(shown,{at:w.now,clan:"Серые",n:1,wolves:40,defense:real[0].defense});
+ // A later look costs again and sees the help that has come.
+ w.now=help;await b.act("fort-spy:"+FORT.scout);assert.deepEqual([b.lair.map.scout.n,b.lair.map.scout.wolves,b.crystals],[2,60,60-2*FORT.scout]);
+ const before=JSON.stringify(b.lair);await assert.rejects(b.act("fort-spy:"+FORT.scout),/insufficient_crystals/);assert.equal(JSON.stringify(b.lair),before);
+ // Not for the own palace, nor without a clan or with a small lair.
+ for(const p of [a,c])await assert.rejects(p.act("fort-spy:"+FORT.scout),/lair_unavailable/);
+ b.crystals=60;b.lair.levels.den=2;await assert.rejects(b.act("fort-spy:"+FORT.scout),/lair_unavailable/);b.lair.levels.den=3;assert.equal(b.crystals,60);
+ // It is forgotten after a day.
+ w.now+=HOUR;await b.act("herald:uk");assert.ok(b.lair.map.scout);w.now+=24*HOUR;await b.act("herald:ru");assert.equal(b.lair.map.scout,undefined);
+});
+test("the card of the palace counts with what the scouts saw until the palace changes hands",async()=>{
+ const {oddsText,scoutOf}=await import("../../release/clan-empire-preview/fort-view.mjs"),f={owner:{name:"Reds"},log:[{at:5,won:true},{at:20,won:false}]},seen={at:10,clan:"Reds",n:1,wolves:5,defense:300};
+ assert.equal(scoutOf(f,seen),seen);assert.equal(scoutOf({...f,log:[{at:11,won:true}]},seen),null);assert.equal(scoutOf({...f,owner:{name:"Blues"}},seen),null);assert.equal(scoutOf({...f,owner:null},seen),null);assert.equal(scoutOf(f,undefined),null);
+ assert.match(oddsText("ru",200,300,101),/200 \+ 101 = 301 · 🛡 300 · сил хватит/);assert.match(oddsText("ru",300,300),/300 · 🛡 300 · сил мало/);
+ for(const l of ["ru","uk","en","fr","zh","ar"])assert.match(oddsText(l,300),/🛡 \? · \S/u);
 });

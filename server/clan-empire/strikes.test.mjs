@@ -9,11 +9,11 @@ import {applyStrikes,defenders,threatsOf,woodAtRisk} from "./lair/strikes.mjs";
 import {districtRows,districtTx,freeCells,memoryOf} from "./district-fixture.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
-import {TRAPS_PER,WALL_GUARD,caught,isTrapOrder,raidChance,trapCost} from "../../release/clan-empire-preview/wall-world.mjs";
+import {TRAPS_PER,WALL_GUARD,caught,isTrapOrder,raidForce,trapCost} from "../../release/clan-empire-preview/wall-world.mjs";
 import {COSTS,settleLair} from "./lair/rules.mjs";
 import {isDustOrder} from "../../release/clan-empire-preview/dust-world.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {fallen,strikeHurt,DAILY,STRIKE,strikeWalk,strikeBlock,strikeChance,homeDefense,exposedWood,tooClose} from "../../release/clan-empire-preview/map-world.mjs";
+import {fallen,strikeHurt,DAILY,STRIKE,strikeWalk,strikeBlock,stronger,homeDefense,exposedWood,tooClose} from "../../release/clan-empire-preview/map-world.mjs";
 const T=1800000000000,HOUR=3600000,cells=freeCells();
 const warriors=u=>({...emptyArmy(),units:{scout:0,guard:0,fang:0,...u}});
 // Players on one shared map; every row is read exactly as the SQL does.
@@ -129,7 +129,7 @@ test("a long absence counts several raids in order and the state stays small",as
  b.lair.map.used=Array.from({length:20},(_,i)=>["s"+i+".1.999999",w.now+9*HOUR]);await b.act("found").catch(()=>{});await b.act("spy:"+a.lair.map.home);
 });
 test("the numbers stay fair and the shared map keeps the accounts secret",async()=>{
- assert.deepEqual([strikeChance(100,100),strikeChance(1000,1),strikeChance(1,1000),exposedWood(2500,2500),exposedWood(600,2500)],[50,95,5,562,0]);
+ assert.deepEqual([stronger(100,100),stronger(101,100),stronger(1,1000),exposedWood(2500,2500),exposedWood(600,2500)],[false,true,false,562,0]);
  assert.equal(strikeBlock(5,{level:7,shield:0,busy:false},T),null);
  const w=world({units:{fang:20}},{},{});const [a,b]=w.players;await a.act(hit(b,"0.0.5"));
  const read=createMapService({verifySession:async()=>({provider:"telegram",subject:"7"}),memory:memoryOf(()=>districtRows(w))});
@@ -182,17 +182,23 @@ test("the promised losses: a defeat and a victory of thirty and of a hundred",()
  const lose=n=>fallen(strikeHurt(n,false),false),win=n=>fallen(strikeHurt(n,true),true);
  assert.deepEqual([10,30,60,100].map(lose),[2,6,12,20]);assert.deepEqual([10,30,60,100].map(win),[0,1,2,3]);
 });
+test("strength alone decides a raid, however often it is tried and whatever the old dice say",()=>{
+ const host=cleanLair({...newLair(T-1e7),levels:{...newLair(T-1e7).levels,den:4},army:{...emptyArmy(),units:{scout:0,guard:20,fang:0}},map:newHome(cells[1])}),hold=defenders(host);
+ for(const roll of [0,1,5000,9999])for(const [attack,won] of [[1,false],[hold,false],[hold+1,true],[9*hold,true]]){
+  const s=applyStrikes(host,[{name:"A",guards:[],strike:{there:T,units:{scout:0,guard:0,fang:9},attack,carry:1,roll}}],T+1);assert.equal(s.map.log[0].won,won,roll+" "+attack+" "+hold);
+ }
+});
 test("traps catch raiders before the battle, are spent, and both reports tell",async()=>{
  for(const first of ["victim","raider"]){
   const w=world({units:{fang:12}},{wood:2500,units:{guard:9}}),[a,b]=w.players;b.lair.levels.wall=5;b.lair.traps=10;
   const {spy}=await a.act("spy:"+b.lair.map.home);assert.deepEqual([spy.wall,spy.traps],[5,10]);a.view();
-  await a.act(hit(b,"0.0.12"));const k=a.lair.army.strike,p=raidChance(k.attack,12,spy);assert.ok(p<raidChance(k.attack,12,{...spy,traps:0}));
-  // The chance the page shows is the chance the server counts with.
-  k.roll=100*p;w.now=k.end;if(first==="victim")await b.act("traps:6:7").catch(()=>{});
+  await a.act(hit(b,"0.0.12"));const k=a.lair.army.strike,p=raidForce(k.attack,12,spy.traps);assert.ok(p<raidForce(k.attack,12));
+  // The strength the page shows is the strength the server counts with: one short of the lair, then one more.
+  k.attack=Math.ceil(spy.defense*12/8);assert.equal(stronger(raidForce(k.attack,12,spy.traps),spy.defense),false);w.now=k.end;if(first==="victim")await b.act("traps:6:7").catch(()=>{});
   const back=await a.act("regroup");assert.deepEqual([back.won,back.traps,back.wounded,back.dead],[false,4,4,3]);
   assert.deepEqual([b.lair.traps,b.view().map.log[0].traps,a.view().map.log[0].traps],[6,4,4]);{const e=b.view().map.log[0],mine=a.view().map.log[0];assert.ok(e.foes>e.traps&&e.attack>0&&e.defense>0);assert.deepEqual([mine.foes,mine.attack,mine.defense],[undefined,undefined,undefined],"the attacker does not learn the defense");}assert.equal(a.lair.army.units.fang,5);
   const x=world({units:{fang:12}},{wood:2500,units:{guard:9}});Object.assign(x.players[1].lair,{traps:10,levels:{...x.players[1].lair.levels,wall:5}});await x.players[0].act(hit(x.players[1],"0.0.12"));
-  const y=x.players[0].lair.army.strike;y.roll=100*p-1;x.now=y.end;const won=await x.players[0].act("regroup");assert.deepEqual([won.won,won.wounded,won.dead,won.loot.wood<=8*8],[true,4,1,true]);
+  const y=x.players[0].lair.army.strike;y.attack=Math.ceil((spy.defense+1)*12/8);assert.equal(stronger(raidForce(y.attack,12,spy.traps),spy.defense),true);x.now=y.end;const won=await x.players[0].act("regroup");assert.deepEqual([won.won,won.wounded,won.dead,won.loot.wood<=8*8],[true,4,1,true]);
  }
  assert.deepEqual([caught(2,9),caught(3,9),caught(99,4),caught(99,0)],[0,1,4,0]);
 });

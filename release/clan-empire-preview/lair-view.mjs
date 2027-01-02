@@ -2,7 +2,7 @@ import {sectionDisclosure} from "./inventory-view.mjs";
 import {materialName} from "./materials.mjs";
 import {confirmPay} from "./services.mjs";
 import {isCell,isSpy,pointOf} from "./map-world.mjs";
-import {fortOf} from "./fort-world.mjs";
+import {fortOf,isScout} from "./fort-world.mjs";
 import {isGifts,isHaste,dustDuration,DUST_IDS,SECOND_DEN,isDust} from "./dust-world.mjs";
 import {WALL_PRIZE,trapCost} from "./wall-world.mjs";
 import {isPaths} from "./path-world.mjs";
@@ -42,7 +42,7 @@ function army(a){
  need(a.raid===null||plain(a.raid)&&raids.includes(a.raid.id)&&[a.raid.n,a.raid.chance,a.raid.start,a.raid.end].every(int)&&a.raid.end>=a.raid.start&&(a.raid.lead===undefined||leaders.includes(a.raid.lead)));
 }
 function strikes(m){
- need(m.strikes===true&&int(m.shield)&&int(m.fire??0)&&(m.spy===null||isSpy(m.spy))&&Array.isArray(m.threats)&&m.threats.every(t=>plain(t)&&typeof t.name==="string"&&int(t.there))&&
+ need(m.strikes===true&&int(m.shield)&&int(m.fire??0)&&(m.spy===null||isSpy(m.spy))&&(m.scout===undefined||isScout(m.scout))&&Array.isArray(m.threats)&&m.threats.every(t=>plain(t)&&typeof t.name==="string"&&int(t.there))&&
   Array.isArray(m.log)&&m.log.every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&typeof e.in==="boolean"&&[e.at,e.wood,e.hurt,e.dead??0,e.traps??0,e.help??0,e.foes??0,e.attack??0,e.defense??0].every(int))&&
   (m.defense===undefined||plain(m.defense)&&int(m.defense.own)&&int(m.defense.help))&&
   (m.guards===undefined||Array.isArray(m.guards)&&m.guards.every(g=>plain(g)&&typeof g.name==="string"&&int(g.n)&&int(g.there))));

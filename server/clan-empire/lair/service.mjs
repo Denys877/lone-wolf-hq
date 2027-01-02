@@ -13,7 +13,7 @@ import {forget,leading,learn,quicker} from "./paths.mjs";
 import {isPathOrder} from "../../../release/clan-empire-preview/path-world.mjs";
 import {addBlow,bossRecords,bossState,pay as markPaid,rewardFor,roundOf} from "./world-boss.mjs";
 import {parseClan,politeClan} from "./clan.mjs";
-import {hurryFort,allOf,comeHome,fortBonus,setHerald,fortWorld,payments,recall,recallPart,saved as fortRows,sendTo,settleForts,prizeUntil} from "./forts.mjs";
+import {hurryFort,allOf,comeHome,fortBonus,setHerald,fortWorld,payments,recall,recallPart,saved as fortRows,sendTo,settleForts,prizeUntil,scoutFort} from "./forts.mjs";
 import {FORT,FORT_PRIZE,fortOf,fortWalk,landOf} from "../../../release/clan-empire-preview/fort-world.mjs";
 import {CIRCLE,circlePay,GIFTS,parsePack} from "../../../release/clan-empire-preview/invite-world.mjs";
 import {CLAN,CLAN_TASKS,GIVE} from "../../../release/clan-empire-preview/clan-world.mjs";
@@ -27,13 +27,18 @@ import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
 import {setLock,BELLS,ALL_BUILDINGS,LATER,restPause,firstShield,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,buildMs,canTakeMove,giveAway,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
+// A look at the palace is a day old at most, and the first to go when the row of a player (4 KB) gets full.
+const forgetful=(state,now)=>{
+ const seen=state.map?.scout;if(!seen||seen.at===now||now-seen.at<86400000&&Buffer.byteLength(JSON.stringify(state))<3300)return state;
+ const {scout:_,...map}=state.map;return {...state,map};
+};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
 // "raid:PLACE" | "raid:PLACE:COMMANDER" | "recall:START" | "return" | "recruit:COMMANDER" |
 // "spy:CELL" | "strike:CELL:SCOUTS.GUARDS.FANGS" | "regroup" (raids on neighbours) |
 // "disband:SCOUTS.GUARDS.FANGS" (warriors at home leave for good) |
 // "hunt:SCOUTS.GUARDS.FANGS" | "rally" | "trophy:ROUND" (the world boss) |
 // "guard:CELL:SCOUTS.GUARDS.FANGS" | "guard-back" | "guard-home" (a squad in the lair of a clanmate) |
-// "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-part:SCOUTS.GUARDS.FANGS" | "fort-home" | "fort-prize" (the palace) |
+// "fort-send:FORT:SCOUTS.GUARDS.FANGS" | "fort-back" | "fort-part:SCOUTS.GUARDS.FANGS" | "fort-home" | "fort-prize" | "fort-spy:CRYSTALS" (the palace) |
 // "clan-..." (see clan.mjs) | "pack-..." (see invite-world.mjs) |
 // "lock:EIGHT SIGNS:on" | "lock:EIGHT SIGNS:off" (a thing of the backpack) | "bell:LANGUAGE" | "bell:off" (messages of the bot about raids) | "herald:LANGUAGE" | "herald:off" (about the palace of the clan) |
 // "traps:FROM:TO" (traps of the palisade) |
@@ -57,6 +62,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
   const known=!!clan||!!trade||!!buy||!!pack||command==="pack-circles"||command==="found"||command==="rest"||command==="bell:off"||action==="lock"&&/^[0-9a-f]{8}$/.test(id??"")&&["on","off"].includes(level)&&command===`lock:${id}:${level}`||action==="bell"&&BELLS.includes(id)&&command==="bell:"+id||action==="herald"&&(id==="off"||BELLS.includes(id))&&command==="herald:"+id||command==="return"||command==="settle"||command==="collect"||command==="regroup"||command==="rally"||command==="guard-back"||command==="guard-home"||command==="fort-back"||command==="fort-home"||command==="fort-prize"||command==="path-reset"||command==="dust-day"||isDustOrder(String(command))||isHasteOrder(String(command))||isGiftOrder(String(command))||isTrapOrder(String(command))||isPathOrder(String(command))||
    action==="fort-send"&&!!fortOf(Number(id))&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(level??"")&&command===`fort-send:${Number(id)}:${level}`||
    action==="fort-part"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="fort-part:"+id||
+   action==="fort-spy"&&/^\d{1,4}$/.test(id??"")&&command==="fort-spy:"+Number(id)||
    action==="hunt"&&/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){2}$/.test(id??"")&&command==="hunt:"+id||
    action==="trophy"&&/^(0|[1-9]\d{0,5})$/.test(id??"")&&command==="trophy:"+id||
    action==="spy"&&isCell(Number(id))&&command==="spy:"+Number(id)||
@@ -84,7 +90,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    }
    const finish=async(state,extra)=>{
     const result={command,...extra};
-    await tx.saveLair({...state,last:{id:requestId,result}});
+    await tx.saveLair({...forgetful(state,now),last:{id:requestId,result}});
     return result;
    };
    if(action==="found"){
@@ -324,10 +330,10 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const there=now+strikeWalk(map.home,cell),leave=there+STRIKE.fight,end=leave+there-now;
     // The neighbour hears of it once this order is saved, if they asked for it.
     if(tell){let bell=null;try{bell=cleanLair((await tx.lockRival(target.key))?.state)?.bell;}catch(e){if(e?.message!=="invalid_lair_state")throw e;}if(bell)tell({key:target.key,to:bell.to,language:bell.l,there,now});}
-    // Whoever goes to war gives up their own shield.
+    // Whoever goes to war gives up their own shield. Strength decides the raid; roll only keeps a server of the time of dice working.
     return finish({...s,map:{...map,shield:0},
      army:{...army,units:Object.fromEntries(UNITS.map(u=>[u,army.units[u]-units[u]])),
-      strike:{v:target.key,home:cell,name:String(target.name),level:theirLevel,units,start:now,there,leave,end,attack,carry,roll:Math.min(9999,Math.floor(random()*10000)),gold:0,plunder:true,mortal:true}}},{end});
+      strike:{v:target.key,home:cell,name:String(target.name),level:theirLevel,units,start:now,there,leave,end,attack,carry,roll:5000,gold:0,plunder:true,mortal:true}}},{end});
    }
    if(["guard","guard-back","guard-home"].includes(action)){
     if(!s.map||typeof tx.saveGuarded!=="function"||typeof tx.readMates!=="function")unavailable();
@@ -365,6 +371,14 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(s.palace||typeof tx.readForts!=="function"||typeof tx.creditPrize!=="function"||!prizeUntil(settleForts(fortWorld(await tx.readForts(true)),now).world,now))unavailable();
     await tx.creditPrize("palace:first",FORT_PRIZE.gold,FORT_PRIZE.crystals);
     return finish({...s,wood:s.wood+FORT_PRIZE.wood,palace:true},{prize:true});
+   }
+   if(action==="fort-spy"){
+    // Without the price it showed, a page never gets to spend crystals.
+    if(!s.map||typeof tx.readForts!=="function"||Number(id)!==FORT.scout||s.levels.den<FORT.den)unavailable();
+    const scout=scoutFort(settleForts(fortWorld(await tx.readForts(true)),now).world,now);
+    if(!scout)unavailable();
+    await tx.debitCrystals("lair:"+requestId,FORT.scout);
+    return finish({...s,map:{...s.map,scout}},{crystals:FORT.scout});
    }
    if(["fort-send","fort-back","fort-part","fort-home"].includes(action)){
     if(!s.map||typeof tx.readForts!=="function")unavailable();

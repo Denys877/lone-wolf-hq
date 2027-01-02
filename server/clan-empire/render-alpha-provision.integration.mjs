@@ -615,7 +615,7 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  const warned=(await other.readSnapshot()).lair.map;assert.equal(warned.threats.length,1);assert.equal(warned.threats[0].name,initial.character.nickname);
  assert.equal((await mapOf(other)).players.find(p=>p.me).busy,true);assert.ok(!JSON.stringify(await mapOf(other)).includes(account.account_id));
  // Arrival and return a moment ago; one certain victory.
- await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(lair_state,'{army,strike,start}','1'),'{army,strike,there}',to_jsonb($2::bigint)),'{army,strike,leave}',to_jsonb($2::bigint)),'{army,strike,end}',to_jsonb($2::bigint)),'{army,strike,roll}','0') where account_id=$1",[account.account_id,Date.now()-70000]);
+ await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(lair_state,'{army,strike,start}','1'),'{army,strike,there}',to_jsonb($2::bigint)),'{army,strike,leave}',to_jsonb($2::bigint)),'{army,strike,end}',to_jsonb($2::bigint)),'{army,strike,attack}','9999') where account_id=$1",[account.account_id,Date.now()-70000]);
  for(let i=0;i<9&&rung.length<2;i++){await mapOf(other);await new Promise(r=>setTimeout(r,700));}
  assert.equal(rung.length,2);assert.match(rung[1][2],/pillé/);
  // The store keeps a quarter of its room safe, so the neighbour needs more gold than that.
@@ -777,7 +777,7 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
   await owner.unsafe("update clan_empire.forts set state=$2::text::jsonb where id=$1",[r.id,JSON.stringify({...r.state,since:Math.max(0,r.state.since-ms),paid:Math.max(0,r.state.paid-ms),truce:Math.max(0,r.state.truce-ms),coming:back(r.state.coming),squads:back(r.state.squads),gone:back(r.state.gone)})]);}};
  await past(3*3600000+600000,true);await forgotten();rung.length=0;await owner.unsafe("update clan_empire.forts set state=state-'told' where id=1");const seen=await forts(a),same=await forts(other);
  for(let i=0;i<40&&rung.length<2;i++)await new Promise(r=>setTimeout(r,50));
- assert.deepEqual(seen.list.map(f=>f.owner?.name??null),["Ночная стая"]);assert.deepEqual(same.list.map(f=>f.squads.length),seen.list.map(f=>f.squads.length));assert.equal(seen.list[0].squads.length,2);assert.equal(seen.me.phase,"in");
+ assert.deepEqual(seen.list.map(f=>f.owner?.name??null),["Ночная стая"]);assert.deepEqual([same.list[0].hidden,same.list[0].squads,same.list[0].coming],[true,[],[]],"another clan sees no defenders");assert.equal(seen.list[0].hidden,undefined);assert.equal(seen.list[0].squads.length,2);assert.equal(seen.me.phase,"in");
  for(const x of [account.account_id,thirdAccount,otherAccount,ours,theirs])assert.ok(!JSON.stringify(seen).includes(x));
  // The bot tells the whole clan of the taken palace, once, however many read the map; the report is for the clans that fought.
  {const e=seen.list[0].log[0];assert.equal(e.report.side,"atk");assert.equal(e.report.duels[0].won,true);assert.equal(same.list[0].log[0].report,undefined);
@@ -785,6 +785,12 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
   else{assert.deepEqual(rung,[],"too old to tell");await owner.unsafe("update clan_empire.forts set state=state||$1::text::jsonb where id=1",[JSON.stringify({log:[{at:Date.now()-60000,name:"W",clan:"Ночная стая",won:true,c:ours,o:null,foe:null,n:9,a:9,duels:[{d:9,won:true}],left:1}]})]);await forgotten();await forts(a);await forts(third);for(let i=0;i<40&&rung.length<2;i++)await new Promise(r=>setTimeout(r,50));await forgotten();await forts(a);await new Promise(r=>setTimeout(r,200));
    assert.equal(rung.length,2);assert.equal(new Set(rung.map(m=>m[0])).size,2);assert.ok(rung.every(m=>m[2].includes("🏆")));assert.ok((await rows())[0].state.told>0);}
  }
+ // Scouts for crystals: two devices, one payment; the clan inside has nothing to buy.
+ {await unthrottle();await owner.unsafe("insert into clan_empire.wallets(account_id,gold,crystals) values($1,0,0) on conflict do nothing",[otherAccount]);const purse=async()=>Number((await owner.unsafe("select crystals from clan_empire.wallets where account_id=$1",[otherAccount]))[0].crystals),had=await purse();
+  if(had<25){await assert.rejects(other.v04.lair("fort-spy:25",randomUUID()),/insufficient_crystals/);await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:scout',0,25)",[otherAccount]);}const full=await purse();await unthrottle();
+  const scoutId=randomUUID(),two=await Promise.all([other.v04.lair("fort-spy:25",scoutId),other.v04.lair("fort-spy:25",scoutId)]);assert.deepEqual(two[0],two[1]);assert.equal(await purse(),full-25);await unthrottle();await assert.rejects(a.v04.lair("fort-spy:25",randomUUID()),/lair_unavailable/);
+  const {scout}=(await other.readSnapshot()).lair.map;assert.deepEqual([scout.clan,scout.n,scout.wolves,scout.defense],["Ночная стая",2,seen.list[0].squads.reduce((n,s)=>n+s.n,0),seen.list[0].squads.reduce((n,s)=>n+s.defense,0)]);await unthrottle();
+  if(full===had)await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:scout:back',0,25)",[otherAccount]);assert.equal(await purse(),had);}
  // A second squad of the same wolf follows the first and comes home with it.
  await unthrottle();const extra=randomUUID(),more=await Promise.all([a.v04.lair("fort-send:1:0.0.50",extra),b.v04.lair("fort-send:1:0.0.50",extra)]);assert.deepEqual(more[0],more[1]);assert.equal((await a.readSnapshot()).lair.army.more.length,1);await past(3*3600000+600000,true);await forgotten();assert.deepEqual((await forts(a)).mine.map(m=>m.phase),["in","in"]);
  assert.equal((await a.v04.lair("herald:uk",randomUUID())).herald,"uk");assert.equal((await a.readSnapshot()).lair.herald,"uk");await unthrottle();

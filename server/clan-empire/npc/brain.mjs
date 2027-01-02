@@ -1,6 +1,6 @@
 import {CLAN,CLAN_TASKS,HELP,isClanName} from "../../../release/clan-empire-preview/clan-world.mjs";
-import {KINDS,MIN_MARCH,NEED,STRIKE,isLive,marchOffer,near,odds,openIn,placesIn,sectorOf,strikeBlock,strikeChance,strikeWalk,crowdOf} from "../../../release/clan-empire-preview/map-world.mjs";
-import {raidChance,trapCost} from "../../../release/clan-empire-preview/wall-world.mjs";
+import {KINDS,MIN_MARCH,NEED,STRIKE,isLive,marchOffer,near,odds,openIn,placesIn,sectorOf,strikeBlock,strikeWalk,crowdOf} from "../../../release/clan-empire-preview/map-world.mjs";
+import {raidForce,trapCost} from "../../../release/clan-empire-preview/wall-world.mjs";
 import {SKILLS} from "../../../release/clan-empire-preview/path-world.mjs";
 import {breakOf,recipeOf,stepOf,topOf} from "../../../release/clan-empire-preview/forge-world.mjs";
 import {kindOf} from "../../../release/clan-empire-preview/set-world.mjs";
@@ -189,9 +189,10 @@ export function think({wolf,settings,snapshot,map=null,ctx,clan=null,late=false,
    const past=ctx.memory.find(m=>m.home===p.home),anger=past?angerNow(past,now):0,level=levelOfAnger(anger),revenge=settings.revenge&&anger?anger*(wolf.nature==="avenger"?.5:.3):0,bad=past&&past.losses>past.wins?12:0;
    const score=(10+wolf.aggression*.35+revenge-bad-near(p.home,lair.map.home)*.25)*w("strike"),grudge=revenge>8?`, месть (${LEVELS[level][1].toLowerCase()})`:"";
    if(!spy||spy.home!==p.home||spy.at<now-HOUR){if(have.gold>=STRIKE.spy+100)wish("spy",score,`Отправляю разведчиков к логову ${p.name}${grudge}`,{do:"spy",home:p.home,name:p.name,command:"spy:"+p.home});continue;}
-   const squad=units(share),chance=raidChance(attack,sum(squad),spy);
-   if(sum(squad)<MIN_SQUAD||chance<42+wolf.caution*.4){stop.push(`${p.name}: шанс победы ${chance}% слишком мал`);continue;}
-   wish("strike",score+16+(spy.wood>50?6:0),`Нападаю на логово ${p.name}: шанс ${chance}%${grudge}`,{do:"strike",home:p.home,name:p.name,command:`strike:${p.home}:${orderOf(squad)}`});
+   const squad=units(share),force=raidForce(attack,sum(squad),spy.traps);
+   // Strength decides, and the lair may be stronger by the time of arrival: the careful ones want a bigger lead.
+   if(sum(squad)<MIN_SQUAD||force<=spy.defense*(1.02+wolf.caution*.004)){stop.push(`${p.name}: сил мало, ${force} против ${spy.defense}`);continue;}
+   wish("strike",score+16+(spy.wood>50?6:0),`Нападаю на логово ${p.name}: ${force} против ${spy.defense}${grudge}`,{do:"strike",home:p.home,name:p.name,command:`strike:${p.home}:${orderOf(squad)}`});
   }
  }
 }

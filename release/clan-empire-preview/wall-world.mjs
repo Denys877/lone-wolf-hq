@@ -1,4 +1,3 @@
-import {strikeChance} from "./map-world.mjs";
 // The palisade makes the lair harder to raid, and its traps catch raiders
 // before the battle. The same numbers for the server and the page.
 export const WALL_PRIZE=2,WALL_GUARD=6,TRAPS_PER=2,WALL_MAX=5,TRAPS_MAX=TRAPS_PER*WALL_MAX;
@@ -8,6 +7,7 @@ export const trapCost=n=>({gold:TRAP.gold*n,wood:TRAP.wood*n,materials:{ore:TRAP
 export const caught=(squad,traps)=>Math.min(traps,Math.floor(squad/3));
 // What is left of a strength when some of the squad are caught.
 export const uncaught=(power,squad,n)=>Math.floor(power*(squad-n)/Math.max(1,squad));
-export const raidChance=(attack,squad,{defense,traps=0})=>strikeChance(uncaught(attack,squad,caught(squad,traps)),defense);
+// The attack that reaches the gate of a lair with so many traps.
+export const raidForce=(attack,squad,traps=0)=>uncaught(attack,squad,caught(squad,traps));
 // "traps:FROM:TO" names both numbers, so a late press never pays for other traps.
 export function isTrapOrder(c){const m=/^traps:(\d):([1-9]|10)$/.exec(c);return !!m&&Number(m[2])>Number(m[1]);}

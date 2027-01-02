@@ -3,10 +3,11 @@ import {bossView,isBossRecord} from "./world-boss.mjs";
 import {fortsView} from "./forts.mjs";
 import {PALACE,bossCell,bossRound,DAY,KINDS,SIZE,STRIKE,at,crowdOf,goneAt,pointOf,isCell,isSpy,sectorOf} from "../../../release/clan-empire-preview/map-world.mjs";
 import {ROLES,isBanner} from "../../../release/clan-empire-preview/clan-world.mjs";
+import {isScout} from "../../../release/clan-empire-preview/fort-world.mjs";
 import {DISTRICTS,FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
 // The player's own part of the world map, kept inside the lair state:
 // {home, moved, calm (no raids by this player until then), day:{d,gold,wood,items}, used, d (the district, the first one when absent)}. The world boss adds boss. Raids add shield (safe until),
-// fire (a robbed lair burns until then), struck (the last raid already counted), helped (wounded of the squads that guard this lair, see strikes.mjs), log (recent battles) and spy.
+// fire (a robbed lair burns until then), struck (the last raid already counted), helped (wounded of the squads that guard this lair, see strikes.mjs), log (recent battles), spy and scout (the palace of another clan, paid with crystals).
 // Who lives where is read from the homes of all players; a place that somebody
 // has set out for is a row of map_taken. "used" belongs to the first small map.
 const whole=n=>Number.isSafeInteger(n)&&n>=0;
@@ -16,7 +17,7 @@ export function cleanMap(m){
  const d=m?.day;
  if(!plain(m)||!isCell(m.home)||typeof m.moved!=="boolean"||m.d!==undefined&&!DISTRICTS.some(x=>x.id===m.d)||d!==null&&(!plain(d)||![d.d,d.gold,d.wood,d.items].every(whole))||
   ![m.shield??0,m.struck??0,m.calm??0,m.fire??0].every(whole)||!Array.isArray(m.log??[])||(m.log??[]).length>8||!(m.log??[]).every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&[e.at,e.wood,e.hurt,e.traps??0,e.help??0].every(whole))||m.helped!==undefined&&(!plain(m.helped)||!Object.values(m.helped).every(whole))||
-  m.boss!==undefined&&m.boss!==null&&!isBossRecord(m.boss)||m.spy!==undefined&&m.spy!==null&&!isSpy(m.spy)||
+  m.boss!==undefined&&m.boss!==null&&!isBossRecord(m.boss)||m.spy!==undefined&&m.spy!==null&&!isSpy(m.spy)||m.scout!==undefined&&!isScout(m.scout)||
   !Array.isArray(m.used)||m.used.length>20||!m.used.every(u=>Array.isArray(u)&&u.length===2&&pointOf(u[0])&&whole(u[1])))throw Error("invalid_lair_state");
  return m;
 }

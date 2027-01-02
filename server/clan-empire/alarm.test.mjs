@@ -39,12 +39,12 @@ test("the result comes after the battle, once, also when the server has slept",a
  const sent=[],timers=[],looks=[],alarm=createAlarm({post:async(...a)=>{sent.push(a);},look:async(...a)=>{looks.push(a);},clock:()=>T,after:(f,ms)=>timers.push([f,ms])}),there=T+12*60000;
  alarm.coming({key,to:"99",language:"ru",there,now:T},"Клык","proof","7");assert.match(sent[0][2],/Клык.*12 мин/);assert.equal(timers[0][1],12*60000+STRIKE.fight+3000);
  timers[0][0]();await new Promise(r=>setImmediate(r));assert.deepEqual(looks,[["proof","7"]]);
- const world=(now,x={},roll=0)=>({now,players:[{key:"other"},{key,raid:{state:{...lair(1),bell:{l:"ru",to:"99"},...x},strikes:[{name:"Клык",strike:{v:key,name:"B",home:cells[1],level:5,units:{scout:9,guard:0,fang:0},start:T,there,leave:there+60000,end:there+720000,attack:900,carry:90,roll,plunder:true,gold:0}}]}}]});
+ const world=(now,x={},attack=900)=>({now,players:[{key:"other"},{key,raid:{state:{...lair(1),bell:{l:"ru",to:"99"},...x},strikes:[{name:"Клык",strike:{v:key,name:"B",home:cells[1],level:5,units:{scout:9,guard:0,fang:0},start:T,there,leave:there+60000,end:there+720000,attack,carry:90,roll:0,plunder:true,gold:0}}]}}]});
  sent.length=0;alarm.seen(world(there+1000));assert.equal(sent.length,0,"the fight goes on");
  alarm.seen(world(there+70000,{bell:undefined}));assert.equal(sent.length,0,"not asked for");
  alarm.seen(world(there+70000));alarm.seen(world(there+75000));assert.equal(sent.length,1);assert.match(sent[0][2],/ограбил/);assert.equal(sent[0][0],"99");
  const fresh=()=>createAlarm({post:async(...a)=>{sent.push(a);},look(){},clock:()=>T});
- fresh().seen(world(there+70000,{},9999));assert.match(sent[1][2],/отбило/);
+ fresh().seen(world(there+70000,{},1));assert.match(sent[1][2],/отбило/);
  fresh().seen(world(there+3000000));fresh().seen(world(there+70000,{map:{...lair(1).map,struck:there}}));fresh().seen(null);assert.equal(sent.length,2,"too old, already seen by the player, no world");
 });
 test("the whole clan hears of the enemy at the palace and of the end of the battle, each in the own words and once",async()=>{

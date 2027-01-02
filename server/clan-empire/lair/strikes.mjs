@@ -3,7 +3,7 @@ import {leadership} from "./leaders.mjs";
 import {quicker,talent} from "./paths.mjs";
 import {WOOD_CAP,cleanLair,settleLair} from "./rules.mjs";
 import {WALL_GUARD,caught,uncaught} from "../../../release/clan-empire-preview/wall-world.mjs";
-import {fallen,strikeHurt,STRIKE,helpedDefense,homeDefense,strikeChance,exposedWood,strikeLoad} from "../../../release/clan-empire-preview/map-world.mjs";
+import {fallen,strikeHurt,STRIKE,helpedDefense,homeDefense,stronger,exposedWood,strikeLoad} from "../../../release/clan-empire-preview/map-world.mjs";
 // A raid belongs to the row of the attacker until somebody counts it. The
 // neighbour counts it with their next action, or the attacker when the squad
 // is home. Everything that decides it is fixed at departure or read from the
@@ -35,7 +35,7 @@ function* battles(saved,rows,now){
   s=settleLair(s,k.there);
   // The traps snap before the battle, and whoever is caught neither fights nor carries.
   const squad=total(k.units),traps=caught(squad,s.traps??0),left=n=>uncaught(n,squad,traps);
-  const helpers=guardsAt(s,guards,k.there),attack=left(k.attack),defense=guarded(s,helpers),won=k.roll<100*strikeChance(attack,defense),count=total(s.army.units);
+  const helpers=guardsAt(s,guards,k.there),attack=left(k.attack),defense=guarded(s,helpers),won=stronger(attack,defense),count=total(s.army.units);
   const load=strikeLoad(left(k.carry));
   const available=k.plunder?woodAtRisk(s):exposedWood(s.wood,WOOD_CAP[s.levels.store-1]);
   // Split a tight load equally. Spare capacity goes to the other resource.

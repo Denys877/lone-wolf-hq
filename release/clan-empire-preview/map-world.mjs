@@ -223,7 +223,8 @@ export const homeDefense=(level,sum)=>Math.floor(sum*(100+10*level)/100)+15*leve
 // Squads of clanmates in a lair: they count for no more than the lair itself, so help doubles a defense at most.
 export const GUARD=Object.freeze({most:3});
 export const helpedDefense=(own,help)=>own+Math.min(own,help);
-export const strikeChance=(attack,defense)=>Math.max(5,Math.min(95,Math.round(100*attack*attack/(attack*attack+defense*defense))));
+// No luck between wolves: whoever attacks a lair or the palace wins only when stronger. Equal strength holds the walls.
+export const stronger=(attack,defense)=>attack>defense;
 // Share of an attacking squad that is wounded, and share of those wounded that die.
 // Only an attack the player has started kills: never a defence, a hunt or a raid in the woods.
 export const HURT=Object.freeze({won:.15,lost:.4}),DEATH=Object.freeze({won:.25,lost:.5});

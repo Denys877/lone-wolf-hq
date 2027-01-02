@@ -21,7 +21,7 @@ export function palaceReport({doc,add,button,language,e,snapshot,crestOf,again=n
  sideRow({doc,add,to:vs,label:b.from,s:{name:e.name+(e.with?.length?" +"+e.with.length:""),clan:e.clan,crest:crestOf(e.clan),n:r.n},w:b,snapshot});
  sideRow({doc,add,to:vs,label:b.to,s:{name:r.foe,crest:r.foe?crestOf(r.foe):null},w:b,snapshot});
  const list=add("dl",undefined,"fight-facts"),fact=(icon,name,value)=>{const row=add("div",undefined,"",list);add("dt",icon+" "+name,"",row);add("dd",String(value),"",row);};
- fact("⚔️",b.attack,r.a);if(r.d!==undefined)fact("🛡",b.defense,r.d);if(!e.won&&r.foe)fact("🏰",w.left,r.left);
+ fact("⚔️",b.attack,r.a);if(r.hidden)fact("🛡",b.defense,"?");else if(r.d!==undefined)fact("🛡",b.defense,r.d);if(!e.won&&r.foe&&!r.hidden)fact("🏰",w.left,r.left);
  if(r.hurt!==undefined){fact("🩹",b.hurt,r.hurt-r.dead);fact("☠️",b.dead,r.dead);}
  const list1=(title,all,rest,draw)=>{
   add("b",title,"world-facts");const steps=add("ol",undefined,"fight-steps-list");
@@ -33,7 +33,7 @@ export function palaceReport({doc,add,button,language,e,snapshot,crestOf,again=n
  },pain=(x,dead=0)=>(x.hurt>dead?" · 🩹 "+(x.hurt-dead):"")+(dead?" · ☠️ "+dead:"");
  // A battle of whole armies names both of them; an older one was a row of duels.
  if(r.force)list1(b.from,r.force,r.more,x=>[wolfName(x.name),"🐺 "+x.n+" · ⚔️ "+x.a,(e.won?"🏆":"💥 "+w.beaten)+pain(x,x.dead),e.won]);
- list1(r.force?b.to:w.order,r.duels,r.rest,x=>[wolfName(x.name)??w.guard,(x.n?"🐺 "+x.n+" · ":"")+"🛡 "+x.d,(x.won?"💥 "+w.beaten:"🛡 "+w.stood)+pain(x),!x.won]);
+ if(!r.hidden)list1(r.force?b.to:w.order,r.duels,r.rest,x=>[wolfName(x.name)??w.guard,(x.n?"🐺 "+x.n+" · ":"")+"🛡 "+x.d,(x.won?"💥 "+w.beaten:"🛡 "+w.stood)+pain(x),!x.won]);
  if(again)button("👁 "+b.again,again,false,"world-send");
  button("🏰 "+b.keep,back);
 }

@@ -37,6 +37,11 @@ test("no unauthenticated request or local reward fallback",async()=>{
  const client=createV04Client({apiOrigin,getCredentials,fetchImpl:async()=>{calls++;throw Error("offline");}});
  await assert.rejects(client.boss("forest_guardian",requestId),/service_unavailable/);assert.equal(calls,1);
 });
+test("scouts of the palace are paid exactly what was agreed",async()=>{
+ const ask=lair=>createV04Client({apiOrigin,getCredentials,fetchImpl:async()=>Response.json({lair})}).lair("fort-spy:25",requestId);
+ assert.equal((await ask({command:"fort-spy:25",crystals:25})).crystals,25);
+ for(const bad of [{command:"fort-spy:25"},{command:"fort-spy:25",crystals:26},{command:"fort-spy:26",crystals:26}])await assert.rejects(ask(bad),/invalid_response/);
+});
 test("server rejection and malformed response do not produce success",async()=>{
  for(const [status,body,error] of [[401,{},"authentication_required"],[429,{},"rate_limited"],[409,{error:"insufficient_gold"},"insufficient_gold"],[200,{},"invalid_response"]]){
  const client=createV04Client({apiOrigin,getCredentials,fetchImpl:async()=>Response.json(body,{status})});

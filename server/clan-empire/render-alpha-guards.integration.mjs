@@ -75,7 +75,7 @@ try{
  assert.equal(await probes.raidLootMissing(runtime),false);
  const gold=async i=>Number((await owner.unsafe("select gold from clan_empire.wallets where account_id=$1",[ids[i]]))[0].gold),had=[await gold(8),await gold(w)],wood=(await lair(w)).wood;
  assert.ok((await act(8,"strike:"+homes[w]+":0.40.0")).end);const t2=Date.now();
- await set(8,["army","strike"],{start:t2-3*HOUR,there:t2-2*HOUR,leave:t2-2*HOUR+60000,end:t2-HOUR,roll:0});
+ await set(8,["army","strike"],{start:t2-3*HOUR,there:t2-2*HOUR,leave:t2-2*HOUR+60000,end:t2-HOUR,attack:9999});
  const back=randomUUID(),won=await Promise.all([act(8,"regroup",back),act(8,"regroup",back),act(w,"dust-day"),view(w),view(8)]);assert.ok(won.every(r=>!r.error),JSON.stringify(won.slice(0,3)));assert.deepEqual(won[0],won[1]);
  const {loot}=won[0];assert.ok(won[0].won&&loot.gold>0&&loot.wood>0);assert.deepEqual([await gold(8),await gold(w)],[had[0]+loot.gold,had[1]-loot.gold]);assert.ok(loot.gold<=had[1]*.3&&(await lair(w)).wood<wood+600);
  assert.equal((await act(8,"regroup")).error,"lair_unavailable");assert.equal((await act(w,"rest")).error!=="internal_error",true);assert.deepEqual([await gold(8),await gold(w)],[had[0]+loot.gold,had[1]-loot.gold]);
@@ -83,7 +83,7 @@ try{
  {
   const min=60000,t3=Date.now(),until=t3+50*min,{x,y}=at(homes[w]),area=[x-2,y-2,x+2,y+2].map(n=>Math.max(0,n)).join("."),seen=async i=>(await call(i,"map/read",{area})).players.find(p=>p.home===homes[w]);
   await set(w,["map"],{shield:0,fire:0});await set(8,["army","units"],{guard:40});await owner.unsafe("update clan_empire.wallets set crystals=5 where account_id=$1",[ids[w]]);
-  assert.ok((await act(8,"strike:"+homes[w]+":0.40.0")).end);await set(8,["army","strike"],{start:t3-20*min,there:t3-10*min,leave:t3-9*min,end:t3+10*min,roll:0});
+  assert.ok((await act(8,"strike:"+homes[w]+":0.40.0")).end);await set(8,["army","strike"],{start:t3-20*min,there:t3-10*min,leave:t3-9*min,end:t3+10*min,attack:9999});
   const saw=await seen(0);assert.equal(saw.fire,until,JSON.stringify(saw));assert.equal((await lair(w)).map.fire,0,"reading the map saves nothing");assert.equal((await view(w)).map.fire,until);
   assert.equal((await act(w,"haste:rain:"+until)).error,"lair_unavailable");assert.equal((await act(w,"buy:rain.1:2")).bought,"rain");assert.equal((await seen(w)).fire,until);
   const rains=await Promise.all([1,2].map(()=>act(w,"haste:rain:"+until)));assert.equal(rains.filter(r=>r.haste==="rain").length,1,JSON.stringify(rains));

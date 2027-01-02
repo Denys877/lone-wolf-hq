@@ -19,11 +19,11 @@ import {createMarks,createSmallMap,guideCard,guideWords,point as spell} from "./
 import {districtName} from "./district-world.mjs";
 import {MOON,moonOf,moonRoad,moonWords} from "./moon.mjs";
 import {clanError,crestColor,crestNode,paintCrest} from "./clan-view.mjs";
-import {raidChance,caught,uncaught} from "./wall-world.mjs";
+import {raidForce,caught,uncaught} from "./wall-world.mjs";
 import {bossDust,dustText,mapDust} from "./dust-world.mjs";
 import {FORT,FORTS,fortOf,landOf} from "./fort-world.mjs";
 import {createTriumph,palaceReport} from "./palace-news.mjs";
-import {firstPost,postsAt,prizeText,fortAlarm,fortCard,fortReport,fortTrip,fortWords} from "./fort-view.mjs";
+import {firstPost,postsAt,prizeText,fortAlarm,fortCard,fortReport,fortTrip,fortWords,oddsText} from "./fort-view.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {duration} from "./lair-view.mjs";
 import {createReports} from "./map-door.mjs";
@@ -105,27 +105,27 @@ const moving={
 // Raids on neighbours, kept apart from the words of the land.
 const war={
  ru:{own:"Набеги откроются, когда твоё логово дорастёт до ур. 3.",young:"Это логово ещё маленькое. До ур. 3 на него нападать нельзя.",weak:"Этот волк слишком слаб для тебя. Нападать можно, если его логово ниже твоего не больше чем на 2 ур.",shield:"Логово под щитом ещё",busy:"К этому логову уже идёт чей-то отряд.",
-  open:"Можно совершить набег: забрать часть дерева и получить золото за победу.",spy:"Разведать",again:"Разведать ещё раз",poor:"Не хватает золота",seen:"Разведка",ago:"назад",now:"только что",units:"Воины дома",power:"Оборона",wood:"Можно унести дерева до",blind:"сначала разведай",
+  open:"Можно совершить набег: забрать часть дерева и получить золото за победу.",spy:"Разведать",again:"Разведать ещё раз",poor:"Не хватает золота",seen:"Разведка",ago:"назад",now:"только что",units:"Воины дома",power:"Оборона",wood:"Можно унести дерева до",
   path:"Дойдёт через",attack:"Начать набег",away:"Твой отряд уже в набеге.",lose:"Твой щит исчезнет.",going:"Набег",
   home:"Держи воинов дома: они защищают логово.",mine:"Твой щит действует ещё",logs:"Последние набеги",hitWon:"твоё логово разграблено",hitLost:"нападение отбито",foes:"напало",foeAttack:"атака",ownDefense:"защита",weWon:"твой набег удался",weLost:"твой набег не удался",weNone:"добычи не было",taken:"дерево",dead:"погибло",risk:"Погибнет воинов: при поражении",ifWon:"при победе",traps:"капканы",hurt:"ранено",limit:"Общий груз до",safe:"Воины дома защищают логово. Склад защищает по четверти своей вместимости в золоте и дереве. Враг унесёт до 30% остатка."},
  uk:{own:"Набіги відкриються, коли твоє лігво доросте до рів. 3.",young:"Це лігво ще маленьке. До рів. 3 на нього нападати не можна.",weak:"Цей вовк заслабкий для тебе. Нападати можна, якщо його лігво нижче твого не більше ніж на 2 рів.",shield:"Лігво під щитом ще",busy:"До цього лігва вже йде чийсь загін.",
-  open:"Можна здійснити набіг: забрати частину деревини й отримати золото за перемогу.",spy:"Розвідати",again:"Розвідати ще раз",poor:"Бракує золота",seen:"Розвідка",ago:"тому",now:"щойно",units:"Воїни вдома",power:"Оборона",wood:"Можна забрати деревини до",blind:"спершу розвідай",
+  open:"Можна здійснити набіг: забрати частину деревини й отримати золото за перемогу.",spy:"Розвідати",again:"Розвідати ще раз",poor:"Бракує золота",seen:"Розвідка",ago:"тому",now:"щойно",units:"Воїни вдома",power:"Оборона",wood:"Можна забрати деревини до",
   path:"Дійде через",attack:"Почати набіг",away:"Твій загін уже в набігу.",lose:"Твій щит зникне.",going:"Набіг",
   home:"Тримай воїнів удома: вони захищають лігво.",mine:"Твій щит діє ще",logs:"Останні набіги",hitWon:"твоє лігво пограбовано",hitLost:"напад відбито",foes:"напало",foeAttack:"атака",ownDefense:"захист",weWon:"твій набіг вдався",weLost:"твій набіг не вдався",weNone:"здобичі не було",taken:"деревина",dead:"загинуло",risk:"Загине воїнів: за поразки",ifWon:"за перемоги",traps:"капкани",hurt:"поранено",limit:"Загальний вантаж до",safe:"Воїни вдома захищають лігво. Склад захищає по чверті своєї місткості в золоті та деревині. Ворог забере до 30% решти."},
  en:{own:"Raids open when your lair reaches lv. 3.",young:"This lair is still small. It cannot be attacked before lv. 3.",weak:"This wolf is too weak for you. A target may be at most 2 levels below your lair.",shield:"The lair is shielded for",busy:"Somebody's squad is already on the way here.",
-  open:"You can raid it: take some of the wood and earn gold for a victory.",spy:"Scout",again:"Scout again",poor:"Not enough gold",seen:"Scouted",ago:"ago",now:"just now",units:"Warriors at home",power:"Defense",wood:"Wood to carry off, up to",blind:"scout first",
+  open:"You can raid it: take some of the wood and earn gold for a victory.",spy:"Scout",again:"Scout again",poor:"Not enough gold",seen:"Scouted",ago:"ago",now:"just now",units:"Warriors at home",power:"Defense",wood:"Wood to carry off, up to",
   path:"Arrives in",attack:"Start the raid",away:"Your squad is already raiding.",lose:"Your shield will be gone.",going:"Raid",
   home:"Keep warriors at home: they defend the lair.",mine:"Your shield lasts another",logs:"Recent raids",hitWon:"your lair was plundered",hitLost:"attack beaten off",foes:"attackers",foeAttack:"attack",ownDefense:"defense",weWon:"your raid succeeded",weLost:"your raid failed",weNone:"there was no loot",taken:"wood",dead:"dead",risk:"Warriors who will die: after a defeat",ifWon:"after a win",traps:"traps",hurt:"wounded",limit:"Max total load",safe:"Warriors at home defend the lair. Your storehouse protects a quarter of its capacity in each resource. Raiders can take up to 30% of the rest."},
  ar:{own:"تُتاح الغارات عند مستوى العرين 3.",young:"هذا العرين ما زال صغيرًا. لا يمكن مهاجمته قبل المستوى 3.",weak:"هذا الذئب أضعف منك كثيرًا. الهدف أدنى من عرينك بمستويين كحد أعلى.",shield:"العرين تحت الدرع لمدة",busy:"فرقة أخرى في طريقها إلى هنا.",
-  open:"يمكنك الإغارة عليه: خذ بعض الخشب، ومع النصر ذهب أيضًا.",spy:"استطلاع",again:"استطلاع مجددًا",poor:"الذهب لا يكفي",seen:"تم الاستطلاع",ago:"مضت",now:"الآن",units:"المحاربون في البيت",power:"الدفاع",wood:"أقصى خشب يمكن أخذه",blind:"استطلع أولًا",
+  open:"يمكنك الإغارة عليه: خذ بعض الخشب، ومع النصر ذهب أيضًا.",spy:"استطلاع",again:"استطلاع مجددًا",poor:"الذهب لا يكفي",seen:"تم الاستطلاع",ago:"مضت",now:"الآن",units:"المحاربون في البيت",power:"الدفاع",wood:"أقصى خشب يمكن أخذه",
   path:"الوصول بعد",attack:"هجوم",away:"فرقتك في غارة الآن.",lose:"سيزول درعك.",going:"غارة",
   home:"أبقِ المحاربين في البيت: يدافعون عن العرين.",mine:"درعك باقٍ لمدة",logs:"آخر الغارات",hitWon:"نُهب عرينك",hitLost:"صُدّ الهجوم",foes:"المهاجمون",foeAttack:"الهجوم",ownDefense:"الدفاع",weWon:"نجحت غارتك",weLost:"فشلت غارتك",weNone:"لم تكن هناك غنائم",taken:"خشب",dead:"القتلى",risk:"المحاربون الذين يموتون: عند الهزيمة",ifWon:"عند النصر",traps:"الفخاخ",hurt:"جرحى",limit:"أعلى حمولة كلية",safe:"يدافع المحاربون في البيت عن العرين. يحمي المستودع ربع سعته من كل مورد. لا يأخذ المهاجمون أكثر من 30% من الباقي."},
  zh:{own:"巢穴到3级时开放突袭。",young:"这座巢穴还小，到3级之前不能进攻。",weak:"这只狼对你来说太弱了。目标最多比你的巢穴低2级。",shield:"巢穴护盾还剩",busy:"已有一支小队前往这里。",
-  open:"你可以突袭它：拿走一部分木材，获胜还得金币。",spy:"侦察",again:"再次侦察",poor:"金币不足",seen:"已侦察",ago:"前",now:"刚刚",units:"在家的战士",power:"防御",wood:"可带走的木材，最多",blind:"请先侦察",
+  open:"你可以突袭它：拿走一部分木材，获胜还得金币。",spy:"侦察",again:"再次侦察",poor:"金币不足",seen:"已侦察",ago:"前",now:"刚刚",units:"在家的战士",power:"防御",wood:"可带走的木材，最多",
   path:"到达还需",attack:"进攻",away:"你的小队已经在突袭。",lose:"你的护盾会消失。",going:"突袭",
   home:"把战士留在家：他们会防守巢穴。",mine:"你的护盾还剩",logs:"最近的突袭",hitWon:"你的巢穴被洗劫",hitLost:"进攻被击退",foes:"来袭",foeAttack:"攻击",ownDefense:"防御",weWon:"你的突袭成功",weLost:"你的突袭失败",weNone:"没有战利品",taken:"木材",dead:"阵亡",risk:"会死亡的战士：战败后",ifWon:"获胜后",traps:"陷阱",hurt:"受伤",limit:"最大总负重",safe:"在家的战士防守巢穴。仓库保护每种资源容量的四分之一。来犯者最多拿走剩余的30%。"},
  fr:{own:"Les raids s’ouvrent quand ton repaire atteint le niv. 3.",young:"Ce repaire est encore petit. On ne peut pas l’attaquer avant le niv. 3.",weak:"Ce loup est trop faible pour toi. Une cible peut être au plus 2 niveaux en dessous de ton repaire.",shield:"Le repaire est sous bouclier encore",busy:"Une troupe est déjà en route vers ici.",
-  open:"Tu peux l’attaquer : prends une partie du bois et gagne de l’or en cas de victoire.",spy:"Espionner",again:"Espionner encore",poor:"Pas assez d’or",seen:"Espionné",ago:"plus tôt",now:"à l’instant",units:"Guerriers au repaire",power:"Défense",wood:"Bois à emporter, jusqu’à",blind:"espionne d’abord",
+  open:"Tu peux l’attaquer : prends une partie du bois et gagne de l’or en cas de victoire.",spy:"Espionner",again:"Espionner encore",poor:"Pas assez d’or",seen:"Espionné",ago:"plus tôt",now:"à l’instant",units:"Guerriers au repaire",power:"Défense",wood:"Bois à emporter, jusqu’à",
   path:"Arrivée dans",attack:"Attaquer",away:"Ta troupe est déjà en raid.",lose:"Ton bouclier disparaîtra.",going:"Expédition",
   home:"Garde des guerriers chez toi : ils défendent le repaire.",mine:"Ton bouclier tient encore",logs:"Derniers raids",hitWon:"ton repaire a été pillé",hitLost:"attaque repoussée",foes:"assaillants",foeAttack:"attaque",ownDefense:"défense",weWon:"ton raid a réussi",weLost:"ton raid a échoué",weNone:"il n’y avait pas de butin",taken:"bois",dead:"morts",risk:"Guerriers qui mourront : après une défaite",ifWon:"après une victoire",traps:"pièges",hurt:"blessés",limit:"Charge totale maximale",safe:"Les guerriers présents défendent le repaire. Ton entrepôt protège un quart de sa capacité pour chaque ressource. Les pillards peuvent prendre jusqu’à 30% du reste."}
 };
@@ -716,7 +716,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   if(picked.kind==="boss"){add("h2",t.boss[0],"title-face");if(lord())bossCard(add,button,order,busy);else add("p",t.boss[1]);}
   else if(picked.fort){
    if(!holds()){picked=null;card.hidden=true;tick();return;}
-   update=fortCard({doc,add,button,sliders,language,t,now:clock(),busy,fort:holds()[picked.fort-1],forts:world.forts,paid:!!snapshot.lair.palace,posts:posts(),report:e=>pick({palaceReport:e}),home:own().home,army:a,den:denLevel(),energy:snapshot.character.energy,clan:world.clan,open,recall,
+   update=fortCard({doc,add,button,sliders,language,t,now:clock(),busy,fort:holds()[picked.fort-1],forts:world.forts,paid:!!snapshot.lair.palace,posts:posts(),report:e=>pick({palaceReport:e}),home:own().home,army:a,den:denLevel(),energy:snapshot.character.energy,clan:world.clan,open,recall,scout:own().scout,explore:command=>void order(command).then(why=>{if(why){refusal="fort:"+why;tick();}void load();}),pay:o=>confirmPay(doc,{...o,crystals:snapshot.wallet.crystals,language}),
     run:command=>{pick(null);void order(command).then(why=>{if(why){refusal="fort:"+why;tick();}void load();});}});
    vista??=palaceVista(doc,()=>clock(),()=>holds()?.[0],calm);
    vista.attach(card,fortWords(language).names[0]);
@@ -850,14 +850,15 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
    if(free)add("p",t.few+": "+ready+" / "+MIN_MARCH);
    scout();if(free)button(t.hire,()=>open("barracks"));return;
   }
-  const facts=add("p","","world-facts"),team=sliders(add,a.units,()=>count()),risk=add("p","","world-facts");
+  const facts=add("p","","world-facts"),team=sliders(add,a.units,()=>count()),odds=add("p","","world-facts"),risk=add("p","","world-facts");
   scout();
   const send=button("",()=>{const units=team.order();pick(null);void order("strike:"+cell+":"+units).then(why=>{if(why)void thrown(cell);});},false,"world-send"),road=strikeWalk(own().home,cell);
   const count=()=>{
    const n=team.show(),power=team.power(a.bonus),tired=snapshot.character.energy<STRIKE.energy,held=caught(n,spy?.traps??0);
+   odds.textContent=oddsText(language,raidForce(power.attack,n,spy?.traps),spy?.defense);
    risk.textContent="☠️ "+v.risk+" "+fallen(strikeHurt(n,false,held),false)+", "+v.ifWon+" "+fallen(strikeHurt(n,true,held),true)+".";
    const load=strikeLoad(uncaught(power.carry,n,held));
-   facts.textContent=v.path+" "+duration(road,t)+" · "+t.chance+": "+(spy?raidChance(power.attack,n,spy)+"%":v.blind)+" · "+t.loot+": 💰 ≤30%, 🪵 ≤30% · "+v.limit+" "+load+" · "+t.energy+" −"+STRIKE.energy+(myShield(now)>now?" · "+v.lose:"");
+   facts.textContent=v.path+" "+duration(road,t)+" · "+t.loot+": 💰 ≤30%, 🪵 ≤30% · "+v.limit+" "+load+" · "+t.energy+" −"+STRIKE.energy+(myShield(now)>now?" · "+v.lose:"");
    send.disabled=busy||n<MIN_MARCH||tired;send.textContent=tired?t.tired:n<MIN_MARCH?t.few+": "+n+" / "+MIN_MARCH:v.attack+" · "+t.back+" "+duration(2*road+STRIKE.fight,t);
   };
   count();

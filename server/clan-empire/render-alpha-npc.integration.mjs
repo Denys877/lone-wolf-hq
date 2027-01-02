@@ -130,8 +130,8 @@ try{
  // 17, 18: a player raids a wolf; it remembers, and an avenger answers first of all to that one.
  const tor=await w.wolf("torvald");await seed(tor.account_id,{units:[0,2,0],home:spots[1],wood:300,gold:900});await seed(man.id,{units:[0,5,25],home:spots[0],gold:3000});await settle();
  const spied=await act(s,man,"spy:"+spots[1]);assert.ok(spied.spy,JSON.stringify(spied));const raid=await act(s,man,`strike:${spots[1]}:0.5.25`);assert.ok(!raid.error,JSON.stringify(raid));
- // The luck of a raid is not what is checked here: this one wins.
- await w.lair(man.id,x=>{x.army.strike.roll=0;});
+ // Who wins is not what is checked here: this raid is strong enough.
+ await w.lair(man.id,x=>{x.army.strike.attack=9999;});
  await s.admin("save",{patch:only()});await w.pass(3*HOUR);await act(s,man,"regroup");await w.wake("torvald");await s.pack.once();
  const [mem]=await sql.unsafe("select * from clan_empire.npc_memory where account_id=$1 and opponent_id=$2",[tor.account_id,man.id]);assert.equal(mem.attacked,1);assert.equal(mem.losses,1);assert.ok(Number(mem.hostility)>=15);
  await w.wake("torvald");await s.pack.once();assert.equal((await sql.unsafe("select attacked from clan_empire.npc_memory where account_id=$1",[tor.account_id]))[0].attacked,1);

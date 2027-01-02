@@ -7,6 +7,8 @@ import {isBanner} from "./clan-world.mjs";
 // as one army, and the stronger side wins.
 const HOUR=3600000;
 export const FORT=Object.freeze({den:3,energy:20,waves:3,guards:150,truce:24*HOUR,gold:80,wood:120,bonus:25,
+ // What a look at the defenders of another clan costs, in crystals. The page sends the price it showed.
+ scout:25,
  // The first squad at the walls waits so long for the others of its clan.
  join:5*60000,
  // What a lost assault leaves of the guards nobody sent, and the least of them.
@@ -20,7 +22,6 @@ export function gatherings(list){
  for(const s of [...list].sort((a,b)=>a.there-b.there)){const g=out.at(-1);if(g&&s.there<=g[0].there+FORT.join)g.push(s);else out.push([s]);}
  return out;
 }
-export const siegeWon=(attack,defense)=>attack>defense;
 // Per cent of the winners who are wounded.
 export const siegeHurt=(mine,other)=>Math.round(FORT.hurt.won*Math.min(1,other/Math.max(1,mine)));
 // For every wolf of a clan that has taken the palace, once in a lifetime; it waits a week.
@@ -38,6 +39,8 @@ const isReport=r=>plain(r)&&["atk","def"].includes(r.side)&&(r.foe===null||typeo
  // Battles of whole armies also name every squad of the attack; older ones do not.
  [r.d??0,r.more??0,r.rest??0].every(count)&&(r.force===undefined||Array.isArray(r.force)&&r.force.every(x=>plain(x)&&typeof x.name==="string"&&[x.n,x.a,x.hurt,x.dead??0].every(count)));
 // What the map may answer about the palace.
+// What the scouts saw in the palace of another clan.
+export const isScout=s=>plain(s)&&typeof s.clan==="string"&&[s.at,s.n,s.wolves,s.defense].every(count);
 export function isForts(p){
  return plain(p)&&count(p.prize??0)&&Array.isArray(p.list)&&p.list.length===FORTS.length&&p.list.every((f,i)=>plain(f)&&f.id===i+1&&(f.owner===null||isBanner(f.owner))&&[f.truce,f.guards].every(count)&&
    Array.isArray(f.squads)&&f.squads.every(s=>plain(s)&&typeof s.name==="string"&&count(s.defense)&&count(s.n)&&(s.me===undefined||s.me===true))&&
