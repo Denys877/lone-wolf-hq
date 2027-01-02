@@ -28,7 +28,7 @@ const icons={
  fold:'<path d="M14.500 5 7.500 12l7 7"/>',
  health:'<path fill="currentColor" d="M12 21Q2 14 2.5 8.5 3 4 7.5 4 10.5 4 12 7q1.5-3 4.5-3 4.5 0 5 4.500Q22 14 12 21Z"/>',
  energy:'<path fill="currentColor" d="M13.5 2 5 13.500h5.500L9.5 22 19 9.800h-6Z"/>',
- gold:'<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5 15.5 12 12 17.5 8.5 12Z" fill="currentColor"/>'
+ gold:'<image width="24" height="24" href="'+new URL("./assets/ui/coin.webp",import.meta.url).href+'"/>'
 };
 export const ICONS=Object.freeze(Object.keys(icons));
 function svg(doc,markup){return doc.importNode(new doc.defaultView.DOMParser().parseFromString(markup,"image/svg+xml").documentElement,true);}

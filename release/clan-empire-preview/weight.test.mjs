@@ -100,5 +100,6 @@ test("the code of the game stays light",async()=>{
  // days of January, 3 more are the names of five potions, the clock of health and its help in six languages.
  // 798 with the camp on a phone held sideways (796.3 measured): one row of the top panel, the whole yard, the card of a visited camp at its side and the moon over it.
  // 804 with clear roads on the map (802 measured): the list of 700 places that stepped aside, with the map only.
- assert.ok(total<=804,"compressed KB: "+total);
+ // 806 with the coin of the clan in every text that names gold (804.2 measured).
+ assert.ok(total<=806,"compressed KB: "+total);
 });

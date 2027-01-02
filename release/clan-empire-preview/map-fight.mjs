@@ -165,7 +165,7 @@ export function soundsOf(f,S,t0,t1){
 }
 const TAU=Math.PI*2;
 export function createFights({doc,load,army}){
- let pic=null,blaze=null;load("battle",i=>{pic=i;});load("blaze",i=>{blaze=i;});
+ let pic=null,blaze=null,coin=null;load("../ui/coin",i=>{coin=i;});load("battle",i=>{pic=i;});load("blaze",i=>{blaze=i;});
  const cut=createPieces(doc,72),shades=new Map(),plans=new Map(),canvas=(w,h)=>{const o=doc.createElement("canvas");o.width=w;o.height=h;return o;};
  const dots=new Map(),dot=(color,edge)=>{let o=dots.get(color);if(!o){o=canvas(32,32);const g=o.getContext("2d"),r=g.createRadialGradient(16,16,1,16,16,16);r.addColorStop(0,color);r.addColorStop(1,edge);g.fillStyle=r;g.fillRect(0,0,32,32);dots.set(color,o);}return o;};
  const dust=()=>dot("#cbb995","#cbb99500"),fire=()=>dot("#ffd08a","#ff7a2000"),cold=()=>dot("#e6f2ff","#5c9dff00");
@@ -250,7 +250,7 @@ export function createFights({doc,load,army}){
   loot(c,f,now,z){
    const t=now-f.start-f.end-500,l=f.loot;if(!l||f.won!==true||t<0||t>3600)return;
    const lines=[["💰",l.gold],["🪵",l.wood]].filter(x=>x[1]),s=Math.max(1,.8/z);c.save();c.globalAlpha=Math.min(1,t/250)*Math.min(1,(3600-t)/700);c.font="700 "+Math.round(20*s)+"px Forum,Georgia,serif";c.textAlign="center";c.lineJoin="round";c.lineWidth=5*s;c.strokeStyle="#140c08";
-   lines.forEach(([icon,n],i)=>{const text=icon+" "+(n>0?"+":"−")+Math.abs(n),x=f.x+(i-(lines.length-1)/2)*96*s,y=f.y-34-t*.016;c.strokeText(text,x,y);c.fillStyle=n>0?"#ffe08a":"#ffb3a1";c.fillText(text,x,y);});c.restore();
+   lines.forEach(([icon,n],i)=>{const gold=icon==="💰"&&coin,text=(gold?"":icon+" ")+(n>0?"+":"−")+Math.abs(n),x=f.x+(i-(lines.length-1)/2)*96*s,y=f.y-34-t*.016;c.strokeText(text,x,y);c.fillStyle=n>0?"#ffe08a":"#ffb3a1";c.fillText(text,x,y);if(gold){const d=26*s;c.drawImage(coin,x-c.measureText(text).width/2-d-4*s,y-d*.78,d,d);}});c.restore();
   },
   // What a fight leaves by the gate for some minutes: burnt ground, arrows, a broken shaft.
   traces(c,p,seed,a){

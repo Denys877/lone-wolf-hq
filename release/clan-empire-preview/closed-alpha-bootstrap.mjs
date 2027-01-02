@@ -1,4 +1,4 @@
-import {mountReading} from "./reading.mjs";
+import {mountCoins,mountReading} from "./reading.mjs";
 import {startIsolatedAlpha} from "./alpha-entry.mjs";
 import {showView} from "./home-scene.mjs";
 import {splash as screen} from "./splash.mjs";
@@ -227,7 +227,7 @@ export function restoreLanguage(select,storage=()=>localStorage,code=()=>globalT
  const key="clan-empire.language";
  // A French, Chinese or Arabic Telegram opens in its own language until the player chooses.
  try{const saved=storage().getItem(key);if(["ru","uk","en","fr","zh","ar"].includes(saved))select.value=saved;else{const own=String(code()).slice(0,2);if(["fr","zh","ar"].includes(own))select.value=own;}}catch{}
- const turn=mountReading(select);turn();
+ const turn=mountReading(select);turn();mountCoins(select.ownerDocument);
  select.addEventListener("change",()=>{turn();try{storage().setItem(key,select.value);}catch{}});
 }
 // Back returns from a window to the home scene. Before that screen exists it folds open sections. With none open, Telegram closes as usual.

@@ -18,3 +18,25 @@ export function mountReading(select){
   }else if(!back&&eye){eye.disconnect();eye=null;}
  };
 }
+// Gold has one face in the whole game: the coin of the clan stands wherever a text says 💰 or 🪙.
+// The sign stays in the text, unseen, so texts are compared, copied and read aloud as before.
+const COIN=/💰|🪙/u,COINS=/(💰|🪙)/u;
+export const coinParts=text=>text.split(COINS).filter(Boolean);
+export function mountCoins(doc){
+ const win=doc?.defaultView;if(!doc?.body||!win?.MutationObserver)return ()=>{};
+ const plain=new Set(["OPTION","TEXTAREA","SCRIPT","STYLE","TITLE","X-COIN"]);
+ const mint=node=>{
+  const at=node.parentNode;if(!at||!COIN.test(node.data)||plain.has(at.nodeName)||at.namespaceURI!=="http://www.w3.org/1999/xhtml")return;
+  const line=doc.createElement("x-gold");
+  for(const part of coinParts(node.data))if(COIN.test(part)){const coin=doc.createElement("x-coin"),sign=doc.createElement("x-coin");sign.textContent=part;coin.append(sign);line.append(coin);}else line.append(part);
+  at.replaceChild(line,node);
+ };
+ const look=node=>{
+  if(node.nodeType===3)return mint(node);
+  if(node.nodeType!==1||!COIN.test(node.textContent))return;
+  const list=[],walk=doc.createTreeWalker(node,4);while(walk.nextNode())list.push(walk.currentNode);list.forEach(mint);
+ };
+ const eye=new win.MutationObserver(list=>{for(const m of list)if(m.type==="characterData")look(m.target);else m.addedNodes.forEach(look);});
+ eye.observe(doc.body,{childList:true,characterData:true,subtree:true});look(doc.body);
+ return ()=>eye.disconnect();
+}
