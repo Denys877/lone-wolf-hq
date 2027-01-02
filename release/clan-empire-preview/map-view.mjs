@@ -7,6 +7,7 @@ import {createSquads,marchPose,drawDust,drawMark,packOf,showing,veil,workOf} fro
 import {ROADS,aidTrip,drawRoad,marchCard,marchWords} from "./map-march.mjs";
 import {drawMist,mistIn} from "./map-weather.mjs";
 import {castShadow,createLand} from "./map-land.mjs";
+import {createBaker,createMirror,looksLikeLand,still} from "./map-baker.mjs";
 import {birdsAt,createForest,drawBirds,isWood} from "./map-forest.mjs";
 import {createPalace,palaceVista,onCourt} from "./map-palace.mjs";
 import {createPlaces,wideOf} from "./map-places.mjs";
@@ -342,25 +343,23 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
    .filter(p=>{const {x,y}=at(p.cell);return !occupied.has(p.cell)&&x>=seen.x0&&x<=seen.x1&&y>=seen.y0&&y<=seen.y1;}).map(p=>({...p,...middle(p.cell)}));
  }
  const wake=()=>{dirty=true;if(!frame&&shown())frame=win.requestAnimationFrame(paint);};
- const loadPic=(name,done)=>{const i=doc.createElement("img");i.decoding="async";i.onload=()=>{if(closed)return;done?.(i);wake();if(!shown()&&land?.ready())warm();};i.src=new URL("./assets/map/"+name+".webp",import.meta.url).href;return i;};
+ const loadPic=(name,done)=>{const i=doc.createElement("img");i.decoding="async";i.onload=()=>{if(closed)return;done?.(i);wake();hire();if(!shown()&&land?.ready())warm();};i.src=new URL("./assets/map/"+name+".webp",import.meta.url).href;return i;};
  function pictures(){
   if(land)return;const load=loadPic;
   for(const name of Object.keys(size))if(!isWood(name)&&name!=="mount"&&name!=="lake")img[name]=load(name,i=>{shade[name]=castShadow(doc,i,size[name]);});
   for(const name of ["clash","dome","blaze"])img[name]=load(name);img.bar=load("../ui/bar");load("small",i=>small.land(i));
-  hills=createPeaks({doc,load,wake,late:()=>{prepared="";land?.renew();warm();}});land=createLand({doc,load,wake,mirror});sites=createPlaces({doc,load});lairs=createHomes({doc,load});army=createSquads({doc,load});forest=createForest({doc,pic:land.forest});castle=createPalace({doc,load});
+  hills=createPeaks({doc,load,wake,late:()=>{prepared="";land?.renew();warm();}});land=createLand({doc,load,wake,mirror:createMirror({forest:()=>forest,hills:()=>hills})});sites=createPlaces({doc,load});lairs=createHomes({doc,load});army=createSquads({doc,load});forest=createForest({doc,pic:land.forest});castle=createPalace({doc,load});
   for(const [name,color] of [["fire","#ffa64a55"],["cold","#4aa0c855"],["boss","#ff3a2060"]]){
    const o=halo[name]=doc.createElement("canvas");o.width=o.height=160;const g=o.getContext("2d"),r=g.createRadialGradient(80,80,6,80,80,80);
    r.addColorStop(0,color);r.addColorStop(1,color.slice(0,7)+"00");g.fillStyle=r;g.fillRect(0,0,160,160);
   }
  }
- // What stands behind the water and shows in it: [top, bottom, how to draw it].
- const still=n=>n.k!=="mount"&&n.k!=="lake"&&!drowned(n)&&!curtain(n);
- function mirror(a,deep){
-  const list=[],M=130,cell=v=>Math.min(SIZE-1,Math.max(0,Math.floor(v/CELL))),turned=(y,f)=>(c,s)=>{c.save();c.translate(0,2*y);c.scale(1,-1);f(c,s);c.restore();};
-  for(const s of sectorsIn({x0:cell(a.x0-M),y0:cell(a.y0-M),x1:cell(a.x1+M),y1:cell(a.y1)}))for(const n of natureOf(s))if(isWood(n.k)&&n.x>a.x0-M&&n.x<a.x1+M&&n.y>a.y0-M&&n.y<a.y1&&still(n)&&(deep(n.x,n.y+28)>0||deep(n.x,n.y+62)>0))list.push([n.y,n.y+M,turned(n.y+3,(c,s)=>forest.draw(c,n,s))]);
-  if(hills.ready())for(const p of peaks)if(p.x>a.x0-200&&p.x<a.x1+200&&p.y>a.y0-380&&p.y<a.y1&&(deep(p.x,p.y+40)>0||deep(p.x-60,p.y+50)>0||deep(p.x+60,p.y+50)>0))list.push([p.y,p.y+tall(p),turned(p.y+6,(c,s)=>hills.draw(c,p,s))]);
-  for(const b of bridgesIn({x0:a.x0-60,x1:a.x1+60,y0:a.y0-190,y1:a.y1+190}))list.push([b.y-190,b.y+190,c=>hills.glass(c,b)]);
-  return list;
+ // The helper that paints the land beside the game; without it the page goes on painting by itself.
+ let baker=null,hired=false;
+ function hire(){
+  if(hired||closed||!land?.ready()||typeof win.Worker!=="function"||typeof win.OffscreenCanvas!=="function")return;
+  hired=true;const look=doc.createElement("canvas");look.width=look.height=16;const g=look.getContext("2d",{willReadFrequently:true});
+  baker=createBaker({start:()=>new win.Worker(new URL("./map-baker.mjs",import.meta.url),{type:"module"}),ready:()=>land.hire(baker),take:(key,o)=>land.take(key,o),lost:()=>{baker=null;land.hire(null);},asleep:()=>doc.hidden,fine:o=>{g.drawImage(o,0,0,16,16);return looksLikeLand(g.getImageData(0,0,16,16).data);}});
  }
  function clamp(){view.z=Math.min(1.6,Math.max(LEAST,view.z));const a=w/2/view.z,b=h/2/view.z;view.x=Math.min(WORLD-a,Math.max(a,view.x));view.y=Math.min(WORLD-b,Math.max(b,view.y));}
  function center(p,z){view={x:p.x,y:p.y,z:z??view?.z??near1()};if(w)clamp();wake();}
@@ -464,7 +463,8 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
   const under=floor?.begin(w,h,dpr);if(under){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);}
   c.setTransform(dpr*view.z,0,0,dpr*view.z,dpr*(w/2-view.x*view.z),dpr*(h/2-view.y*view.z));
   if(!under){c.fillStyle="#2b3a26";c.fillRect(0,0,WORLD,WORLD);}
-  if(land.draw(under??c,{...view,w,h,dpr}))dirty=true;
+  // While no finger waits the land may take more of every picture.
+  if(land.draw(under??c,{...view,w,h,dpr},undefined,fingers.size||glide?5:10))dirty=true;
   if(under)floor?.end();
   // The land of a stronghold wears the colour of its clan.
   const warAt=now,scene=(id,f=fighting.find(f=>f.id===id))=>f&&!phaseOf({...f,dur:f.end},warAt).done?f:null,sceneOf=home=>fighting.find(f=>f.home===home&&!phaseOf({...f,dur:f.end},warAt).over)??null,siege1=fighting.find(f=>f.palace)??null;
@@ -1032,6 +1032,6 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   },
   choose,
   look(p){wanted=p;open("map");seek();},
-  close(){stopWarm();stopVista();closed=true;root.removeEventListener("map-move",steer);battles.clear();fights?.close();bar.close();floor?.close();clearInterval(timer);win.clearTimeout(wish);win.cancelAnimationFrame(frame);resized?.disconnect();doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wakeUp);root.hidden=true;root.replaceChildren();}
+  close(){stopWarm();stopVista();closed=true;root.removeEventListener("map-move",steer);battles.clear();fights?.close();bar.close();floor?.close();baker?.close();clearInterval(timer);win.clearTimeout(wish);win.cancelAnimationFrame(frame);resized?.disconnect();doc.removeEventListener("clan-view",enter);doc.removeEventListener("visibilitychange",wakeUp);root.hidden=true;root.replaceChildren();}
  });
 }

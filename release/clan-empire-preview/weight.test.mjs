@@ -42,7 +42,8 @@ test("the code of the game stays light",async()=>{
  // 143 with the wide screens and the keyboard, fetched after the first picture.
  // 144 with the healing potions and the clock of health: one table for the server and the screen.
  // 145 with the rules of the map: what may stand where, one copy for the server and the page.
- assert.ok(modules.length<=145,"modules: "+modules.length);
+ // 146 with the helper that paints the land of the map in a thread of its own.
+ assert.ok(modules.length<=146,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
@@ -101,5 +102,6 @@ test("the code of the game stays light",async()=>{
  // 798 with the camp on a phone held sideways (796.3 measured): one row of the top panel, the whole yard, the card of a visited camp at its side and the moon over it.
  // 804 with clear roads on the map (802 measured): the list of 700 places that stepped aside, with the map only.
  // 806 with the coin of the clan in every text that names gold (804.2 measured).
- assert.ok(total<=806,"compressed KB: "+total);
+ // 810 with that helper and the land that comes up softly.
+ assert.ok(total<=810,"compressed KB: "+total);
 });

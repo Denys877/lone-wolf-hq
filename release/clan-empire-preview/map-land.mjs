@@ -5,10 +5,12 @@ import {beside,face,lanes,shoreline,sound} from "./map-water.mjs";
 // The face of the land: grass, moss, bare soil and forest litter that grow into each
 // other. It is painted in square pieces, each one once, and a phone keeps only the
 // pieces it needs. Nothing here decides anything in the game.
-export const PIECE=576,TILE=384,LEVELS=Object.freeze([3,1.5,.75,.375,.1875]),SPARE=8,BUDGET=4,STRIP=PIECE/4,FLOW=PIECE/6;
+export const PIECE=576,TILE=384,LEVELS=Object.freeze([3,1.5,.75,.375,.1875]),SPARE=14,BUDGET=4,FADE=280,STRIP=PIECE/4,FLOW=PIECE/6;
 const GRID=128,LAYERS=["land-grass","land-moss","land-soil","land-litter","land-pebbles"],ATLAS=96,BUSH=[[825,376,115,108],[942,390,128,94]];
 // The coarsest level that still looks sharp when one unit of land takes s pixels.
 export function levelFor(s){let k=0;while(k<LEVELS.length-1&&LEVELS[k+1]>=s*.72)k++;return k;}
+// The level stays while two fingers waver around its edge, so the land does not change to and fro.
+export function keepLevel(k,s){return k!==undefined&&(!k||LEVELS[k]>=s*.64)&&(k===LEVELS.length-1||LEVELS[k+1]<s*.82)?k:levelFor(s);}
 export const spanOf=k=>PIECE/LEVELS[k];
 // Smooth noise from one table: the same on every phone, repeating far beyond the map.
 const T=256,table=new Float32Array(T*T);{let s=20261228;for(let i=0;i<table.length;i++)table[i]=(s=s*48271%2147483647)/2147483647;}
@@ -198,11 +200,13 @@ export function createLand({doc,load,wake,mirror}){
  const id=(k,X,Y)=>k+":"+X+":"+Y;
  // The same plan serves the camp preview and the visible map. Keep it
  // between animation frames when only the wolves or water have moved.
- let plan=null;
+ let plan=null,baker=null;
+ const free=o=>{if(o.close)o.close();else o.width=0;};
  function layout({x,y,z,w,h,dpr}){
   if(plan&&plan.x===x&&plan.y===y&&plan.z===z&&plan.w===w&&plan.h===h&&plan.dpr===dpr)return plan;
-  const s=z*dpr,k=levelFor(s),W=spanOf(k),L=x-w/2/z,U=y-h/2/z,X0=Math.floor(L/W),Y0=Math.floor(U/W),X1=Math.floor((L+w/z)/W),Y1=Math.floor((U+h/z)/W);
-  const px=v=>Math.round((v-L)*s),py=v=>Math.round((v-U)*s),want=[],M=.4,most=Math.ceil(SIZE*CELL/W)-1;
+  // The ground is soft by nature: two dots for a unit are enough for it, trees and walls get all of them.
+  const s=z*dpr,k=keepLevel(plan?.k,z*Math.min(2,dpr)),W=spanOf(k),L=x-w/2/z,U=y-h/2/z,X0=Math.floor(L/W),Y0=Math.floor(U/W),X1=Math.floor((L+w/z)/W),Y1=Math.floor((U+h/z)/W);
+  const px=v=>Math.round((v-L)*s),py=v=>Math.round((v-U)*s),want=[],M=baker?.9:.4,most=Math.ceil(SIZE*CELL/W)-1;
   // The pieces just outside the view are made last, before the finger gets there.
   for(let Y=Math.max(0,Math.floor(U/W-M));Y<=Math.min(most,Math.floor((U+h/z)/W+M));Y++)for(let X=Math.max(0,Math.floor(L/W-M));X<=Math.min(most,Math.floor((L+w/z)/W+M));X++)want.push([X,Y,Math.hypot((X+.5)*W-x,(Y+.5)*W-y),X>=X0&&X<=X1&&Y>=Y0&&Y<=Y1]);
   want.sort((a,b)=>b[3]-a[3]||a[2]-b[2]);
@@ -218,38 +222,50 @@ export function createLand({doc,load,wake,mirror}){
   const list=[...base.values(),...visible,...margin];
   return plan={x,y,z,w,h,dpr,k,W,px,py,want,list};
  }
- function prepare(view,now=()=>performance.now()){
+ const trim=list=>{if(kept.size>list.length+SPARE)for(const [key,e] of [...kept].sort((a,b)=>a[1].t-b[1].t).slice(0,kept.size-list.length-SPARE))if(e.t<turn){free(e.o);kept.delete(key);}};
+ // A piece painted beside the game has come.
+ function take(key,o){const was=kept.get(key);if(was)free(was.o);kept.set(key,{o,t:turn,born:was?-FADE:performance.now(),sure:true});if(plan)plan.complete=false;wake();}
+ function hire(b){baker=b;job=null;plan=null;wake();}
+ function prepare(view,now=()=>performance.now(),budget=BUDGET){
   if(left)return false;
   const start=now(),current=layout(view),{list}=current;
   if(current.complete)return false;
   turn++;
   for(const n of list){const e=kept.get(id(...n));if(e)e.t=turn;}
+  // Somebody paints beside the game: only the order is given here, the pieces come by themselves.
+  if(baker){const need=list.map(n=>id(...n)).filter(key=>{const e=kept.get(key);return !e||e.old;});baker.ask(need);trim(list);current.complete=!need.length;return !!need.length;}
   if(job&&!list.some(n=>id(...n)===job.key))job=null;
   do{
    if(!job){const next=list.find(n=>{const e=kept.get(id(...n));return !e||e.old;});if(!next)break;job={key:id(...next),run:grow(...next)};}
-   const step=job.run.next();if(step.done){const was=kept.get(job.key);if(was)was.o.width=0;kept.set(job.key,{o:step.value,t:turn});job=null;}
-  }while(now()-start<BUDGET);
-  if(kept.size>list.length+SPARE)for(const [key,e] of [...kept].sort((a,b)=>a[1].t-b[1].t).slice(0,kept.size-list.length-SPARE))if(e.t<turn){e.o.width=0;kept.delete(key);}
+   const step=job.run.next();if(step.done){const was=kept.get(job.key);if(was)free(was.o);kept.set(job.key,{o:step.value,t:turn,born:was?-FADE:now()});job=null;}
+  }while(now()-start<budget);
+  trim(list);
   current.complete=!job&&list.every(n=>{const e=kept.get(id(...n));return e&&!e.old;});
   return !current.complete;
  }
- function draw(c,view,now){
+ function draw(c,view,now=()=>performance.now(),budget=BUDGET){
   if(left)return false;
-  const miss=prepare(view,now),{k,W,px,py,want}=plan;
+  const miss=prepare(view,now,budget),{k,W,px,py,want}=plan,time=now();let fading=false;
   c.save();c.imageSmoothingQuality="low";
   c.setTransform(1,0,0,1,0,0);
   for(const [X,Y,,seen] of want){
    const e=kept.get(id(k,X,Y));
    if(!seen)continue;
    const a=px(X*W),b=py(Y*W),aw=px((X+1)*W)-a,bh=py((Y+1)*W)-b;
-   if(e){c.drawImage(e.o,a,b,aw,bh);continue;}
-   // Until it is ready, the piece of another level stands in for it.
-   let found=false;
-   for(let up=1;k+up<LEVELS.length&&!found;up++){const f=2**up,P=kept.get(id(k+up,Math.floor(X/f),Math.floor(Y/f)));if(P){P.t=turn;const q=PIECE/f;c.drawImage(P.o,(X-Math.floor(X/f)*f)*q,(Y-Math.floor(Y/f)*f)*q,q,q,a,b,aw,bh);found=true;}}
-   if(!found&&k)for(let i=0;i<4;i++){const P=kept.get(id(k-1,2*X+i%2,2*Y+(i>>1)));if(P){P.t=turn;const l=px((X+i%2/2)*W),t=py((Y+(i>>1)/2)*W);c.drawImage(P.o,l,t,px((X+(i%2+1)/2)*W)-l,py((Y+((i>>1)+1)/2)*W)-t);}}
+   const age=e?(time-e.born)/FADE:0;
+   if(age>=1){c.drawImage(e.o,a,b,aw,bh);continue;}
+   // Until it is ready, pieces of another level stand in for it: finer ones if all four are there, else a rougher one,
+   // else plain grass, never an empty square. The new piece then comes up softly over them.
+   let found=false;const four=k?[0,1,2,3].map(i=>kept.get(id(k-1,2*X+i%2,2*Y+(i>>1)))):[];
+   if(!four.length||four.includes(undefined))for(let up=1;k+up<LEVELS.length&&!found;up++){const f=2**up,P=kept.get(id(k+up,Math.floor(X/f),Math.floor(Y/f)));if(P){P.t=turn;const q=PIECE/f;c.drawImage(P.o,(X-Math.floor(X/f)*f)*q,(Y-Math.floor(Y/f)*f)*q,q,q,a,b,aw,bh);found=true;}}
+   if(!found){
+    if(four.includes(undefined)||!k){const r=aw/PIECE;c.save();c.setTransform(r,0,0,r,a-X*PIECE*r,b-Y*PIECE*r);c.fillStyle=sheet("land-grass",k).fill;c.fillRect?.(X*PIECE,Y*PIECE,PIECE,PIECE);c.restore();}
+    for(let i=0;i<four.length;i++){const P=four[i];if(P){P.t=turn;const l=px((X+i%2/2)*W),t=py((Y+(i>>1)/2)*W);c.drawImage(P.o,l,t,px((X+(i%2+1)/2)*W)-l,py((Y+((i>>1)+1)/2)*W)-t);}}
+   }
+   if(e){fading=true;c.globalAlpha=Math.max(0,age);c.drawImage(e.o,a,b,aw,bh);c.globalAlpha=1;}
   }
   c.restore();
-  return miss;
+  return miss&&!baker||fading;
  }
  // A trodden yard for a lair or a place: soil that fades into the grass.
  let yard=null,plot=null;
@@ -266,8 +282,8 @@ export function createLand({doc,load,wake,mirror}){
   c.drawImage(yard,x-r,y-r*.625,2*r,r*1.25);
  }
  // The mountains came later than the land: it is painted once more, with them in its water.
- const renew=()=>{for(const e of kept.values())e.old=true;job=null;plan=null;wake();};
- return {draw,prepare,patch,renew,forest:pic.forest,ready:()=>!left,kept:()=>kept.size};
+ const renew=()=>{for(const e of kept.values())e.old=!e.sure;job=null;plan=null;wake();};
+ return {draw,prepare,patch,renew,grow,take,hire,forest:pic.forest,ready:()=>!left,kept:()=>kept.size};
 }
 // Cut pieces of the sheets, ready to draw. A browser keeps only so many big pictures unpacked, and a sheet
 // it has dropped is unpacked again in every frame; the pieces in sight are few and stay. The oldest one goes first.
