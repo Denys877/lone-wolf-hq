@@ -33,7 +33,7 @@ test("the player reads the moon and its gift; a damaged answer is refused",()=>{
  assert.equal(MOON.xp,15);
 });
 test("the moon is seen whole on every screen and never leaves its sky",async()=>{
- for(const [w,h] of [[320,340],[320,348],[360,430],[360,520],[375,470],[390,560],[390,640],[430,760],[844,330],[1280,640]])for(const stage of [0,1,2,3]){
+ for(const [w,h] of [[320,340],[320,348],[360,430],[360,520],[375,470],[390,560],[390,640],[402,703],[430,760],[360,720],[844,330],[1280,640]])for(const stage of [0,1,2,3]){
   const f=campFrame(w,h),top=-f.top/f.scale,{x,y}=moonPlace(stage,top);
   assert.ok(y-44>=top&&y+60<=SKY.box[3],"seen "+w+"x"+h);assert.ok(x>=740&&x<=802);
   assert.ok((x-22/f.scale)*f.scale+f.left>=0&&(x+22/f.scale)*f.scale+f.left<=w);

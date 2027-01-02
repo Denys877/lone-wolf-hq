@@ -12,7 +12,8 @@ import {TRAIL,mountGuest} from "./camp-guest.mjs";
 // Numbers are pixels of the 1024 x 1536 paintings, in which every object keeps
 // its place: box = [left, top, right, bottom] is where a tap counts, at = the
 // centre of its mark ("!" or a gift), always on the 32-pixel grid (see SIZES.md).
-export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110});
+// over = the sky that goes on above the painting, for a screen taller than it is.
+export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110,over:400});
 // The wolf sits on a log between the board and the fire, its backpack leans on the stump.
 export const WOLF={left:16,top:664,width:480,height:640},BAG={left:832,top:1056,width:184,height:206};
 // Light in the shape of an object, laid over the painting: [left, top, right, bottom].
@@ -52,18 +53,27 @@ export function campStage(lair){
  return stageOf(lair?.founded?lair.buildings?.find(b=>b.id==="den")?.level??1:0);
 }
 // Fills the screen and cuts only sky first. A very wide or low screen gets the
-// whole camp with the land on both sides of it instead of a slice.
+// whole camp with the land on both sides of it instead of a slice, a tall one the
+// whole camp with more sky over it; top is then the height of that sky.
 export function campFrame(width,height){
- const s=Math.min(Math.max(width/SCENE.width,height/SCENE.height),height/SCENE.visible),extra=SCENE.height*s-height;
+ const s=Math.min(Math.max(width/SCENE.width,height/(SCENE.height+SCENE.over)),height/SCENE.visible),extra=SCENE.height*s-height;
  return {scale:s,left:(width-SCENE.width*s)/2,top:-Math.min(extra,SCENE.top*s)};
 }
 // The land on both sides of the painting. Only a screen that has room for it asks
 // for the pictures; until both are here the edges of the painting fade out.
 export const SIDES=Object.freeze(["left","right"]);
 export function mountSides({doc,track,back}){
+ const over=doc.createElement("div");over.className="camp-over";back.after(over);
  const land=SIDES.map(side=>{const n=doc.createElement("div");n.className="camp-side camp-side-"+side;back.after(n);return {side,n};});
- let stage=null,left=0,asked=null,loaded=null,serial=0;
+ let stage=null,left=0,top=0,asked=null,loaded=null,serial=0,sky=null;
+ function rise(){
+  if(top<1||stage===null||sky===stage)return;
+  const mine=sky=stage,img=doc.createElement("img");img.alt="";img.draggable=false;
+  img.onload=()=>{if(sky===mine)over.replaceChildren(img);};img.onerror=()=>{if(sky===mine)sky=null;};
+  img.src=new URL("./assets/scenes/camp-"+mine+"-over.webp",import.meta.url).href;
+ }
  function draw(){
+  rise();
   const wide=left>=96;
   if(wide&&stage!==null&&loaded!==stage&&asked!==stage){
    const mine=asked=stage,request=++serial;let rest=2;
@@ -75,7 +85,7 @@ export function mountSides({doc,track,back}){
   track.classList.toggle("camp-wide",ready);
   track.classList.toggle("camp-narrow",left>1&&!ready);
  }
- return Object.freeze({at(value){if(stage!==value){stage=value;asked=null;serial++;}draw();},frame(f){left=f.left;draw();}});
+ return Object.freeze({at(value){if(stage!==value){stage=value;asked=null;serial++;}draw();},frame(f){left=f.left;top=f.top;draw();}});
 }
 export function mountCamp({doc,open,act=()=>{},readFire=null}){
  const root=doc.getElementById("camp");

@@ -34,6 +34,8 @@ export function mountMoon({doc,track,card,spot}){
   back(sky);
   face.drawImage(images.moons,MOONS.indexOf(moon)*SKY.cell,0,SKY.cell,SKY.cell,x-L-SKY.moon/2,y-T-SKY.moon/2,SKY.moon,SKY.moon);
   face.globalCompositeOperation="destination-in";back(face);
+  // Its glow melts away before the upper edge: on a tall screen the sky goes on there.
+  const melt=face.createLinearGradient(0,0,0,32);melt.addColorStop(0,"#0000");melt.addColorStop(1,"#000");face.fillStyle=melt;face.fillRect(0,0,W,H);
  }
  function load(){
   if(asked)return;asked=true;

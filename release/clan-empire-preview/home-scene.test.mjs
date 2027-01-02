@@ -57,9 +57,9 @@ test("every camp object stays inside the picture and opens a real window",async(
 test("the painting follows the den and fits any screen; the wolf wears exactly what is equipped",async()=>{
  const den=level=>({founded:true,buildings:[{id:"den",level}]});
  assert.deepEqual([undefined,{founded:false},den(1),den(2),den(3),den(4),den(9),den(10)].map(campStage),[0,0,0,1,1,2,2,3]);
- for(const [w,h] of [[320,340],[360,520],[390,640],[430,760],[844,330],[1280,640]]){
+ for(const [w,h] of [[320,340],[360,520],[390,640],[402,703],[430,760],[360,720],[844,330],[1280,640]]){
   const f=campFrame(w,h),bottom=f.top+SCENE.height*f.scale;
-  assert.ok(f.top<=.01&&bottom>=h-.01,"no gap "+w+"x"+h);
+  assert.ok(f.top<=SCENE.over*f.scale+.01&&bottom>=h-.01,"no gap "+w+"x"+h);
   assert.ok(f.top>=-SCENE.top*f.scale-.01&&(SCENE.top+SCENE.visible)*f.scale+f.top<=h+.01,"band visible "+w+"x"+h);
  }
  const slots=["armor","amulet","boots","gloves","weapon","helmet","shield"],worn=rarity=>slots.map(slot=>({slot,rarity,equipped:true}));
@@ -104,9 +104,17 @@ test("beside the camp lies more land, fetched only by a screen that has room for
  }
  const asked=[],nodes=[],doc={createElement:tag=>{const n={tag,kids:[],replaceChildren(...k){n.kids=k;}};if(tag==="img")Object.defineProperty(n,"src",{set(v){asked.push(v.split("/").pop());nodes.push(n);}});return n;}};
  const marks={},sides=mountSides({doc,track:{classList:{toggle:(k,on)=>{marks[k]=on;}}},back:{after(){}}});
- // Every upright phone is filled by the painting alone.
- for(const [w,h] of [[320,340],[360,520],[390,640],[430,760]]){sides.at(2);sides.frame(campFrame(w,h));}
- assert.deepEqual(asked,[]);assert.equal(marks["camp-narrow"],false);assert.equal(marks["camp-wide"],false);
+ // An upright phone with open panels is filled by the painting alone; with the
+ // panels folded it shows the same width of the camp and more sky over it.
+ for(const [w,h] of [[320,340],[360,520],[390,580]]){sides.at(2);sides.frame(campFrame(w,h));}
+ assert.deepEqual(asked,[]);
+ for(const [w,h] of [[360,660],[390,640],[402,703],[430,760]]){const f=campFrame(w,h);assert.ok(f.left===0&&f.top>1&&f.scale===w/SCENE.width,w+"x"+h);sides.frame(f);}
+ assert.deepEqual(asked.splice(0),["camp-2-over.webp"]);nodes.splice(0)[0].onload();
+ for(const stage of [0,1,2,3]){
+  const art=await readFile(new URL("assets/scenes/camp-"+stage+"-over.webp",import.meta.url));
+  assert.equal(art.toString("ascii",12,16),"VP8 ");assert.deepEqual([art.readUInt16LE(26)&16383,art.readUInt16LE(28)&16383],[SCENE.width,SCENE.over]);assert.ok(art.length<20*1024);
+ }
+ assert.equal(marks["camp-narrow"],false);assert.equal(marks["camp-wide"],false);
  const wide=campFrame(1440,644);sides.frame(wide);
  assert.deepEqual(asked.sort(),["camp-2-left.webp","camp-2-right.webp"]);assert.equal(marks["camp-narrow"],true);
  nodes[0].onload();assert.equal(marks["camp-narrow"],true);assert.equal(marks["camp-wide"],false);nodes[1].onload();assert.equal(marks["camp-narrow"],false);assert.equal(marks["camp-wide"],true);

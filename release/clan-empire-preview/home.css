@@ -188,6 +188,8 @@ html.game-fullscreen body[data-view] .lair-detail{--lid:calc(max(env(safe-area-i
 /* 1408px side = one full 1024px wing + 384px feathered overlap. */
 .camp-side{position:absolute;top:0;width:137.5%;height:100%;pointer-events:none;display:none}
 .camp-wide .camp-side{display:block}
+.camp-over{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:26.05%;background:linear-gradient(#040d1c,#06162f);pointer-events:none}
+.camp-over img{display:block;width:100%;height:100%;animation:camp-new .9s ease-out}
 .camp-side-left{left:-100%}.camp-side-right{right:-100%}
 .camp-side img{display:block;width:100%;height:100%;animation:camp-new .9s ease-out}
 .camp-track img{user-select:none;-webkit-user-drag:none;pointer-events:none}
