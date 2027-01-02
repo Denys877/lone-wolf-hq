@@ -32,8 +32,8 @@ test("the yard by night is the same yard under another light: same places, a twi
  }
  for(const href of used){const twin="assets/hall/night/"+href.split("/").pop();assert.match(twin,image);assert.deepEqual(...(await Promise.all([href,twin].map(f=>readFile(new URL("./"+f,import.meta.url))))).map(size).reduce((p,s)=>[...p,s],[]),href);}
  assert.deepEqual((await readdir(new URL("./assets/hall/night/",import.meta.url))).sort(),[...used].map(f=>f.split("/").pop()).sort());
- // The yard follows the camp: one switch for both.
- const screen=await readFile(new URL("./lair-screen.mjs",import.meta.url),"utf8");assert.match(screen,/import \{CAMP_TIME\} from "\.\/camp-views\.mjs"/);assert.match(screen,/ward,CAMP_TIME\)/);
+ // The yard follows the camp: one choice for both.
+ const screen=await readFile(new URL("./lair-screen.mjs",import.meta.url),"utf8");assert.match(screen,/import \{campTime\} from "\.\/camp-time\.mjs"/);assert.match(screen,/ward,campTime\(\)\)/);
 });
 test("each building turns to stone at a level of its own and leaves the others alone",()=>{
  const art=(levels,id)=>pictures(sceneMarkup({...whole,...levels},0,[],true)).map(m=>m[1]).find(h=>h.includes("/"+id+"-"));

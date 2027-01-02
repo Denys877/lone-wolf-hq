@@ -1,14 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {access,readFile,readdir} from "node:fs/promises";
-import {CAMP_TIME,CAMP_VIEWS,SPOTS,campPads,campView,followView,glowName,scenePath,spotOf,windSize} from "./camp-views.mjs";
+import {CAMP_VIEWS,SPOTS,campPads,campView,followView,glowName,scenePath,spotOf,windSize} from "./camp-views.mjs";
 import {moonPlace} from "./camp-moon.mjs";
 import {image} from "../../server/clan-empire/render-alpha.mjs";
 const {night,tall,wide}=CAMP_VIEWS,file=name=>new URL(scenePath(name),import.meta.url),inside=(v,[l,t,r,b])=>l>=0&&t>=0&&l<r&&t<b&&r<=v.width&&b<=v.height;
 // Rooms of the camp measured in the game: phones, tablets and computers, upright and on their side.
 const upright=[[320,324],[360,430],[390,508],[390,592],[402,703],[430,760],[600,720],[768,772],[820,928]],lying=[[667,216],[740,232],[844,274],[932,314],[760,508],[1024,516],[1180,560],[1366,610],[1440,742],[1920,944],[2560,904],[3440,1264]];
-test("the day is on, and one line brings the night back",async()=>{
- assert.equal(CAMP_TIME,"day");
+test("without a choice it is day, and the night has one painting for every screen",async()=>{
  for(const [w,h] of upright)assert.equal(campView(w,h),tall,w+"x"+h);
  for(const [w,h] of lying)assert.equal(campView(w,h),wide,w+"x"+h);
  for(const [w,h] of [...upright,...lying])assert.equal(campView(w,h,"night"),night);

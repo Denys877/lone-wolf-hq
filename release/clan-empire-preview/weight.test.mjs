@@ -44,7 +44,8 @@ test("the code of the game stays light",async()=>{
  // 145 with the rules of the map: what may stand where, one copy for the server and the page.
  // 146 with the helper that paints the land of the map in a thread of its own.
  // 147 with the looks of the camp: night, the tall day painting and the panorama, each with its own places.
- assert.ok(modules.length<=147,"modules: "+modules.length);
+ // 148 with the choice of day or night: read by the camp, the yard of the hall and the settings.
+ assert.ok(modules.length<=148,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
@@ -107,5 +108,6 @@ test("the code of the game stays light",async()=>{
  // 815 with the battle of whole clans for the palace: both armies in its report, the scouts and the help.
  // 818 with the new yard of the hall: nine free plots, the club and the range, the stages of wood and stone, and the help about it.
  // 824 with the camp by day (821.6 measured): the places of everything in two more paintings and the turn of the screen between them.
- assert.ok(total<=824,"compressed KB: "+total);
+ // 827 with the choice of day or night (824.4 measured): the module, its two keys and a rule in the help of six languages.
+ assert.ok(total<=827,"compressed KB: "+total);
 });

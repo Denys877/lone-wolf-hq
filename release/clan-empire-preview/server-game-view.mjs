@@ -13,6 +13,7 @@ import {mountPlayers} from "./players-panel.mjs";
 import {mountWorld} from "./map-door.mjs";
 import {mountHome,showView} from "./home-scene.mjs";
 import {renderLair} from "./lair-screen.mjs";
+import {onCampTime} from "./camp-time.mjs";
 import {bossActions} from "./boss-actions.mjs";
 import {getText,loadText} from "./wilds/text.mjs";
 import {createV04Session} from "./v04-session.mjs";
@@ -196,6 +197,8 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  const invites=home?mountInvites({doc,read:entry.v04?.invites,answer:entry.v04?.inviter,act:order,onError:report,onNews:news=>home.setPack(news)}):null;
  const alarm=home?mountAlarm({doc,act:order,onError:report}):null,herald=home?mountHerald({doc,act:order,onError:report}):null;
  const clan=home?mountClan({doc,read:entry.v04?.clan,act:order,onError:report,onNews:news=>home.setClan(news),openLink}):null;
+ // The yard of the hall changes its light together with the camp.
+ const deaf=onCampTime(()=>{if(!closed&&snapshot)draw();});
  let energyTimer=null,retryEnergyAt=0;
  function tickEnergy(){
   if(closed||doc.hidden||!snapshot)return;
@@ -344,6 +347,6 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
   loaded:()=>!!snapshot,
   setOnline:count=>home?.setOnline(count),
   setLanguage(value){if(!["ru","uk","en","fr","zh","ar"].includes(value))throw Error("invalid_language");language=value;draw();},
-  close(){if(closed)return;closed=true;clearInterval(energyTimer);clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();hall?.close();forge?.close();pack?.close();doc.removeEventListener?.("clan-view",onView);clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
+  close(){if(closed)return;closed=true;deaf();clearInterval(energyTimer);clearTimeout(wakeup);watcher.close();session.close();snapshot=null;map?.close();clan?.close();players?.close();invites?.close();home?.close();hall?.close();forge?.close();pack?.close();doc.removeEventListener?.("clan-view",onView);clearInterval(lairTimer);lairTimer=null;renderLair(lairRoot,{snapshot:null});renderDailyCalendar(calendar,null,language);renderGuide(guideRoot,null);renderQuestBoard(questRoot,null);renderServerCharacter(doc,null,language);renderServerInventory(inventoryRoot,null,language);actionRoot.replaceChildren();if(shopRoot){shopRoot.hidden=true;shopRoot.replaceChildren();}}
  });
 }

@@ -8,18 +8,23 @@ import {HEADED,campBag,campCrest,campLayers,campSeat,campWolf,campVisibleGear} f
 // own fire pit and the wolf in the things it wears (without a helmet or shield in the camp). Nothing here can be tapped.
 export function mountYard({doc,root}){
  const win=doc.defaultView,make=(cls,to,tag="div")=>{const n=doc.createElement(tag);n.className=cls;to.append(n);return n;};
- const track=make("camp-track",root),back=make("camp-back",track),eye=followView({doc,root,stage:()=>stageOf(last?.den??0),turn}),sides=mountSides({doc,track,back,view:eye.view}),under=make("camp-pitground",track),pit=make("camp-pit",track),canvas=make("camp-flame",track,"canvas"),still=make("camp-pitflame",track);
+ const track=make("camp-track",root),back=make("camp-back",track),eye=followView({doc,root,stage:()=>stageOf(last?.den??0),turn}),sides=mountSides({doc,track,back,view:eye.view}),under=make("camp-pitground",track),pit=make("camp-pit",track),still=make("camp-pitflame",track);
  make("camp-fire",track,"span");
  // The same moon as at home, only to look at: its button and card stay out of the page.
  const moon=mountMoon({doc,track,card:doc.createElement("section"),spot:doc.createElement("button"),sky:eye.view.sky});
- const seat=make("camp-seat",track),figure=make("camp-wolf",track),guard=make("camp-shield",track),bag=make("camp-pack",track),fire=mountFire({canvas,doc,fire:eye.view.fire}),winds=new Map();
- let last=null,wind=air();
- canvas.width=384;canvas.height=448;root.setAttribute("aria-hidden","true");
+ const seat=make("camp-seat",track),figure=make("camp-wolf",track),guard=make("camp-shield",track),bag=make("camp-pack",track),winds=new Map(),fires=new Map();
+ let last=null,wind=air(),canvas=null,fire=null;burn();
+ root.setAttribute("aria-hidden","true");
  function put(n,[l,t,r,b]){const {width:w,height:h}=eye.view;for(const [k,v,of] of [["left",l,w],["top",t,h],["width",r-l,w],["height",b-t,h]])n.style[k]=v/of*100+"%";}
  function air(){
   const {id,wind:own}=eye.view;
   if(!winds.has(id)){const n=doc.createElement("canvas"),[l,t,r,b]=own.box;n.className="camp-wind";[n.width,n.height]=windSize(eye.view,win);pit.after(n);put(n,own.box);winds.set(id,mountWind({canvas:n,doc,wind:own}));}
   return winds.get(id);
+ }
+ function burn(){
+  const own=eye.view.fire,known=fires.get(own.sheet);if(known&&known.n===canvas)return;
+  fire?.hide();canvas?.remove();canvas=known?.n??Object.assign(make("camp-flame",track,"canvas"),{width:384,height:448});still.before(canvas);
+  fire=known?.fire??mountFire({canvas,doc,fire:own});fires.set(own.sheet,{n:canvas,fire});
  }
  function settle(){
   const {view}=eye;track.classList.toggle("camp-day",view.day);sides.look(view);moon.over(view.sky);
@@ -28,7 +33,7 @@ export function mountYard({doc,root}){
   for(const n of [under,still])n.style.backgroundSize=view.fire.cells*100+"% 100%";
  }
  function turn(img,stage){
-  wind.picture("s",null);wind.hide();wind=air();delete back.dataset.path;back.replaceChildren();settle();
+  wind.picture("s",null);wind.hide();wind=air();burn();delete back.dataset.path;back.replaceChildren();settle();
   if(img){back.dataset.path=scenePath(eye.view.scene(stage));back.append(img);wind.picture("s",img);moon.picture(stage);sides.at(stage);}
   if(last&&!root.hidden)draw(last);
  }
@@ -63,14 +68,14 @@ export function mountYard({doc,root}){
   if(art){
    put(pit,art);fill(pit,["./assets/scenes/pit/"+yard.pit+"-lit.webp"]);
    under.style.backgroundPosition=view.cell(place)/(view.fire.cells-1)*100+"% 0";
-   for(const n of [under,still])n.style.backgroundImage||='url("'+new URL(scenePath(view.fire.sheet),import.meta.url).href+'")';
+   for(const n of [under,still])n.style.backgroundImage='url("'+new URL(scenePath(view.fire.sheet),import.meta.url).href+'")';
   }else fill(pit,[]);
   fire.show(view.cell(place));wind.show(place);moon.show(now,"en");layout();
  }
  return Object.freeze({
   show({form,den,yard,now=Date.now()}){
-   const first=!last;last={form,den,yard,now};root.hidden=false;if(!on){on=true;watch?.observe(root);}
-   if(first)eye.look(true);
+   const fresh=!on;last={form,den,yard,now};root.hidden=false;if(!on){on=true;watch?.observe(root);}
+   if(fresh)eye.look(true);
    draw(last);
   },
   hide(){if(on){on=false;watch?.disconnect();fire.hide();wind.hide();moon.hide();}root.hidden=true;},layout

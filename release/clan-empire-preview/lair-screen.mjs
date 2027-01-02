@@ -4,7 +4,7 @@ import {renderArmy,armyMessage,showTab} from "./army-view.mjs";
 import {renderWard,wardWords} from "./ward-view.mjs";
 import {boughtText,rainOffer,restoreOffers,serviceWords} from "./services.mjs";
 import {marketMessage,renderMarket} from "./market-view.mjs";
-import {CAMP_TIME} from "./camp-views.mjs";
+import {campTime} from "./camp-time.mjs";
 import {sceneNode,lights,OPEN,HITS,PLOTS,WORLD} from "./lair-scene.mjs";
 // The lair screen: a drawn scene with one button per building, and the card
 // of the chosen building below it. Rules and prices come from the server.
@@ -74,9 +74,9 @@ export function renderLair(root,options){
  }
  const frame=add("div",undefined,"lair-scene");pan=add("div",undefined,"lair-pan",frame);
  arrows=(turns[language]??turns.ru).map((name,i)=>{const b=add("button",undefined,"pl-arrow lair-turn"+(i?" pl-next":""),frame);b.type="button";b.dataset.key="turn:"+i;b.setAttribute("aria-label",name);return b;});
- const land=add("div",undefined,CAMP_TIME==="night"?"lair-land lair-night":"lair-land",pan),names=grounds[language]??grounds.ru;
+ const land=add("div",undefined,campTime()==="night"?"lair-land lair-night":"lair-land",pan),names=grounds[language]??grounds.ru;
  const place=(id,cls=id)=>{const b=lay(add("button",undefined,"lair-spot lair-spot-"+cls,land),HITS[id]);b.type="button";b.dataset.key="spot:"+id;return b;};
- land.prepend(sceneNode(root,levels,ready,(a?.leaders??[]).filter(x=>x.hired&&a.raid?.lead!==x.id).map(x=>x.id),ward,CAMP_TIME));
+ land.prepend(sceneNode(root,levels,ready,(a?.leaders??[]).filter(x=>x.hired&&a.raid?.lead!==x.id).map(x=>x.id),ward,campTime()));
  for(const [x,y,w] of lights(levels)){const n=lay(add("span",undefined,"lair-fire",land),[x-w/2,y-w/2,w,w]);n.setAttribute("aria-hidden","true");}
  if(!l.founded){add("p",t.intro);button(t.found,"found",false);done();return;}
  const buildings=[...l.buildings,...(a?[a.barracks]:[]),...(l.wall?[l.wall]:[]),...(l.market?[l.market]:[])];

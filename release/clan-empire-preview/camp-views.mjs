@@ -3,6 +3,7 @@ import {WIND} from "./camp-wind.mjs";
 import {SKY} from "./camp-moon.mjs";
 import {TRAIL} from "./camp-guest.mjs";
 import {PITS,RAISE} from "./camp-pits.mjs";
+import {campTime} from "./camp-time.mjs";
 // The camp: a painting per stage of the lair and the player's own wolf by the
 // fire. There are no signs: a tapped object lights up and opens its section.
 // Numbers are pixels of the 1024 x 1536 paintings, in which every object keeps
@@ -50,7 +51,6 @@ export function campFrame(width,height){
 // Every look names: its size, its pictures (a path without the folder and the
 // ending), and where things lie in it. frame(width, height, pads) fills a screen;
 // pads = what menus cover at its left and right.
-export const CAMP_TIME="day";
 export const scenePath=name=>"./assets/scenes/"+name+".webp";
 const box=({left,top,width,height})=>[left,top,left+width,top+height],byId=list=>Object.fromEntries(list.map(({id,...s})=>[id,s]));
 const pits=Object.fromEntries(Object.entries(PITS).filter(([,p])=>p.art).map(([id,p])=>[id,p.art]));
@@ -105,7 +105,7 @@ const WIDE=Object.freeze({id:"wide",day:true,width:PAN.width,height:PAN.height,s
  trail:Object.freeze({box:[1470,790,1618,996],art:[1440,795,1728,993],at:[1540,816]}),light:[1543,686]});
 export const CAMP_VIEWS=Object.freeze({night:NIGHT,tall:TALL,wide:WIDE});
 // The painting for a screen of this size.
-export const campView=(width,height,time=CAMP_TIME)=>time==="night"?NIGHT:width>height?WIDE:TALL;
+export const campView=(width,height,time=campTime())=>time==="night"?NIGHT:width>height?WIDE:TALL;
 // Something of an object may have one picture for all stages of the lair.
 export const glowName=(view,id,stage)=>view.glows[id+"-"+stage]?id+"-"+stage:id;
 // The fortress is wider than what stood there before it: it is tapped as wide as it
@@ -116,15 +116,15 @@ export function campPads(root){
  const s=root.ownerDocument?.defaultView?.getComputedStyle?.(root);
  return [s?.paddingLeft,s?.paddingRight].map(v=>parseFloat(v)||0);
 }
-// Follows the size of root. look() is called at each layout; the other painting
+// Follows the size of root and the choice of day or night. look() is called at each layout; the other painting
 // takes over only when it has arrived, until then the old one fills the screen.
-export function followView({doc,root,time=CAMP_TIME,stage,turn}){
+export function followView({doc,root,time=campTime,stage,turn}){
  const win=doc.defaultView,size=()=>root.clientWidth>0&&root.clientHeight>0?[root.clientWidth,root.clientHeight]:[win?.innerWidth??390,win?.innerHeight??844];
- let view=campView(...size(),time),coming=null;
+ const fit=()=>campView(...size(),typeof time==="function"?time():time);let view=fit(),coming=null;
  return Object.freeze({get view(){return view;},
   // true = nothing is on the screen yet, so the fitting view is taken at once.
   look(fresh=false){
-   const next=campView(...size(),time);
+   const next=fit();
    if(next===view){coming=null;return;}
    if(fresh){view=next;coming=null;turn(null);return;}
    if(coming===next)return;

@@ -245,6 +245,7 @@ if(typeof document!=="undefined"&&document.getElementById("lang"))restoreLanguag
 if(typeof document!=="undefined")setupBackButton(document,globalThis.Telegram?.WebApp);
 // The keys, the interface size and the menus of a wide window are fetched beside the start and never hold it up.
 if(typeof document!=="undefined"&&document.getElementById("desk-left"))void import("./desk.mjs").then(m=>m.mountDesk({doc:document,app:globalThis.Telegram?.WebApp})).catch(()=>{});
+if(typeof document!=="undefined"&&document.getElementById("lang"))void import("./camp-time.mjs").then(m=>m.mountCampTime({doc:document})).catch(()=>{});
 if(typeof document!=="undefined")void bootClosedAlpha({doc:document,telegram:globalThis.Telegram?.WebApp,splash:screen});
 
 function setupMusic(toggle){

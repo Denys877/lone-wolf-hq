@@ -7,6 +7,7 @@ import {mountFlame} from "./camp-flame.mjs";
 import {PITS} from "./camp-pits.mjs";
 import {mountMoon} from "./camp-moon.mjs";
 import {mountGuest} from "./camp-guest.mjs";
+import {onCampTime} from "./camp-time.mjs";
 import {CAMP_VIEWS,SPOTS,campPads,followView,glowName,scenePath,spotOf,stageOf,windSize} from "./camp-views.mjs";
 export * from "./camp-views.mjs";
 const LIT=320;
@@ -57,7 +58,14 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
  const track=make("div","camp-track",root),back=make("div","camp-back",track),eye=followView({doc,root,time,stage:()=>place,turn}),sides=mountSides({doc,track,back,view:eye.view}),under=make("div","camp-pitground",track),pit=make("div","camp-pit",track);
  const sheet=(cls,width,height)=>{const n=make("canvas",cls,track);n.width=width;n.height=height;n.setAttribute("aria-hidden","true");return n;};
- const flame=sheet("camp-flame",384,448),fire=mountFire({canvas:flame,doc,fire:eye.view.fire}),still=make("div","camp-pitflame",track);
+ const still=make("div","camp-pitflame",track),fires=new Map();let flame=null,fire=null;burn();
+ // The flame is cut out of its own painting: the day has one sheet, the night another.
+ function burn(){
+  const own=eye.view.fire,known=fires.get(own.sheet);if(known&&known.n===flame)return;
+  // Only one canvas lies there: a hidden one would bring out the still flame of a bought pit.
+  fire?.hide();flame?.remove();flame=known?.n??sheet("camp-flame",384,448);still.before(flame);
+  fire=known?.fire??mountFire({canvas:flame,doc,fire:own});fires.set(own.sheet,{n:flame,fire});
+ }
  // Each painting has a wind of its own; only that of the painting on the screen blows.
  const winds=new Map();let wind=blow();
  function blow(){
@@ -101,7 +109,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
   track.classList.toggle("camp-ownpit",own);fire.alone(own);if(own)put(pit,art);else pit.replaceChildren();
   for(const n of [flame,still])put(n,own?[l,top-raise,r,bottom-raise]:box);
   put(under,box);
-  if(own&&!still.style.backgroundImage)for(const n of [under,still])n.style.backgroundImage='url("'+new URL(scenePath(cells),import.meta.url).href+'")';
+  if(own)for(const n of [under,still])n.style.backgroundImage='url("'+new URL(scenePath(cells),import.meta.url).href+'")';
  }
  function choosePit(id){
   if(asked===id)return;
@@ -158,7 +166,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
  // img takes the place of the old one at once, together with all that lies in it.
  let shownLast=null;
  function turn(img,stage){
-  wind.picture("s",null);wind.hide();wind=blow();delete back.dataset.path;back.replaceChildren();
+  wind.picture("s",null);wind.hide();wind=blow();burn();delete back.dataset.path;back.replaceChildren();
   settle();
   if(img){back.dataset.path=scenePath(eye.view.scene(stage));back.append(img);wind.picture("s",img);moon.picture(stage);sides.at(stage);}
   if(shownLast&&!root.hidden)paint(...shownLast);
@@ -176,6 +184,8 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
  }
  const watch=doc.defaultView.ResizeObserver?new doc.defaultView.ResizeObserver(layout):null;
  let watching=false;
+ // Day and night change in the settings, while the camp is out of sight: the other painting is fetched at once.
+ let deaf=null;const turnTime=()=>{if(shownLast)eye.look();};
  // The top panel is emptied and refilled during a render, so the free height is
  // only true once the render is over; this still runs before the next paint.
  let frame=0;
@@ -226,6 +236,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
    t=words[language]??words.ru;root.hidden=!on;
    if(!on){calm();plain();fire.hide();wind.hide();moon.hide();guest.hide();hearth.hide();return;}
    // close() stops the observer, and the same camp can be shown again later.
+   deaf??=onCampTime(turnTime);
    if(watch&&!watching){watching=true;watch.observe(root);}
    clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;
    if(!shownLast){place=campStage(snapshot.lair);eye.look(true);}
@@ -233,6 +244,6 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
    // Once per visit everything that can be tapped shimmers, one after another.
    if(!greeted){greeted=true;[...spots.keys(),"moon"].forEach((id,i)=>{for(const n of lights[id]??[glows.get(id)]){n.style.animationDelay=.9+i*.12+"s";n.classList.add("camp-hello");n.addEventListener("animationend",e=>{if(e.animationName.startsWith("camp-hello"))n.classList.remove("camp-hello");});}});}
   },
-  close(){calm();hearth.hide();fire.hide();wind.hide();moon.hide();guest.hide();watch?.disconnect();watching=false;root.hidden=true;}
+  close(){calm();hearth.hide();fire.hide();wind.hide();moon.hide();guest.hide();watch?.disconnect();watching=false;root.hidden=true;deaf?.();deaf=null;}
  });
 }
