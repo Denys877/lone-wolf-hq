@@ -97,3 +97,6 @@ test("everything about clans stands together, and the roles are the real ones",(
  assert.deepEqual([can("officer","member"),can("officer","officer"),can("member","member")],[["kick"],[],[]]);
  assert.deepEqual([can("leader","member"),can("leader","officer")],[["raise","lead","grow","kick"],["lower","lead","grow","kick"]]);
 });
+import {CLIMB} from "./guide-view.mjs";
+import {STEEP} from "../../server/clan-empire/rules.mjs";
+test("the help tells the real level from which experience costs more",()=>assert.deepEqual({...CLIMB},{...STEEP}));

@@ -55,11 +55,11 @@ BEGIN
  ELSE restored:=c.energy+ticks::integer; at_ms:=at_ms+ticks*c.regen_ms; END IF;
  IF restored<c.training_cost THEN RETURN pg_catalog.jsonb_build_object('error','insufficient_energy'); END IF;
  new_energy:=restored-c.training_cost; new_xp:=c.total_xp+5;
- -- Exact integer threshold xpBase * level * (level-1)/2, same as rules.mjs.
+ -- Exact integer threshold, four times as steep from level 25, same as rules.mjs.
  SELECT max(l) INTO old_level FROM pg_catalog.generate_series(1,c.max_level) AS levels(l)
- WHERE c.xp_base::bigint*l*(l-1)/2<=c.total_xp;
+ WHERE c.xp_base::bigint*(l*(l-1)/2+3*greatest(0,l*(l-1)/2-300))<=c.total_xp;
  SELECT max(l) INTO new_level FROM pg_catalog.generate_series(1,c.max_level) AS levels(l)
- WHERE c.xp_base::bigint*l*(l-1)/2<=new_xp;
+ WHERE c.xp_base::bigint*(l*(l-1)/2+3*greatest(0,l*(l-1)/2-300))<=new_xp;
  receipt:=pg_catalog.jsonb_build_object('xp',5,'level',new_level,'energy',new_energy);
  UPDATE clan_empire.characters SET total_xp=new_xp,energy=new_energy,energy_at=pg_catalog.to_timestamp(at_ms::double precision/1000)
  WHERE account_id=c.account_id;

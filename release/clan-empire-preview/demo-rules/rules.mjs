@@ -82,7 +82,10 @@ export function restoreEnergy(state,now,rules=DEFAULT_RULES){
 
 export function spendEnergy(state,action,now,rules=DEFAULT_RULES){const r=validateRules(rules);if(!["hunt","pvp","training"].includes(action))throw new RangeError("unknown_action");const restored=restoreEnergy(state,now,r);const cost=r.costs[action];if(restored.energy<cost)throw new RangeError("insufficient_energy");return {energy:restored.energy-cost,energyAt:restored.energyAt};}
 
-export function xpThreshold(level,rules=DEFAULT_RULES){const r=validateRules(rules);integer(level,1,r.maxLevel);return r.xpBase*level*(level-1)/2;}
+// From this level on every further level asks for four times the experience.
+// render-alpha-curve.sql holds the same numbers for the database.
+export const STEEP=Object.freeze({from:25,times:4});
+export function xpThreshold(level,rules=DEFAULT_RULES){const r=validateRules(rules);integer(level,1,r.maxLevel);const steps=level*(level-1)/2,easy=STEEP.from*(STEEP.from-1)/2;return r.xpBase*(steps+(STEEP.times-1)*Math.max(0,steps-easy));}
 
 export function progression(totalXp,rules=DEFAULT_RULES){const r=validateRules(rules);integer(totalXp,0);let lo=1,hi=r.maxLevel;while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(xpThreshold(mid,r)<=totalXp)lo=mid;else hi=mid-1;}const level=lo;const stats=Object.fromEntries(["health","strength","defense","endurance"].map(k=>[k,r.baseStats[k]+(level-1)*r.perLevel[k]]));return {level,totalXp,xpIntoLevel:totalXp-xpThreshold(level,r),xpToNext:level===r.maxLevel?null:xpThreshold(level+1,r)-totalXp,stats};}
 

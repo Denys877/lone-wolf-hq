@@ -42,7 +42,7 @@ export const MIGRATIONS=[
  {name:"prices",file:"render-alpha-prices.sql",digest:"84474d60393016ccc8fd9e6b09a78a395dbeb4222366df0af4445d19b76cb55d",installed:"(select prosrc like '%27000%' from pg_catalog.pg_proc where oid=to_regprocedure('clan_empire.debit_shop_gold(uuid,uuid,text)'))"},
  {name:"marked",file:"render-alpha-marked.sql",digest:"e0bfe1dab1f2c55c93d264c7b40f141fab171d2d03becedd00ea76345ea6664b",installed:"exists(select 1 from pg_catalog.pg_constraint where conrelid='clan_empire.characters'::regclass and conname='characters_form_check' and pg_catalog.pg_get_constraintdef(oid) like '%marked%')"},
  {name:"forts",file:"render-alpha-forts.sql",digest:"95c0e732e5e4a89414a61fb15fc14137b3ba8f593e77547b61554a703fb2b243",installed:fn("read_forts_v1(text,text)")},
- {name:"district",file:"render-alpha-district.sql",digest:"0d3e62382ac199a0f45a4efd227dc30e70bd991aa73dc964afb885978dc959b4",installed:fn("read_district_v1(text,text,integer)"),move:moveDistrict},
+ {name:"district",file:"render-alpha-district.sql",digest:"0d3e62382ac199a0f45a4efd227dc30e70bd991aa73dc964afb885978dc959b4",installed:fn("read_district_v1(text,text,integer)"),move:moveDistrict,changes:{characters:["lair_state"],forts:["state"]}},
  {name:"clan-levels",file:"render-alpha-clan-levels.sql",digest:"df0d3e928d29b96acc528ee9e305ad5f0d113d96c9141a0be231974985e49662",installed:fn("clan_size_v1(integer)")},
  {name:"clan-work",file:"render-alpha-clan-work.sql",digest:"9e9977442c71c8024120958936ef056481ebce8e35bddec60a0b938315891a25",installed:fn("read_clan_work_v1(text,text)")},
  {name:"guards",file:"render-alpha-guards.sql",digest:"a6f3667cdb39308316f6624cedc2ab0a96a5cef9ef2610ff608374a2da25a1da",installed:fn("save_guarded_v1(uuid,uuid,jsonb)")},
@@ -52,11 +52,12 @@ export const MIGRATIONS=[
  {name:"forge",file:"render-alpha-forge.sql",digest:"3ed0d585e30b1a3580965b4c603efca11db70665545241edaee4f84822152662",installed:fn("read_forge_v1(text,text)")},
  {name:"sets",file:"render-alpha-sets.sql",digest:"1d16110a743580a23443cf336eac5804ba63cc5d65a745863b5d432d1fa4ab83",installed:fn("read_forge_v2(text,text)")},
  {name:"npc",file:"render-alpha-npc.sql",digest:"0a75341c47492c7c099c095b6cce5c5c9384b4752d82a7d4833ea0629266ccc3",installed:fn("npc_edit_v1(integer,jsonb,text)")},
- {name:"remedies",file:"render-alpha-remedies.sql",digest:"a495edd13842926ff7f5f65b3d201551862be93d9bfffc7783e66900e3ee5ef6",installed:fn("settle_health_v1()")}
+ {name:"remedies",file:"render-alpha-remedies.sql",digest:"a495edd13842926ff7f5f65b3d201551862be93d9bfffc7783e66900e3ee5ef6",installed:fn("settle_health_v1()")},
+ {name:"curve",file:"render-alpha-curve.sql",digest:"9deea68f0ab8d028f3b2fdbbbb7d4d5e471543b48e654bf281b4a5cc1c405002",installed:"(select prosrc like '%v_easy%' from pg_catalog.pg_proc where oid=to_regprocedure('clan_empire.level_of_v1(bigint,integer,integer)'))",changes:{characters:["total_xp"]}}
 ];
-// The move writes new cells into these two columns and proves by itself that
-// nothing else in them has changed.
-const MOVED={characters:"lair_state",forts:"state"};
+// "changes" names the only columns a migration may rewrite: the district gives
+// new cells, the curve counts the experience anew. Both prove by themselves that
+// nothing else in them has changed; every other column is compared below.
 export function upgradeConfig(env){
  if(![CONFIRM,UNDO].includes(env.ALPHA_UPGRADE_CONFIRM)||Object.hasOwn(env,"ALPHA_PROVISION_CONFIRM")||Object.hasOwn(env,"ALPHA_POTIONS_UPGRADE_CONFIRM"))throw Error("missing_upgrade_confirmation");
  // Reuses the exact service, host, database, owner and TLS checks only.
@@ -79,7 +80,7 @@ const GROWS={item_templates:"id=slot||'_'||rarity"};
 async function fingerprint(tx,columns,skip={}){
  const result={};
  for(const {name,list:all} of columns){
-  const list=all.split(",").filter(c=>c!==skip[name]).join(",");
+  const list=all.split(",").filter(c=>!skip[name]?.includes(c)).join(",");
   const [row]=await tx.unsafe(`select count(*)::int as n,md5(coalesce(string_agg(r,E'\\n' order by r),'')) as hash from (select (row(${list}))::text as r from clan_empire.${name} where ${GROWS[name]??"true"}) t`);
   result[name]=row.n+":"+row.hash;
  }
@@ -98,8 +99,9 @@ export async function applyAlphaUpgrade(sql,{beforeCommit}={}){
   if(![29,32,33,34,35,37,38,41,42,44,45,47,50].includes(columns.length)||columns.some(c=>!/^[a-z][a-z0-9_]*$/.test(c.name)))throw Error("unexpected_schema");
   // The previous server is still running: no player write may slip in between.
   await tx.unsafe("lock table "+columns.map(c=>"clan_empire."+c.name).join(",")+" in access exclusive mode");
-  const moving=[];for(const m of MIGRATIONS)if(m.move&&(await tx.unsafe(`select ${m.installed} as ok`))[0].ok!==true)moving.push(m.name);
-  const skip=moving.length?MOVED:{},before=await fingerprint(tx,columns,skip),applied=[];
+  const skip={};
+  for(const m of MIGRATIONS)if(m.changes&&(await tx.unsafe(`select ${m.installed} as ok`))[0].ok!==true)for(const [table,list] of Object.entries(m.changes))skip[table]=[...skip[table]??[],...list];
+  const before=await fingerprint(tx,columns,skip),applied=[];
   for(const m of MIGRATIONS){
    const check=async()=>(await tx.unsafe(`select ${m.installed} as ok`))[0].ok===true;
    if(await check())continue;

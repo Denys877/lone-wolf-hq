@@ -8,7 +8,7 @@ import {healthClock} from "./health.mjs";
 import {progression,xpThreshold} from "./rules.mjs";
 import {parseSnapshotV2} from "../../release/clan-empire-preview/snapshot-client.mjs";
 import {REMEDIES,REMEDY_IDS} from "../../release/clan-empire-preview/remedies.mjs";
-const MIN=60000,w=await world({port:Number(process.env.PG_TEST_PORT),skip:["remedies"]}),sql=w.owner;
+const MIN=60000,w=await world({port:Number(process.env.PG_TEST_PORT),skip:["remedies","curve"]}),sql=w.owner;
 const row=async id=>(await sql.unsafe("select total_xp::int as xp,health::int as health,floor(extract(epoch from health_at)*1000)::bigint::text as at from clan_empire.characters where account_id=$1",[id]))[0];
 const set=(id,xp,health,ago=0)=>sql.unsafe("update clan_empire.characters set total_xp=$2,health=$3,health_at=clock_timestamp()-make_interval(secs=>$4),energy=100,energy_at=clock_timestamp() where account_id=$1",[id,xp,health,ago/1000]);
 const print=async()=>(await sql.unsafe("select md5(string_agg(t::text,'|' order by t::text)) as h from (select row(c.*)::text as t from clan_empire.characters c union all select row(p.*)::text from clan_empire.potion_stock p union all select row(r.*)::text from clan_empire.potion_receipts r) x"))[0].h;
@@ -18,7 +18,7 @@ try{
  // The server starts before the migration and keeps the former shop.
  let a=await snap();assert.equal(a.wilds.remedies,undefined);assert.ok(a.wilds.mend>0);
  assert.equal((await potion("health","buy")).stock,1);assert.equal((await potion("health_small","buy")).error,"potion_unavailable");
- const before=await print();assert.deepEqual(await w.upgrade(),["remedies"]);assert.deepEqual(await w.upgrade(),[]);assert.equal(await print(),before);
+ const before=await print();assert.deepEqual(await w.upgrade(),["remedies","curve"]);assert.deepEqual(await w.upgrade(),[]);assert.equal(await print(),before);
  assert.equal(await auditRenderRuntime(w.runtime,{requireTls:false}),true);
  console.log("PASS the game lives without the migration; the migration changes no row and passes the audit.");
 

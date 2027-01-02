@@ -30,7 +30,7 @@ BEGIN
      AND (p_rules#>>'{baseStats,endurance}')::bigint BETWEEN 1 AND 1000000 AND (p_rules#>>'{perLevel,endurance}')::bigint BETWEEN 0 AND 1000000) IS NOT TRUE THEN
   RAISE EXCEPTION 'invalid_integer' USING ERRCODE='22023';
  END IF;
- SELECT max(l) INTO player_level FROM pg_catalog.generate_series(1,max_level) AS levels(l) WHERE xp_base*l*(l-1)/2<=xp;
+ SELECT max(l) INTO player_level FROM pg_catalog.generate_series(1,max_level) AS levels(l) WHERE xp_base*(l*(l-1)/2+3*greatest(0,l*(l-1)/2-300))<=xp;
  max_health:=base_health+(player_level-1)*health_step;
  IF (hp BETWEEN 0 AND max_health AND health_at BETWEEN 0 AND p_now) IS NOT TRUE THEN RAISE EXCEPTION 'invalid_health_state' USING ERRCODE='22023'; END IF;
  ticks:=(p_now-health_at)*max_health/6000000;
@@ -69,7 +69,7 @@ BEGIN
  won:=enemy_hp=0; gained:=CASE WHEN won THEN enemy_xp ELSE 0 END;
  IF xp+gained>9007199254740991 THEN RAISE EXCEPTION 'invalid_integer' USING ERRCODE='22023'; END IF;
  xp:=xp+gained;
- SELECT max(l) INTO new_level FROM pg_catalog.generate_series(1,max_level) AS levels(l) WHERE xp_base*l*(l-1)/2<=xp;
+ SELECT max(l) INTO new_level FROM pg_catalog.generate_series(1,max_level) AS levels(l) WHERE xp_base*(l*(l-1)/2+3*greatest(0,l*(l-1)/2-300))<=xp;
  IF hp<restored_hp THEN health_at:=p_now; END IF;
  RETURN pg_catalog.jsonb_build_object('enemyId',p_enemy,'victory',won,'rounds',rounds,'xp',gained,'level',new_level,
   'state',pg_catalog.jsonb_build_object('energy',energy,'energyAt',energy_at,'health',hp,'totalXp',xp,'healthAt',health_at),

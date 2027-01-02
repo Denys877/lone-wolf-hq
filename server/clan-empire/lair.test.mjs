@@ -87,7 +87,7 @@ test("crystals finish exactly the named construction, once, and cost less as it 
  await assert.rejects(w.act("speed:den:4"),/lair_unavailable/);assert.equal(w.crystals,1);
 });
 test("the den climbs to the fortress at ten while the other buildings stop at five",async()=>{
- const w=world({gold:1e6,xp:1e6,stock:{hide:999,bone:999,fang:999,ore:999,essence:999}});await w.act("found");
+ const w=world({gold:1e6,xp:2e6,stock:{hide:999,bone:999,fang:999,ore:999,essence:999}});await w.act("found");
  w.lair.levels={den:5,sawmill:5,store:5};
  for(let to=6;to<=10;to++){w.lair.wood=2500;const before=w.gold;await w.act("build:den:"+to);assert.equal(before-w.gold,COSTS.den[to-2].gold);w.now+=COSTS.den[to-2].ms;}
  const view=validateLair(lairView(w.lair,w.now,100));

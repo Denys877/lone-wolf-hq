@@ -10,7 +10,7 @@ import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
 const HEAL=3*HOUR,T=1800000000000,none={attack:0,defense:0,places:0};
 function world({gold=5000,wood=500,barracks=2,army,roll=0,beaten=[]}={}){
  const w={now:T,gold,roll,stock:{hide:99,bone:99,fang:99,ore:99,meat:99},lair:{...newLair(T),levels:{den:3,sawmill:1,store:3,barracks},wood,...(army?{army}:{})}};
- const tx={lockCharacter:async()=>({state:{totalXp:100000,health:10,healthAt:T,energy:50,energyAt:T},rules:DEFAULT_RULES}),serverTime:async()=>w.now,
+ const tx={lockCharacter:async()=>({state:{totalXp:310000,health:10,healthAt:T,energy:50,energyAt:T},rules:DEFAULT_RULES}),serverTime:async()=>w.now,
   readLair:async()=>structuredClone(w.lair),saveLair:async v=>{w.lair=JSON.parse(JSON.stringify(v));},readStock:async()=>w.stock,spendMaterial:async(k,n)=>{w.stock[k]-=n;},
   gainMaterial:async(k,n)=>{w.stock[k]=(w.stock[k]??0)+n;},hasBeaten:async id=>beaten.includes(id),creditGold:async(_,n)=>{w.gold+=n;},readWild:async()=>null,saveState:async()=>{},readEquipmentBonuses:async()=>({strength:2,defense:0,endurance:0}),
   debitGold:async(_,n)=>{if(w.gold<n)throw Error("insufficient_gold");w.gold-=n;}};

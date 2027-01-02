@@ -4,7 +4,7 @@ import {createBossService} from "./boss-service.mjs";
 import {DEFAULT_RULES,progression} from "./rules.mjs";
 const now=1700000000000,requestId="12345678-1234-4123-8123-123456789abc";
 test("boss retries award gold and materials once per account",async()=>{
- const accounts=new Map(),initial=()=>({state:{totalXp:495000,health:progression(495000).stats.health,energy:100,energyAt:now,healthAt:now},receipts:new Map(),gold:0,materials:0});
+ const accounts=new Map(),initial=()=>({state:{totalXp:1890000,health:progression(1890000).stats.health,energy:100,energyAt:now,healthAt:now},receipts:new Map(),gold:0,materials:0});
  let tail=Promise.resolve();
  const store={transaction(identity,fn){const run=tail.then(async()=>{
  if(!accounts.has(identity.subject))accounts.set(identity.subject,initial());

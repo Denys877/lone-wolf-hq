@@ -11,7 +11,7 @@ const store=createBossStore({transaction:fn=>sql.begin(tx=>fn(async(statement,pa
 const fight=createBossService({verifySession:async()=>({provider:"telegram",subject}),store});
 try{
  const [{id}]=await sql`select clan_empire.register_verified_identity('telegram',${subject},'CI boss hunter','black') as id`;
- await sql`update clan_empire.characters set total_xp=495000,health=1000,energy=100,energy_at=clock_timestamp(),health_at=clock_timestamp() where account_id=${id}`;
+ await sql`update clan_empire.characters set total_xp=1890000,health=1000,energy=100,energy_at=clock_timestamp(),health_at=clock_timestamp() where account_id=${id}`;
  const req={proof:"synthetic",requestId:"00000000-0000-4000-8000-000000000771",bossId:"forest_guardian"};
  const results=await Promise.all(Array.from({length:8},()=>fight(req)));
  assert.ok(results.every(r=>r.victory&&r.reward.gold===45));

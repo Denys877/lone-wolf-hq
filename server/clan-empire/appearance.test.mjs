@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import {stage,stageImagePath,renderAppearance,FORMS} from "../../release/clan-empire-preview/appearance.mjs";
 import {validateCharacter} from "../../release/clan-empire-preview/character-client.mjs";
 import {characterSnapshot} from "./character-service.mjs";
-import {DEFAULT_RULES} from "./rules.mjs";
+import {DEFAULT_RULES,xpThreshold} from "./rules.mjs";
 const gameId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const row={gameId,nickname:"Wolf",form:"black",health:100,energy:100,energyAt:1000,now:1000,rules:DEFAULT_RULES};
 test("server projects all 100 levels from authoritative XP; client rejects a mismatched stage",()=>{
  for(let level=1;level<=100;level++){
-  const totalXp=100*level*(level-1)/2;
+  const totalXp=xpThreshold(level);
   for(const form of FORMS){
    const record={...row,form,totalXp,level:100,appearanceStage:11};
    const snapshot=characterSnapshot(record);

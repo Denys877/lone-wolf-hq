@@ -10,11 +10,11 @@ test("all 100 level thresholds and stat boundaries",()=>{
     assert.equal(p.xpIntoLevel,0);
     assert.equal(p.stats.health,100+10*(level-1));
     if(level>1)assert.equal(progression(xp-1).level,level-1);
-    if(level<100)assert.equal(p.xpToNext,100*level);
+    if(level<100)assert.equal(p.xpToNext,(level<25?100:400)*level);
     else assert.equal(p.xpToNext,null);
   }
-  assert.equal(xpThreshold(100),495000);
-  assert.equal(progression(1000000).level,100);
+  assert.equal(xpThreshold(100),1890000);
+  assert.equal(progression(2000000).level,100);
 });
 test("energy budget and optimistic hunt-only progression baseline",()=>{
   const rules=DEFAULT_RULES;
@@ -24,13 +24,13 @@ test("energy budget and optimistic hunt-only progression baseline",()=>{
     const best=Math.max(...Object.values(ENEMIES).filter(e=>e.minLevel<=level).map(e=>e.xp));
     assert.ok(best>0);
     xp+=best;hunts++;
-    assert.ok(hunts<25000);
+    assert.ok(hunts<50000);
   }
   const energy=hunts*rules.costs.hunt;
   const regenDays=Math.max(0,energy-rules.maxEnergy)*rules.regenMs/86400000;
   assert.equal(86400000/rules.regenMs,480);
-  assert.ok(regenDays>43);
-  assert.ok(regenDays<44);
+  assert.ok(regenDays>146);
+  assert.ok(regenDays<147);
   let s=resetDemo(1,0);
   for(let i=0;i<10;i++)s={...s,...spendEnergy(s,"hunt",0)};
   assert.equal(s.energy,0);

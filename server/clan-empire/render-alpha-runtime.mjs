@@ -368,6 +368,12 @@ export function createRemedyProbe(sql){
   return ready;
  };
 }
+// Read at every start: with the former experience in the database every wolf above
+// level 25 would fall, so the game does not start and the former server stays.
+export async function curveReady(sql){
+ const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='level_of_v1' and p.prosrc like '%v_easy%') as ready");
+ return r?.ready===true;
+}
 export function createClanPerkProbe(sql){
  let ready=false;
  return async()=>{
@@ -457,6 +463,8 @@ async function run(){
  const sql=postgres(c.db);
  try{
   await auditRenderRuntime(sql);
+  if(!await curveReady(sql))throw Error("curve_migration_required");
+  console.log("CURVE_READY");
   const salesAvailable=async()=>{
    const [capabilities]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='sell_bag_item_v1' and has_function_privilege('render_alpha_inventory',p.oid,'EXECUTE')) as sales");
    return capabilities.sales===true;
@@ -537,7 +545,7 @@ async function run(){
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  run().catch(error=>{
   const message=error?.message??"";
-  const safe=/^(wrong_render_service|invalid_port|unexpected_privileged_config|missing_runtime_config|invalid_testers|test_bot_unverified|runtime_audit_failed|district_migration_required|raid_loot_migration_required)$/.test(message)?message:"runtime_refused";
+  const safe=/^(wrong_render_service|invalid_port|unexpected_privileged_config|missing_runtime_config|invalid_testers|test_bot_unverified|runtime_audit_failed|district_migration_required|raid_loot_migration_required|curve_migration_required)$/.test(message)?message:"runtime_refused";
   console.error("RENDER_ALPHA_RUNTIME_FAILED: "+safe);
   process.exitCode=1;
  });

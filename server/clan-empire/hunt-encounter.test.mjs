@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {DEFAULT_RULES} from "./rules.mjs";
+import {DEFAULT_RULES,xpThreshold} from "./rules.mjs";
 import {createEncounters} from "./hunt-encounter.mjs";
 import {createHuntService} from "./hunt-service.mjs";
 import {createCharacterApi} from "./character-api.mjs";
@@ -84,7 +84,7 @@ test("a new hunt after settlement gets its own ledger key",async()=>{
 test("every enemy supports a full encounter at its unlock level",async()=>{
  for(const [enemyId,level] of Object.entries({forest_beast:1,wild_wolf:5,dark_hunter:10,pack_leader:25,ancient_predator:50})){
   const {hunt,character,ledger}=fixture();
-  character.state.totalXp=50*level*(level-1);
+  character.state.totalXp=xpThreshold(level);
   character.state.health=100+10*(level-1);
   let result;
   for(let turn=1;turn<=12;turn++){
@@ -185,7 +185,7 @@ test("a restart cannot reroll a scouted trail; an old fight expires",async()=>{
 });
 test("classic enemies grow with the hunter, keep one size per fight and pay more",async()=>{
  const start=async level=>{
-  const f=fixture(()=>0.5);f.character.state.totalXp=50*level*(level-1);f.character.state.health=100+10*(level-1);
+  const f=fixture(()=>0.5);f.character.state.totalXp=xpThreshold(level);f.character.state.health=100+10*(level-1);
   return {...f,first:await f.play(1)};
  };
  const novice=await start(1),grown=await start(11),strong=await start(40);
