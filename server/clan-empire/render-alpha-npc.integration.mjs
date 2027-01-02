@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import {OWNER_ID,hash,world} from "./npc/fixture.mjs";
 import {auditRenderRuntime} from "./render-alpha-runtime.mjs";
-import {fitHome} from "../../release/clan-empire-preview/map-world.mjs";
+import {fitHome,near} from "../../release/clan-empire-preview/map-world.mjs";
 import {parseSnapshotV2} from "../../release/clan-empire-preview/snapshot-client.mjs";
 import {WOOD_CAP} from "./lair/rules.mjs";
 import {progression} from "./rules.mjs";
@@ -83,7 +83,8 @@ try{
 
  // 11-16: war on test targets.
  const rag=await w.wolf("ragnar"),home=rag.state.map.home,homes=(await sql.unsafe("select (lair_state#>>'{map,home}')::int as h from clan_empire.characters where lair_state#>>'{map,home}' is not null")).map(r=>r.h);
- const spots=[];for(let d=6;spots.length<5&&d<40;d++)for(const c of [home+d,home-d,home+d*200,home-d*200]){const f=c>0&&c<40000?fitHome(c,[...homes,...spots]):null;if(f!==null&&spots.length<5)spots.push(f);}
+ // At the edge of the map the next cell by number is on the other side of the world, where no wolf would see it.
+ const spots=[];for(let d=6;spots.length<5&&d<40;d++)for(const c of [home+d,home-d,home+d*200,home-d*200]){const f=c>0&&c<40000?fitHome(c,[...homes,...spots]):null;if(f!==null&&near(f,home)<=20&&spots.length<5)spots.push(f);}
  assert.equal(spots.length,5);
  assert.equal((await act(s,man,"found")).founded,true);await act(s,man,"settle");await seed(man.id,{units:[4,8,8],home:spots[0],wood:400,gold:3000});
  // The map is remembered for four seconds; a new server reads what the test has just written.
