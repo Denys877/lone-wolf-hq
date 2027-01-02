@@ -31,7 +31,12 @@ body[data-view] :is(#alpha-status,#demo,#notice):empty{display:none}
 /* Drawn frames live in assets/ui: corners are slices, the wolf and the gem lie on top,
    so a frame takes any width. Its numbers are the picture's own pixels times .3. */
 #home-hud{position:relative;margin-bottom:8px;padding:8px 16px 16px;border:0;background:none}
-/* A short phone gives every point to the camp. */
+/* The arrow in its corner folds it to one thin line of numbers; a dot tells of news behind it. */
+.hud-fold{position:absolute;z-index:1;inset-inline-end:16px;bottom:8px;width:64px;height:32px;margin:0;padding:0;border:0;background:none;-webkit-tap-highlight-color:transparent}
+.hud-fold[hidden]{display:none}
+.hud-fold::before{content:"";position:absolute;inset:-4px 0 -8px}
+.hud-fold::after{content:"";position:absolute;inset:0;background:url(./assets/players/arrow.webp) center/16px auto no-repeat;transform:rotate(90deg);filter:brightness(1.7)}
+#home-hud:has(.hud-fold:not([hidden])) .home-gold{align-self:start;margin-bottom:16px}
 @media(max-height:620px){#home-hud{margin-bottom:4px;padding:4px 16px 8px}#home-rail{top:8px!important}#home-hud:has(.energy-countdown:not([hidden])){padding-bottom:16px}}
 #home-hud::before{content:"";position:absolute;inset:0;border-style:solid;border-width:50px 88px 40px 84px;border-image:url(./assets/ui/hud.webp) 168 293 134 281 fill/50px 88px 40px 84px stretch;pointer-events:none}
 #home-hud::after{content:"";position:absolute;inset:-6px 0 -4px;background:url(./assets/ui/hud-wolf.webp) top/122px auto no-repeat,url(./assets/ui/hud-gem.webp) bottom/116px auto no-repeat;pointer-events:none}
@@ -116,6 +121,8 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 .energy-countdown{position:absolute;top:2px;inset-inline-end:0;font-size:.75rem}
 #home-rail{position:relative;top:0!important;right:0;gap:0}
 #home-rail button{background-size:32px 32px}#home-rail .home-badge{top:4px;right:2px}#home-rail .home-gift{min-width:16px;height:16px}#home-rail .home-icon .game-icon{width:16px;height:16px}
+.hud-fold{position:relative;inset:auto;flex:none;width:32px;margin-inline-start:-8px}#home-info .home-gold{align-self:center!important;margin:0!important}
+@media (max-width:740px){#home-hud:not([hidden]),#home-info{gap:8px}.home-meter{min-width:128px}.hud-fold{width:24px}}
 #home-dock{max-width:none}
 body[data-view=map] #world{min-height:168px}
 .world-aside{grid-template-columns:auto auto;align-items:end;justify-content:end}.world-aside>.world-small{grid-area:1/2/3/3}.world-aside>.world-fold{grid-area:2/1}.world-aside>.world-place{grid-area:1/1}
@@ -144,6 +151,16 @@ body[data-view=lair] #view-bar{position:relative;z-index:2;height:0;margin:0}bod
 body[data-view] .lair-detail{--lid:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px));left:auto;right:max(8px,env(safe-area-inset-right),var(--tg-safe-area-inset-right,0px));width:min(400px,56vw);max-height:calc((100dvh - var(--dock) - var(--lid))/var(--ui,1) - 8px);margin:0}
 html.game-fullscreen body[data-view] .lair-detail{--lid:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + max(44px,var(--tg-content-safe-area-inset-top,0px)))}
 }
+/* The folded top panel, upright and sideways alike. */
+#home-hud#home-hud.hud-folded:not([hidden]){display:flex;align-items:center;margin-bottom:4px;padding:8px 16px}
+.hud-folded#home-hud::before{border-width:20px 36px 16px;border-image-width:20px 36px 16px}
+.hud-folded#home-hud::after,.hud-folded :is(#home-rail,.home-who,progress,.energy-countdown){display:none!important}
+.hud-folded #home-info{flex:1;display:flex;justify-content:space-between;gap:8px;min-width:0;margin-inline-end:48px}
+.hud-folded .home-gold{align-self:center!important;margin:0!important}
+.hud-folded .home-meter{flex:none;min-width:0;align-self:center}
+.hud-folded .hud-fold{position:absolute;inset:0;inset-inline:auto 8px;width:56px;height:auto;margin:0}.hud-folded .hud-fold::after{transform:rotate(-90deg)}
+@media(max-width:350px){.hud-folded :is(.home-gold,.home-meter){font-size:.75rem}}
+.hud-folded:has(#home-rail button:not([hidden]) .home-badge:not([hidden])) .hud-fold{background:radial-gradient(circle at 48px 50%,#c0392b 4px,#0000 4.5px)}
 @media (orientation:landscape) and (max-height:600px) and (min-width:568px) and (max-width:900px) and (pointer:coarse){.home-who::before{display:none}#home-info{gap:8px}}
 .camp-track{position:absolute;container-type:size}
 .camp-back,.camp-back img{position:absolute;inset:0;width:100%;height:100%}

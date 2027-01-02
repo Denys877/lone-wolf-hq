@@ -1,18 +1,18 @@
 import {iconNode} from "./camp-art.mjs";
 import {questReady} from "./quest-view.mjs";
 import {mountCamp} from "./camp-scene.mjs";
-import {ROOMY,roomy} from "./fold.mjs";
+import {ROOMY,isOpen,remember,roomy} from "./fold.mjs";
 import {countdownText,healthNow} from "./remedies.mjs";
 import {all as buildings,words as lairWords} from "./lair-view.mjs";
 // The home screen: the camp picture with buttons around it. Every section the
 // game already had opens as a window of its own; nothing here talks to the server.
 const titles={
- ru:{home:"Лагерь",map:"Карта мира",lair:"Ратуша",bag:"Рюкзак",hero:"Зал Вожака",hunt:"Охота",craft:"Крафт",shop:"Магазин",daily:"Награда",guide:"Помощь",pack:"Стая",clan:"Клан",quests:"Задания",settings:"Настройки",back:"Назад",gift:"есть подарок",news:"есть новое",level:"Ур.",health:"Здоровье",energy:"Энергия",gold:"Золото",menu:"Разделы игры",retry:"Повторить",refresh:"Обновить"},
- uk:{home:"Табір",map:"Мапа світу",lair:"Ратуша",bag:"Рюкзак",hero:"Зала Ватажка",hunt:"Полювання",craft:"Крафт",shop:"Магазин",daily:"Нагорода",guide:"Допомога",pack:"Зграя",clan:"Клан",quests:"Завдання",settings:"Опції",back:"Назад",gift:"є подарунок",news:"є нове",level:"Рів.",health:"Здоров’я",energy:"Енергія",gold:"Золото",menu:"Розділи гри",retry:"Повторити",refresh:"Оновити"},
- en:{home:"Camp",map:"World map",lair:"Hall",bag:"Backpack",hero:"Leader’s Hall",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",clan:"Clan",quests:"Quests",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"},
- ar:{home:"المخيم",map:"خريطة العالم",lair:"القاعة",bag:"الحقيبة",hero:"قاعة القائد",hunt:"الصيد",craft:"الصناعة",shop:"المتجر",daily:"المكافآت",guide:"مساعدة",pack:"القطيع",clan:"العشيرة",quests:"المهام",settings:"الإعدادات",back:"رجوع",gift:"هدية تنتظرك",news:"هناك جديد",level:"Lv.",health:"الصحة",energy:"الطاقة",gold:"ذهب",menu:"أقسام اللعبة",retry:"إعادة",refresh:"تحديث"},
- zh:{home:"营地",map:"世界地图",lair:"大厅",bag:"背包",hero:"首领大厅",hunt:"狩猎",craft:"制作",shop:"商店",daily:"奖励",guide:"帮助",pack:"狼群",clan:"氏族",quests:"任务",settings:"设置",back:"返回",gift:"有礼物等着你",news:"有新内容",level:"Lv.",health:"生命",energy:"体力",gold:"金币",menu:"游戏分区",retry:"重试",refresh:"刷新"},
- fr:{home:"Camp",map:"Carte",lair:"Salle",bag:"Sac à dos",hero:"Salle du Chef",hunt:"Chasse",craft:"Artisanat",shop:"Boutique",daily:"Cadeau",guide:"Aide",pack:"Meute",clan:"Clan",quests:"Quêtes",settings:"Réglages",back:"Retour",gift:"un cadeau t’attend",news:"du nouveau",level:"Niv.",health:"Santé",energy:"Énergie",gold:"Or",menu:"Parties du jeu",retry:"Réessayer",refresh:"Actualiser"}
+ ru:{fold:"Свернуть верхнюю панель",unfold:"Развернуть верхнюю панель",home:"Лагерь",map:"Карта мира",lair:"Ратуша",bag:"Рюкзак",hero:"Зал Вожака",hunt:"Охота",craft:"Крафт",shop:"Магазин",daily:"Награда",guide:"Помощь",pack:"Стая",clan:"Клан",quests:"Задания",settings:"Настройки",back:"Назад",gift:"есть подарок",news:"есть новое",level:"Ур.",health:"Здоровье",energy:"Энергия",gold:"Золото",menu:"Разделы игры",retry:"Повторить",refresh:"Обновить"},
+ uk:{fold:"Згорнути верхню панель",unfold:"Розгорнути верхню панель",home:"Табір",map:"Мапа світу",lair:"Ратуша",bag:"Рюкзак",hero:"Зала Ватажка",hunt:"Полювання",craft:"Крафт",shop:"Магазин",daily:"Нагорода",guide:"Допомога",pack:"Зграя",clan:"Клан",quests:"Завдання",settings:"Опції",back:"Назад",gift:"є подарунок",news:"є нове",level:"Рів.",health:"Здоров’я",energy:"Енергія",gold:"Золото",menu:"Розділи гри",retry:"Повторити",refresh:"Оновити"},
+ en:{fold:"Fold the top panel",unfold:"Unfold the top panel",home:"Camp",map:"World map",lair:"Hall",bag:"Backpack",hero:"Leader’s Hall",hunt:"Hunt",craft:"Craft",shop:"Shop",daily:"Reward",guide:"Help",pack:"Pack",clan:"Clan",quests:"Quests",settings:"Settings",back:"Back",gift:"a gift is waiting",news:"something new",level:"Lv.",health:"Health",energy:"Energy",gold:"Gold",menu:"Game sections",retry:"Retry",refresh:"Refresh"},
+ ar:{fold:"طي اللوحة العلوية",unfold:"فتح اللوحة العلوية",home:"المخيم",map:"خريطة العالم",lair:"القاعة",bag:"الحقيبة",hero:"قاعة القائد",hunt:"الصيد",craft:"الصناعة",shop:"المتجر",daily:"المكافآت",guide:"مساعدة",pack:"القطيع",clan:"العشيرة",quests:"المهام",settings:"الإعدادات",back:"رجوع",gift:"هدية تنتظرك",news:"هناك جديد",level:"Lv.",health:"الصحة",energy:"الطاقة",gold:"ذهب",menu:"أقسام اللعبة",retry:"إعادة",refresh:"تحديث"},
+ zh:{fold:"收起顶部面板",unfold:"展开顶部面板",home:"营地",map:"世界地图",lair:"大厅",bag:"背包",hero:"首领大厅",hunt:"狩猎",craft:"制作",shop:"商店",daily:"奖励",guide:"帮助",pack:"狼群",clan:"氏族",quests:"任务",settings:"设置",back:"返回",gift:"有礼物等着你",news:"有新内容",level:"Lv.",health:"生命",energy:"体力",gold:"金币",menu:"游戏分区",retry:"重试",refresh:"刷新"},
+ fr:{fold:"Replier le panneau du haut",unfold:"Déplier le panneau du haut",home:"Camp",map:"Carte",lair:"Salle",bag:"Sac à dos",hero:"Salle du Chef",hunt:"Chasse",craft:"Artisanat",shop:"Boutique",daily:"Cadeau",guide:"Aide",pack:"Meute",clan:"Clan",quests:"Quêtes",settings:"Réglages",back:"Retour",gift:"un cadeau t’attend",news:"du nouveau",level:"Niv.",health:"Santé",energy:"Énergie",gold:"Or",menu:"Parties du jeu",retry:"Réessayer",refresh:"Actualiser"}
 };
 const views=["home","map","lair","bag","hero","hunt","craft","shop","daily","guide","pack","clan","quests","settings"];
 // Every section has its sign in the camp, so the bottom only leads back there;
@@ -58,6 +58,13 @@ export function mountHome({doc,act,readFire}){
    }
   }
  }
+ // On a phone the top panel folds to one thin line; the choice is kept on this device.
+ let folded=!isOpen(doc,"camp-hud",true);
+ const flap=make("button","hud-fold",hud);flap.type="button";flap.onclick=()=>{folded=!folded;remember(doc,"camp-hud",!folded);drawFold();};
+ function drawFold(){
+  const wide=roomy(doc);flap.hidden=wide;hud.classList.toggle("hud-folded",folded&&!wide);
+  flap.setAttribute("aria-expanded",String(!folded));flap.setAttribute("aria-label",folded?t.unfold:t.fold);
+ }
  const onRoom=()=>{fill();mark();};
  // Built once, so a redraw never replaces a button under a finger.
  for(const [root,ids] of [[nav,dock],[corner,rail]]){
@@ -73,7 +80,7 @@ export function mountHome({doc,act,readFire}){
  const back=make("button","",bar),title=make("h2","",bar);back.type="button";back.onclick=()=>showView(doc,"home");
  function mark(){
   const view=doc.body.dataset.view??"home";
-  title.replaceChildren(iconNode(doc,views.includes(view)?view:"home")," "+(t[view]??""));back.textContent="‹ "+t.back;
+  drawFold();title.replaceChildren(iconNode(doc,views.includes(view)?view:"home")," "+(t[view]??""));back.textContent="‹ "+t.back;
   for(const [own,v] of buttons){
    const {b,icon,label,badge}=v,id=leads(own);
    if(v.to!==id){v.to=id;icon.replaceChildren(iconNode(doc,id));}

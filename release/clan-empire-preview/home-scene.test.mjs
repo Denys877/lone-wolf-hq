@@ -210,3 +210,8 @@ test("a visited camp hangs the same moon as the own one, with nothing to tap",as
  assert.match(yard,/moon=mountMoon\(\{doc,track,card:doc\.createElement\("section"\),spot:doc\.createElement\("button"\)\}\)/);
  for(const call of ["moon.picture(stage)","moon.frame(f)","moon.show(now","moon.hide()"])assert.ok(yard.includes(call),call);
 });
+test("the top panel folds to one line on a phone and the choice is kept",async()=>{
+ const {readFile}=await import("node:fs/promises"),[code,css]=await Promise.all(["./home-scene.mjs","./home.css"].map(f=>readFile(new URL(f,import.meta.url),"utf8")));
+ assert.equal(code.match(/fold:"[^"]+",unfold:"[^"]+"/g).length,6);assert.match(code,/isOpen\(doc,"camp-hud",true\)/);assert.match(code,/remember\(doc,"camp-hud",!folded\)/);
+ assert.match(code,/classList\.toggle\("hud-folded",folded&&!wide\)/);assert.match(css,/\.hud-folded :is\(#home-rail,\.home-who,progress,\.energy-countdown\)\{display:none!important\}/);
+});
