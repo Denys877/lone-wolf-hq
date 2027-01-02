@@ -1,5 +1,6 @@
 import {CELL,natureOf,sectorsIn,size} from "./map-ground.mjs";
 import {GREEN,RED,SIZE} from "./map-world.mjs";
+import {PEAKS} from "./map-relief.mjs";
 import {beside,face,lanes,shoreline,sound} from "./map-water.mjs";
 // The face of the land: grass, moss, bare soil and forest litter that grow into each
 // other. It is painted in square pieces, each one once, and a phone keeps only the
@@ -33,22 +34,25 @@ export function feel(x0,y0,d,n=GRID+2,least=0){
 }
 // The same waves as the woods of map-ground.mjs: above zero trees grow, below it lies open land.
 const grove=(x,y)=>Math.sin(x/210)+Math.cos(y/250+x/480);
+// A path ends in the grass before a mountain: 0 at its foot, 1 away from it.
+const hills=new Map();{const n=PEAKS.split(" ").map(Number);for(let i=0;i<n.length;i+=5){const x=n[i]*4,y=n[i+1]*4,w=n[i+2],o=[x,y-w*.16,w*.5+24,w*.3+24];for(let j=Math.floor((o[1]-o[3]*1.5)/512);j<=Math.floor((o[1]+o[3]*1.5)/512);j++)for(let h=Math.floor((x-o[2]*1.5)/512);h<=Math.floor((x+o[2]*1.5)/512);h++){const k=j*64+h;if(!hills.has(k))hills.set(k,[]);hills.get(k).push(o);}}}
+const foothill=(x,y)=>{let k=1;for(const [a,b,w,h] of hills.get(Math.floor(y/512)*64+Math.floor(x/512))??[])k=Math.min(k,step(1,1.45,Math.hypot((x-a)/w,(y-b)/h)));return k;};
 // Old paths wind along the edge of the woods, come and go: 1 in the middle of a path, 0 beside it.
 export function trail(x,y){
  const here=step(.4,.5,noise(x/900+200,y/900+30));if(!here)return 0;
  const v=grove(x,y)+.5+(noise(x/130+8,y/130+77)-.5)*.5,s=Math.sin(y/250+x/480),steep=Math.hypot(Math.cos(x/210)/210-s/480,s/250);
- return here*(1-step(5,17,Math.abs(v)/(steep+.0004)+(noise(x/13,y/13)-.5)*11));
+ const off=Math.abs(v)/(steep+.0004);if(off>22.5)return 0;
+ const way=here*(1-step(5,17,off+(noise(x/13,y/13)-.5)*11));
+ return way&&way*foothill(x,y);
 }
 // Does something w wide and h deep on both sides of its foot stand on a road: an old path, a bridge or the way to one?
 export function onRoad(x,y,w,h=w*.55){
  // Where no path of this part of the land comes near, one look is enough.
  if(noise(x/900+200,y/900+30)<.3)return beside(x,y,w);
- const m=Math.ceil(w/13),n=Math.ceil(h/13);
+ const m=Math.ceil(w/17),n=Math.ceil(h/17);
  for(let j=-n;j<=n;j++)for(let i=-m;i<=m;i++)if((i/m)**2+(j/n)**2<=1.05&&trail(x+i*w/m,y+j*h/n)>.3)return true;
  return beside(x,y,w);
 }
-// How much of the ground of a lair is road, 0 to 1. Newcomers are settled beside the roads, not on them.
-export function roadUnder({x,y}){let n=0;for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++)n+=trail(x+i*32,y-40+j*32)>.3||beside(x+i*32,y-40+j*32,8);return n/81;}
 // What covers one point: shares of moss, soil and litter over the grass. The height of
 // each picture (0..1) lets leaves and pebbles stick out at the border.
 export function cover(x,y,wood,stone,h,lane=0){

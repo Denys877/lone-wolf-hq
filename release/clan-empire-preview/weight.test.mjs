@@ -41,7 +41,8 @@ test("the code of the game stays light",async()=>{
  // 142 with the panel of the wolves led by the server, fetched only for an owner.
  // 143 with the wide screens and the keyboard, fetched after the first picture.
  // 144 with the healing potions and the clock of health: one table for the server and the screen.
- assert.ok(modules.length<=144,"modules: "+modules.length);
+ // 145 with the rules of the map: what may stand where, one copy for the server and the page.
+ assert.ok(modules.length<=145,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,

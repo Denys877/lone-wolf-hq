@@ -14,6 +14,7 @@ import {newLair,cleanLair} from "./lair/rules.mjs";
 import {newHome} from "./lair/map.mjs";
 import {emptyArmy} from "./lair/army.mjs";
 import {pickHome,placesAt,crowdOf,near,goneAt} from "../../release/clan-empire-preview/map-world.mjs";
+import {homeClash} from "../../release/clan-empire-preview/map-rules.mjs";
 import {isClanPage} from "../../release/clan-empire-preview/clan-world.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -27,7 +28,7 @@ try{
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"}),p=n=>probes["create"+n+"Probe"](runtime),known=s=>Number(s)>=80000&&Number(s)<80000+N;
  const handle=createClosedAlpha({enabled:true,botToken:"fixture",origin,...driver,rateSecret:"x".repeat(64),rateLimit:async()=>true,extended:true,random:()=>0,allowSubject:known,salesAvailable:async()=>true,battlesAvailable:p("Battle"),bossesAvailable:p("Boss"),wildsAvailable:p("Wild"),lairsAvailable:p("Lair"),mapAvailable:p("Map"),strikesAvailable:p("Strike"),worldBossAvailable:p("WorldBoss"),clansAvailable:p("Clan"),clanWorkAvailable:p("ClanWork"),clanPerksAvailable:p("ClanPerk"),guardsAvailable:p("Guard"),fortsAvailable:p("Fort"),questsAvailable:p("Quest")});
  server=createRenderAlphaServer({enabled:true,origin,handle,deriveRateKey:()=>"fixture"});server.listen(0,"127.0.0.1");await once(server,"listening");
- const now=Date.now(),homes=[],tokens=[],ids=[];while(homes.length<N)homes.push(pickHome(homes,()=>.3));
+ const now=Date.now(),homes=[],tokens=[],ids=[];while(homes.length<N)homes.push(pickHome(homes,()=>.3,c=>homeClash(c)?1:0));
  const den={id:"den",to:4,start:now-H,end:now+99*H},wall={id:"wall",to:2,start:now-1000,end:now+29*60000};
  for(let i=0;i<N;i++){
   const [{id}]=await owner.unsafe("select clan_empire.register_verified_identity('telegram',$1,$2,'black') as id",[String(80000+i),"Wolf "+i]);ids.push(id);tokens.push(randomBytes(32).toString("base64url"));

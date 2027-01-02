@@ -21,6 +21,7 @@ import {createBattleProbe,createBossProbe,createWildProbe,createLairProbe,create
 import {STORIES,GIFTS,PICKS} from "../../release/clan-empire-preview/guest.mjs";
 import {TALES,wishes} from "../../release/clan-empire-preview/flame.mjs";
 import {DISTRICT_SQL} from "./lair/map.mjs";
+import {homeClash} from "../../release/clan-empire-preview/map-rules.mjs";
 import {placesAt,goneAt,canLive,tooClose,bossRound as roundAt} from "../../release/clan-empire-preview/map-world.mjs";
 import {createAccess,inviteCode,PLAYERS_SQL} from "./access.mjs";
 import {createGameEntry} from "../../release/clan-empire-preview/game-entry.mjs";
@@ -689,7 +690,7 @@ assert.equal(await auditRenderRuntime(runtime,{requireTls:false}),true);
  await assert.rejects(runtime.unsafe("select clan_empire.change_hero_v1($1::uuid,'Чужой',null)",[account.account_id]),{code:"42501"});await assert.rejects(asHunter(randomUUID(),"select clan_empire.change_hero_v1($1::uuid,'Чужой',null)",[account.account_id]),{code:"42501"});
  await assert.rejects(asHunter(account.account_id,"update clan_empire.characters set nickname='X' where account_id=$1",[account.account_id]),{code:"42501"});await hero(a,"n2."+was.nickname);
  // Two wolves pay for the same free cell: one moves, the other keeps the crystals.
- const taken=new Set((await owner.unsafe("select (lair_state->'map'->>'home')::int as h from clan_empire.characters where lair_state is not null")).map(r=>r.h)),free=[...Array(40000).keys()].filter(c=>c%200<60&&c%200%6===1&&Math.floor(c/200)%6===1&&canLive(c)&&!tooClose(c,[...taken]));
+ const taken=new Set((await owner.unsafe("select (lair_state->'map'->>'home')::int as h from clan_empire.characters where lair_state is not null")).map(r=>r.h)),free=[...Array(40000).keys()].filter(c=>c%200<60&&c%200%6===1&&Math.floor(c/200)%6===1&&canLive(c)&&!homeClash(c)&&!tooClose(c,[...taken]));
  for(const x of [account.account_id,otherAccount])await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{map,moved}','true') where account_id=$1",[x]);
  await set(account.account_id,9);await set(otherAccount,9);const move=(e,c,id=randomUUID())=>e.v04.lair("move:"+c+":5",id),before=await owner.unsafe("select account_id,lair_state-'map'-'last'-'clanLevel' as rest from clan_empire.characters order by account_id");
  await assert.rejects(move(a,await homeOf(other)),/cell_taken/);await assert.rejects(a.v04.lair("move:"+free[0],randomUUID()),/lair_unavailable/);assert.equal(await gems(a),9);

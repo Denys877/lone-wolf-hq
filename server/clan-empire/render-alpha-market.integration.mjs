@@ -14,6 +14,7 @@ import {newLair,cleanLair} from "./lair/rules.mjs";
 import {newHome} from "./lair/map.mjs";
 import {emptyArmy} from "./lair/army.mjs";
 import {pickHome} from "../../release/clan-empire-preview/map-world.mjs";
+import {homeClash} from "../../release/clan-empire-preview/map-rules.mjs";
 import {isMarketPage,netOf} from "../../release/clan-empire-preview/market-world.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
 const port=Number(process.env.PG_TEST_PORT);
@@ -28,7 +29,7 @@ try{
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"}),p=n=>probes["create"+n+"Probe"](runtime),known=s=>Number(s)>=82000&&Number(s)<82000+N;
  const handle=createClosedAlpha({enabled:true,botToken:"fixture",origin,...driver,rateSecret:"x".repeat(64),rateLimit:async()=>true,extended:true,random:()=>.9,allowSubject:known,salesAvailable:async()=>true,battlesAvailable:p("Battle"),bossesAvailable:p("Boss"),wildsAvailable:p("Wild"),lairsAvailable:p("Lair"),mapAvailable:p("Map"),strikesAvailable:p("Strike"),worldBossAvailable:p("WorldBoss"),clansAvailable:p("Clan"),clanWorkAvailable:p("ClanWork"),clanPerksAvailable:p("ClanPerk"),guardsAvailable:p("Guard"),fortsAvailable:p("Fort"),questsAvailable:p("Quest"),marketAvailable:p("Market")});
  server=createRenderAlphaServer({enabled:true,origin,handle,deriveRateKey:()=>"fixture"});server.listen(0,"127.0.0.1");await once(server,"listening");
- const now=Date.now(),homes=[],tokens=[],ids=[];while(homes.length<N)homes.push(pickHome(homes,()=>.3));
+ const now=Date.now(),homes=[],tokens=[],ids=[];while(homes.length<N)homes.push(pickHome(homes,()=>.3,c=>homeClash(c)?1:0));
  for(let i=0;i<N;i++){
   const [{id}]=await owner.unsafe("select clan_empire.register_verified_identity('telegram',$1,$2,'black') as id",[String(82000+i),"Wolf "+i]);ids.push(id);tokens.push(randomBytes(32).toString("base64url"));
   const s={...newLair(now),wood:1000,levels:{den:5,sawmill:1,store:5},army:emptyArmy(),map:newHome(homes[i])};

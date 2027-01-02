@@ -10,7 +10,7 @@ test("the new look of the woods moves no tree and no road",()=>{
  const h=createHash("sha256");
  for(let s=0;s<64;s+=3)for(const o of natureOf(s))h.update([o.k,o.x.toFixed(3),o.y.toFixed(3),o.r].join());
  for(const [a,b,c,d] of [[1000,1000,2400,1900],[6000,9000,7600,8000],[12000,12000,13200,13900]])h.update(route({x:a,y:b},{x:c,y:d},[]).length.toFixed(3));
- assert.equal(h.digest("hex").slice(0,24),"9a655ece6b855e302a76e4d0");
+ assert.equal(h.digest("hex").slice(0,24),"61f8edfdb786f014a78297de");
 });
 test("every tree of the land has its own look, the same at every visit",()=>{
  const seen={};

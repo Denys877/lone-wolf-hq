@@ -19,9 +19,8 @@ import {CIRCLE,circlePay,GIFTS,parsePack} from "../../../release/clan-empire-pre
 import {CLAN,CLAN_TASKS,GIVE} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
-import {heart} from "../../../release/clan-empire-preview/map-ground.mjs";
-import {roadUnder} from "../../../release/clan-empire-preview/map-land.mjs";
-import {near,staggered,sideBySide,blockOf,moveZone,placesIn,SIZE,zone,canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
+import {homeClash} from "../../../release/clan-empire-preview/map-rules.mjs";
+import {at,near,staggered,sideBySide,blockOf,moveZone,placesIn,SIZE,zone,canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM,GOODS,SPEED,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
 import {MARKET,cartOf,netOf,parseMarket,roadMs} from "../../../release/clan-empire-preview/market-world.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
@@ -413,7 +412,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const {map}=s;
     if(action==="settle"){
      if(map)return finish(s,{home:map.home});
-     const home=pickHome(await tx.lockHomes(FIRST),random,c=>roadUnder(heart(c)));
+     const home=pickHome(await tx.lockHomes(FIRST),random,c=>homeClash(c)?1:0);
      if(home===null)throw Error("district_full");
      return finish({...s,map:{...newHome(home),aligned:true,...(firstShield(s)>now?{shield:firstShield(s)}:{})}},{home});
     }
@@ -432,7 +431,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      const plot=blockOf(home);
      if(!moveZone(home,holder)||!plot.free&&!plot.seasonal)unavailable();
      const district=districtOf(map),others=await tx.lockHomes(district);
-     if(tooClose(home,others))throw Error("cell_taken");
+     // In the water, on a bridge or on a road: the page does not offer such a cell.
+     if(homeClash(home)||tooClose(home,others))throw Error("cell_taken");
      const mates=await localMates(tx,home,district,others);
      if(staggered(home,mates))throw Error("cell_taken");
      if(plot.seasonal){
@@ -599,6 +599,25 @@ async function restoreTestHome(tx,map,army){
  if(!canLive(originalHome,true)||tooClose(originalHome,others)||(await tx.readStrikes()).length)return map;
  return {...map,home:originalHome,testReturned:true};
 }
+// A lair that was settled before the rules of the ground and stands in a river, on a bridge or on a road
+// steps once to the nearest good square of the same land, beside its clanmate when it stood beside one.
+// Free of charge, and the gift of the first move stays. Who has squads away or an enemy on the way waits.
+export const shaky=map=>Number.isInteger(map?.home)&&homeClash(map.home)!=="";
+const STEP_ASIDE=14;
+export async function firmGround(tx,map,army){
+ if(!shaky(map)||army.march||army.strike||army.boss||army.guard||army.fort||army.parts?.length)return map;
+ const district=districtOf(map),others=await tx.lockHomes(district);
+ if((await tx.readStrikes()).length)return map;
+ const from=at(blockOf(map.home).cells[0]),mates=await localMates(tx,map.home,district,others),list=[];
+ for(let y=-STEP_ASIDE;y<=STEP_ASIDE;y++)for(let x=-STEP_ASIDE;x<=STEP_ASIDE;x++){
+  const X=from.x+x,Y=from.y+y,c=Y*SIZE+X;
+  if(X<1||Y<1||X>SIZE-2||Y>SIZE-2||zone(c)!==zone(map.home)||!canLive(c,true)||blockOf(c).cells[0]!==c||homeClash(c)||tooClose(c,others))continue;
+  list.push([mates.some(h=>sideBySide(c,h))?0:1,x*x+y*y,c]);
+ }
+ list.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+ for(const [,,c] of list.slice(0,24))if(!staggered(c,await localMates(tx,c,district,others)))return {...map,home:c};
+ return map;
+}
 export async function payLairRewards(tx,welcomeDue,align=false){
  if(!await tx.lockCharacter())return;
  const raw=await tx.readLair(),saved=cleanLair(raw);
@@ -606,7 +625,7 @@ export async function payLairRewards(tx,welcomeDue,align=false){
  let next=raw;
  if(raw.dust?.e>0)next={...next,dust:saved.dust};
  if(align){
-  const map=await restoreTestHome(tx,raw.map,saved.army);
+  const map=await firmGround(tx,await restoreTestHome(tx,raw.map,saved.army),saved.army);
   if(map!==raw.map)next={...next,map};
  }
  if(!saved.wallPaid&&settleLair(saved,await tx.serverTime()).levels.wall>0){

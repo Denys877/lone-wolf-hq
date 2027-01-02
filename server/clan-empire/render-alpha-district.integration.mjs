@@ -10,6 +10,7 @@ import {auditRenderRuntime} from "./render-alpha-runtime.mjs";
 import {newLair,cleanLair} from "./lair/rules.mjs";
 import {emptyArmy} from "./lair/army.mjs";
 import {isOldCell,movedHome,movedLair,movedFort,oldPoint} from "./lair/old-map.mjs";
+import {homeClash} from "../../release/clan-empire-preview/map-rules.mjs";
 import {GAP,canLive,isOpen,near,zone} from "../../release/clan-empire-preview/map-world.mjs";
 const port=Number(process.env.PG_TEST_PORT);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -83,7 +84,7 @@ try{
  await assert.rejects(undoDistrict(owner),/migration_squads_away/);assert.deepEqual(await everything(),after);
  await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(lair_state,'{army,march}','null'),'{army,strike}','null') where lair_state is not null");
  await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{wood}','999') where account_id=$1",[ids[2]]);
- const mover=homes.at(-1)+0,elsewhere=[...Array(9000).keys()].find(c=>canLive(c)&&homes.every(h=>near(h,c)>=GAP));assert.notEqual(mover,elsewhere);
+ const mover=homes.at(-1)+0,elsewhere=[...Array(9000).keys()].find(c=>canLive(c)&&!homeClash(c)&&homes.every(h=>near(h,c)>=GAP));assert.notEqual(mover,elsewhere);
  await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(lair_state,'{map,home}',to_jsonb($2::int)) where account_id=$1",[ids[6],elsewhere]);
  assert.equal(await undoDistrict(owner),cells.length);assert.equal(await undoDistrict(owner),0);
  const again=await lairs();for(const [i,id] of ids.entries()){

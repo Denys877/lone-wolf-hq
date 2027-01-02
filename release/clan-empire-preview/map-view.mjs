@@ -1,6 +1,7 @@
 import {wolfName,worldWolf,worldLabel} from "./map-world.mjs";
 import {fallen,strikeHurt,BOSS_SPOTS,bossCell,SECTORS,SIZE,GREEN,RED,HALF,moveZone,fitHome,alignedHome,sideHomes,blockOf,placesIn,openIn,tooClose,isLive,sectorOf,near,goneAt,MIN_MARCH,at,canLive,pointOf,squadOf,marchOffer,headGold,BOSS,BOSS_HEALTH,bossRound,bossDamage,bossWounds,bossReward,walk,STRIKE,strikeBlock,strikeLoad,strikeWalk} from "./map-world.mjs";
 import {underAttack,shieldOf,hides,drawAlarm,drawAssault,drawBlaze,drawRain,drawReflect,drawRing,drawDome,drawSiege} from "./map-battle.mjs";
+import {homeClash} from "./map-rules.mjs";
 import {createHomes,lookOf,wideHome,tallHome} from "./map-homes.mjs";
 import {createSquads,marchPose,drawDust,drawMark,packOf,showing,veil,workOf} from "./map-squads.mjs";
 import {ROADS,aidTrip,drawRoad,marchCard,marchWords} from "./map-march.mjs";
@@ -166,6 +167,8 @@ export function progress(m,now){
  if(now<m.leave)return {k:1,back:false,busy:true};
  return {k:Math.max(0,1-(now-m.leave)/Math.max(1,m.end-m.leave)),back:true};
 }
+// Never in the water, on a bridge or on a road.
+const good=cell=>!homeClash(cell);
 // A palace holder may also start a paid move directly from yellow ground.
 export function movePick(cell,others,{holder,choosing,first,tied,mates=[],blocked=new Set()}){
  const war=landOf(cell);
@@ -174,13 +177,13 @@ export function movePick(cell,others,{holder,choosing,first,tied,mates=[],blocke
  if(tied)return {choose:true};
  for(const mate of mates)if(near(cell,mate)<=3){
   const exact=sideHomes(mate,others,holder,blocked).find(c=>c!==null&&blockOf(c).cells.includes(cell));
-  if(exact!==undefined)return {cell:exact,free:true};
+  if(exact!==undefined)return good(exact)?{cell:exact,free:true}:{choose:true,bad:true};
  }
- const raw=fitHome(cell,others,holder);
+ const raw=fitHome(cell,others,holder,good);
  const fit=raw===null?null:alignedHome(raw,mates,others,holder,blocked);
- if(fit!==null)return {cell:fit,free:true};
+ if(fit!==null&&good(fit))return {cell:fit,free:true};
  if(!war&&!choosing&&!canLive(cell,holder))return null;
- return canLive(cell,holder)?{choose:true,close:true}:{choose:true,bad:true};
+ return canLive(cell,holder)&&good(cell)?{choose:true,close:true}:{choose:true,bad:true};
 }
 // Only sites in the same patch can hide a tree. Index the largest footprint
 // once per frame, then check the exact wood or stone margin at draw time.
@@ -800,7 +803,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
    add("p",f.mate);
    if(!tied()&&(!own().moved||price())){
     const others=world.players.filter(p=>!p.me).map(p=>p.home);
-    const slots=sideHomes(cell,others,holder(),new Set(spots().map(p=>p.cell)));
+    const slots=sideHomes(cell,others,holder(),new Set(spots().map(p=>p.cell))).map(c=>c!==null&&good(c)?c:null);
     add("p",sv.move,"world-facts");
     const row=add("div",undefined,"world-two");
     slots.forEach((home,i)=>{

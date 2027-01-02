@@ -9,7 +9,8 @@ import {districtRows,districtTx,memoryOf} from "./district-fixture.mjs";
 import {movedHome,movedLair,oldPoint} from "./lair/old-map.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {SIZE,DAY,WAVE,GAP,CAPACITY,SECTORS,SLOTS,PALACE,BOSS_SPOTS,bossCell,bossCells,KINDS,DAILY,NEED,placesAt,isLive,goneAt,pointOf,canLive,isOpen,blockOf,pickHome,tooClose,fitHome,near,openIn,groundOf,sectorOf,crowdOf,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
+import {sideBySide,sideHomes,staggered,SIZE,DAY,WAVE,GAP,CAPACITY,SECTORS,SLOTS,PALACE,BOSS_SPOTS,bossCell,bossCells,KINDS,DAILY,NEED,placesAt,isLive,goneAt,pointOf,canLive,isOpen,blockOf,pickHome,tooClose,fitHome,near,openIn,groundOf,sectorOf,crowdOf,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
+import {homeClash} from "../../release/clan-empire-preview/map-rules.mjs";
 import {moonOf,moonRoad} from "../../release/clan-empire-preview/moon.mjs";
 const T=1800000000000,army=(units,extra={})=>({...emptyArmy(),units:{scout:0,guard:0,fang:0,...units},...extra});
 const at2=at;
@@ -235,15 +236,15 @@ test("only BASTET returns once from the test row to her original free lot",async
 test("the server accepts a full edge in all four directions and protects active sites",async()=>{
  const {sideHomes}=await import("../../release/clan-empire-preview/map-world.mjs");
  const w=world(2),[a,b]=w.players;await a.start({});await b.start({});
- b.lair.map.home=699;a.mates=["k1"];
+ b.lair.map.home=621;a.mates=["k1"];
  const before=a.lair;
- for(const cell of sideHomes(699,[699])){
+ for(const cell of sideHomes(621,[621])){
   a.lair=before;assert.equal((await a.act("move:"+cell)).home,cell);
  }
  a.lair=before;
  let site;
  for(let h=500;h<4000&&!site;h++)if(canLive(h)){
-  for(const c of sideHomes(h,[h]))if(c!==null&&blockOf(c).seasonal){
+  for(const c of sideHomes(h,[h]))if(c!==null&&blockOf(c).seasonal&&!homeClash(c)){
    const times=Array.from({length:36},(_,i)=>T+i*WAVE);
    const live=t=>placesAt(t).some(p=>blockOf(c).cells.includes(p.cell)&&isLive(p.id,t,8));
    const on=times.find(live),off=times.find(t=>!placesAt(t).some(p=>blockOf(c).cells.includes(p.cell)));
@@ -254,6 +255,9 @@ test("the server accepts a full edge in all four directions and protects active 
  await assert.rejects(a.act("move:"+site.c),/cell_taken/);
  w.now=site.off;a.mates=[];await assert.rejects(a.act("move:"+site.c),/lair_unavailable/);
  a.mates=["k1"];assert.equal((await a.act("move:"+site.c)).home,site.c);
+ // The river: free land by the old rules, closed by the new ones.
+ const river=[...Array(9000).keys()].find(c=>canLive(c)&&homeClash(c)==="water");
+ a.lair=before;await assert.rejects(a.act("move:"+river),/cell_taken/);assert.equal(a.lair,before);
 });
 
 test("places that stepped off the roads leave every lair its footprint and nobody settles on them",()=>{
@@ -263,8 +267,34 @@ test("places that stepped off the roads leave every lair its footprint and nobod
   for(const c of g.left){assert.ok(g.solid.has(c)&&!stands.has(c)&&!canLive(c));}
   for(const c of g.came){assert.ok(!g.solid.has(c)&&stands.has(c)&&!canLive(c,true));const b=blockOf(c);if(zone(c)!=="red"&&!b.seasonal)empty++;}
  }
- assert.ok(came>500&&came<900,String(came));assert.ok(empty<came*.2,String(empty));
+ assert.ok(came>700&&came<1000,String(came));assert.ok(empty<came*.2,String(empty));
 });
-test("a newcomer prefers the ground beside a road",()=>{
+test("a newcomer is kept away from bad ground",()=>{
  const shun=c=>at(c).x%2;let odd=0;for(let n=1;n<=40;n++)odd+=at(pickHome([],seeded(n),shun)).x%2;assert.ok(odd<=2,String(odd));
+});
+
+test("a lair in a river, on a bridge or on a road steps aside once, by itself and for free",async()=>{
+ const {firmGround,payLairRewards,shaky}=await import("./lair/service.mjs"),all=[...Array(SIZE*SIZE).keys()],quiet={army:0},tx={lockHomes:async()=>[],readStrikes:async()=>[]};
+ const far=(a,b)=>{const p=at(blockOf(a).cells[0]),q=at(blockOf(b).cells[0]);return Math.hypot(p.x-q.x,p.y-q.y);};
+ let n=0,sum=0,most=0,stay=0;for(const home of all.filter(c=>canLive(c,true)&&homeClash(c)).filter((_,i)=>i%29===0)){
+  const map={home,moved:false,calm:5},next=await firmGround(tx,map,quiet);n++;if(next===map){stay++;continue;}
+  assert.ok(canLive(next.home,true)&&!shaky(next)&&zone(next.home)===zone(home));assert.deepEqual({...next,home},map);sum+=far(home,next.home);most=Math.max(most,far(home,next.home));
+  assert.equal(await firmGround(tx,next,quiet),next);
+ }
+ assert.ok(n>150&&stay===0&&sum/n<4,JSON.stringify({n,stay,mean:sum/n,most}));
+ const home=all.find(c=>canLive(c)&&homeClash(c)==="water"),map={home};
+ for(const k of ["march","strike","boss","guard","fort"])assert.equal(await firmGround(tx,map,{[k]:{}}),map);
+ assert.equal(await firmGround({...tx,readStrikes:async()=>[{}]},map,quiet),map);
+ const good={home:621};assert.equal(await firmGround({},good,quiet),good);assert.equal(shaky(null),false);assert.equal(shaky({home:null}),false);
+ // Somebody already lives on the nearest square.
+ const first=(await firmGround(tx,map,quiet)).home,second=(await firmGround({...tx,lockHomes:async()=>[first]},map,quiet)).home;assert.ok(!tooClose(second,[first]));
+ // Beside a clanmate it stays beside them when there is good ground.
+ let kept=0,pairs=0;for(const h of all.filter(c=>canLive(c)&&homeClash(c)).filter((_,i)=>i%40===0)){
+  const mate=sideHomes(h,[h]).find(c=>c!==null&&!homeClash(c));if(mate===undefined)continue;
+  const next=await firmGround({...tx,lockHomes:async()=>[mate],readMates:async()=>["m"],lockTarget:async()=>({row:{key:"m"}})},{home:h},quiet);pairs++;kept+=sideBySide(next.home,mate);assert.ok(!staggered(next.home,[mate]));}
+ assert.ok(pairs>20&&kept/pairs>.6,kept+"/"+pairs);
+ // The whole way, as the server does it when the owner opens the game.
+ let state={...newLair(T),map:{home,aligned:true,moved:true,day:null,used:[],calm:T}},saved=0;
+ const full={...tx,lockCharacter:async()=>true,readLair:async()=>state,saveLair:async v=>{state=v;saved++;},serverTime:async()=>T,readForts:async()=>({me:"a",members:[{k:"a",n:"W",c:"A"}],clans:[],forts:[]})};
+ assert.equal(await payLairRewards(full,false,true),true);assert.equal(state.map.home,first);assert.equal(await payLairRewards(full,false,true),false);assert.equal(saved,1);
 });

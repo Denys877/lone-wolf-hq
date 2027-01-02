@@ -19,6 +19,7 @@ import * as probes from "./render-alpha-runtime.mjs";
 import {newLair} from "./lair/rules.mjs";
 import {newHome} from "./lair/map.mjs";
 import {emptyArmy} from "./lair/army.mjs";
+import {homeClash} from "../../release/clan-empire-preview/map-rules.mjs";
 import {CAPACITY,SIZE,at,canLive,crowdOf,goneAt,near,pickHome,placesAt,tooClose} from "../../release/clan-empire-preview/map-world.mjs";
 const port=Number(process.env.PG_TEST_PORT),seconds=Number(process.env.LOAD_SECONDS??15);
 if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
@@ -94,7 +95,7 @@ async function play(){
   await owner.unsafe("update clan_empire.characters set lair_state=jsonb_set(jsonb_set(lair_state,'{army,march,start}','1'),'{army,march,end}','2') where lair_state#>'{army,march,end}' is not null");
   const back=await together("200 squads gather their loot at once",sent.flatMap(i=>[i,i]),i=>order(i,"collect"));assert.equal(back.out.filter(r=>!r.error).length,sent.length,"paid once for two devices");await back.done();
   // A hundred lairs move to forty free cells.
-  const free=[];for(let c=0;free.length<40;c+=17)if(canLive(c)&&!tooClose(c,homes)&&!tooClose(c,free))free.push(c);
+  const free=[];for(let c=0;free.length<40;c+=17)if(canLive(c)&&!homeClash(c)&&!tooClose(c,homes)&&!tooClose(c,free))free.push(c);
   const movers=everyone(100).map(i=>i+1),crystals=async()=>Number((await owner.unsafe("select sum(crystals)::text as n from clan_empire.wallets"))[0].n),rich=await crystals();
   const move=await together("100 lairs move at once to 40 cells",movers,(i,k)=>order(i,"move:"+free[movers.indexOf(i)%40]));assert.equal(move.out.filter(r=>!r.error).length,40);assert.ok(move.out.every(r=>!r.error||r.error==="cell_taken"),JSON.stringify([...bad]));assert.equal(await crystals(),rich);await move.done();
   const settled=(await owner.unsafe("select (lair_state#>>'{map,home}')::int as h from clan_empire.characters")).map(r=>r.h);assert.equal(new Set(settled).size,CAPACITY);for(const [i,h] of settled.entries())assert.ok(!tooClose(h,settled.filter((_,j)=>j!==i)));
