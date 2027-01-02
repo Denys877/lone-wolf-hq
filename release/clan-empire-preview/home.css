@@ -163,7 +163,8 @@ html.game-fullscreen body[data-view] .lair-detail{--lid:calc(max(env(safe-area-i
 .hud-folded:has(#home-rail button:not([hidden]) .home-badge:not([hidden])) .hud-fold{background:radial-gradient(circle at 48px 50%,#c0392b 4px,#0000 4.5px)}
 @media (orientation:landscape) and (max-height:600px) and (min-width:568px) and (max-width:900px) and (pointer:coarse){.home-who::before{display:none}#home-info{gap:8px}}
 .camp-track{position:absolute;container-type:size}
-.camp-back,.camp-back img{position:absolute;inset:0;width:100%;height:100%}
+.camp-back,:is(.camp-back,.camp-home) img{position:absolute;inset:0;width:100%;height:100%}
+.camp-home{position:absolute;pointer-events:none}.camp-gone{opacity:0;transition:opacity .9s ease-out}
 .camp-moon{transition:filter .16s ease-out}
 .camp-moon.camp-lit{filter:brightness(1.35) drop-shadow(0 0 8px #ffe0a0)}
 .camp-moon.camp-hello{animation:camp-hello-own .9s ease-in-out both}

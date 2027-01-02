@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {access,readFile} from "node:fs/promises";
-import {SCENE,SPOTS,GLOWS,SIDES,campFrame,campGlow,campStage,mountSides} from "./camp-scene.mjs";
+import {SCENE,SPOTS,GLOWS,SIDES,campFrame,campGlow,campHome,campStage,denLevel,mountSides} from "./camp-scene.mjs";
 import {renderQuestBoard} from "./quest-view.mjs";
 import {TRAIL} from "./camp-guest.mjs";
 import {wolfLayers,campLayers,campSeat,campWolf,campBag,portraitWolf,fightLayers,fightWolf} from "./wolf-gear.mjs";
@@ -47,7 +47,7 @@ test("every camp object stays inside the picture and opens a real window",async(
    assert.ok(x>0&&x<SCENE.width&&y-30>=SCENE.top&&y+30<=SCENE.top+SCENE.visible,s.id);
   }
   if(s.id!=="fire")assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
-  if(!["hero","bag"].includes(s.id))for(const name of ["lair","shop","craft","clan"].includes(s.id)?[0,1,2,3].map(n=>s.id+"-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
+  if(!["hero","bag"].includes(s.id))for(const name of ["lair","shop","craft","clan"].includes(s.id)?[0,2,3].map(n=>s.id+"-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
  }
  await access(new URL(campGlow("eyes"),import.meta.url));
  // A mark may only sit on an object that shows one.
@@ -56,7 +56,9 @@ test("every camp object stays inside the picture and opens a real window",async(
 });
 test("the painting follows the den and fits any screen; the wolf wears exactly what is equipped",async()=>{
  const den=level=>({founded:true,buildings:[{id:"den",level}]});
- assert.deepEqual([undefined,{founded:false},den(1),den(2),den(3),den(4),den(9),den(10)].map(campStage),[0,0,0,1,1,2,2,3]);
+ assert.deepEqual([undefined,{founded:false},den(1),den(2),den(3),den(4),den(9),den(10)].map(campStage),[0,0,0,0,0,2,2,3]);
+ // Nothing stands there before the lair is founded; a founded one always has a roof.
+ assert.deepEqual([undefined,{founded:false},{founded:true},den(1),den(2),den(3),den(4)].map(campHome),[null,null,"tent","tent","hut","hut",null]);assert.equal(denLevel({founded:false,buildings:[{id:"den",level:1}]}),0);
  for(const [w,h] of [[320,340],[360,520],[390,640],[402,703],[430,760],[360,720],[844,330],[1280,640]]){
   const f=campFrame(w,h),bottom=f.top+SCENE.height*f.scale;
   assert.ok(f.top<=SCENE.over*f.scale+.01&&bottom>=h-.01,"no gap "+w+"x"+h);
@@ -86,7 +88,7 @@ test("the painting follows the den and fits any screen; the wolf wears exactly w
  const scene=await readFile(new URL("./camp-scene.mjs",import.meta.url),"utf8"),css=await readFile(new URL("./home.css",import.meta.url),"utf8");
  assert.match(css,/\.camp-wolf>div\{position:absolute;inset:0\}/,"the line of a helmet needs a sheet of full size");
  assert.match(scene,/hero:\[figure,guard\]/);assert.ok(scene.indexOf('"camp-seat"')<scene.indexOf('"camp-wolf"'));assert.doesNotMatch(css,/camp-seat[^{]*\.camp-(?:lit|hello)/);
- for(const n of [0,1,2,3])for(const path of ["./assets/scenes/camp-"+n+".webp",campBag])await access(new URL(path,import.meta.url));
+ for(const n of [0,2,3])for(const path of ["./assets/scenes/camp-"+n+".webp",campBag])await access(new URL(path,import.meta.url));
 });
 
 test("the click flash of ordinary buttons never frames an object of the camp",async()=>{
@@ -97,7 +99,7 @@ test("the click flash of ordinary buttons never frames an object of the camp",as
 
 test("beside the camp lies more land, fetched only by a screen that has room for it",async()=>{
  const source=await readFile(new URL("camp-scene.mjs",import.meta.url),"utf8"),css=await readFile(new URL("desk.css",import.meta.url),"utf8"),home=await readFile(new URL("home.css",import.meta.url),"utf8");
- for(const stage of [0,1,2,3])for(const side of SIDES){
+ for(const stage of [0,2,3])for(const side of SIDES){
   const art=await readFile(new URL("assets/scenes/camp-"+stage+"-"+side+".webp",import.meta.url));
   assert.equal(art.toString("ascii",12,16),"VP8X");assert.ok(art[20]&16,"feathered alpha overlap");
   assert.deepEqual([art.readUIntLE(24,3)+1,art.readUIntLE(27,3)+1],[1408,SCENE.height]);assert.ok(art.length<300*1024,"desktop wing remains lightweight");
@@ -110,7 +112,7 @@ test("beside the camp lies more land, fetched only by a screen that has room for
  assert.deepEqual(asked,[]);
  for(const [w,h] of [[360,660],[390,640],[402,703],[430,760]]){const f=campFrame(w,h);assert.ok(f.left===0&&f.top>1&&f.scale===w/SCENE.width,w+"x"+h);sides.frame(f);}
  assert.deepEqual(asked.splice(0),["camp-2-over.webp"]);nodes.splice(0)[0].onload();
- for(const stage of [0,1,2,3]){
+ for(const stage of [0,2,3]){
   const art=await readFile(new URL("assets/scenes/camp-"+stage+"-over.webp",import.meta.url));
   assert.equal(art.toString("ascii",12,16),"VP8 ");assert.deepEqual([art.readUInt16LE(26)&16383,art.readUInt16LE(28)&16383],[SCENE.width,SCENE.over]);assert.ok(art.length<20*1024);
  }
@@ -226,6 +228,6 @@ test("the top panel folds to one line on a phone and the choice is kept",async()
 test("the glow of the tent is whole where the land beside the painting shows, and so is its tap",async()=>{
  const {readFile}=await import("node:fs/promises"),[code,css]=await Promise.all(["./camp-scene.mjs","./home.css"].map(f=>readFile(new URL(f,import.meta.url),"utf8")));
  const shop=SPOTS.find(s=>s.id==="shop");
- for(const n of [0,1,2,3]){const [l,t,r,b]=GLOWS["shop-"+n];assert.ok(l<800&&r>1300&&r<SCENE.width+SCENE.width/3&&t>=500&&b<=1000);assert.ok(shop.wide.box[2]<=r+32);}
+ for(const n of [0,2,3]){const [l,t,r,b]=GLOWS["shop-"+n];assert.ok(l<800&&r>1300&&r<SCENE.width+SCENE.width/3&&t>=500&&b<=1000);assert.ok(shop.wide.box[2]<=r+32);}
  assert.deepEqual(shop.wide.box.slice(0,2),shop.box.slice(0,2));assert.match(code,/if\(s\.wide\)cut\(b,f\.left>=96\?s\.wide:s\)/);assert.match(css,/\.camp-narrow\{clip-path:inset\(0\)\}/);
 });

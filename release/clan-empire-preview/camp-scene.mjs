@@ -8,7 +8,7 @@ import {PITS} from "./camp-pits.mjs";
 import {mountMoon} from "./camp-moon.mjs";
 import {mountGuest} from "./camp-guest.mjs";
 import {onCampTime} from "./camp-time.mjs";
-import {CAMP_VIEWS,SPOTS,campPads,followView,glowName,scenePath,spotOf,stageOf,windSize} from "./camp-views.mjs";
+import {CAMP_VIEWS,SPOTS,airOf,campPads,followView,glowName,homeOf,scenePath,spotOf,stageOf,windSize} from "./camp-views.mjs";
 export * from "./camp-views.mjs";
 const LIT=320;
 const words={
@@ -19,9 +19,9 @@ const words={
  zh:{map:"世界地图",lair:"大厅",found:"建造巢穴",hunt:"狩猎",guide:"游戏帮助",quests:"任务",clan:"氏族",shop:"商店",daily:"奖励",fire:"营火",craft:"制作",bag:"背包",hero:"英雄",soon:"即将开放",gift:"有礼物等着你",news:"有新内容"},
  fr:{map:"Carte",lair:"Salle",found:"Bâtir le repaire",hunt:"Chasse",guide:"Comment jouer",quests:"Quêtes",clan:"Clan",shop:"Boutique",daily:"Cadeau",fire:"Feu de camp",craft:"Artisanat",bag:"Sac à dos",hero:"Héros",soon:"bientôt",gift:"un cadeau t’attend",news:"du nouveau"}
 };
-export function campStage(lair){
- return stageOf(lair?.founded?lair.buildings?.find(b=>b.id==="den")?.level??1:0);
-}
+// The level of the lair as the server has it; 0 = not founded yet.
+export const denLevel=lair=>lair?.founded?lair.buildings?.find(b=>b.id==="den")?.level??1:0;
+export const campStage=lair=>stageOf(denLevel(lair)),campHome=lair=>homeOf(denLevel(lair));
 // The land on both sides of the painting. Only a screen that has room for it asks
 // for the pictures; until both are here the edges of the painting fade out.
 export const SIDES=Object.freeze(["left","right"]);
@@ -56,7 +56,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
  if(!root)return null;
  root.replaceChildren();
  const make=(tag,cls,to)=>{const n=doc.createElement(tag);if(cls)n.className=cls;to.append(n);return n;};
- const track=make("div","camp-track",root),back=make("div","camp-back",track),eye=followView({doc,root,time,stage:()=>place,turn}),sides=mountSides({doc,track,back,view:eye.view}),under=make("div","camp-pitground",track),pit=make("div","camp-pit",track);
+ const track=make("div","camp-track",root),back=make("div","camp-back",track),eye=followView({doc,root,time,stage:()=>place,home:()=>dwelling,turn}),sides=mountSides({doc,track,back,view:eye.view}),under=make("div","camp-pitground",track),pit=make("div","camp-pit",track);
  const sheet=(cls,width,height)=>{const n=make("canvas",cls,track);n.width=width;n.height=height;n.setAttribute("aria-hidden","true");return n;};
  const still=make("div","camp-pitflame",track),fires=new Map();let flame=null,fire=null;burn();
  // The flame is cut out of its own painting: the day has one sheet, the night another.
@@ -75,6 +75,8 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
  }
  const moonSpot=make("button","camp-spot",track),moonCard=make("section","world-card camp-card",root),moon=mountMoon({doc,track,card:moonCard,spot:moonSpot,sky:eye.view.sky});
  moonSpot.type="button";moonSpot.dataset.spot="moon";
+ // The tent or the hut of a young lair, between the air over the clearing and everything nearer.
+ const home=make("div","camp-home",track);home.setAttribute("aria-hidden","true");
  const guestSpot=make("button","camp-spot",track),guestMark=make("span","home-badge camp-mark",track),guestCard=make("section","world-card camp-card",root),guest=mountGuest({doc,track,card:guestCard,spot:guestSpot,mark:guestMark,act});
  guestSpot.type="button";guestSpot.dataset.spot="guest";guestMark.textContent="!";guestMark.setAttribute("aria-hidden","true");
  const warmth=make("span","camp-fire",track);warmth.setAttribute("aria-hidden","true");
@@ -96,8 +98,10 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
   if(!path){delete to.dataset.path;to.replaceChildren();return;}
   to.dataset.path=key;
   const img=doc.createElement("img");img.alt="";img.draggable=false;if(at)Object.assign(img.style,at);
-  img.onload=()=>{if(to.dataset.path!==key)return;const old=[...to.querySelectorAll("img")];to.append(img);seen?.();if(old.length)img.className="camp-new";setTimeout(()=>{for(const n of old)n.remove();if(to.dataset.path===key)done?.(img);},900);};
-  img.onerror=()=>{if(to.dataset.path===key)delete to.dataset.path;};
+  // The loading screen waits for what lies in the camp: the painting and the tent or the hut on it are there, unseen, from the start.
+  if((to===back||to===home)&&!to.firstChild){img.style.visibility="hidden";to.append(img);}
+  img.onload=()=>{if(to.dataset.path!==key)return;const old=[...to.querySelectorAll("img")].filter(n=>n!==img);img.style.visibility="";to.append(img);seen?.();if(old.length)img.className="camp-new";setTimeout(()=>{for(const n of old)n.remove();if(to.dataset.path===key)done?.(img);},900);};
+  img.onerror=()=>{img.remove();if(to.dataset.path===key)delete to.dataset.path;};
   img.src=new URL(path,import.meta.url).href;
  }
  // The pit under the fire. The painted one stays until both pictures of a
@@ -121,7 +125,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
  }
  function shine(){const n=glows.get("fire"),{pits,glows:lit,glow}=eye.view,art=pits[pitOn];put(n,art??lit.fire);picture(n,scenePath(glow(art?"pit-"+pitOn:"fire")));}
  const spots=new Map(),hint=make("p","camp-hint",root);hint.hidden=true;hint.setAttribute("role","status");
- let t=words.ru,clans=false,world=false,badges={},place=0,laid=0,timer=0,greeted=false;
+ let t=words.ru,clans=false,world=false,badges={},place=0,level=0,dwelling=null,laid=0,timer=0,greeted=false;
  // What lights up for an object: the wolf and the backpack are pictures of their
  // own, everything else is a light over the painting.
  const lights={hero:[figure,guard],bag:[pack],moon:[moon.face],guest:[guest.trail]};
@@ -154,7 +158,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
   const {view}=eye,{day,wolf,bag,sky,trail,light,fire:flames}=view;
   track.classList.toggle("camp-day",day);sides.look(view);moon.over(sky);
   for(const n of [seat,figure,guard])put(n,wolf);
-  put(pack,bag);for(const n of moon.sheets)put(n,sky.box);
+  put(pack,bag);put(home,view.home.box);for(const n of moon.sheets)put(n,sky.box);
   put(guest.trail,trail.art);put(guestSpot,trail.box);pin(guestMark,trail.at);
   for(const n of [warmth,wish])pin(n,light);
   for(const n of [under,still])n.style.backgroundSize=flames.cells*100+"% 100%";
@@ -164,9 +168,11 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
  function spread(){laid=place;for(const [id,{b,badge}] of spots){const s=spotOf(eye.view,id,place);cut(b,s);if(badge)pin(badge,s.at);}}
  // The screen was turned or resized and the painting for its new shape is here:
  // img takes the place of the old one at once, together with all that lies in it.
- let shownLast=null;
- function turn(img,stage){
-  wind.picture("s",null);wind.hide();wind=blow();burn();delete back.dataset.path;back.replaceChildren();
+ let shownLast=null,drawn=null,tent=null;
+ function turn(img,stage,house){
+  wind.picture("s",null);wind.hide();wind=blow();burn();for(const n of [back,home]){delete n.dataset.path;n.replaceChildren();}
+  drawn=img?scenePath(eye.view.scene(stage)):null;
+  if(house){home.dataset.path=house.path;home.append(house.img);}
   settle();
   if(img){back.dataset.path=scenePath(eye.view.scene(stage));back.append(img);wind.picture("s",img);moon.picture(stage);sides.at(stage);}
   if(shownLast&&!root.hidden)paint(...shownLast);
@@ -193,7 +199,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
  function mark(value=badges){
   badges=value;
   for(const [id,v] of spots){
-   const sign=badges[id]??"",word=id==="lair"&&place===0?t.found:t[id];
+   const sign=badges[id]??"",word=id==="lair"&&!level?t.found:t[id];
    if(v.badge&&v.sign!==sign){v.sign=sign;v.badge.hidden=!sign;v.badge.classList.toggle("home-gift",sign==="🎁");if(sign==="🎁")v.badge.replaceChildren(iconNode(doc,"gift"));else v.badge.textContent=sign;}
    v.b.setAttribute("aria-label",word+(later(v.s)?", "+t.soon:sign==="🎁"?", "+t.gift:sign?", "+t.news:""));
   }
@@ -201,20 +207,26 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
   const {b,badge}=spots.get("map");b.hidden=!world;if(!world)badge.hidden=true;
   arrange();
  }
+ function locate({lair}){level=denLevel(lair);place=stageOf(level);dwelling=homeOf(level);}
  // The painting, the wolf and everything that lives in the camp.
  function paint(language,snapshot,now,state){
   const {view}=eye;
-  place=campStage(snapshot.lair);if(laid!==place)spread();
-  const scene=scenePath(view.scene(place));
-  if(back.dataset.path!==scene){const stage=place,air=wind;air.picture("s",null);picture(back,scene,img=>air.picture("s",img),()=>{moon.picture(stage);sides.at(stage);});}
+  locate(snapshot);if(laid!==place)spread();
+  const scene=scenePath(view.scene(place)),house=dwelling&&scenePath(view.home.picture(dwelling));
+  // The hut stays until the painting of the hall is here, then it fades with the clearing.
+  if(house||drawn===scene)picture(home,house);
+  home.classList.toggle("camp-gone",!house&&drawn===scene);
+  // A new wolf has its tent at hand before the lair is founded, so it stands there at once.
+  if(!level){const path=new URL(scenePath(view.home.picture(homeOf(1))),import.meta.url).href;if(tent?.src!==path){tent=doc.createElement("img");tent.src=path;}}
+  if(back.dataset.path!==scene){const stage=place,air=wind;air.picture("s",null);picture(back,scene,img=>{air.picture("s",img);if(!dwelling)picture(home,null);},()=>{drawn=scene;if(!dwelling)home.classList.add("camp-gone");moon.picture(stage);sides.at(stage);});}
   moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag);
   for(const n of [under,still])n.style.backgroundPosition=(n===under?view.cell(place)/(view.fire.cells-1)*100:0)+"% 0";
   choosePit(snapshot.wilds?.pits?.on??"common");fire.show(view.cell(place));
-  offers.show(snapshot.wilds?.flame,now,state,language,{fire:snapshot.wilds?.fire===true,meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(language);wind.show(place);
+  offers.show(snapshot.wilds?.flame,now,state,language,{fire:snapshot.wilds?.fire===true,meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(language);wind.show(airOf(dwelling,place));
   for(const [id,n] of glows){
    if(id==="fire"){shine();continue;}
-   const name=glowName(view,id,place),at=view.glows[name]??(id==="eyes"?view.eyes:null);
-   if(at){put(n,at);picture(n,scenePath(view.glow(name)));}
+   const own=id==="lair"&&dwelling,name=glowName(view,id,place),at=own?view.home.box:view.glows[name]??(id==="eyes"?view.eyes:null);
+   if(at){put(n,at);picture(n,scenePath(own?"home/"+own+"-lit":view.glow(name)));}
   }
   const {form}=snapshot.character,items=campVisibleGear(snapshot.inventory?.items),crest=campCrest(form,items);
   // By day the log is part of the painting.
@@ -239,7 +251,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
    deaf??=onCampTime(turnTime);
    if(watch&&!watching){watching=true;watch.observe(root);}
    clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;
-   if(!shownLast){place=campStage(snapshot.lair);eye.look(true);}
+   if(!shownLast){locate(snapshot);eye.look(true);}
    shownLast=[language,snapshot,now,state];paint(...shownLast);
    // Once per visit everything that can be tapped shimmers, one after another.
    if(!greeted){greeted=true;[...spots.keys(),"moon"].forEach((id,i)=>{for(const n of lights[id]??[glows.get(id)]){n.style.animationDelay=.9+i*.12+"s";n.classList.add("camp-hello");n.addEventListener("animationend",e=>{if(e.animationName.startsWith("camp-hello"))n.classList.remove("camp-hello");});}});}
