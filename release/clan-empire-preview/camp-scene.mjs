@@ -16,7 +16,7 @@ export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110});
 // The wolf sits on a log between the board and the fire, its backpack leans on the stump.
 export const WOLF={left:16,top:664,width:480,height:640},BAG={left:832,top:1056,width:184,height:206};
 // Light in the shape of an object, laid over the painting: [left, top, right, bottom].
-export const GLOWS=Object.freeze({guide:[108,360,324,588],map:[12,564,256,756],quests:[8,692,260,928],clan:[760,364,992,688],daily:[516,832,884,1004],fire:[412,908,688,1140],"craft-0":[608,952,944,1256],"craft-1":[600,944,936,1256],"craft-2":[576,956,968,1264],"craft-3":[580,956,980,1260],hunt:[220,512,392,716],"shop-0":[760,508,1024,972],"shop-1":[752,520,1024,980],"shop-2":[756,504,1024,972],"shop-3":[744,504,1024,972],"lair-0":[376,448,772,780],"lair-1":[376,448,772,780],"lair-2":[280,320,764,728],"lair-3":[308,196,872,696]});
+export const GLOWS=Object.freeze({guide:[108,360,324,588],map:[12,564,256,756],quests:[8,692,260,928],daily:[508,828,880,988],fire:[412,908,688,1140],"craft-0":[608,952,944,1256],"craft-1":[600,944,936,1256],"craft-2":[576,956,968,1264],"craft-3":[580,956,980,1260],hunt:[220,512,392,716],"shop-0":[768,528,1316,976],"shop-1":[748,532,1304,988],"shop-2":[768,512,1320,988],"shop-3":[760,500,1336,988],"lair-0":[376,448,772,780],"lair-1":[376,448,772,780],"lair-2":[304,316,788,756],"lair-3":[320,204,964,732],"clan-0":[768,376,988,688],"clan-1":[768,368,992,688],"clan-2":[776,384,976,692],"clan-3":[772,380,992,692]});
 const EYES=[248,552,364,672];
 // Later objects lie over earlier ones. shape cuts a box down to the object itself.
 export const SPOTS=[
@@ -27,7 +27,9 @@ export const SPOTS=[
  {id:"map",box:[8,556,264,724],at:[224,608]},
  {id:"quests",box:[8,724,264,908],at:[96,800]},
  {id:"hunt",box:[228,532,404,704],at:[352,576]},
- {id:"shop",box:[744,540,1024,968],shape:[[84,0],[100,0],[100,100],[42,100],[0,82],[36,38]]},
+ {id:"shop",box:[744,540,1024,968],shape:[[84,0],[100,0],[100,100],[42,100],[0,82],[36,38]],
+  // With the land beside the painting the whole tent is there to tap.
+  wide:{box:[744,540,1320,968],shape:[[42,0],[48,0],[82,35],[100,78],[86,100],[20,100],[0,82],[17,38]]}},
  {id:"daily",box:[532,824,864,992],at:[768,864]},
  {id:"fire",box:[432,912,664,1116],at:[480,960]},
  {id:"craft",box:[640,964,928,1220]},
@@ -150,9 +152,9 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
   timer=setTimeout(()=>{calm();if(s.id==="moon")moon.open();else if(s.id==="guest")guest.open();else if(s.id==="fire")hearth.open();else open(s.id);},LIT);
  }
  for(const [id,b] of [["moon",moonSpot],["guest",guestSpot]]){b.onclick=()=>tap({id});b.onfocus=()=>{if(b.matches(":focus-visible"))light(id,true);};b.onblur=()=>{if(!timer)light(id,false);};}
+ const cut=(b,{box,shape})=>{put(b,box);if(shape)b.style.clipPath="polygon("+shape.map(p=>p.map(n=>n+"%").join(" ")).join(",")+")";};
  for(const s of SPOTS){
-  const b=make("button","camp-spot",track);b.type="button";b.dataset.spot=s.id;put(b,s.box);
-  if(s.shape)b.style.clipPath="polygon("+s.shape.map(p=>p.map(n=>n+"%").join(" ")).join(",")+")";
+  const b=make("button","camp-spot",track);b.type="button";b.dataset.spot=s.id;cut(b,s);
   const badge=s.at?make("span","home-badge camp-mark",track):null;
   if(badge){badge.hidden=true;badge.setAttribute("aria-hidden","true");badge.style.left=pct(s.at[0],W);badge.style.top=pct(s.at[1],H);}
   b.onclick=()=>tap(s);b.onfocus=()=>{if(b.matches(":focus-visible"))light(s.id,true);};b.onblur=()=>{if(!timer)light(s.id,false);};
@@ -166,6 +168,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
   const width=root.clientWidth,f=campFrame(width,root.clientHeight),px=n=>n.toFixed(1)+"px";
   track.style.width=px(W*f.scale);track.style.height=px(H*f.scale);track.style.left=px(f.left);track.style.top=px(f.top);
   sides.frame(f);moon.frame(f);
+  for(const {s,b} of spots.values())if(s.wide)cut(b,f.left>=96?s.wide:s);
  }
  const watch=doc.defaultView.ResizeObserver?new doc.defaultView.ResizeObserver(layout):null;
  let watching=false;
@@ -193,7 +196,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null}){
    place=campStage(snapshot.lair);clans=snapshot.lair?.clans===true;world=!!snapshot.lair?.map;const scene="./assets/scenes/camp-"+place+".webp";if(back.dataset.path!==scene){const stage=place;wind.picture("s",null);picture(back,scene,img=>wind.picture("s",img),()=>{moon.picture(stage);sides.at(stage);});}moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag);under.style.backgroundPosition=(place+1)*25+"% 0";choosePit(snapshot.wilds?.pits?.on??"common");fire.show(place);offers.show(snapshot.wilds?.flame,now,state,language,{fire:snapshot.wilds?.fire===true,meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(language);wind.show(place);
    for(const [id,n] of glows){
     if(id==="fire"){shine();continue;}
-    const name=["lair","shop","craft"].includes(id)?id+"-"+place:id,box=id==="eyes"?EYES:GLOWS[name];
+    const name=["lair","shop","craft","clan"].includes(id)?id+"-"+place:id,box=id==="eyes"?EYES:GLOWS[name];
     if(box){put(n,box);picture(n,campGlow(name));}
    }
    // Once per visit everything that can be tapped shimmers, one after another.

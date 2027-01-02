@@ -47,7 +47,7 @@ test("every camp object stays inside the picture and opens a real window",async(
    assert.ok(x>0&&x<SCENE.width&&y-30>=SCENE.top&&y+30<=SCENE.top+SCENE.visible,s.id);
   }
   if(s.id!=="fire")assert.match(source,new RegExp("const views=\\[.*\""+s.id+"\""),s.id);
-  if(!["hero","bag"].includes(s.id))for(const name of ["lair","shop","craft"].includes(s.id)?[0,1,2,3].map(n=>s.id+"-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
+  if(!["hero","bag"].includes(s.id))for(const name of ["lair","shop","craft","clan"].includes(s.id)?[0,1,2,3].map(n=>s.id+"-"+n):[s.id]){assert.equal(GLOWS[name].length,4);await access(new URL(campGlow(name),import.meta.url));}
  }
  await access(new URL(campGlow("eyes"),import.meta.url));
  // A mark may only sit on an object that shows one.
@@ -214,4 +214,10 @@ test("the top panel folds to one line on a phone and the choice is kept",async()
  const {readFile}=await import("node:fs/promises"),[code,css]=await Promise.all(["./home-scene.mjs","./home.css"].map(f=>readFile(new URL(f,import.meta.url),"utf8")));
  assert.equal(code.match(/fold:"[^"]+",unfold:"[^"]+"/g).length,6);assert.match(code,/isOpen\(doc,"camp-hud",true\)/);assert.match(code,/remember\(doc,"camp-hud",!folded\)/);
  assert.match(code,/classList\.toggle\("hud-folded",folded&&!wide\)/);assert.match(css,/\.hud-folded :is\(#home-rail,\.home-who,progress,\.energy-countdown\)\{display:none!important\}/);
+});
+test("the glow of the tent is whole where the land beside the painting shows, and so is its tap",async()=>{
+ const {readFile}=await import("node:fs/promises"),[code,css]=await Promise.all(["./camp-scene.mjs","./home.css"].map(f=>readFile(new URL(f,import.meta.url),"utf8")));
+ const shop=SPOTS.find(s=>s.id==="shop");
+ for(const n of [0,1,2,3]){const [l,t,r,b]=GLOWS["shop-"+n];assert.ok(l<800&&r>1300&&r<SCENE.width+SCENE.width/3&&t>=500&&b<=1000);assert.ok(shop.wide.box[2]<=r+32);}
+ assert.deepEqual(shop.wide.box.slice(0,2),shop.box.slice(0,2));assert.match(code,/if\(s\.wide\)cut\(b,f\.left>=96\?s\.wide:s\)/);assert.match(css,/\.camp-narrow\{clip-path:inset\(0\)\}/);
 });
