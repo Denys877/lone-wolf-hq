@@ -9,7 +9,7 @@ import {districtRows,districtTx,memoryOf} from "./district-fixture.mjs";
 import {movedHome,movedLair,oldPoint} from "./lair/old-map.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {sideBySide,sideHomes,staggered,SIZE,DAY,WAVE,GAP,CAPACITY,SECTORS,SLOTS,PALACE,BOSS_SPOTS,bossCell,bossCells,KINDS,DAILY,NEED,placesAt,isLive,goneAt,pointOf,canLive,isOpen,blockOf,pickHome,tooClose,fitHome,near,openIn,groundOf,sectorOf,crowdOf,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
+import {nextDay,sideBySide,sideHomes,staggered,SIZE,DAY,WAVE,GAP,CAPACITY,SECTORS,SLOTS,PALACE,BOSS_SPOTS,bossCell,bossCells,KINDS,DAILY,NEED,placesAt,isLive,goneAt,pointOf,canLive,isOpen,blockOf,pickHome,tooClose,fitHome,near,openIn,groundOf,sectorOf,crowdOf,zone,walk,at,marchOffer,headGold,leftToday,squadOf} from "../../release/clan-empire-preview/map-world.mjs";
 import {homeClash} from "../../release/clan-empire-preview/map-rules.mjs";
 import {moonOf,moonRoad} from "../../release/clan-empire-preview/moon.mjs";
 const T=1800000000000,army=(units,extra={})=>({...emptyArmy(),units:{scout:0,guard:0,fang:0,...units},...extra});
@@ -297,4 +297,9 @@ test("a lair in a river, on a bridge or on a road steps aside once, by itself an
  let state={...newLair(T),map:{home,aligned:true,moved:true,day:null,used:[],calm:T}},saved=0;
  const full={...tx,lockCharacter:async()=>true,readLair:async()=>state,saveLair:async v=>{state=v;saved++;},serverTime:async()=>T,readForts:async()=>({me:"a",members:[{k:"a",n:"W",c:"A"}],clans:[],forts:[]})};
  assert.equal(await payLairRewards(full,false,true),true);assert.equal(state.map.home,first);assert.equal(await payLairRewards(full,false,true),false);assert.equal(saved,1);
+});
+test("all materials of the map share one count: after a full load of hides and meat a mine gives gold alone until the next day",()=>{
+ const day=d=>({d:Math.floor(T/DAY),gold:148,wood:0,items:DAILY.items,...d}),mine=placesAt(T).find(p=>p.kind==="mine"&&p.level===4),power={attack:210,defense:234,carry:56},offer=(d,now)=>marchOffer(mine,0,power,leftToday(d,now),36,now).loot;
+ assert.deepEqual([offer(day(),T).materials,offer(day(),T).gold],[{},216]);assert.deepEqual(offer(day({items:0}),T).materials,{ore:4});
+ const next=nextDay(T);assert.ok(next>T&&next-T<=DAY&&next%DAY===0);assert.deepEqual(leftToday(day(),next-1).items,0);assert.equal(leftToday(day(),next).items,DAILY.items);assert.equal(nextDay(next),next+DAY);
 });

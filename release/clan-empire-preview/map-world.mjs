@@ -199,6 +199,8 @@ export function leftToday(day,now){
  const same=day&&day.d===Math.floor(now/DAY);
  return Object.fromEntries(Object.keys(DAILY).map(k=>[k,Math.max(0,DAILY[k]-(same?day[k]:0))]));
 }
+// When the daily limit begins anew.
+export const nextDay=now=>(Math.floor(now/DAY)+1)*DAY;
 // What one warrior brings from a mine: 3 gold at level 1, 4 at level 2, 5 at level 3.
 export const headGold=point=>Math.round((KINDS[point.kind].head??0)*RICH[point.level]);
 // bonus: per cent more on the land of a stronghold of the own clan, within the same daily limit.
