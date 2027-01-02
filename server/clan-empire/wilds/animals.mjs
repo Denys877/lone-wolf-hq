@@ -61,6 +61,9 @@ export const TIERS=Object.freeze([
  {id:4,level:15,rank:2,energy:18,blows:7.5,bite:.185,reward:2.1,hunterXp:28,trophy:.6},
  {id:5,level:25,rank:4,energy:25,blows:8.5,bite:.21,reward:2.7,hunterXp:50,trophy:1}
 ].map(Object.freeze));
+// Young hunters are bitten less, and the help fades before level ten.
+export const EASY=Object.freeze([[8,.65],[10,.8]]);
+export const mercy=level=>EASY.find(([below])=>level<below)?.[1]??1;
 // Terrain, weather and the animal's state all shift the same few numbers.
 export const PLACES=Object.freeze({
  forest:{},meadow:{evade:-.05,dodge:.05},thicket:{evade:.06,dodge:-.05},stream:{dodge:-.08,trap:.1},swamp:{dodge:-.12,evade:-.05},

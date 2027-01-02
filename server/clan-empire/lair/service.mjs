@@ -23,7 +23,7 @@ import {near,staggered,sideBySide,blockOf,moveZone,placesIn,SIZE,zone,canLive,is
 import {PRICES,MOVE_CALM,GOODS,SPEED,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
 import {MARKET,cartOf,netOf,parseMarket,roadMs} from "../../../release/clan-empire-preview/market-world.mjs";
 import {FIRST} from "../../../release/clan-empire-preview/district-world.mjs";
-import {setLock,BELLS,ALL_BUILDINGS,LATER,REST_COOLDOWN,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,buildMs,canTakeMove,giveAway,nextCost,buildBlock,speedCost} from "./rules.mjs";
+import {setLock,BELLS,ALL_BUILDINGS,LATER,restPause,firstShield,REST_ENERGY,REST_PERCENT,WOOD_CAP,newLair,cleanLair,settleLair,startBuild,buildMs,canTakeMove,giveAway,nextCost,buildBlock,speedCost} from "./rules.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const unavailable=()=>{throw Error("lair_unavailable");};
 // "found" | "rest" | "build:BUILDING:LEVEL" | "speed:BUILDING:LEVEL" | "train:UNIT:COUNT" |
@@ -413,7 +413,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
      if(map)return finish(s,{home:map.home});
      const home=pickHome(await tx.lockHomes(FIRST),random);
      if(home===null)throw Error("district_full");
-     return finish({...s,map:{...newHome(home),aligned:true}},{home});
+     return finish({...s,map:{...newHome(home),aligned:true,...(firstShield(s)>now?{shield:firstShield(s)}:{})}},{home});
     }
     if(!map)unavailable();
     if(action==="move"){
@@ -535,7 +535,8 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     if(id==="market"&&typeof tx.actMarket!=="function"||to!==s.levels[id]+1||buildBlock(s,id,hero.level))unavailable();
     const wood=await pay(cost);
     const end=now+buildMs(s,cost.ms);
-    return finish(startBuild({...s,wood},{id,to,start:now,end}),{end});
+    const begun=startBuild({...s,wood},{id,to,start:now,end});
+    return finish(id==="den"&&to===STRIKE.den&&begun.map?{...begun,map:{...begun.map,shield:Math.max(begun.map.shield??0,firstShield(begun))}}:begun,{end});
    }
    if(buy){
     // An older page may have shown another price: then nothing is taken.
@@ -566,7 +567,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
    if(restored.health>=max&&vigour<=0)throw Error("already_full");
    const healed=Math.min(max-restored.health,Math.ceil(max*REST_PERCENT[s.levels.den-1]/100));
    await tx.saveState({...character.state,...awake,energy:awake.energy+vigour,...(awake.energy+vigour>=rules.maxEnergy?{energyAt:now}:{}),...restored,health:restored.health+healed});
-   return finish({...s,restAt:now+REST_COOLDOWN},{healed,energy:vigour});
+   return finish({...s,restAt:now+restPause(s)},{healed,energy:vigour});
   });
  };
 }

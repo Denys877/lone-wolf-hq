@@ -437,10 +437,10 @@ try{
  await owner.unsafe("update clan_empire.characters set total_xp=1000,health=50,health_at=clock_timestamp() where account_id=$1",[account.account_id]);
  await owner.unsafe("insert into clan_empire.material_stock(account_id,material_id,quantity) values($1,'hide',5) on conflict(account_id,material_id) do update set quantity=5",[account.account_id]);
  const [{gold:purse}]=await owner.unsafe("select gold::int from clan_empire.wallets where account_id=$1",[account.account_id]);
- await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:lair:poor',$2::bigint,0)",[account.account_id,149-purse]);
+ await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:lair:poor',$2::bigint,0)",[account.account_id,99-purse]);
  await assert.rejects(a.v04.lair("build:den:2",randomUUID()),/insufficient_gold/);
  const poor=await a.readSnapshot();
- assert.deepEqual([poor.wallet.gold,poor.materials.hide,poor.lair.wood,poor.lair.build],[149,5,50,null]);
+ assert.deepEqual([poor.wallet.gold,poor.materials.hide,poor.lair.wood,poor.lair.build],[99,5,50,null]);
  await owner.unsafe("select clan_empire.apply_wallet_event($1::uuid,'ci:lair:rich',151,0)",[account.account_id]);
  await unthrottle();
  // Two devices press at once: one is paid for, the other is refused.
@@ -448,7 +448,7 @@ try{
  assert.ok(lairRace.some(x=>x.status==="fulfilled"));
  for(const x of lairRace)if(x.status==="rejected")assert.match(x.reason.message,/lair_unavailable/);
  const built=await b.readSnapshot();
- assert.deepEqual([built.wallet.gold,built.materials.hide,built.lair.wood,built.lair.build.id],[150,0,10,"den"]);
+ assert.deepEqual([built.wallet.gold,built.materials.hide,built.lair.wood,built.lair.build.id],[150,2,20,"den"]);
  const [{n:lairPaid}]=await owner.unsafe("select count(*)::int as n from clan_empire.wallet_events where account_id=$1 and event_key like 'lair:%'",[account.account_id]);
  assert.equal(lairPaid,1);
  // The finished building is there on the next read, without any worker.

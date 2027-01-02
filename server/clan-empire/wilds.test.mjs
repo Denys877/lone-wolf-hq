@@ -369,3 +369,8 @@ test("another name and look: paid once, checked by the server, everything else s
  assert.deepEqual(parseWildCommand("wild:hero:n2.Серый: волк."),{action:"hero",arg:"n2.Серый: волк."});
  for(const c of ["wild:hero:","wild:hero:x2.a","wild:hero:n2","wild:hero:n2."+"a".repeat(80)])assert.throws(()=>parseWildCommand(c),/invalid_request/);
 });
+
+import {EASY,mercy} from "./wilds/animals.mjs";
+test("beasts spare young hunters, less from level eight, not at all from level ten",()=>{
+ assert.deepEqual([1,7,8,9,10,100].map(mercy),[.65,.65,.8,.8,1,1]);assert.equal(EASY.at(-1)[0],10);
+});

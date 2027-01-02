@@ -7,7 +7,7 @@ import {TRAPS_PER,WALL_GUARD} from "../../../release/clan-empire-preview/wall-wo
 import {MARKET} from "../../../release/clan-empire-preview/market-world.mjs";
 import {GIVE,clanPerks} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {cleanPaths,leading,pathsView,quicker} from "./paths.mjs";
-import {leftToday,BOSS,bossRound} from "../../../release/clan-empire-preview/map-world.mjs";
+import {leftToday,BOSS,STRIKE,bossRound} from "../../../release/clan-empire-preview/map-world.mjs";
 import {cleanArmy,settleArmy,armyView,CAPACITY} from "./army.mjs";
 // Pure rules of the personal lair. Time always comes from the server; nothing
 // here runs in the background: wood and buildings catch up when they are read.
@@ -23,6 +23,12 @@ export const CRYSTAL_MS=HOUR/2;
 export const speedCost=(build,now)=>Math.max(1,Math.ceil((build.end-now)/CRYSTAL_MS));
 export const WOOD_RATE=Object.freeze([6,12,20,30,45]);
 export const WOOD_CAP=Object.freeze([100,250,600,1200,2500]);
+// A young lair rests twice as often until it may be raided.
+export const YOUNG_REST=3*HOUR,restPause=s=>s.levels.den<STRIKE.den?YOUNG_REST:REST_COOLDOWN;
+// Whoever first reaches the level of raids has time to build a defence. The shield
+// is written with the order, because others see only what is saved; a lair under
+// that level cannot be raided anyway.
+export const firstShield=s=>{const end=s.denUpgrades?.[STRIKE.den]??[s.build,s.second].find(b=>b?.id==="den"&&b.to===STRIKE.den)?.end;return end===undefined?0:end+STRIKE.first;};
 // Rest also returns this much energy, the same at every level of the den.
 export const REST_ENERGY=20;
 export const REST_PERCENT=Object.freeze([25,30,35,40,50,52,54,56,58,60]);
@@ -31,8 +37,8 @@ const minute=60000;
 // needs an experienced hunter. The first hours go quickly, the fortress takes months; the storehouse must be able to hold each price.
 export const COSTS=Object.freeze({
  den:[
-  {gold:150,wood:40,materials:{hide:5},ms:10*minute,hero:3},
-  {gold:500,wood:150,materials:{hide:15,bone:10},ms:HOUR,hero:8},
+  {gold:100,wood:30,materials:{hide:3},ms:5*minute,hero:2},
+  {gold:350,wood:120,materials:{hide:10,bone:5},ms:30*minute,hero:6},
   {gold:1500,wood:400,materials:{fang:15,ore:10},ms:8*HOUR,hero:15},
   {gold:5000,wood:1000,materials:{ore:40,essence:5},ms:DAY,hero:25},
   {gold:10000,wood:1300,materials:{ore:60,essence:10},ms:3*DAY,hero:35},

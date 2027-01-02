@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {newLair,settleLair,lairView,cleanLair,nextCost,BUILDINGS,COSTS,WOOD_CAP,WOOD_RATE,HOUR,REST_COOLDOWN,CRYSTAL_MS} from "./lair/rules.mjs";
+import {newLair,settleLair,lairView,cleanLair,nextCost,BUILDINGS,COSTS,WOOD_CAP,WOOD_RATE,HOUR,REST_COOLDOWN,YOUNG_REST,firstShield,CRYSTAL_MS} from "./lair/rules.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair,duration} from "../../release/clan-empire-preview/lair-view.mjs";
@@ -59,14 +59,14 @@ test("an upgrade is paid once however often it is sent",async()=>{
  await assert.rejects(w.act("rest",id),/request_conflict/);
  await assert.rejects(w.act("build:den:2"),/lair_unavailable/);
  await assert.rejects(w.act("build:store:2"),/lair_unavailable/);
- assert.deepEqual([w.gold,w.stock.hide,w.lair.wood],[1000-price.gold,45,10]);
+ assert.deepEqual([w.gold,w.stock.hide,w.lair.wood],[1000-price.gold,50-price.materials.hide,50-price.wood]);
  w.now+=price.ms;
  await assert.rejects(w.act("build:den:2"),/lair_unavailable/);
  w.lair.wood=100;await w.act("build:sawmill:2");
  assert.equal(w.lair.levels.den,2);assert.equal(w.gold,1000-price.gold-COSTS.sawmill[0].gold);
 });
 test("missing gold, wood, materials, hero level or den level change nothing",async()=>{
- for(const [options,command,error] of [[{gold:149},"build:den:2","insufficient_gold"],[{stock:{}},"build:den:2","insufficient_materials"],[{xp:0},"build:den:2","lair_unavailable"],[{},"build:store:2","lair_unavailable"],[{},"build:den:3","lair_unavailable"]]){
+ for(const [options,command,error] of [[{gold:99},"build:den:2","insufficient_gold"],[{stock:{}},"build:den:2","insufficient_materials"],[{xp:0},"build:den:2","lair_unavailable"],[{},"build:store:2","lair_unavailable"],[{},"build:den:3","lair_unavailable"]]){
   const w=world(options);await w.act("found");const before=JSON.stringify([w.lair,w.gold,w.stock]);
   await assert.rejects(w.act(command),new RegExp(error));assert.equal(JSON.stringify([w.lair,w.gold,w.stock]),before);
  }
@@ -123,4 +123,24 @@ test("a thing goes under lock and back, and the lock survives other commands",as
  await assert.rejects(w.act("lock:"+n(99)+":on"),/lair_unavailable/);assert.equal(w.lair.locks.length,232);
  for(const bad of ["lock:","lock:0000000a","lock:0000000A:on","lock:0000000a:yes","lock:0000000a:on:1","lock:abc:on"])await assert.rejects(w.act(bad),/invalid_request/);
  for(const bad of ["","0000000","0000000g",["0000000a"],"0".repeat(240)])assert.throws(()=>cleanLair({...newLair(T),locks:bad}),/invalid_lair_state/);
+});
+
+test("until the lair may be raided the wolf rests twice as often",async()=>{
+ for(const [den,pause] of [[1,YOUNG_REST],[2,YOUNG_REST],[3,REST_COOLDOWN],[10,REST_COOLDOWN]]){
+  const w=world();await w.act("found");w.lair.levels.den=den;await w.act("rest");assert.equal(w.lair.restAt,w.now+pause);
+  w.now+=pause-1;w.state={...w.state,health:0,healthAt:w.now};await assert.rejects(w.act("rest"),/lair_unavailable/);w.now++;await w.act("rest");
+ }
+ assert.equal(YOUNG_REST,3*HOUR);
+});
+test("the first lair of level three is under a shield for two days, once",async()=>{
+ const start=async map=>{const w=world({gold:9000,crystals:9});await w.act("found");w.lair.levels={den:2,sawmill:2,store:2};w.lair.wood=250;if(map)w.lair.map=map;return w;},home={home:15,moved:false,day:null,used:[]};
+ const w=await start(home),{end}=await w.act("build:den:3");assert.equal(w.lair.map.shield,end+48*HOUR);assert.equal(cleanLair(w.lair).map.shield,end+48*HOUR);
+ // Finished for crystals, the lair keeps at least two days; the next level brings nothing.
+ await w.act("speed:den:3");assert.equal(w.lair.levels.den,3);assert.ok(w.lair.map.shield>=w.now+48*HOUR);
+ w.lair.map.shield=0;w.lair.levels.store=3;w.lair.wood=600;w.state.totalXp=100000;await w.act("build:den:4");assert.equal(w.lair.map.shield,0);
+ // A longer shield is never shortened, other buildings give none, and a lair without a place waits for it.
+ const long=await start({...home,shield:T+100*HOUR});await long.act("build:den:3");assert.equal(long.lair.map.shield,T+100*HOUR);
+ const other=await start(home);await other.act("build:barracks:1");assert.equal(other.lair.map.shield,undefined);
+ const lone=await start();const done=(await lone.act("build:den:3")).end;assert.equal(lone.lair.map??null,null);assert.equal(firstShield(lone.lair),done+48*HOUR);
+ assert.equal(firstShield(settleLair(lone.lair,done)),done+48*HOUR);assert.equal(firstShield(newLair(T)),0);
 });
