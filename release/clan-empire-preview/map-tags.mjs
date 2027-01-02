@@ -13,3 +13,13 @@ export function spread(list,gap=3){
  }
  return moves;
 }
+// A lair right below begins where the plate of the upper one hangs: that plate goes up to the foot of its
+// own walls, so nobody's roof is covered by the name of another. homes: {id,x,w,top,tall}, tall the whole height.
+export function clearOf(list,homes){
+ for(const p of list){
+  let y=p.y;
+  for(const h of homes)if(h.id!==p.id&&h.top>p.y-p.h&&h.top+h.tall*.1<p.y+p.h&&Math.abs(h.x-p.x)<(h.w+p.w)/2)y=Math.min(y,h.top+h.tall*.1-p.h);
+  p.y=Math.max(y,p.y-76);
+ }
+ return list;
+}

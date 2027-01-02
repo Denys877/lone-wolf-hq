@@ -5,7 +5,7 @@ import {along,route} from "./map-ground.mjs";
 import {progress} from "./map-view.mjs";
 import {createSquads,marchPose,packOf,showing,veil,veils,workOf} from "./map-squads.mjs";
 import {alarmWords,countdown,defenseSum} from "./map-alarm.mjs";
-import {spread} from "./map-tags.mjs";
+import {clearOf,spread} from "./map-tags.mjs";
 import {hornOrder,isHasteOrder} from "./dust-world.mjs";
 import {ROADS,aidTrip,marchWords,marchCard} from "./map-march.mjs";
 import {mistIn} from "./map-weather.mjs";
@@ -133,6 +133,13 @@ test("plates of close lairs never cover each other and the own one stays",()=>{
   assert.deepEqual([...spread([...list].reverse(),3)].sort((a,b)=>a[0]-b[0]),[...by].sort((a,b)=>a[0]-b[0]));
  }
  assert.equal(spread([{id:1,x:0,y:0,w:50,h:26,rank:3},{id:2,x:300,y:0,w:50,h:26,rank:3}]).get(2),0);
+});
+test("a name hangs over its own walls, never over the roof of the lair below",()=>{
+ const plate=(id,x,y)=>({id,x,y:y+46,w:200,h:64}),lair=(id,x,y)=>({id,x,w:240,top:y-220,tall:180});
+ const homes=[lair(1,0,0),lair(2,128,256),lair(3,600,0)],[a,b,c]=clearOf([plate(1,0,0),plate(2,128,256),plate(3,600,0)],homes);
+ assert.ok(a.y+a.h<=homes[1].top+18+1e-6);assert.ok(a.y>=46-76);assert.equal(b.y,302);assert.equal(c.y,46);
+ // Side by side nothing moves, and a place in the way of two goes by the higher one.
+ assert.deepEqual(clearOf([plate(1,0,0),plate(4,256,0)],[lair(1,0,0),lair(4,256,0)]).map(p=>p.y),[46,46]);
 });
 test("the clock of an attack counts to the second",()=>{
  assert.deepEqual([1498000,1497001,60000,59999,1000,1,0,-5,3849000].map(countdown),["24:58","24:58","01:00","01:00","00:01","00:01","00:00","00:00","1:04:09"]);

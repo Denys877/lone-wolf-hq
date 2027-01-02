@@ -6,7 +6,7 @@ import {SIZE} from "./map-world.mjs";
 import {LEVELS,cover,feel,growth,levelFor,spanOf} from "./map-land.mjs";
 const flat={moss:.5,soil:.5,litter:.5};
 test("the land is sharp at every zoom and one screen never needs too many pieces",()=>{
- for(const dpr of [1,2])for(let z=.16;z<=1.6;z+=.02){
+ for(const dpr of [1,2,3])for(let z=.16;z<=1.6;z+=.02){
   const k=levelFor(z*dpr);assert.ok(LEVELS[k]>=z*dpr*.6||k===0,`${z} ${dpr}`);
   const n=(Math.ceil(430/z/spanOf(k))+1)*(Math.ceil(800/z/spanOf(k))+1);assert.ok(n<=42,`${z} ${dpr} ${n}`);
  }

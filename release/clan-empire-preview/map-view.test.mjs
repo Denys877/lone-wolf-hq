@@ -109,16 +109,26 @@ test("all four edges snap to the clan plot, even when tapping the outer cell",as
  assert.deepEqual(sideHomes(palace,[palace],false),[null,null,null,null]);
 });
 
-import {mapDensity,siteCover} from "./map-view.mjs";
+import {ease,mapDensity,siteCover} from "./map-view.mjs";
 import {wideHome} from "./map-homes.mjs";
 test("the world canvas keeps phone detail and bounds the pixel count on large monitors",()=>{
  assert.equal(mapDensity(390,650,3,2),2);
  assert.equal(mapDensity(390,650,3,1.5),1.5);
+ assert.equal(mapDensity(402,670,3,3),3);assert.equal(mapDensity(440,740,3,3),3);
  assert.equal(mapDensity(1920,1080,1,2),1);
  for(const [w,h] of [[1600,900],[2560,1440],[3840,2160]]){
   const d=mapDensity(w,h,2,2);
   assert.ok(d>0&&Math.trunc(w*d)*Math.trunc(h*d)<=3000000);
  }
+});
+test("a phone that cannot keep up loses the finest dots first and never falls below what it had",()=>{
+ let s={slow:0,plain:0,sharp:3};const seen=[];
+ for(let i=0;i<60;i++){const was=s;s=ease(s,30);if(s.sharp!==was.sharp||s.plain!==was.plain)seen.push([s.sharp,s.plain]);}
+ assert.deepEqual(seen,[[2.5,0],[2,0]]);
+ for(let i=0;i<80;i++){const was=s;s=ease(s,55);if(s.sharp!==was.sharp||s.plain!==was.plain)seen.push([s.sharp,s.plain]);}
+ assert.deepEqual(seen.slice(2,5),[[2,1],[2,2],[1.5,2]]);
+ s={slow:0,plain:0,sharp:3};for(let i=0;i<500;i++)s=ease(s,17);assert.deepEqual(s,{slow:0,plain:0,sharp:3});
+ assert.equal(ease({slow:5,plain:0,sharp:2.2},30).sharp,2);
 });
 test("site buckets preserve exact clearing edges across grid lines",()=>{
  const crowd=[{x:255,y:258},{x:1024,y:975,home:0,level:5}],cover=siteCover(crowd);

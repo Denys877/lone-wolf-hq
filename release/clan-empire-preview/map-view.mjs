@@ -27,7 +27,7 @@ import {iconNode} from "./camp-art.mjs";
 import {duration} from "./lair-view.mjs";
 import {createReports} from "./map-door.mjs";
 import {alarmWords,createAlarm,defenseCard,defenseSum} from "./map-alarm.mjs";
-import {spread} from "./map-tags.mjs";
+import {clearOf,spread} from "./map-tags.mjs";
 import {createFights,drawBadge,phaseOf,soundsOf} from "./map-fight.mjs";
 import {battleCard,battleWords,createBattles,createWatchBar,reportCard} from "./battle-watch.mjs";
 import {play,warSound} from "./battle-sound.mjs";
@@ -204,8 +204,16 @@ export function siteCover(crowd){
  };
 }
 // Cap the backing canvas on large high-density displays. CSS size and
-// world coordinates stay unchanged, as does the normal phone resolution.
-export const mapDensity=(w,h,ratio,sharp)=>Math.min(sharp,ratio||1,Math.sqrt(3000000/(w*h)));
+// world coordinates stay unchanged. A phone gets every dot of its screen.
+export const mapDensity=(w,h,ratio,sharp)=>Math.min(sharp,ratio||1,Math.sqrt((w*h<600000?4500000:3000000)/(w*h)));
+// What a phone that cannot keep up gives away, step by step: the dots above two first, long before
+// anything is seen to stutter, then mist and sparks, and only after them more dots.
+export function ease({slow,plain,sharp},ms){
+ slow=Math.max(0,slow+(ms>(sharp>2?24:40)?1:-1));
+ if(slow>5&&sharp>2)return {slow:0,plain,sharp:Math.max(2,sharp-.5)};
+ if(slow>5&&plain<2)return {slow:0,plain:plain+1,sharp};
+ return slow>15&&sharp>1?{slow:0,plain,sharp:sharp-.5}:{slow,plain,sharp};
+}
 export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>{},reports=createReports(doc.defaultView)}){
  const root=doc.getElementById("world");
  if(!root||typeof read!=="function")return null;
@@ -237,7 +245,8 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
  let mv=moving.ru,sv=serviceWords("ru"),v=war.ru,b=hunt.ru,f=banner.ru,refusal="";
  const readUntil=reports.until,markRead=reports.mark;
  let snapshot=null,state={},language="ru",t=words.ru,clock=()=>0,world=null,failed=false,loading=false,asked=0,tried=false,closed=false,seen=null;
- let sharp=marks.light()?1.5:2,slow=0,everybody=0,homes=[],loaded=null,glide=null,wish=0,view=null,w=0,h=0,dpr=1,frame=0,last=0,dirty=true,picked=null,chosen={},drawn="",update=()=>{},timer=0,land=null,lairs=null,sites=null,forest=null,hills=null,castle=null,army=null;
+ const best=()=>marks.light()?1.5:Math.max(2,Math.min(3,win.devicePixelRatio||1));
+ let sharp=best(),smooth=0,regained=false,slow=0,everybody=0,homes=[],loaded=null,glide=null,wish=0,view=null,w=0,h=0,dpr=1,frame=0,last=0,dirty=true,picked=null,chosen={},drawn="",update=()=>{},timer=0,land=null,lairs=null,sites=null,forest=null,hills=null,castle=null,army=null;
  const img={},shade={},rims=new Map(),routes=new Map(),halo={};
  // The fights of the moment, the one somebody watches, and a shield that has just thrown an attack back.
  const battles=createBattles();let fights=null,live=[],watched=null,fly=null,heard=0,answered=0,logged=0,reflect=null;
@@ -377,9 +386,10 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
  function rim(color){let o=rims.get(color);if(!o){const i=img.bar;o=doc.createElement("canvas");o.width=i.naturalWidth;o.height=i.naturalHeight;const g=o.getContext("2d");g.drawImage(i,0,0);g.globalCompositeOperation="multiply";g.fillStyle=color;g.fillRect(0,0,o.width,o.height);g.globalCompositeOperation="destination-in";g.drawImage(i,0,0);rims.set(color,o);}return o;}
  const breadth=(text,crest,f)=>{c.font="700 "+14*f+"px Forum,Georgia,serif";if(!wide.has(text))wide.set(text,c.measureText(text).width/f);return (wide.get(text)+(crest?38:28))*f;};
  // The plates of lairs and places give way to each other; how far is worked out only when something changed.
- let eased={key:"",by:new Map()};const slid=new Map();
+ // Lairs whose plate hangs over their own gate: no guards behind it.
+ const raised=new Set();let eased={key:"",by:new Map()};const slid=new Map();
  function plates(list){
-  const f=Math.max(1,.85/view.z);for(const p of list){p.w=breadth(p.text,p.crest,f)+(p.crest?6*f:0);p.h=26*f;}
+  const f=Math.max(1,.85/view.z);
   const key=f+JSON.stringify(list.map(p=>[p.id,p.text,p.y,p.rank]));if(key!==eased.key)eased={key,by:spread(list,3*f)};
   let going=false;if(slid.size>400)slid.clear();
   for(const p of [...list].sort((a,b)=>b.rank-a.rank)){
@@ -444,7 +454,12 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
   if(!dirty&&stamp-last<(calm?1000:pace)){frame=win.requestAnimationFrame(paint);return;}
   // A phone that cannot keep up while the land is moving gets fewer pixels, not fewer trees.
   // The mist and the sparks go first, then extra squad members and flag motion.
-  if(dirty&&(fingers.size||glide)&&stamp-last<250){slow=Math.max(0,slow+(stamp-last>40?1:-1));if(slow>5&&plain<2){plain++;slow=0;}else if(slow>15&&sharp>1){sharp-=.5;slow=0;fit();}}
+  if(dirty&&(fingers.size||glide)&&stamp-last<250){
+   const was=sharp;({slow,plain,sharp}=ease({slow,plain,sharp},stamp-last));
+   // The first seconds are busy with loading: five smooth seconds under a finger bring the finest dots back, once.
+   if(sharp===2&&!plain&&!regained&&best()>2){smooth=stamp-last<20?smooth+1:0;if(smooth>300){regained=true;sharp=best();}}
+   if(sharp!==was)fit();
+  }
   drift+=Math.min(66,stamp-last);last=stamp;dirty=false;const now=clock();
   const under=floor?.begin(w,h,dpr);if(under){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);}
   c.setTransform(dpr*view.z,0,0,dpr*view.z,dpr*(w/2-view.x*view.z),dpr*(h/2-view.y*view.z));
@@ -513,9 +528,9 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
    shadow(p.kind,p.x,p.y+40);base(p);
    items.push({y:p.y+32,f:()=>{c.globalAlpha=shut?.5:1;sprite(p.kind,p.x,p.y+40);c.globalAlpha=1;}});
   }
-  for(const p of dens)if(on(p)){p.cell=p.home;c.drawImage(halo.fire,p.x-240,p.y-280,480,480);plot(p);const near=view.z>.45,dome=p.shield>now&&!p.fight,o={sharp:view.z*dpr,stamp,live:runs&&near,few:!!plain};lairs.shadow(c,p);const hit=p.fight&&sceneOf(p.home);if(hit)drawAlarm(c,img.blaze,p,stamp,calm);if(dome)drawRing(c,p,p.since,now,plain>1||!near?null:calm?0:stamp);
+  for(const p of dens)if(on(p)){p.cell=p.home;c.drawImage(halo.fire,p.x-240,p.y-280,480,480);plot(p);const near=view.z>.45,seen=view.z>.3,dome=p.shield>now&&!p.fight,o={sharp:view.z*dpr,stamp,live:runs&&seen,few:!!plain};lairs.shadow(c,p);const hit=p.fight&&sceneOf(p.home);if(hit)drawAlarm(c,img.blaze,p,stamp,calm);if(dome)drawRing(c,p,p.since,now,plain>1||!near?null:calm?0:stamp);
    const wet=p.me&&rain.at?(now-rain.at)/RAIN:1,ends=p.fight&&!hit&&live.find(f=>f.home===p.home&&!f.gone),burns=!hit&&p.fire>now,hot=burns?ends?Math.max(.05,Math.min(1,(now-ends.start-ends.end)/2500)):1:wet<1?Math.max(0,1-wet*1.6):0;if((hot||wet<1)&&view.z>.24)moving=!calm||moving;if(o.live)glow=true;
-   items.push({y:p.y+32,f:()=>{lairs.draw(c,p,{...o,burn:hot});if(hot)drawBlaze(c,img.blaze,p,stamp,calm,hot);if(hit&&now-hit.start>hit.end*.66)drawSiege(c,img.blaze,p,stamp,calm||plain>1);if(near&&!hit&&!ends&&army.ready())lairs.guards(c,p,army,o);if(wet<1&&!calm)drawRain(c,p,stamp,wet);if(dome)drawDome(c,img.dome,p,p.since,now,calm?0:stamp,!calm&&view.z>.4,near&&plain<2);if(reflect?.home===p.home&&now-reflect.at<2600)drawReflect(c,img.dome,p,(now-reflect.at)/2600,stamp,plain>0||calm);}});
+   items.push({y:p.y+32,f:()=>{lairs.draw(c,p,{...o,burn:hot});if(hot)drawBlaze(c,img.blaze,p,stamp,calm,hot);if(hit&&now-hit.start>hit.end*.66)drawSiege(c,img.blaze,p,stamp,calm||plain>1);if(seen&&!hit&&!ends&&army.ready()&&!raised.has(p.home))lairs.guards(c,p,army,o);if(wet<1&&!calm)drawRain(c,p,stamp,wet);if(dome)drawDome(c,img.dome,p,p.since,now,calm?0:stamp,!calm&&view.z>.4,near&&plain<2);if(reflect?.home===p.home&&now-reflect.at<2600)drawReflect(c,img.dome,p,(now-reflect.at)/2600,stamp,plain>0||calm);}});
    if(p.fight||reflect?.home===p.home&&now-reflect.at<2600)moving=true;else if(dome&&view.z>.4)glow=true;}
   if(picked?.free){const p=heart(picked.cell);c.strokeStyle="#ffe29a";c.lineWidth=4;c.setLineDash([12,10]);c.strokeRect(p.x-122,p.y-162,244,244);c.setLineDash([]);}
   const squads=[],far=view.z<.28,work=new Map();
@@ -572,6 +587,8 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   for(const p of dens)if(on(p)&&(p.me||p.clan?.mine||p.cell===picked?.cell||view.z>.3))names.push({id:p.home,rank:p.me?0:p.cell===picked?.cell?1:p.clan?.mine?2:3,text:(p.fight?"⚔️ ":(p.shield>now?"🛡 ":"")+(p.fire>now?"🔥 ":""))+wolfName(p.name)+" · 🏰 "+p.level,x:p.x,y:p.y+(fighting.some(f=>f.home===p.home)&&!far?-tallHome(p.level)-30:46),color:p.me?"#ffe29a":p.clan?.mine?"#bfe0ff":"#ffcdbf",crest:p.clan?.crest,edge:p.me?"#ffd277":p.clan?.mine?"#79bdff":"#ff8d74"});
   // The rest of the shield of the chosen lair.
   for(const p of dens)if(on(p)&&p.home===picked?.cell&&p.shield>now&&!p.fight)names.push({id:"shield",rank:1,text:"🛡 "+left(p.shield,now),x:p.x,y:p.y+46+30*Math.max(1,.85/view.z),color:"#cfe6ff",crest:0,edge:"#79bdff"});
+  {const f=Math.max(1,.85/view.z);for(const p of names){p.w=breadth(p.text,p.crest,f)+(p.crest?6*f:0);p.h=26*f;}}
+  const plain0=new Map(names.map(p=>[p.id,p.y]));clearOf(names,dens.filter(on).map(p=>({id:p.home,x:p.x,w:wideHome(p.level),top:p.y-40-tallHome(p.level),tall:tallHome(p.level)})));raised.clear();for(const p of names)if(p.y<plain0.get(p.id)-12)raised.add(p.id);
   if(plates(names))glow=true;
   for(const {p,q,war,stay,low,color} of squads)if(!p.me&&view.z>.5&&!dens.some(o=>Math.hypot(o.x-q.x,o.y-q.y)<150))tag((war?"⚔️ ":"")+wolfName(p.name),q.x,low===undefined?q.y+20:low+8,war?"#ffcdbf":"#e6ecf2",p.clan?.crest,color);
   for(const {q,n,wait,low,color} of squads)if(n)tag("🐺 "+n+(wait?" · "+left(wait,now):""),q.x,far||low===undefined?q.y+20/view.z:low+10,"#fff0c9",0,color);
@@ -692,7 +709,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   }
   if(picked.nav){
    const to=p=>{glide=watching=null;pick(null);center(p,near1());};
-   guideCard({add,button,language,cell:picked.cell,marks,go:cell=>{to(middle(cell));wake();},home:Number.isInteger(own()?.home)?()=>to(heart(own().home)):null,heart:()=>to(palace),redraw:()=>draw(true),light:()=>{plain=marks.light()?2:0;sharp=plain?1.5:2;slow=0;fit();wake();},
+   guideCard({add,button,language,cell:picked.cell,marks,go:cell=>{to(middle(cell));wake();},home:Number.isInteger(own()?.home)?()=>to(heart(own().home)):null,heart:()=>to(palace),redraw:()=>draw(true),light:()=>{plain=marks.light()?2:0;sharp=best();slow=0;fit();wake();},
     share:(text,copied)=>{const whole="📍 "+districtName(world?.district,language)+" · "+text;if(share)share(whole);else void Promise.resolve(win.navigator?.clipboard?.writeText(whole)).then(copied).catch(()=>{});}});
    tick();return;
   }

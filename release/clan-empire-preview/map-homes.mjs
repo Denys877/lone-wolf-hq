@@ -44,7 +44,7 @@ export function createHomes({doc,load}){
  // phone: no guards on the move, burn – 0 to 1, how much of the fire is left, pack – the wolves of the map.
  function draw(c,p,{sharp,stamp,live,few,burn=0}){
   if(!pic[0])return;
-  const n=lookOf(p.level),u=unitOf(p.level),big=sharp>1.02?near(n):null,m=MARKS[n],t=live?stamp/1000:1.4,seed=p.home%89;
+  const n=lookOf(p.level),u=unitOf(p.level),big=sharp>1.02?near(n):null,lit=big??(live&&sharp>.55?near(n):null),m=MARKS[n],t=live?stamp/1000:1.4,seed=p.home%89;
   c.save();c.translate(p.x,p.y+LIFT);
   if(big){put(c,big,CELLS[n].base,u/NEAR);}else put(c,pic[0],CELLS[0][n],u/FAR);
   if(burn){
@@ -52,9 +52,9 @@ export function createHomes({doc,load}){
    const q=big?CELLS[n].base:CELLS[0][n],id=(big?"n":"f")+n,k=u/(big?NEAR:FAR);let o=black.get(id);
    if(!o){o=canvas(q[2],q[3]);const g=o.getContext("2d");g.drawImage(big??pic[0],q[0],q[1],q[2],q[3],0,0,q[2],q[3]);g.globalCompositeOperation="source-atop";const f=g.createLinearGradient(0,0,0,q[3]);f.addColorStop(0,"#0c0705d0");f.addColorStop(.6,"#140b0799");f.addColorStop(1,"#1a0e0820");g.fillStyle=f;g.fillRect(0,0,q[2],q[3]);if(black.size>11)black.clear();black.set(id,o);}
    c.globalAlpha=burn;c.drawImage(o,q[4]*k,q[5]*k,q[2]*k,q[3]*k);c.globalAlpha=1;
-  }else if(big){
+  }else if(lit){
    // Torches, hearths and windows: a layer of light that breathes.
-   c.globalCompositeOperation="lighter";c.globalAlpha=live?.72+.13*Math.sin(t*2.3+seed)+.08*Math.sin(t*7.1+seed*3)+.07*Math.sin(t*13.7+seed*5):.9;put(c,big,CELLS[n].glow,u/NEAR,2);
+   c.globalCompositeOperation="lighter";c.globalAlpha=live?.72+.13*Math.sin(t*2.3+seed)+.08*Math.sin(t*7.1+seed*3)+.07*Math.sin(t*13.7+seed*5):.9;if(!big)c.globalAlpha*=.6;put(c,lit,CELLS[n].glow,u/NEAR,2);
    // Every window and hearth has a flicker of its own on top of the common one.
    if(live&&!few)for(const [i,[x,y]] of (m.fire??[]).entries()){const r=20+5*Math.sin(t*5.3+i*2.1+seed);c.globalAlpha=.16+.12*Math.sin(t*8.9+i*3.7+seed)*Math.sin(t*3.1+i);c.drawImage(soft("#ffb35c"),x*u-r,y*u-r,2*r,2*r);}
    if(live&&!few)for(const [i,[x,y]] of (m.fire??[]).entries()){const f=(t/1.7+i*.41+seed*.1)%1;c.globalAlpha=(1-f)*.8;c.fillStyle="#ffb35c";c.fillRect(x*u+Math.sin(f*7+i)*3,y*u-6-f*20,1.5,1.5);}
