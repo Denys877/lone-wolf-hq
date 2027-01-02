@@ -323,7 +323,9 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
   const now=clock(),taken=new Set(world.closed.filter(c=>c[1]>now).map(c=>c[0])),busy=new Set(players().filter(p=>p.march?.leave>now).map(p=>p.march.p)),seen=area0(1);
   if(march())taken.add(march().p);
   const occupied=new Set(players().flatMap(p=>blockOf(p.home).cells));
-  return [...sectorsIn(seen).flatMap(s=>placesIn(s,now,openAt(s))).filter(p=>!taken.has(p.id)&&!busy.has(p.id)),...[...busy].map(pointOf),...world.closed.filter(c=>c[1]>now&&!busy.has(c[0])).map(c=>({...pointOf(c[0]),spent:c[1]}))]
+  // Right beside a lair nothing new comes up; a place where a squad works stays until the squad leaves.
+  const near1=new Set([...occupied].flatMap(c=>[-1,0,1].flatMap(y=>[-1,0,1].map(x=>c+y*SIZE+x))));
+  return [...sectorsIn(seen).flatMap(s=>placesIn(s,now,openAt(s))).filter(p=>!taken.has(p.id)&&!busy.has(p.id)&&!near1.has(p.cell)),...[...busy].map(pointOf),...world.closed.filter(c=>c[1]>now&&!busy.has(c[0])).map(c=>({...pointOf(c[0]),spent:c[1]}))]
    .filter(p=>{const {x,y}=at(p.cell);return !occupied.has(p.cell)&&x>=seen.x0&&x<=seen.x1&&y>=seen.y0&&y<=seen.y1;}).map(p=>({...p,...middle(p.cell)}));
  }
  const wake=()=>{dirty=true;if(!frame&&shown())frame=win.requestAnimationFrame(paint);};

@@ -19,6 +19,8 @@ import {CIRCLE,circlePay,GIFTS,parsePack} from "../../../release/clan-empire-pre
 import {CLAN,CLAN_TASKS,GIVE} from "../../../release/clan-empire-preview/clan-world.mjs";
 import {districtOf,newHome,reopens,spendDay,worldRow,guardOf,levelOf} from "./map.mjs";
 import {moonRoad} from "../../../release/clan-empire-preview/moon.mjs";
+import {heart} from "../../../release/clan-empire-preview/map-ground.mjs";
+import {roadUnder} from "../../../release/clan-empire-preview/map-land.mjs";
 import {near,staggered,sideBySide,blockOf,moveZone,placesIn,SIZE,zone,canLive,isCell,isLive,isPlace,openIn,pickHome,CAPACITY,sectorOf,tooClose,pointOf,leftToday,marchOffer,strikeWalk,STRIKE,GUARD,strikeBlock,walk,BOSS,bossCell,bossRound,bossDamage,bossWounds,bossReward} from "../../../release/clan-empire-preview/map-world.mjs";
 import {PRICES,MOVE_CALM,GOODS,SPEED,nextVigor,parseBuy,restorePrices} from "../prices.mjs";
 import {MARKET,cartOf,netOf,parseMarket,roadMs} from "../../../release/clan-empire-preview/market-world.mjs";
@@ -411,7 +413,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     const {map}=s;
     if(action==="settle"){
      if(map)return finish(s,{home:map.home});
-     const home=pickHome(await tx.lockHomes(FIRST),random);
+     const home=pickHome(await tx.lockHomes(FIRST),random,c=>roadUnder(heart(c)));
      if(home===null)throw Error("district_full");
      return finish({...s,map:{...newHome(home),aligned:true,...(firstShield(s)>now?{shield:firstShield(s)}:{})}},{home});
     }

@@ -31,8 +31,8 @@ function world(n=1){
 }
 const seeded=(n=1)=>()=>(n=n*48271%2147483647)/2147483647,everySector=[...Array(SECTORS).keys()];
 test("the land never changes under the homes of players",()=>{
- // Different numbers means places moved: extend the map, do not reshuffle it.
- assert.deepEqual([0,9,18,27].map(s=>[groundOf(s).belt,groundOf(s).rocks[0].cell,groundOf(s).sites[0][0]]),[["green",4611,210],["green",5229,5239],["yellow",10465,14071],["red",15683,15296]]);
+ // Different numbers means places moved: extend the map, do not reshuffle it. Those on a road stepped aside once.
+ assert.deepEqual([0,9,18,27].map(s=>[groundOf(s).belt,groundOf(s).rocks[0].cell,groundOf(s).sites[0][0]]),[["green",4611,210],["green",5229,5239],["yellow",10465,13870],["red",15683,15296]]);
  const all=[];
  for(const s of everySector){
   const {belt,rocks,sites}=groundOf(s),cells=[...rocks.map(r=>r.cell),...sites.flat()];all.push(...cells);
@@ -254,4 +254,17 @@ test("the server accepts a full edge in all four directions and protects active 
  await assert.rejects(a.act("move:"+site.c),/cell_taken/);
  w.now=site.off;a.mates=[];await assert.rejects(a.act("move:"+site.c),/lair_unavailable/);
  a.mates=["k1"];assert.equal((await a.act("move:"+site.c)).home,site.c);
+});
+
+test("places that stepped off the roads leave every lair its footprint and nobody settles on them",()=>{
+ let came=0,empty=0;
+ for(const s of everySector){
+  const g=groundOf(s),stands=new Set(g.sites.flat());came+=g.came.size;
+  for(const c of g.left){assert.ok(g.solid.has(c)&&!stands.has(c)&&!canLive(c));}
+  for(const c of g.came){assert.ok(!g.solid.has(c)&&stands.has(c)&&!canLive(c,true));const b=blockOf(c);if(zone(c)!=="red"&&!b.seasonal)empty++;}
+ }
+ assert.ok(came>500&&came<900,String(came));assert.ok(empty<came*.2,String(empty));
+});
+test("a newcomer prefers the ground beside a road",()=>{
+ const shun=c=>at(c).x%2;let odd=0;for(let n=1;n<=40;n++)odd+=at(pickHome([],seeded(n),shun)).x%2;assert.ok(odd<=2,String(odd));
 });

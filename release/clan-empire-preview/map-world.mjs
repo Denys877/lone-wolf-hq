@@ -49,8 +49,12 @@ const mix=want=>{const kinds=Object.entries(want),all=kinds.reduce((n,k)=>n+k[1]
 export const SLOTS=Object.freeze({
  green:mix({beast:9,mine:7,wood:7,ruins:4}),yellow:mix({beast:9,vault:8,mine:5,wood:5,ruins:3}),red:mix({vault:12,beast:10,mine:6,wood:4,ruins:4})});
 const HILLS={green:8,yellow:8,red:5},GROUPS=4,share=(all,g)=>Math.ceil((all-g)/GROUPS);
+// Places that stood on a road, a bridge or the way to the palace, each with the free cell beside the road where
+// it stands now. Made by docs/clan-empire/roads.mjs, do not edit by hand: "from.to" in base 36.
+const ASIDE=new Map(/*aside*/"62.h4 20d.2be sb.xv 2bg.2bh 1jz.1k0 2s6.2xp 1v7.1pm 13c.13d 190.18z 3em.3en 1js.1e6 142.yi 6b.6c ye.su 1qo.1l3 d3.7j o3.o2 2d9.2of 1le.1qy 14r.14s tt.zd 3ld.3l9 78.77 1qu.1qt 2u6.2u5 tz.of 1xe.1xd 1ra.1g6 28i.307 1av.1aw 1rm.1x7 3b8.304 d8.7o 3gg.3m0 zs.zt op.j5 3lx.3gd 1ly.1lx 2p1.2p2 1lu.1x0 7v.7w uc.ub 36i.36j 1s8.1xq 2pp.2po 1xn.1xm 2vf.30x 2ut.30e 2e6.2e5 166.1mt 10g.160 3bt.3my 233.232 eg.8x 1bs.1bv 15x.15y 2kb.2er 3mr.3mq 3i5.3np 36x.36w 2f0.2f1 kb.kd 1nb.1hr 3c9.36p 318.2vo 99.95 1hl.1c0 2ex.2kj 3j1.3ol 3o7.3o6 l7.fn 1d0.1cz 2wt.32d qf.9t 3d2.3io 2g1.2r4 2wf.2qv 1cv.17a 1tl.1o1 2lg.2lf qo.l4 1o4.1im 2r6.2r7 3ow.3oy ri.rg gf.gg 2m6.2m7 am.ao 204.25n 2m0.2m1 25j.25i 1zr.1zt 17w.17v 2b9.2ba 1ug.1uf 2ri.2ly 1j6.1j7 2x9.2xb 384.383 60t.5k7 6nd.6c8 6t1.6ni 5pv.612 6c0.66g 5ki.5ey 79d.79c 6n4.6sm 7fn.7a2 5a8.5fs 5ky.5fe 5a2.5a3 4ta.4yu 6th.6tg 46v.4cd 4hz.4i0 5qa.61h 5qe.5qd 673.674 5l4.5fk 4nh.4yl 6j6.6j5 67w.67x 5r3.5lj 7gd.7at 4o3.4z7 5wj.5qz 4d7.4ip 4dk.4dl 75j.75k 420.421 6jd.6jb 4zf.550 7gl.75h 6u9.6u8 4dg.4j1 5bg.5bh 4du.48b 4uo.55q 6dw.6jg 5gy.5s0 4jm.48h 50c.4e4 62s.5x8 709.708 48q.4e7 76k.76l 4k8.4pv 43i.491 4vd.56e 4va.56c 69i.69h 7by.7bz 71d.76x 4jz.4k0 4et.499 4vi.4pz 44e.49y 51i.4vy 6qk.71o 4qo.4w9 4ff.4fe 5z3.5tj 647.646 5ch.51a 71z.720 5t3.5t2 5to.5o4 5cr.5ib 7cp.7cq 7dx.7jh 7je.7du 4lc.4ld 6g8.6lt 5d6.5d4 7iz.7j0 5tv.5tw 6m5.6b1 4lx.4rg 7dn.7j7 72a.77s 72e.77x 4a9.4a8 5jk.58g 6me.6gt 5un.5uo 664.663 7jo.7jp 6sa.73g a76.a1m ba4.ate 7w7.7w8 81y.81z 9ab.9ac 87a.879 827.828 aiw.aog 7w2.7w3 b54.azk 8o5.8il a7i.a7h 9r3.9wo aoi.aiy auv.apa 82w.7xc a2q.aji 9rk.9rl 8iz.8j0 9b3.9b1 9b5.9gp a34.a33 b5k.b5j 95d.8zv aul.bba 9b8.8uk 8e1.8p5 9ba.9bb ae8.b60 8p3.7wz 82u.8dl 87w.87x bb6.b5m 906.8um 82h.7wx 9h7.9h8 b10.b11 a8u.a3b a99.a3p 90t.96d 8pk.8pl 895.896 aew.aev 8jq.88m 8v2.8v1 7xm.88q apx.apy aep.aeq 7xg.7xh 8pq.8pr 8ka.8pt 7y1.7y0 8e8.8js 8eu.8ke 9yf.9yg 9ig.9ih ar6.ar7 9tl.9tm ag2.ag4 9il.9o6 8wd.8wc 8wa.8w6 7z8.7z7 a5d.a5e 9ds.988 ab5.ab6 agx.agw 9dm.9dl aba.a5r 8ao.8an 8wx.8wy 802.803 9uq.9uo ah0.aml 9or.9os 8bw.8hg 8h2.8bj 9eb.98s 9jx.9jy 9eg.9ei bqj.bqk bqd.bqe c7h.c1x e21.dwh eoc.eob e23.e7n etj.eti ccn.ci7 c70.c1h edq.edr ezu.edo eor.eoq cop.cu7 dai.dln edh.edi col.cu5 dlw.drg dam.d52 dar.das dbc.dgx dgr.db7 cp7.c8f epr.ek7 e30.e31 bxc.brt ee3.ee4 cp5.cjl euw.f0f f6w.f6q f1a.f6u f1e.f1d e40.dyg epy.eke bsy.byi dn0.e9c ef3.ef2 e45.e46 dsp.dso dy4.f6k eq7.evp e9a.e9l dyj.e43 dic.dct d1n.cqm e4t.e4s dd6.diq c9p.c45 di7.d1h f7u.f7v eg2.eg3 f7s.ewr el9.ela ea6.f22 eqy.elh dny.dnx f7j.f7o dtb.efj e4z.dtv c5c.bzs cre.cwy dzv.e5b bu5.bu6 cwp.d2a cx1.d2l du1.dzl exu.ext cxj.cs0 cbm.c62 c65.c64 cme.cgu ebj.ebi dv0.dv1 emt.ese emm.exp de8.de7 d8z.dej chh.chg ece.ecf esx.esw ehp.ehn f9r.f47 f9v.f4b f49.ei2 c18.bvn e6m.e6k g1x.g1w hlm.hln i21.i22 i84.hx0 fwp.fr5 gdb.g7q iua.ioq goe.god g7j.g7i fqx.fqw gtv.gzd fri.fly g8h.g8i ief.i8v fm6.fm5 j0f.ijs gjm.gp6 hbr.hbq j11.ivg fmk.fxr fmo.fxv gej.g8z gpm.gel fsx.fyh g9r.hia ifi.i9y h1u.hny ht3.hnj gfl.iqw gl1.hnm fyf.g3y gq7.gq8 hcc.hyk iqd.j1q gqq.j1z fyc.gf2 ia5.ifa iqn.g3w hnh.iqm h1a.h1b j1h.j1i j1m.iw2 fyt.ifp fyo.fyn i59.i58 h1x.h1y iay.i5c hzi.ilk gla.glb igf.j2k hu5.hj4 ig3.ig2 gwj.h22 i56.iae j2q.ili hzu.hz9 ibj.huu ib7.ib8 im8.im7 imk.j32 igv.hun imm.imn imz.ihf fpq.fpp hex.hki hpw.hkd ghb.gbq gse.gxy g68.g0n hvp.i6t iby.hpr h3l.gy1 gsa.gs9 fpd.fpc hf9.hkq icq.i1o i1q.i1r gnm.gnn fvy.fqd gcp.gco g72.fqg g1d.fvt gnf.ghv h48.h49 j4s.itn gyj.gyg iz5.itl h9z.h4f mdx.m8d mje.lx3 muc.mos lxc.lxd mp7.mp8 kub.kuc mp4.mjk mou.mj6 lby.l6b jxt.jxu mph.mjy l0a.kp6 mk9.mka jgu.jgt mjv.mju kpa.kjq kp8.kjo lse.lh7 kjw.kjx k8y.kej lsg.lmw k8j.k8i jxr.k8w muz.m8q kf2.k9i jyj.jyk kvq.kvr lyp.lt5 ln8.lhp l6t.l15 jho.jhm m9r.m47 jnl.ji1 l13.kew m45.mfb k48.k49 lc7.lhr klb.kfs kqq.k4l mfy.mfx l7e.l7f l1p.lz0 k4s.jz8 jnt.jtd jnp.ji5 kfm.ka2 jo3.jij k4n.k4o mqy.mfz jo8.jo7 juj.jui lu5.lol jou.jj9 l2z.l8j k5l.k5n mxc.mrp le8.l8q jjn.kh0 mbx.mhi m6a.m6b lvc.lep jv4.jv3 l92.l3k lpm.ks9 mhf.m10 jvw.k1g lw4.m1o kyq.kyp lqd.lqc mte.mtd kd3.kd2 mzo.mzn jqr.jwb jlg.jlh l4v.ktq jqo.jl2 lr2.lr3 lwe.m1y kts.ko8 ktu.laj kzg.lg1 lfy.lfx jwi.jle qeb.q8r qe6.qe7 opd.opf nm5.nrp qpf.qpg our.p0b pbc.p5s ojr.o8n op1.op0 pb7.pb6 qee.qed ph5.ph6 q8p.pxk qk2.qei oe2.o8i ovr.ovq o3n.o3m pnh.phv pnc.phs pna.psu p6v.p6w pyn.pt3 pbz.pc0 pcd.p6t qa0.q4g pcj.pt8 pip.q4x p1f.p6z nde.ndj ox6.olz nzp.nzq nil.nd1 ogc.ogd p29.p28 ntz.nof or6.or5 o53.o54 qre.qrd ofx.oad nd4.no8 p89.p8a q54.qao pph.ppg qhe.qbt pe7.p8n omg.omf oxh.orx qs4.qs3 ppe.pju nuu.npa ppm.ppl o60.o0g p8u.oxq npe.npd omo.oh4 p3f.p3e pvm.pvl o0y.o0x q6h.qhl qst.qc5 ohh.ohg o13.o12 p41.oyh q6r.q18 qn3.qn2 qbz.q6f nkb.neq p3w.p3v q1b.q1c o69.o0o oi9.ocp oyq.ohz pa8.pfs qii.qcy pwy.pwz oty.ooe qow.qja qui.qoy o7t.o7s nr1.nfx nr5.nwp ois.od8 pau.plz qdk.q80 plu.plv o24.o23 qoj.qoi o2g.o80 otw.ozg nfz.ng0 oub.oua tbp.t0l rhc.rhd ry4.rhf r60.r62 rn1.r6d tbr.t67 rn6.rhn thx.t6q ukq.ukr tny.tie u9q.u4c rt5.rnl sfc.s46 uff.ufg tzi.toe uly.ulx tj3.tdj t2g.t2f t7u.t7t sr1.sr2 uag.uah t1v.s4m uam.ulq tu7.tiz sl7.rib sra.slq riq.rd5 ugl.ugm rdj.r7z rjh.rjg r7w.rj2 sge.sly sb7.sb8 ss1.sxk tzy.u5j t8k.sxg rjm.r8i rzr.ru7 ree.r8u rva.s0u tkd.tpx shm.sc2 tk4.tk3 sbi.s5y tq1.tvl sn3.sn2 rk5.rk6 sbn.sbl tk6.tk7 ubu.uhe rk1.r8x r8n.r8o s0j.ruz uhc.umu t9a.t98 tpv.tvf sms.sh8 s0x.s0y smn.smm s1j.s1k tw3.tw4 rf7.rf8 sta.syu r9t.rl0 s71.s72 rqg.s77 tqd.tkt rq4.rkk tky.tkx rlc.rqx sip.sio udm.u82 r9z.ra1 rwk.rqz rwf.s20 u2b.twr u7r.udb uop.uoo sp7.sp6 udw.ujg rrl.s2r rrg.rrf trz.txk sjb.sdr rgr.rgs sp3.sul rly.rax t0d.t0e uow.uox upb.upc rm6.rgm tba.t5t se2.se4 ue8.ue7 t07.t5r"/*end*/.split(" ").filter(Boolean).map(v=>v.split(".").map(n=>parseInt(n,36))));
 const grounds=[];
-// {rocks, sites: four lists where places may stand, solid: cells nobody lives on}
+// {rocks, sites: four lists where places may stand, solid: cells nobody lives on,
+// left and came: cells whose place has moved aside from a road, and where it went}
 export function groundOf(sector){
  if(grounds[sector])return grounds[sector];
  let seed=(20261227+sector*7919)%2147483647;const pick=n=>(seed=seed*48271%2147483647)%n;for(let i=0;i<9;i++)pick(9);
@@ -69,8 +73,10 @@ export function groundOf(sector){
  };
  for(const [i,r] of rocks.entries())rocks[i]=Object.freeze({...r,cell:move(r.cell)});
  for(const l of sites)for(const [i,c] of l.entries())l[i]=move(c);
+ // The cells left behind stay closed and the new ones are not in `solid`, so no lair changes its footprint.
+ const left=new Set(),came=new Set();for(const l of sites)for(const [i,c] of l.entries())if(ASIDE.has(c)){left.add(c);came.add(l[i]=ASIDE.get(c));}
  if(own==="red")for(let y=0;y<YARD.size;y++)for(let x=0;x<YARD.size;x++){const c=(YARD.y+y)*SIZE+YARD.x+x;if(sectorOf(c)===sector)solid.add(c);}
- return grounds[sector]=Object.freeze({belt:own,rocks,sites,solid});
+ return grounds[sector]=Object.freeze({belt:own,rocks,sites,solid,left,came});
 }
 // Places come in waves: every place lives for WAVE and then stands somewhere
 // else. A taken place is gone until the next wave of its group. The time alone
@@ -121,9 +127,11 @@ export function blockOf(cell){
  // also represent a clan plot crossing a seasonal resource spawn.
  if(least>=9&&x<SIZE-1&&y<SIZE-1&&belt!=="red"){
   const plot=[cell,cell+1,cell+SIZE,cell+SIZE+1];
-  if(plot.every(n=>zone(n)===belt&&(openInZone(n,belt)||groundOf(sectorOf(n)).sites.some(group=>group.includes(n)))))
+  if(plot.every(n=>zone(n)===belt&&(openInZone(n,belt)||(groundOf(sectorOf(n)).left.has(n)||groundOf(sectorOf(n)).sites.some(group=>group.includes(n))))))
    return {cells:plot,free:false,seasonal:true};
  }
+ // A place that moved here sleeps under an allied lair, like any other; nobody else settles on it.
+ if(least<9&&cells.some(n=>groundOf(sectorOf(n)).came.has(n)))return {cells,free:false,seasonal:true};
  return {cells,free:least<9};
 }
 // Newcomers settle on the quiet edge. Two lairs may touch, but never share a cell.
@@ -160,7 +168,8 @@ export function alignedHome(home,mates,others,holder=false,blocked=new Set()){
 }
 // A newcomer goes to one of the emptiest sectors, so nobody is crowded into a
 // corner. Inside it the lair stands where it leaves the most room for the next.
-export function pickHome(homes,random){
+// shun: how much of a road lies under a lair, 0 to 1.
+export function pickHome(homes,random,shun=()=>0){
  if(homes.length>=CAPACITY)return null;
  const crowd=crowdOf(homes),roll=n=>Math.min(n-1,Math.floor(random()*n)),order=crowd.map((n,s)=>({n,s,r:random()})).filter(o=>belt(o.s)==="green").sort((a,b)=>a.n-b.n||a.r-b.r);
  for(const tight of [false,true])for(const {n,s} of order){
@@ -168,7 +177,7 @@ export function pickHome(homes,random){
   for(let y=0;y<SECTOR;y++)for(let x=0;x<SECTOR;x++){const c=corner(s)+y*SIZE+x;if(ring(c)>0&&canLive(c)&&!(tight?tooClose(c,around):around.some(h=>near(h,c)<GAP)))open.push(c);}
   if(!open.length)continue;
   const free=new Set(open),{rocks,sites}=groundOf(s),stands=sites.flat();
-  const cost=c=>30*rocks.filter(r=>near(r.cell,c)<2).length+4*stands.filter(t=>near(t,c)<2).length+(n?open.filter(o=>near(o,c)<GAP).length:0);
+  const cost=c=>30*rocks.filter(r=>near(r.cell,c)<2).length+4*stands.filter(t=>near(t,c)<2).length+(n?open.filter(o=>near(o,c)<GAP).length:0)+120*shun(c);
   let best=null,least=Infinity;for(let i=0;i<Math.min(48,free.size*2);i++){const c=open[roll(open.length)],v=cost(c);if(v<least){least=v;best=c;}}
   return best;
  }

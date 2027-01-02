@@ -59,6 +59,8 @@ export function* sound(x0,y0,d,n){
 export function depths(...a){const run=sound(...a);for(;;){const s=run.next();if(s.done)return s.value;}}
 export const depthAt=(x,y)=>depths(x,y,1,1)?.[0]??-OUT;
 const away=(b,x,y)=>Math.min(...b.lane.map((a,i)=>{const e=b.lane[i+1];if(!e||i===16)return 1e9;const ux=e[0]-a[0],uy=e[1]-a[1],t=Math.min(1,Math.max(0,((x-a[0])*ux+(y-a[1])*uy)/(ux*ux+uy*uy||1)));return Math.hypot(x-a[0]-ux*t,y-a[1]-uy*t);}));
+// Is a bridge, or a path that leads to it, closer than r?
+export const beside=(x,y,r)=>waters().bridges.some(b=>x>b.box[0]-r-60&&x<b.box[2]+r+60&&y>b.box[1]-r-60&&y<b.box[3]+r+60&&(Math.hypot(x-b.x,y-b.y)<b.half+r||away(b,x,y)<r+18));
 // The paths from the bridges on the same square of points: 1 in the middle, 0 beside them.
 export function lanes(x0,y0,d,n){
  const M=24,S=n*d;let o=null;

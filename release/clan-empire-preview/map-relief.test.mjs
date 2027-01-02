@@ -5,7 +5,8 @@ import {BOSS_SPOTS,GREEN,SECTORS,SIZE,groundOf} from "./map-world.mjs";
 import {CELL,WORLD,castle,middle,natureOf} from "./map-ground.mjs";
 import {curtain,peaks,room,tall} from "./map-peaks.mjs";
 import {bridgesIn,depthAt,depths,drawFlow,drowned,face,lanes,shoreline,waters} from "./map-water.mjs";
-import {trail} from "./map-land.mjs";
+import {onRoad,roadUnder,trail} from "./map-land.mjs";
+import {onCourt} from "./map-palace.mjs";
 const sites=[],rocks=[];for(let s=0;s<SECTORS;s++){const g=groundOf(s);sites.push(...g.sites.flat().map(middle));rocks.push(...g.rocks.map(r=>({k:r.kind,...middle(r.cell)})));}
 const everywhere={x0:0,y0:0,x1:WORLD,y1:WORLD};
 test("no water and no mountain on a place of loot, a boss or the palace",()=>{
@@ -75,4 +76,14 @@ test("a canvas that is filled again and again is small and lies in plain memory,
  for(const m of text.matchAll(/(\w+)=film\(\)|const film=[^\n]+/g))if(m[0].startsWith("const film"))assert.match(m[0],/willReadFrequently:true/);
  // Nothing else in the land is filled with pixels but the small mask, the films and pictures made once.
  assert.deepEqual([...text.matchAll(/(\S{1,24})\.putImageData/g)].map(m=>m[1].split(/[;{(]/).at(-1)).filter(v=>!["mg","g","\"2d\")",")"].includes(v)),[]);
+});
+
+test("nothing comes up on a road, on a bridge or on the way to the palace",()=>{
+ // The whole picture of a place is clear of the road; three near the palace have less room.
+ let tight=0;for(const p of sites){tight+=onRoad(p.x,p.y-28,90,58);assert.ok(!onRoad(p.x,p.y-28,54,34),"a place on a road "+JSON.stringify(p));assert.ok(!onCourt(p.x,p.y,50),JSON.stringify(p));}
+ assert.ok(tight<=3,String(tight));
+ let n=0;for(let s=0;s<SECTORS;s+=3)for(const o of natureOf(s)){if(o.k==="mount"||o.k==="lake")continue;n++;assert.ok(!onRoad(o.x,o.y,o.r*.9),o.k+" on a road");}assert.ok(n>5000);
+ const b=waters().bridges[0];assert.ok(onRoad(b.x,b.y,5)&&onRoad(...b.lane[8],5)&&onRoad(...b.lane[25],5));
+ // The ground of a lair: some lie on a road, most beside it.
+ const under=sites.map(roadUnder);assert.ok(under.every(v=>v>=0&&v<=1)&&under.filter(v=>v===0).length>sites.length/2);
 });

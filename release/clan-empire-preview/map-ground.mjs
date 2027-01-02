@@ -1,4 +1,5 @@
 import {ACROSS,BOSS_SPOTS,PALACE,SECTOR,SIZE,at,blockOf,bossCell,groundOf} from "./map-world.mjs";
+import {onRoad} from "./map-land.mjs";
 // The land of the world map. Only the sectors on the screen are ever grown, and
 // only the last few are remembered, so a phone never holds the whole district.
 export const CELL=128,WORLD=SIZE*CELL,WIDE=SECTOR*CELL;
@@ -48,7 +49,8 @@ export function natureOf(sector){
   if(clearings.some(p=>Math.hypot(p.x-x,(p.y-y)*1.2)<(p.far??62)+r))continue;
   let free=true;const at0=spot(x,y);
   for(let j=-1;j<2&&free;j++)for(let h=-1;h<2&&free;h++)for(const n of grid.get(at0+j*N+h)??[])if(Math.hypot(n.x-x,(n.y-y)*1.4)<(n.r+r)*.8){free=false;break;}
-  if(free)keep({k,x,y,r});
+  // Nothing grows or lies on a road; a stone does not hide one behind it either.
+  if(free&&!(k==="rock"||k==="stones"?onRoad(x,y-r*.5,r*1.35,r):onRoad(x,y,r)))keep({k,x,y,r});
  }
  grown.set(sector,list);if(grown.size>KEEP)grown.delete(grown.keys().next().value);
  return list;
