@@ -188,8 +188,9 @@ export function siteCover(crowd){
  const grid=new Map(),cell=x=>Math.floor(x/256),key=(x,y)=>y*256+x;
  for(const p of crowd){
   const home=p.home!==undefined,r=home?wideHome(p.level)*.5:0;
-  const site={x:p.x,y:p.y,wood:home?r+56:128,stone:home?r+34:100,top:home?130:70,bottom:home?178:168,base:home?130:110};
-  for(let y=cell(p.y-site.top);y<=cell(p.y+site.bottom);y++)for(let x=cell(p.x-site.wood);x<=cell(p.x+site.wood);x++){
+  // No stone lies right beside a lair.
+  const site={x:p.x,y:p.y,wood:home?r+56:128,stone:home?r+64:100,top:home?150:70,bottom:home?178:168,base:home?205:110};
+  for(let y=cell(p.y-site.top);y<=cell(p.y+Math.max(site.bottom,site.base));y++)for(let x=cell(p.x-site.wood);x<=cell(p.x+site.wood);x++){
    const k=key(x,y);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(site);
   }
  }

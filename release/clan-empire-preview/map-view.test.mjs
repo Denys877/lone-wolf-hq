@@ -123,8 +123,8 @@ test("the world canvas keeps phone detail and bounds the pixel count on large mo
 test("site buckets preserve exact clearing edges across grid lines",()=>{
  const crowd=[{x:255,y:258},{x:1024,y:975,home:0,level:5}],cover=siteCover(crowd);
  for(const p of crowd)for(const tree of [true,false]){
-  const home=p.home!==undefined,r=home?wideHome(p.level)*.5+(tree?56:34):tree?128:100;
-  const top=home?130:70,bottom=home?(tree?178:130):(tree?168:110);
+  const home=p.home!==undefined,r=home?wideHome(p.level)*.5+(tree?56:64):tree?128:100;
+  const top=home?150:70,bottom=home?(tree?178:205):(tree?168:110);
   for(const dx of [-r-1,-r+1,0,r-1,r+1])for(const dy of [-top,-top+1,0,bottom-1,bottom]){
    assert.equal(cover({k:tree?"fir":"rock",x:p.x+dx,y:p.y+dy}),Math.abs(dx)<r&&dy>-top&&dy<bottom);
   }
