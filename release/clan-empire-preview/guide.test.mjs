@@ -31,14 +31,14 @@ test("the raid example matches the server with and without a tight load",()=>{
  assert.deepEqual(loot(ex.load/strikeLoad(1)),[ex.take,ex.take]);
 });
 
-import {HEALTH_FULL_MS} from "../../server/clan-empire/health.mjs";
+import {HEALTH_POINT_MS} from "../../server/clan-empire/health.mjs";
 import {DEFAULT_RULES} from "../../server/clan-empire/rules.mjs";
 test("recovery help matches the timers before and after onboarding in every language",()=>{
  const doc={createElement(tag){return {ownerDocument:doc,tag,dataset:{},children:[],
   append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},
   setAttribute(){}}}};
  const hour=3600000;
- assert.equal(HEALTH_FULL_MS,100*60000);
+ assert.equal(60*HEALTH_POINT_MS,hour);
  assert.equal(STRIKE.energy*DEFAULT_RULES.regenMs,hour);
  for(const language of ["ru","uk","en","fr","zh","ar"])for(const done of [false,true]){
   const root=doc.createElement("section");
@@ -47,7 +47,7 @@ test("recovery help matches the timers before and after onboarding in every lang
   const topics=group(root,"recovery").map(p=>p.children[1].children[0].textContent);assert.equal(topics.length,7);
   for(const rule of topics)assert.ok(rule&&!/undefined|NaN/.test(rule));
   const numbers=i=>topics[i].match(/\d+/g).map(Number);
-  assert.deepEqual(numbers(0),[100,1,50,50,EASY.at(-1)[0]]);
+  assert.deepEqual(numbers(0),[1,40,100,EASY.at(-1)[0]]);
   assert.deepEqual(numbers(1).filter(n=>n!==1&&n!==10),[REST_COOLDOWN/hour,REST_PERCENT[0],REST_PERCENT.at(-1),STRIKE.den,YOUNG_REST/hour,REST_ENERGY]);
   const {regenMs,maxEnergy}=DEFAULT_RULES;
   assert.deepEqual(numbers(2),[1,regenMs/60000,STRIKE.energy,maxEnergy,maxEnergy*regenMs/hour]);

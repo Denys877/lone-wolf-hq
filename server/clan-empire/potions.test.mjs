@@ -39,7 +39,7 @@ test("a healing potion gives its points, never above the maximum, and keeps the 
  assert.equal(progression(w.totalXp).stats.health,190);
  assert.deepEqual([usePotion(w,"health_large",0).health,usePotion(w,"health_large",0).potions.health_large],[190,0]);
  const near=usePotion({...w,health:170},"health_medium",0);assert.equal(near.health,190);assert.equal(near.potions.health_medium,1);
- const part=usePotion({...w,health:20},"health_medium",40000);assert.equal(part.health,81);assert.equal(part.healthAt,31579);
+ const part=usePotion({...w,health:20},"health_medium",100000);assert.equal(part.health,81);assert.equal(part.healthAt,60000);
  assert.throws(()=>usePotion({...w,health:190},"health_medium",0),/already_full/);
  // The wolf became whole by itself while the page still showed wounds.
  assert.throws(()=>usePotion({...w,health:189},"health_medium",60000),/already_full/);

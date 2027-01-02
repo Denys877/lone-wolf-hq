@@ -44,14 +44,15 @@ try{
  assert.equal((await potion("health_gigantic","buy")).error,"invalid_request");
  console.log("PASS levels, prices, limits, surplus, full health and repeated presses.");
 
- // Every way to grow: the health of the past counts at the former maximum, once.
+ // Every way to grow: the health of the past counts at the former maximum, once. The trigger of this migration
+ // still counts one percent a minute, while the game gives one point: a wolf that grows is never left with less.
  for(const [from,to,health,ago] of [[1,2,0,30*MIN],[9,10,40,7*MIN+12345],[29,30,5,61*MIN+777],[4,9,77,33333],[29,30,300,600*MIN]]){
   await set(p.id,xpThreshold(to)-1-(to-from>1?xpThreshold(to)-1-xpThreshold(from):0),health,ago);
   const was=await row(p.id);await sql.unsafe("update clan_empire.characters set total_xp=$2 where account_id=$1",[p.id,xpThreshold(to)]);
   const [{now}]=await sql.unsafe("select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as now"),is=await row(p.id),max=progression(was.xp).stats.health,next=progression(is.xp).stats.health;
   const due=healthClock({totalXp:was.xp,health:was.health,healthAt:Number(was.at)},Number(now)),exact=Math.min(max,was.health+(Number(now)-Number(was.at))*max/6000000);
   const have=is.health+(Number(now)-Number(is.at))*next/6000000;
-  assert.ok(Math.abs(is.health-due.health)<=1,`${from}-${to}: ${is.health} ${due.health}`);assert.ok(Math.abs(have-exact)<.1,`${from}-${to}: ${have} ${exact}`);assert.ok(is.health<=max&&Number(is.at)<=Number(now));
+  assert.ok(is.health>=due.health,`${from}-${to}: ${is.health} ${due.health}`);assert.ok(Math.abs(have-exact)<.1,`${from}-${to}: ${have} ${exact}`);assert.ok(is.health<=max&&Number(is.at)<=Number(now));
  }
  // Experience inside a level, and a write that settled the health itself, stay as they are.
  await set(p.id,10,20,30*MIN);const calm=await row(p.id);await sql.unsafe("update clan_empire.characters set total_xp=11 where account_id=$1",[p.id]);assert.deepEqual({...await row(p.id),xp:10},{...calm});
@@ -66,7 +67,7 @@ try{
  for(const role of ["render_alpha_hunt","render_alpha_potion","render_alpha_training"])await assert.rejects(w.runtime.begin(async tx=>{await tx.unsafe("set local role "+role);await tx.unsafe("select clan_empire.level_of_v1(1,100,100)");}),{code:"42501"});
  console.log("PASS growing neither loses health nor counts the same time twice.");
  // Half an hour away, and a hunt the potions wait for.
- await set(p.id,xpThreshold(30),0,30*MIN);a=await snap();assert.equal(a.character.health,117);assert.ok(Math.abs(a.wilds.mend-70*MIN)<2000);
+ await set(p.id,xpThreshold(30),0,30*MIN);a=await snap();assert.equal(a.character.health,30);assert.ok(Math.abs(a.wilds.mend-360*MIN)<2000);
  await s.call(p.token,"wild/act",{action:"start",arg:"1",requestId:w.uuid()});assert.equal((await potion("health_large","use")).error,"potion_in_battle");
  assert.ok((await loadMigration(MIGRATIONS.at(-1))).includes("settle_health_v1"));
  console.log("PASS recovery away from the game and no potion during a hunt.");

@@ -1,5 +1,6 @@
 // Balance check by hand, not a test: a day and a two hour visit of hunters of five levels under
-// the former recovery (one point a minute, potion of half the maximum) and the present one.
+// three rules: "old" is one point a minute with a potion of half the maximum, "percent" is one percent of the
+// maximum a minute with the five potions, "now" is one point a minute with the five potions.
 const R="./";
 const E=await import(R+"wilds/engine.mjs"),{TIERS}=await import(R+"wilds/animals.mjs"),{progression,xpThreshold,DEFAULT_RULES:rules}=await import(R+"rules.mjs"),{huntMove}=await import(R+"npc/brain.mjs"),{createWildService}=await import(R+"wilds/service.mjs"),{createEncounters}=await import(R+"hunt-encounter.mjs"),{REMEDIES}=await import("../../release/clan-empire-preview/remedies.mjs");
 import {randomUUID} from "node:crypto";
@@ -12,7 +13,7 @@ async function hunt(level,tier,health){
  return {health:st.health,gold:v.reward?.gold??gold,out:v.outcome};
 }
 async function day(level,tier,rule,potions,hours){
- const max=progression(xpThreshold(level)).stats.health,cost=TIERS[tier-1].energy,rate=rule==="new"?max/100:1;let hp=max,en=100,t=0,n=0,loss=0,win=0,gold=0,spent=0,used=0,wait=0;
+ const max=progression(xpThreshold(level)).stats.health,cost=TIERS[tier-1].energy,rate=rule==="percent"?max/100:1;let hp=max,en=100,t=0,n=0,loss=0,win=0,gold=0,spent=0,used=0,wait=0;
  while(t<hours*60){
   if(en>=cost&&hp>=max*.6){const r=await hunt(level,tier,Math.floor(hp));hp=r.health;en-=cost;n++;gold+=r.gold;loss+=r.out==="loss";win+=r.out==="win";t+=1;hp=Math.min(max,hp+rate);en=Math.min(100,en+1/3);continue;}
   if(en>=cost&&potions){
@@ -26,7 +27,7 @@ async function day(level,tier,rule,potions,hours){
 const avg=async(k,f)=>{const a=await Promise.all(Array.from({length:k},f));return a[0].map((_,i)=>a.reduce((s,r)=>s+r[i],0)/k);};
 for(const level of [1,5,10,20,30]){
  const tier=TIERS.filter(t=>level>=t.level&&rank(level)>=t.rank).at(-1).id;
- for(const [hours,pot] of [[24,false],[24,true],[2,false],[2,true]])for(const rule of ["old","new"]){
+ for(const [hours,pot] of [[24,false],[24,true],[2,false],[2,true]])for(const rule of ["old","percent","now"]){
   const r=await avg(hours===24?12:60,()=>day(level,tier,rule,pot,hours));
   console.log(`L${level} t${tier} ${hours}h ${pot?"potions":"no-pot "} ${rule} hunts ${r[0].toFixed(1)} win ${(r[1]*100).toFixed(0)}% loss ${(r[2]*100).toFixed(1)}% gold ${r[3].toFixed(0)} potions ${r[4].toFixed(1)} spent ${r[5].toFixed(0)} net ${(r[3]-r[5]).toFixed(0)} waitHP ${r[6].toFixed(0)}min`);
  }

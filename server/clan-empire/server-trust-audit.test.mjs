@@ -25,13 +25,13 @@ test("server energy rejects future timestamps and repeated spending beyond balan
  assert.equal(restoreEnergy(state,now+DEFAULT_RULES.regenMs).energy,1);
 });
 
-import {restoreHealth,HEALTH_FULL_MS} from "./health.mjs";
+import {restoreHealth,HEALTH_POINT_MS} from "./health.mjs";
 test("health recovery rejects forged timestamps and impossible health",()=>{
  const now=1000000,base={totalXp:0,health:0,healthAt:now};
  for(const patch of [{health:-1},{health:101},{health:0.5},{healthAt:now+1},{totalXp:-1}])assert.throws(()=>restoreHealth({...base,...patch},now));
  assert.deepEqual(restoreHealth(base,now),{health:0,healthAt:now});
- const next=restoreHealth(base,now+HEALTH_FULL_MS/100);
+ const next=restoreHealth(base,now+HEALTH_POINT_MS);
  assert.equal(next.health,1);
- assert.deepEqual(restoreHealth({...base,...next},now+HEALTH_FULL_MS/100),next);
- assert.equal(restoreHealth(base,now+HEALTH_FULL_MS).health,100);
+ assert.deepEqual(restoreHealth({...base,...next},now+HEALTH_POINT_MS),next);
+ assert.equal(restoreHealth(base,now+100*HEALTH_POINT_MS).health,100);
 });

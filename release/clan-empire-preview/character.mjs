@@ -1,5 +1,5 @@
 import {renderAppearance} from "./appearance.mjs";
-import {countdownText,healthNow,perMinute} from "./remedies.mjs";
+import {countdownText,healthNow,PER_MINUTE} from "./remedies.mjs";
 // UI renderer only. All displayed game values come from the supplied snapshot.
 const translations={
  ru:{gold:"Золото",crystals:"Кристаллы",demo:"ДЕМОНСТРАЦИЯ · тестовые данные",level:"Уровень",health:"Здоровье",energy:"Энергия",xp:"Опыт",strength:"Сила",defense:"Защита",endurance:"Выносливость",id:"Номер волка",max:"Максимум",notice:"Это предварительный интерфейс. Не подключён к игровому серверу."},
@@ -41,6 +41,6 @@ const mends={ru:["Восстановление","в минуту","До полн
 export function renderMend(doc,snapshot,language="ru",now){
  const line=doc.querySelector?.("#bars .mend");if(!line||!snapshot?.character)return;
  const [speed,unit,full]=mends[language]??mends.ru,c=snapshot.character,{health,left}=healthNow(snapshot,now),bar=doc.getElementById("meter-health");
- line.textContent="❤️ "+speed+": +"+perMinute(c.maxHealth,language)+" "+unit+(left?"\n⏳ "+full+": "+countdownText(left):"");
+ line.textContent="❤️ "+speed+": +"+PER_MINUTE+" "+unit+(left?"\n⏳ "+full+": "+countdownText(left):"");
  if(bar){bar.value=health;bar.previousSibling.lastChild.textContent=health+" / "+c.maxHealth;}
 }

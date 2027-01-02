@@ -99,7 +99,7 @@ const texts={
    ["Построй казармы","Улучши логово до 2 уровня, потом нажми на место казарм на картинке."],
    ["Найми 3 воинов","Нажми «Казармы», вкладка «Воины». Троих уже можно отправить на вылазку за добычей."]],
   recoveryTitle:"Восстановление здоровья и энергии",recovery:[
-   ["❤️ Здоровье героя",`Волк любого уровня полностью восстанавливается за 100 минут: 1% здоровья в минуту, даже вне игры и после поражения. С 50% нужно 50 минут. Чем выше уровень, тем больше единиц в минуту. Пока волк ниже 10 уровня, звери в лесу бьют слабее.`],
+   ["❤️ Здоровье героя",`Даже после поражения и вне игры волк восстанавливает 1 ед. здоровья в минуту. Если осталось 40 из 100, до полного здоровья нужен час. Пока волк ниже 10 уровня, звери в лесу бьют слабее.`],
    ["🏠 Отдых в логове",`Закончи охоту и нажми «Отдохнуть» в логове. Раз в 6 часов можно вернуть от 25% максимального здоровья на первом уровне логова до 60% на десятом. Пока логово ниже 3 уровня, отдыхать можно раз в 3 часа. Каждый отдых даёт ещё 20 ед. энергии.`],
    ["⚡ Энергия",`Даже вне игры ты получаешь 1 ед. за 3 минуты. Без бонусов ${STRIKE.energy} ед. для набега восстановятся за час, а 100 ед. — за 5 часов. Таймер под шкалой показывает время до полного запаса.`],
    ["🔥 Как ускорить восстановление",`Каждый уровень логова после первого добавляет 2% к скорости восстановления энергии. Выбери «Лунное пламя» у костра, чтобы получить ещё 20% на ${hours(BLESS.ms)} ч. На десятом уровне вместе это +38%.`],
@@ -171,7 +171,7 @@ const texts={
    ["Збудуй казарми","Покращ лігво до 2 рівня, потім натисни на місце казарм на картинці."],
    ["Найми 3 воїнів","Натисни «Казарми», вкладка «Воїни». Трьох уже можна відправити на вилазку по здобич."]],
   recoveryTitle:"Відновлення здоров’я та енергії",recovery:[
-   ["❤️ Здоров’я героя",`Вовк будь-якого рівня повністю відновлюється за 100 хвилин: 1% здоров’я за хвилину, навіть поза грою й після поразки. З 50% потрібно 50 хвилин. Що вищий рівень, то більше одиниць за хвилину. Поки вовк нижче 10 рівня, звірі в лісі б’ють слабше.`],
+   ["❤️ Здоров’я героя",`Навіть після поразки й поза грою вовк відновлює 1 од. здоров’я за хвилину. Якщо залишилося 40 зі 100, до повного одужання потрібна година. Поки вовк нижче 10 рівня, звірі в лісі б’ють слабше.`],
    ["🏠 Відпочинок у лігві",`Заверши полювання й натисни «Відпочити» в лігві. Раз на 6 годин можна відновити від 25% максимального здоров’я на першому рівні лігва до 60% на десятому. Поки лігво нижче 3 рівня, відпочивати можна раз на 3 години. Кожен відпочинок дає ще 20 од. енергії.`],
    ["⚡ Енергія",`Навіть поза грою ти отримуєш 1 од. за 3 хвилини. Без бонусів ${STRIKE.energy} од. для набігу відновляться за годину, а 100 од. — за 5 годин. Таймер під шкалою показує час до повного запасу.`],
    ["🔥 Як прискорити відновлення",`Кожен рівень лігва після першого додає 2% до швидкості відновлення енергії. Вибери «Місячне полум’я» біля багаття, щоб отримати ще 20% на ${hours(BLESS.ms)} год. На десятому рівні разом це +38%.`],
@@ -243,7 +243,7 @@ const texts={
    ["Build the barracks","Upgrade the den to level 2, then tap the barracks site in the picture."],
    ["Hire 3 warriors","Tap the barracks and open Warriors. Three are enough for a first raid."]],
   recoveryTitle:"Health and energy recovery",recovery:[
-   ["❤️ Hero health",`A wolf of any level heals fully in 100 minutes: 1% of health per minute, even offline or after defeat. From 50% it takes 50 minutes. The higher the level, the more points per minute. Until your wolf reaches level 10, the beasts of the forest hit more weakly.`],
+   ["❤️ Hero health",`Recover 1 health per minute, even offline or after defeat. At 40 out of 100, you need an hour to heal fully. Until your wolf reaches level 10, the beasts of the forest hit more weakly.`],
    ["🏠 Rest in your lair",`Finish your hunt and tap Rest in the lair. Once every 6 hours you can restore 25% of maximum health at lair level 1, rising to 60% at level 10. While the lair is below level 3, you can rest every 3 hours. Each rest also restores 20 energy.`],
    ["⚡ Energy",`Recover 1 energy every 3 minutes, even offline. Without bonuses, ${STRIKE.energy} energy for a raid takes an hour and 100 takes 5 hours. The timer below the bar shows time until full.`],
    ["🔥 Faster recovery",`Each lair level after the first adds 2% to energy recovery speed. Choose Moon flame at the campfire for another 20% for ${hours(BLESS.ms)} hours. At level 10 the combined bonus is 38%.`],
@@ -315,7 +315,7 @@ const texts={
    ["ابنِ الثكنة","ارفع العرين الرئيسي إلى المستوى 2، ثم المس مكان الثكنة على الصورة."],
    ["جنّد 3 محاربين","المس الثكنة وافتح «المحاربون». ثلاثة يكفون لأول حملة."]],
   recoveryTitle:"استعادة الصحة والطاقة",recovery:[
-   ["❤️ صحة البطل",`يتعافى الذئب في أي مستوى بالكامل خلال 100 دقيقة: 1% من الصحة كل دقيقة، حتى خارج اللعبة وبعد الهزيمة. من 50% يحتاج 50 دقيقة. كلما ارتفع المستوى زادت النقاط في الدقيقة. حتى يبلغ ذئبك المستوى 10 تكون ضربات وحوش الغابة أضعف.`],
+   ["❤️ صحة البطل",`تعود نقطة صحة واحدة، 1 كل دقيقة، حتى خارج اللعبة وبعد الهزيمة. إن كان لديك 40 من 100 فالشفاء الكامل خلال ساعة. حتى يبلغ ذئبك المستوى 10 تكون ضربات وحوش الغابة أضعف.`],
    ["🏠 الراحة في العرين",`أنهِ الصيد والمس «راحة» في العرين. مرة كل 6 ساعات تستعيد 25% من أعلى صحة عند مستوى العرين 1، وحتى 60% عند المستوى 10. ما دام العرين دون المستوى 3 يمكنك الراحة كل 3 ساعات. كل راحة تعيد أيضًا 20 من الطاقة.`],
    ["⚡ الطاقة",`تعود 1 من الطاقة كل 3 دقائق، حتى خارج اللعبة. بلا زيادات تعود ${STRIKE.energy} من الطاقة للغارة خلال ساعة، و100 خلال 5 ساعات. الوقت تحت الشريط يبيّن متى تمتلئ.`],
    ["🔥 استعادة أسرع",`كل مستوى للعرين بعد الأول يسرّع استعادة الطاقة بنسبة 2%. اختر «لهب القمر» عند النار لتزيد 20% أخرى. المدة بالساعات: ${hours(BLESS.ms)}. عند المستوى 10 المجموع 38%.`],
@@ -387,7 +387,7 @@ const texts={
    ["建造兵营","把主巢升到2级，再点图上兵营的位置。"],
    ["招募3名战士","点兵营，打开“战士”。三名就够第一次远征。"]],
   recoveryTitle:"恢复生命和体力",recovery:[
-   ["❤️ 英雄的生命",`任何等级的狼都能在100分钟内完全恢复：每分钟恢复1%的生命，离线或战败后也一样。从50%恢复满需要50分钟。等级越高，每分钟恢复的点数越多。狼未满10级时，森林里的野兽攻击较弱。`],
+   ["❤️ 英雄的生命",`每分钟恢复1点，离线或战败后也一样。剩40点、上限100点时，一小时就能恢复满。狼未满10级时，森林里的野兽攻击较弱。`],
    ["🏠 在巢穴休息",`结束狩猎，在巢穴点“休息”。每6小时一次，1级巢穴恢复最大生命的25%，10级时达到60%。巢穴未满3级时，每3小时就能休息一次。每次休息还恢复20体力。`],
    ["⚡ 体力",`恢复1点需要3分钟，离线也一样。没有加成时，突袭用的${STRIKE.energy}体力要一小时，100点要5小时。体力条下方的时间表示多久恢复满。`],
    ["🔥 更快恢复",`巢穴从第二级起，每级让体力恢复加快2%。在营火选择“月之火焰”，${hours(BLESS.ms)}小时内再快20%。10级时合计38%。`],
@@ -459,7 +459,7 @@ const texts={
    ["Construis la caserne","Améliore la tanière au niveau 2, puis touche l’emplacement de la caserne sur l’image."],
    ["Recrute 3 guerriers","Touche la caserne et ouvre Guerriers. Trois suffisent pour une première expédition."]],
   recoveryTitle:"Récupérer santé et énergie",recovery:[
-   ["❤️ Santé du héros",`Un loup de n’importe quel niveau guérit entièrement en 100 minutes : 1 % de santé par minute, même hors ligne ou après une défaite. À partir de 50 %, il faut 50 minutes. Plus le niveau est haut, plus il regagne de points par minute. Tant que ton loup n’a pas atteint le niveau 10, les bêtes de la forêt frappent moins fort.`],
+   ["❤️ Santé du héros",`Elle remonte de 1 par minute, même hors ligne ou après une défaite. Avec 40 sur 100, il faut une heure pour guérir. Tant que ton loup n’a pas atteint le niveau 10, les bêtes de la forêt frappent moins fort.`],
    ["🏠 Repos au repaire",`Termine ta chasse et touche « Se reposer » dans le repaire. Toutes les 6 heures, tu récupères 25% de la santé maximale au niveau 1, et jusqu’à 60% au niveau 10. Tant que le repaire est sous le niveau 3, tu peux te reposer toutes les 3 heures. Chaque repos rend aussi 20 d’énergie.`],
    ["⚡ Énergie",`Elle remonte de 1 toutes les 3 minutes, même hors ligne. Sans bonus, les ${STRIKE.energy} d’énergie d’un raid prennent une heure, et 100 prennent 5 heures. Sous la barre, on voit le temps jusqu’au plein.`],
    ["🔥 Récupérer plus vite",`Chaque niveau du repaire après le premier accélère l’énergie de 2%. La Flamme lunaire du feu de camp ajoute 20% pendant ${hours(BLESS.ms)} heures. Au niveau 10, le bonus total est de 38%.`],
