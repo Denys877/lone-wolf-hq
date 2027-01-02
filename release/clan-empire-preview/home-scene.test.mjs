@@ -215,7 +215,7 @@ test("the yard fills a phone held sideways, and a finger needs no arrows",async(
 });
 test("a visited camp hangs the same moon as the own one, with nothing to tap",async()=>{
  const yard=await (await import("node:fs/promises")).readFile(new URL("./camp-yard.mjs",import.meta.url),"utf8");
- assert.match(yard,/moon=mountMoon\(\{doc,track,card:doc\.createElement\("section"\),spot:doc\.createElement\("button"\)\}\)/);
+ assert.match(yard,/moon=mountMoon\(\{doc,track,card:doc\.createElement\("section"\),spot:doc\.createElement\("button"\),sky:eye\.view\.sky\}\)/);
  for(const call of ["moon.picture(stage)","moon.frame(f)","moon.show(now","moon.hide()"])assert.ok(yard.includes(call),call);
 });
 test("the top panel folds to one line on a phone and the choice is kept",async()=>{

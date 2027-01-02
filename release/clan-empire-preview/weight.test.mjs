@@ -4,8 +4,8 @@ import {readdir,readFile} from "node:fs/promises";
 import {gzipSync} from "node:zlib";
 import {liveModules,read,root} from "./live-files.mjs";
 // The image checker and the optimizer: budgets in kilobytes. A budget is only
-// raised on purpose: 380 for the marching wolves (368 measured): three figures from two sides in eight steps, twice as sharp as the 96 before, a banner and a sack; with the map only. Explained in .claude/agents/clan-images.md, clan-speed.md.
-const budget={"splash/hero":200,"splash/":48,"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/march":380,"map/battle":420,"map/ground":270,"map/land-":200,"map/palace-vista":280,"map/palace-yard":330,"map/palace-keep":180,"map/palace-guard":112,"map/palace-cloth":20,"map/homes-":150,"map/homes":175,"map/places-4":450,"map/places-":380,"map/places":210,"map/peaks-near":610,"map/peaks":345,"map/bridges":220,"map/shore":70,"map/pack":96,"map/forest":184,"map/":64,"hall/yard-":450,"hall/fence-":120,"hall/":60,"hunt/":25,"battle/place/":88,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
+// raised on purpose: 380 for the marching wolves (368 measured): three figures from two sides in eight steps, twice as sharp as the 96 before, a banner and a sack; with the map only. 560 for the panorama of the camp by day (545 measured): a screen on its side loads it in place of three pictures of together 700. Explained in .claude/agents/clan-images.md, clan-speed.md.
+const budget={"splash/hero":200,"splash/":48,"scenes/camp-":310,"scenes/day/tall-":320,"scenes/day/wide-":560,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/march":380,"map/battle":420,"map/ground":270,"map/land-":200,"map/palace-vista":280,"map/palace-yard":330,"map/palace-keep":180,"map/palace-guard":112,"map/palace-cloth":20,"map/homes-":150,"map/homes":175,"map/places-4":450,"map/places-":380,"map/places":210,"map/peaks-near":610,"map/peaks":345,"map/bridges":220,"map/shore":70,"map/pack":96,"map/forest":184,"map/":64,"hall/yard-":450,"hall/fence-":120,"hall/":60,"hunt/":25,"battle/place/":88,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
 const pictures=(await readdir(new URL("assets/",root),{recursive:true})).filter(f=>/\.(webp|png|jpe?g)$/.test(f)).sort();
 test("every picture is a WebP within its budget",async()=>{
  const wrong=[];
@@ -43,7 +43,8 @@ test("the code of the game stays light",async()=>{
  // 144 with the healing potions and the clock of health: one table for the server and the screen.
  // 145 with the rules of the map: what may stand where, one copy for the server and the page.
  // 146 with the helper that paints the land of the map in a thread of its own.
- assert.ok(modules.length<=146,"modules: "+modules.length);
+ // 147 with the looks of the camp: night, the tall day painting and the panorama, each with its own places.
+ assert.ok(modules.length<=147,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
@@ -105,5 +106,6 @@ test("the code of the game stays light",async()=>{
  // 810 with that helper and the land that comes up softly.
  // 815 with the battle of whole clans for the palace: both armies in its report, the scouts and the help.
  // 818 with the new yard of the hall: nine free plots, the club and the range, the stages of wood and stone, and the help about it.
- assert.ok(total<=818,"compressed KB: "+total);
+ // 824 with the camp by day (821.6 measured): the places of everything in two more paintings and the turn of the screen between them.
+ assert.ok(total<=824,"compressed KB: "+total);
 });

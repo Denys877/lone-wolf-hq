@@ -1,10 +1,11 @@
 import {mountMotion,noise} from "./camp-motion.mjs";
 // The camp fire moves: the flame cut out of the painting is bent by rising
 // noise, over the ground painted behind it. Stones and logs stay as they are.
-// scenes/fire.webp holds five cells: the flame, then the ground of each stage.
-export const FIRE=Object.freeze({box:[464,848,656,1072]});
-const fragment=noise+`uniform sampler2D s;
-vec4 cell(float i,vec2 q){return texture2D(s,vec2((i+clamp(q.x,.006,.994))/5.,clamp(q.y,.005,.995)));}
+// scenes/fire.webp holds five cells: the flame, then the ground of each stage;
+// the sheet of the day holds three: the flame, the ground of the tall painting, of the wide one.
+export const FIRE=Object.freeze({box:[464,848,656,1072],sheet:"fire",cells:5});
+const fragment=cells=>noise+`uniform sampler2D s;
+vec4 cell(float i,vec2 q){return texture2D(s,vec2((i+clamp(q.x,.006,.994))/${cells.toFixed(1)},clamp(q.y,.005,.995)));}
 void main(){
  // up: 0 at the burning logs, 1 at the painted tip of the flame.
  float up=clamp((.86-p.y)/.46,0.,2.),k=smoothstep(0.,1.,up);
@@ -26,7 +27,7 @@ void main(){
  float lit=smoothstep(.02,.4,w)*mix(near,1.,smoothstep(.55,.95,w));
  // A bought pit lies under the canvas together with its own ground.
  lit*=1.-own;
- vec3 c=mix(cell(1.+g,p).rgb*lit,f.rgb,f.a);
+ vec3 c=mix(cell(g,p).rgb*lit,f.rgb,f.a);
  float cover=lit+f.a*(1.-lit);
  // Thin smoke over the coals.
  float high=clamp((.86-p.y)/.82,0.,1.),bend=.46+.22*high*(n(vec2(p.y*2.5+t*.45,t*.12))-.4);
@@ -43,4 +44,5 @@ void main(){
  float a=e.x*e.y*smoothstep(.95,.86,p.y);
  gl_FragColor=vec4(c*a,cover*a);
 }`;
-export const mountFire=({canvas,doc})=>mountMotion({canvas,doc,fragment,pictures:{s:"./assets/scenes/fire.webp"}});
+// show(n): n = the cell of the ground under the flame.
+export const mountFire=({canvas,doc,fire=FIRE})=>mountMotion({canvas,doc,fragment:fragment(fire.cells),pictures:{s:"./assets/scenes/"+fire.sheet+".webp"}});

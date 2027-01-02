@@ -13,12 +13,14 @@ const FRAME=33;
 // pictures: {sampler name: address, or null for one given later by picture()}
 export function mountMotion({canvas,doc,fragment,pictures}){
  const win=doc.defaultView,still=win.matchMedia?.("(prefers-reduced-motion: reduce)"),names=Object.keys(pictures),images={};
- let gl=null,asked=false,put=null,fill=null,frame=0,last=0,since=0,on=false,stage=0,seen=true,heat=1,bare=0;
- const ready=()=>!!put&&names.every(name=>images[name]);
+ let gl=null,asked=false,put=null,fill=null,frame=0,last=0,since=0,on=false,stage=0,seen=true,heat=1,bare=0,limit=4096;
+ // A painting larger than an old video chip takes stays still.
+ const ready=()=>!!put&&names.every(name=>images[name]&&!(images[name].naturalWidth>limit));
  function build(){
   put=fill=null;
   gl=canvas.getContext?.("webgl",{alpha:true,antialias:false,depth:false,premultipliedAlpha:true,powerPreference:"low-power"})??null;
   if(!gl||gl.isContextLost())return;
+  limit=gl.getParameter?.(gl.MAX_TEXTURE_SIZE)||limit;
   const program=gl.createProgram();
   for(const [kind,text] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){const x=gl.createShader(kind);gl.shaderSource(x,text);gl.compileShader(x);gl.attachShader(program,x);}
   gl.linkProgram(program);

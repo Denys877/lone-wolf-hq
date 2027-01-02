@@ -128,7 +128,7 @@ body[data-view=map] #world{min-height:168px}
 .world-aside{grid-template-columns:auto auto;align-items:end;justify-content:end}.world-aside>.world-small{grid-area:1/2/3/3}.world-aside>.world-fold{grid-area:2/1}.world-aside>.world-place{grid-area:1/1}
 body[data-view=home] #camp{background:#040507}
 /* A visited camp: the card stands at the side, the painting keeps the whole height. */
-#camp .pl-yard{bottom:0!important}
+#camp .pl-yard{bottom:0!important;box-sizing:border-box;padding-left:calc(min(248px,32vw) + 16px)}
 #camp .pl-home{left:auto;right:max(8px,env(safe-area-inset-right),var(--tg-safe-area-inset-right,0px))}
 #camp .world-card.pl-card.pl-visit{left:max(8px,env(safe-area-inset-left),var(--tg-safe-area-inset-left,0px));right:auto;top:8px;bottom:auto;width:min(248px,32vw);max-height:calc(100% - 16px);margin:0}
 #camp .pl-visit .pl-build{flex-wrap:wrap;gap:0 8px}
@@ -191,6 +191,14 @@ html.game-fullscreen body[data-view] .lair-detail{--lid:calc(max(env(safe-area-i
 .camp-over{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:26.05%;background:linear-gradient(#040d1c,#06162f);pointer-events:none}
 .camp-over img{display:block;width:100%;height:100%;animation:camp-new .9s ease-out}
 .camp-side-left{left:-100%}.camp-side-right{right:-100%}
+/* Daylight on the wolf and its things, painted for the evening. */
+.camp-day .camp-over{background:linear-gradient(#2b5fb8,#4a86d2)}
+.camp-day .camp-fire{display:none}
+.camp-day .camp-wish{width:36%}
+.camp-day :is(.camp-wolf,.camp-shield,.camp-pack){filter:brightness(1.3) contrast(.96) saturate(.92)}
+.camp-day .camp-pack{filter:brightness(1.5) saturate(.84)}
+.camp-day .camp-pit img:first-child{filter:brightness(1.3)}
+.camp-day .camp-moon{opacity:.66;mix-blend-mode:screen}
 .camp-side img{display:block;width:100%;height:100%;animation:camp-new .9s ease-out}
 .camp-track img{user-select:none;-webkit-user-drag:none;pointer-events:none}
 .camp-new{animation:camp-new .9s ease-out}
@@ -233,7 +241,10 @@ html.game-fullscreen body[data-view] .lair-detail{--lid:calc(max(env(safe-area-i
 .camp-glow.camp-hello{animation:camp-hello .9s ease-in-out both}
 :is(.camp-wolf,.camp-shield,.camp-pack).camp-hello{animation:camp-hello-own .9s ease-in-out both}
 @keyframes camp-hello{0%,100%{opacity:0}45%{opacity:.8}}
-@keyframes camp-hello-own{0%,100%{filter:none}45%{filter:brightness(1.2) drop-shadow(0 0 6px #ffc65c)}}
+.camp-day :is(.camp-wolf,.camp-shield,.camp-pack).camp-lit{filter:brightness(1.7) contrast(.96) saturate(.92) drop-shadow(0 0 2px #fff0c8) drop-shadow(0 0 5px #ffc65c)}
+.camp-day :is(.camp-wolf,.camp-shield,.camp-pack).camp-hello{animation-name:camp-hello-sun}
+@keyframes camp-hello-sun{45%{filter:brightness(1.55) drop-shadow(0 0 6px #ffd98c)}}
+@keyframes camp-hello-own{45%{filter:brightness(1.2) drop-shadow(0 0 6px #ffc65c)}}
 /* Beasts watch from the wood:this is where the hunt begins. */
 .camp-eyes{position:absolute;pointer-events:none;animation:camp-blink 5.2s linear infinite}
 @keyframes camp-blink{0%,46%,52%,88%,94%,100%{opacity:1}48%,50%,90%,92%{opacity:0}}

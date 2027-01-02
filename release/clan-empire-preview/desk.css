@@ -149,12 +149,14 @@ body[data-view=home] .desk-side:not([hidden]){background:linear-gradient(90deg,#
 /* The camp fills the whole window behind the sides, the map stands between them. */
 body.closed-alpha:is([data-view=home],[data-view=map]) main{display:block;height:auto;padding:0!important}
 body[data-view=home] #camp,body[data-view=map] #world{position:fixed;inset:var(--bar) 0 var(--dock);width:auto;min-height:0;margin:0}
+/* The padding moves nothing by itself: it tells camp-views.mjs what the sides cover. */
+body[data-view=home] #camp{box-sizing:border-box;padding-inline:var(--rail)}
 body[data-view=map] #world{inset:var(--bar) var(--rail) 0}
-@media (max-aspect-ratio:11/10){body[data-view=home] #camp{inset-inline:var(--rail)}}
+@media (max-aspect-ratio:11/10){body[data-view=home] #camp{inset-inline:var(--rail);padding-inline:0}}
 body[data-view]:is([data-view=home],[data-view=map]) #home-alert{position:fixed;z-index:4;top:calc(var(--bar)/var(--ui,1) + 8px);left:50%;width:min(560px,46vw/var(--ui,1));margin:0;transform:translateX(-50%)}
 .pl-row{padding:0 16px}
 /* Visiting:the card stands beside the camp of the other wolf. */
-.pl-yard{bottom:0!important}
+.pl-yard{bottom:0!important;box-sizing:border-box;padding:0 var(--rail) 0 calc(var(--rail) + min(400px*var(--ui,1),28vw) + 16px)}
 .pl-fold{inset-inline-end:calc(var(--rail)/var(--ui,1) + 16px)}
 .pl-home{left:auto;right:calc(var(--rail)/var(--ui,1) + 16px)}
 .world-card.pl-card.pl-visit{left:calc(var(--rail)/var(--ui,1) + 8px);right:auto;top:8px;bottom:auto;width:min(400px,28vw/var(--ui,1));margin:0}
