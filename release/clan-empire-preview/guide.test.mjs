@@ -54,21 +54,17 @@ test("recovery help matches the timers before and after onboarding in every lang
  }
 });
 
-import {siege} from "./guide-view.mjs";
+import {siegeExample} from "./guide-view.mjs";
 import {FORT} from "./fort-world.mjs";
 import {settleForts,fortWorld} from "../../server/clan-empire/lair/forts.mjs";
-test("the help tells the chance of a siege the server really gives",()=>{
- const T=FORT.truce,N=6000;let seed=11;const dice=()=>(seed=seed*48271%2147483647);
- for(const n of [1,3,5]){
-  let won=0;
-  for(let i=0;i<N;i++){
-   const squads=Array.from({length:n},(_,k)=>({k:"p"+k,c:"c",n:"W",h:15,u:{scout:0,guard:0,fang:10},a:100,d:40,start:T,there:T+k+1,r:dice(),f:0}));
-   const state={palace:true,clan:null,since:0,paid:0,truce:0,tired:0,squads:[],coming:squads,gone:[],log:[]};
-   const world=fortWorld({me:"p0",clan:"c",clans:[{id:"c",name:"A",crest:1}],members:squads.map(s=>({k:s.k,c:"c",n:"W"})),forts:[{id:1,state}]});
-   if(settleForts(world,T+n+1).world.forts[0].clan==="c")won++;
-  }
-  assert.ok(Math.abs(100*won/N-siege(100,n))<2.5,n+": "+100*won/N+" / "+siege(100,n));
- }
+test("the help tells how many squads really take the empty palace together",()=>{
+ const T=FORT.truce,{might,few}=siegeExample;
+ const taken=n=>{
+  const squads=Array.from({length:n},(_,k)=>({k:"p"+k,c:"c",n:"W",h:15,u:{scout:0,guard:0,fang:10},a:might,d:40,start:T,there:T+k+1,r:1,f:0}));
+  const state={palace:true,clan:null,since:0,paid:0,truce:0,tired:0,squads:[],coming:squads,gone:[],log:[]};
+  return settleForts(fortWorld({me:"p0",clan:"c",clans:[{id:"c",name:"A",crest:1}],members:squads.map(s=>({k:s.k,c:"c",n:"W"})),forts:[{id:1,state}]}),T+n+1).world.forts[0].clan==="c";
+ };
+ assert.deepEqual([taken(1),taken(few-1),taken(few)],[false,false,true]);
 });
 
 import {RANK} from "./guide-view.mjs";

@@ -280,7 +280,7 @@ export function mountMap({doc,read,act,open,share=null,fresh=()=>{},onError=()=>
   const due=live.find(f=>f.def.me&&!f.again&&now>f.at+1500&&!(own()?.log??[]).some(e=>e.in&&e.at===f.at));
   if(due&&Date.now()-logged>8000){logged=Date.now();fresh();}
   // The same when a squad has just come to the palace.
-  const gate1=(world?.forts?.list?.[0]?.coming??[]).some(s=>s.there<now&&answered<s.there+6000);
+  const gate1=(world?.forts?.list?.[0]?.coming??[]).some(s=>(s.till??s.there)<now&&answered<(s.till??s.there)+6000);
   if((gate1||live.some(f=>f.won===null&&!f.again&&answered<f.at+6000))&&Date.now()-asked>3500)void load();
   return live;
  }
@@ -579,7 +579,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
    const birds=birdsAt(stamp);if(birds.length){moving=true;c.save();c.setTransform(dpr,0,0,dpr,0,0);drawBirds(c,birds,w,h);c.restore();}
   }
   for(const p of places)if(p.fort&&court){
-   const now1=holds()[p.fort-1],f=siege1&&now-siege1.start-siege1.end<2100?{...now1,owner:siege1.before}:now1,foe=f.coming.some(s=>s.there>now&&(f.owner?.mine?!s.clan?.mine:s.clan?.name!==f.owner?.name));
+   const now1=holds()[p.fort-1],f=siege1&&now-siege1.start-siege1.end<2100?{...now1,owner:siege1.before}:now1,foe=f.coming.some(s=>(s.till??s.there)>now&&(f.owner?.mine?!s.clan?.mine:s.clan?.name!==f.owner?.name));
    castle.plate(c,(foe?"⚔️ ":"")+(f.owner?.name??fortWords(language).names[p.fort-1]),f.owner?.crest,f.owner?.mine?"#ffe29a":f.owner?"#ffb3a1":"#e0d3b4",view.z);
   }
   const names=[];

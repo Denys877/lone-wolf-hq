@@ -53,9 +53,9 @@ export function createBattles(){
   const e=h.log[0],was=keep;
   if(e&&(!was||was.at!==e.at||was.name!==e.name)&&x.now-e.at<45000&&e.at<=x.now){
    const id="palace."+e.at+"."+e.name,old=was?was.owner:e.won?null:h.owner,crest=name=>x.players.find(p=>p.clan?.name===name)?.clan.crest??(h.owner?.name===name?h.owner.crest:h.coming.find(s=>s.clan?.name===name)?.clan.crest);
-   const party=h.log.filter(o=>e.at-o.at<30000).slice(0,3),mine=party.some(o=>o.name===x.name),many=was?.squads.length?sum(was.squads.map(s=>s.n)):0;
-   if(!all.has(id))add({id,palace:true,at:e.at,x:palace.x,y:castle.y1,start:was||x.now-e.at<12000?x.now:e.at,dur:lengthOf({palace:true}),level:10,won:e.won,mine:mine||!!old?.mine||party.some(o=>o.clan===x.clan),
-    atk:{name:party.map(o=>wolfName(o.name)).join(", "),clan:e.clan,crest:crest(e.clan),crests:party.map(o=>crest(o.clan)),me:mine,kinds:kindsOf(null,7),banner:true},
+   const names=[e.name,...(e.with??[])],mine=names.includes(x.name),many=was?.squads.length?sum(was.squads.map(s=>s.n)):0;
+   if(!all.has(id))add({id,palace:true,at:e.at,x:palace.x,y:castle.y1,start:was||x.now-e.at<12000?x.now:e.at,dur:lengthOf({palace:true}),level:10,won:e.won,mine:mine||!!old?.mine||e.clan===x.clan,
+    atk:{name:names.slice(0,3).map(wolfName).join(", ")+(names.length>3?" +"+(names.length-3):""),clan:e.clan,crest:crest(e.clan),crests:names.slice(0,3).map(()=>crest(e.clan)),me:mine,kinds:kindsOf(null,7),banner:true},
     def:{name:old?.name??null,crest:old?.crest,me:false,kinds:["shield","spear","sword","shield","spear","bow","bow","bow","bow"],...(many?{n:many}:{})},before:old,after:h.owner});
   }
   if(!e||x.now>=e.at)keep={at:e?.at,name:e?.name,owner:h.owner,squads:h.squads};

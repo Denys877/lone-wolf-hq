@@ -18,18 +18,22 @@ export function palaceReport({doc,add,button,language,e,snapshot,crestOf,again=n
  const w=palaceWords(language),b=battleWords(language),r=e.report,atk=r.side==="atk",good=atk===e.won;
  add("h2",(good?"🏆 ":"💢 ")+(atk?e.won?w.took:w.failed:e.won?w.gone:w.held),"fight-title "+(good?"won":"lost"));
  const vs=add("div",undefined,"fight-sides");
- sideRow({doc,add,to:vs,label:b.from,s:{name:e.name,clan:e.clan,crest:crestOf(e.clan),n:r.n},w:b,snapshot});
+ sideRow({doc,add,to:vs,label:b.from,s:{name:e.name+(e.with?.length?" +"+e.with.length:""),clan:e.clan,crest:crestOf(e.clan),n:r.n},w:b,snapshot});
  sideRow({doc,add,to:vs,label:b.to,s:{name:r.foe,crest:r.foe?crestOf(r.foe):null},w:b,snapshot});
  const list=add("dl",undefined,"fight-facts"),fact=(icon,name,value)=>{const row=add("div",undefined,"",list);add("dt",icon+" "+name,"",row);add("dd",String(value),"",row);};
- fact("⚔️",b.attack,r.a);if(!e.won&&r.foe)fact("🏰",w.left,r.left);
+ fact("⚔️",b.attack,r.a);if(r.d!==undefined)fact("🛡",b.defense,r.d);if(!e.won&&r.foe)fact("🏰",w.left,r.left);
  if(r.hurt!==undefined){fact("🩹",b.hurt,r.hurt-r.dead);fact("☠️",b.dead,r.dead);}
- add("b",w.order,"world-facts");
- const steps=add("ol",undefined,"fight-steps-list");
- r.duels.forEach(d=>{
-  const row=add("li",undefined,d.won?"":"stood",steps);
-  add("b",wolfName(d.name)??w.guard,"",row);add("span",(d.n?"🐺 "+d.n+" · ":"")+"🛡 "+d.d,"fight-role",row);
-  add("span",(d.won?"💥 "+w.beaten:"🛡 "+w.stood)+(d.hurt?" · 🩹 "+d.hurt:""),"fight-end",row);
- });
+ const list1=(title,all,rest,draw)=>{
+  add("b",title,"world-facts");const steps=add("ol",undefined,"fight-steps-list");
+  for(const x of all){
+   const [name,about,end,stood]=draw(x),row=add("li",undefined,stood?"stood":"",steps);
+   add("b",name,"",row);add("span",about,"fight-role",row);add("span",end,"fight-end",row);
+  }
+  if(rest)add("li","+\u00a0"+rest,"stood",steps);
+ },pain=(x,dead=0)=>(x.hurt>dead?" · 🩹 "+(x.hurt-dead):"")+(dead?" · ☠️ "+dead:"");
+ // A battle of whole armies names both of them; an older one was a row of duels.
+ if(r.force)list1(b.from,r.force,r.more,x=>[wolfName(x.name),"🐺 "+x.n+" · ⚔️ "+x.a,(e.won?"🏆":"💥 "+w.beaten)+pain(x,x.dead),e.won]);
+ list1(r.force?b.to:w.order,r.duels,r.rest,x=>[wolfName(x.name)??w.guard,(x.n?"🐺 "+x.n+" · ":"")+"🛡 "+x.d,(x.won?"💥 "+w.beaten:"🛡 "+w.stood)+pain(x),!x.won]);
  if(again)button("👁 "+b.again,again,false,"world-send");
  button("🏰 "+b.keep,back);
 }

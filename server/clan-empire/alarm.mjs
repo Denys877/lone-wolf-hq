@@ -28,8 +28,8 @@ const hall=language=>palace[language]??palace.ru;
 export const siegeText=(language,clan,name,ms)=>hall(language).come(clan,wolfName(name),lasts(ms,words[language]??words.ru));
 // e: a battle of the palace as the server keeps it; clan: whose wolf reads this.
 export function hallText(language,e,clan){
- const t=hall(language),mine=clan===e.c;
- return (mine?e.won?t.took(wolfName(e.name)):t.failed(wolfName(e.name)):e.won?t.gone(wolfName(e.name),e.clan):t.held(wolfName(e.name),e.clan,e.left))+"\n📜 "+t.see;
+ const t=hall(language),mine=clan===e.c,name=wolfName(e.name)+(e.with?.length?" +"+e.with.length:"");
+ return (mine?e.won?t.took(name):t.failed(name):e.won?t.gone(name,e.clan):t.held(name,e.clan,e.left))+"\n📜 "+t.see;
 }
 // One message to the private chat of the player. A refusal (the bot is stopped) is final;
 // silence, 429 and 5xx are asked again.

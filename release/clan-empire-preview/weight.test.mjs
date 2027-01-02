@@ -103,5 +103,6 @@ test("the code of the game stays light",async()=>{
  // 804 with clear roads on the map (802 measured): the list of 700 places that stepped aside, with the map only.
  // 806 with the coin of the clan in every text that names gold (804.2 measured).
  // 810 with that helper and the land that comes up softly.
- assert.ok(total<=810,"compressed KB: "+total);
+ // 812 with the battle of whole clans for the palace: both armies in its report and in the help.
+ assert.ok(total<=812,"compressed KB: "+total);
 });

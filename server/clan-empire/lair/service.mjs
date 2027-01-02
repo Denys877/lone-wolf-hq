@@ -398,7 +398,7 @@ export function createLairService({verifySession,store,random,classicActive=asyn
     }
     const f=Number(id),units=Object.fromEntries(level.split(".").map((n,i)=>[UNITS[i],Number(n)]));
     if(s.levels.den<FORT.den||total(units)<MIN_SQUAD||UNITS.some(u=>units[u]>army.units[u]))unavailable();
-    const there=now+fortWalk(s.map.home,fortOf(f).cell),used=posts.map(k=>k.w??0),w=[0,1,2].find(n=>!used.includes(n)),target=world.forts.find(x=>x.id===f),next=sendTo(world,f,{w,used,units,power:squadPower(units,await lead()),home:s.map.home,now,there,dice:Math.floor(random()*2147483646)});
+    const there=now+fortWalk(s.map.home,fortOf(f).cell),used=posts.map(k=>k.w??0),w=[0,1,2].find(n=>!used.includes(n)),target=world.forts.find(x=>x.id===f),next=sendTo(world,f,{w,used,units,power:squadPower(units,await lead()),home:s.map.home,now,there});
     if(!next)unavailable();
     const have=restoreEnergy(character.state,now,rules);
     if(have.energy<FORT.energy)throw Error("insufficient_energy");
