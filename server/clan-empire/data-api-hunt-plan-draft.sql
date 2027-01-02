@@ -33,8 +33,8 @@ BEGIN
  SELECT max(l) INTO player_level FROM pg_catalog.generate_series(1,max_level) AS levels(l) WHERE xp_base*l*(l-1)/2<=xp;
  max_health:=base_health+(player_level-1)*health_step;
  IF (hp BETWEEN 0 AND max_health AND health_at BETWEEN 0 AND p_now) IS NOT TRUE THEN RAISE EXCEPTION 'invalid_health_state' USING ERRCODE='22023'; END IF;
- ticks:=(p_now-health_at)/60000;
- IF hp+ticks>=max_health THEN hp:=max_health; health_at:=p_now; ELSE hp:=hp+ticks; health_at:=health_at+ticks*60000; END IF;
+ ticks:=(p_now-health_at)*max_health/6000000;
+ IF hp+ticks>=max_health THEN hp:=max_health; health_at:=p_now; ELSE hp:=hp+ticks; health_at:=least(p_now,health_at+ceil(ticks*6000000::numeric/max_health)::bigint); END IF;
  IF hp=0 THEN RAISE EXCEPTION 'character_recovering' USING ERRCODE='22023'; END IF;
  restored_hp:=hp;
  IF (bonus_strength BETWEEN 0 AND 9000 AND bonus_defense BETWEEN 0 AND 9000 AND bonus_endurance BETWEEN 0 AND 9000) IS NOT TRUE THEN

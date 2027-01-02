@@ -56,3 +56,25 @@ test("food from the camp fire is eaten from the backpack, never above full energ
   const none=make();renderMealView(none,{snapshot:s(95,{}),language,result:{flame:"eat",dish:"roast",energy:10}});assert.match(none.children[0].children[1].children[0].textContent,/^✓ .*\+10/);assert.equal(none.children[0].children[1].children.length,2);
  }
 });
+
+test("the shop shows five healing potions by level; the backpack also keeps the former one",async()=>{
+ const own={health_small:2,health_medium:0,health_large:0,health_great:0,health_imperial:0};
+ const s=(level,extra={})=>({character:{level,health:10,maxHealth:190,energy:100,maxEnergy:100,serverTime:0},wallet:{gold:10000},potions:{health:1,energy:0},wilds:{run:null,mend:5000000,remedies:own},...extra});
+ const ids=o=>o.map(p=>p.id.replace("health_",""));
+ assert.deepEqual(ids(potionOptions(s(10),"buy")),["small","medium","large","great","imperial","energy"]);
+ assert.deepEqual(potionOptions(s(10),"buy").map(p=>p.disabled),[false,false,false,true,true,false]);
+ assert.deepEqual(ids(potionOptions(s(10),"use")),["small","medium","large","great","imperial","health","energy"]);
+ assert.deepEqual(ids(potionOptions(s(10,{potions:{health:0,energy:0}}),"use")),["small","medium","large","great","imperial","energy"]);
+ assert.deepEqual(potionOptions(s(10),"use").map(p=>p.disabled),[false,true,true,true,true,false,true]);
+ // Whole again by the clock alone: nothing to drink.
+ assert.equal(potionOptions(s(10),"use",5000000)[0].disabled,true);
+ for(const language of ["ru","uk","en","fr","zh","ar"]){
+  const calls=[],root=fixture();renderPotionView(root,{snapshot:s(10),mode:"use",language,result:{id:"health_small",action:"use",healed:20},onAction:(...a)=>calls.push(a)});
+  const cards=root.children[0].children[1].children[0].children;
+  assert.match(cards[0].children[2].textContent,/25/);assert.match(cards[0].children[3].textContent,/^✓ \+20/);assert.equal(new Set(cards.map(c=>c.children[1].textContent)).size,7);
+  assert.equal(cards[0].children[0].children[0].src,"./assets/potions/small.webp");
+  await cards[0].children[4].onclick();await cards[0].children[4].onclick();assert.deepEqual(calls,[["health_small","use"]]);
+  const shop=fixture();renderPotionView(shop,{snapshot:s(10),mode:"buy",language,onAction(){}});
+  assert.match(shop.children[0].children[1].children[0].children[3].children[4].textContent,/^🔒 .*20/);
+ }
+});

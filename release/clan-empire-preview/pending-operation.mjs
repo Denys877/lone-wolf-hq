@@ -1,3 +1,4 @@
+import {POTION_IDS} from "./remedies.mjs";
 // Store only operation arguments and IDs, never session credentials.
 // Storage failures must prevent a new mutation from being dispatched.
 export const pendingKey=gameId=>"clan-empire:v04:pending:"+encodeURIComponent(gameId);
@@ -10,7 +11,7 @@ export function createPendingOperation({storage,gameId,locks=globalThis.window?.
  function validate(p){
   if(!p||typeof p.kind!=="string"||!Object.hasOwn(arity,p.kind)||!Array.isArray(p.args)||
    p.args.length!==arity[p.kind]||![...p.args].every(a=>typeof a==="string"&&a.length>0&&a.length<=96)||
-   (p.kind==="potion"&&(!["health","energy"].includes(p.args[0])||!["buy","use"].includes(p.args[1])))||
+   (p.kind==="potion"&&(!POTION_IDS.includes(p.args[0])||!["buy","use"].includes(p.args[1])))||
    (!(p.kind==="daily"&&p.requestId===null)&&(typeof p.requestId!=="string"||!p.requestId)))throw Error("invalid_pending_operation");
   return Object.freeze({kind:p.kind,args:Object.freeze([...p.args]),requestId:p.requestId});
  }

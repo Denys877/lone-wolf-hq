@@ -12,12 +12,12 @@ import * as runtimeParts from "../render-alpha-runtime.mjs";
 import {createNpcs} from "./wire.mjs";
 import {isNpcSubject} from "./settings.mjs";
 export const origin="https://fixture.onrender.com",hash=s=>createHash("sha256").update(s).digest("hex"),OWNER_ID="83000";
-export async function world({port,limit=50,before}){
+export async function world({port,limit=50,before,skip=["npc"]}){
  if(process.env.GITHUB_ACTIONS!=="true"||!Number.isInteger(port)||port<1||port>65535)throw Error("disposable_ci_only");
  const connect=(username,password,max=4)=>postgres({host:"127.0.0.1",port,database:"empire_alpha_test",username,password,ssl:false,max,prepare:false,onnotice(){}});
  const owner=connect("empire_alpha_owner","local-owner-only"),password=randomBytes(32).toString("hex");
  await provisionRenderAlpha({sql:owner,runtimePassword:password,confirmed:true});
- for(const m of MIGRATIONS.slice(0,-1))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
+ for(const m of MIGRATIONS.filter(m=>!skip.includes(m.name)))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
  const runtime=connect("render_alpha_login",password),w={owner,runtime,tokens:new Map(),bells:[]},p=n=>runtimeParts["create"+n+"Probe"](runtime),yes=async()=>true;
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"});
  // A second server of the same game is only a second call of this function.
@@ -28,7 +28,7 @@ export async function world({port,limit=50,before}){
    post:async(...a)=>{w.bells.push(a);return true;},allowSubject:async s=>isNpcSubject(s)||access.allow(s),
    salesAvailable:yes,battlesAvailable:p("Battle"),bossesAvailable:p("Boss"),wildsAvailable:p("Wild"),lairsAvailable:p("Lair"),mapAvailable:p("Map"),strikesAvailable:p("Strike"),worldBossAvailable:p("WorldBoss"),clansAvailable:p("Clan"),
    clanWorkAvailable:p("ClanWork"),clanPerksAvailable:p("ClanPerk"),guardsAvailable:p("Guard"),marketAvailable:p("Market"),forgeAvailable:p("Forge"),setsAvailable:p("Sets"),fortsAvailable:p("Fort"),playersAvailable:p("Player"),
-   invitesAvailable:p("Invite"),inviterAvailable:p("Inviter"),circlesAvailable:p("Circle"),heroAvailable:p("Hero"),fireAvailable:p("Fire"),questsAvailable:p("Quest"),yardsAvailable:p("Yard"),pricesAvailable:p("Price")});
+   invitesAvailable:p("Invite"),inviterAvailable:p("Inviter"),circlesAvailable:p("Circle"),heroAvailable:p("Hero"),fireAvailable:p("Fire"),questsAvailable:p("Quest"),yardsAvailable:p("Yard"),pricesAvailable:p("Price"),remediesAvailable:p("Remedy")});
   const ingress=runtimeParts.createRenderAlphaIngress({handle,botToken:"fixture",origin,allowSubject:access.allow,admit:access.admit,roleQuery:driver.roleQuery});
   const pack=npcs.begin(handle,{report:s=>{(w.reports??=[]).push(s);},...options.scheduler}),request=(path,body)=>new Request(origin+"/v1/"+path,{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify(body)});
   const call=async(token,path,body={})=>{const r=await ingress(request(path,{...body,proof:token}),{rateKey:"x"}),d=await r.json();return r.ok?Object.values(d)[0]:{error:d.error,status:r.status};};

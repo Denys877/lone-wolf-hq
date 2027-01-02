@@ -3,6 +3,7 @@
 //   node server/clan-empire/map-bench.mjs --mode canvas|webgl --scene mine|crowd [--root DIR] [--runs 3] [--seconds 60]
 //        [--size 390x844] [--dpr 2] [--cpu 1] [--shots DIR] [--job frames|cold|memory|shots|open]
 // --root points at another checkout (for example the version before the change).
+import {healthClock} from "./health.mjs";
 import {createRequire} from "node:module";
 import {resolve} from "node:path";
 import {pathToFileURL} from "node:url";
@@ -54,7 +55,7 @@ function snapshot(){
  const character={gameId:"11111111-1111-4111-8111-111111111111",form:"black",nickname:"Wolf",appearanceStage:[1,11,21,31,41,51,61,71,81,91,100].filter(x=>x<=p.level).length,level:p.level,energy,maxEnergy:100,health:Math.min(200,p.stats.health),maxHealth:p.stats.health,totalXp:10500,xpIntoLevel:p.xpIntoLevel,xpToNext:p.xpToNext,strength:p.stats.strength,defense:p.stats.defense,endurance:p.stats.endurance,serverTime:now,...(({nextEnergyInMs,fullEnergyInMs})=>({nextEnergyInMs,fullEnergyInMs}))(energyClock({energy,energyAt:now-60000},now,energyRules(DEFAULT_RULES,{levels:{den:3}})))};
  const quests=[["daily_hunts",3,15,0,30],["daily_wins",2,20,0,40],["weekly_hunts",20,100,1,150],["weekly_wins",15,150,2,200]].map(([id,target,gold,crystals,xp])=>{const d=id.startsWith("daily"),s=(d?day:week)*D;return {id,startMs:s,endMs:s+(d?1:7)*D,progress:0,target,complete:false,reward:{gold,crystals,xp},eventKey:"quest:"+id+":"+s,claimed:false};});
  const mats={hide:20,bone:9,fang:3,ore:0,essence:0,meat:12,claw:3,trophy:1};
- return {character,snapshot:{version:2,character,wallet:{gold:900,crystals:5},inventory:{items:[],bonuses:{strength:0,defense:0,endurance:0},stats:{health:p.stats.health,strength:p.stats.strength,defense:p.stats.defense,endurance:p.stats.endurance,mitigationPercent:0}},materials:mats,potions:{health:0,energy:0},daily:{utcDay:new Date(now).toISOString().slice(0,10),lastClaim:null},quests,achievements:[],bosses:{forest_guardian:0,blood_fang:0,cursed_werewolf:0,ancient_alpha:0,dark_lord:0},wilds:hunterView({xp:130,kills:{}},mats),lair:lairView(cleanLair(lair),now,p.level,{strength:18,defense:8,endurance:14},undefined,{map:true,threats:[],defense:()=>({own:45,help:300})})}};
+ return {character,snapshot:{version:2,character,wallet:{gold:900,crystals:5},inventory:{items:[],bonuses:{strength:0,defense:0,endurance:0},stats:{health:p.stats.health,strength:p.stats.strength,defense:p.stats.defense,endurance:p.stats.endurance,mitigationPercent:0}},materials:mats,potions:{health:0,energy:0},daily:{utcDay:new Date(now).toISOString().slice(0,10),lastClaim:null},quests,achievements:[],bosses:{forest_guardian:0,blood_fang:0,cursed_werewolf:0,ancient_alpha:0,dark_lord:0},wilds:{...hunterView({xp:130,kills:{}},mats),mend:healthClock({health:Math.min(200,p.stats.health),healthAt:now,totalXp:10500},now).fullHealthInMs,remedies:{health_small:3,health_medium:1,health_large:0,health_great:0,health_imperial:0}},lair:lairView(cleanLair(lair),now,p.level,{strength:18,defense:8,endurance:14},undefined,{map:true,threats:[],defense:()=>({own:45,help:300})})}};
 }
 const files=createRenderAlphaServer({enabled:true,origin:"https://fixture.onrender.com",handle:async()=>new Response("{}"),deriveRateKey:()=>"x"});
 await new Promise(r=>files.listen(0,"127.0.0.1",r));const base="http://127.0.0.1:"+files.address().port;

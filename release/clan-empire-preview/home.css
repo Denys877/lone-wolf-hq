@@ -44,7 +44,7 @@ body[data-view] :is(#alpha-status,#demo,#notice):empty{display:none}
 .home-who span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-gold{font:700 1rem var(--text);color:#f1e6cf;white-space:nowrap}
 .home-meter{align-self:start;display:grid;gap:2px;font:.875rem var(--text);color:#f1e6cf}
-.energy-countdown{line-height:1;color:#ddd5c5}
+.home-meter b{font-weight:inherit}.energy-countdown{line-height:1;color:#ddd5c5}
 .home-meter progress{display:block;width:100%;height:12px;appearance:none;-webkit-appearance:none;border:solid;border-width:4px 8px;border-image:url(./assets/ui/bar.webp) 11 18 fill/4px 8px stretch;overflow:hidden;background:none}
 .home-meter progress::-webkit-progress-bar{background:none}
 .home-health progress::-webkit-progress-value{background:#b3453a}.home-health progress::-moz-progress-bar{background:#b3453a}

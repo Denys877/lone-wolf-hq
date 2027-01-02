@@ -358,6 +358,16 @@ export function createNpcProbe(sql){
   return ready;
  };
 }
+export function createRemedyProbe(sql){
+ let ready=false;
+ return async()=>{
+  if(!ready){
+   const [r]=await sql.unsafe("select exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='clan_empire' and p.proname='settle_health_v1') as ready");
+   ready=r?.ready===true;
+  }
+  return ready;
+ };
+}
 export function createClanPerkProbe(sql){
  let ready=false;
  return async()=>{
@@ -505,6 +515,8 @@ async function run(){
   console.log(await yardsAvailable()?"YARDS_READY":"YARDS_MIGRATION_REQUIRED");
   const pricesAvailable=createPriceProbe(sql);
   console.log(await pricesAvailable()?"PRICES_READY":"PRICES_MIGRATION_REQUIRED");
+  const remediesAvailable=createRemedyProbe(sql);
+  console.log(await remediesAvailable()?"REMEDIES_READY":"REMEDIES_MIGRATION_REQUIRED");
   // Without it the third look is refused and nothing is paid.
   console.log(await createLooksProbe(sql)()?"LOOKS_READY":"LOOKS_MIGRATION_REQUIRED");
   const driver=createRenderAlphaDriver({sql,loginRole:LOGIN,database:DATABASE});
@@ -512,7 +524,7 @@ async function run(){
   console.log(await npcAvailable()?"NPC_READY":"NPC_MIGRATION_REQUIRED");
   const access=createAccess({listed:c.launch.allowSubject,blocked:c.blocked,invite:c.invite,limit:MAX_TESTERS,roleQuery:driver.roleQuery,
    countPlayers:async()=>await npcs.people()??(await sql.unsafe(PLAYERS_SQL))[0]?.players});
-  const handle=createClosedAlpha({npcs:npcs.hooks,circlesAvailable,clanWorkAvailable,clanPerksAvailable,guardsAvailable,marketAvailable,forgeAvailable,setsAvailable,fortsAvailable,fireAvailable,questsAvailable,yardsAvailable,pricesAvailable,post:createPost({botToken:c.botToken,url:RENDER_ORIGIN+"/clan-empire-test/"}),enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:async s=>isNpcSubject(s)||access.allow(s),invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,playersAvailable,invitesAvailable,inviterAvailable,heroAvailable,extended:true});
+  const handle=createClosedAlpha({npcs:npcs.hooks,remediesAvailable,circlesAvailable,clanWorkAvailable,clanPerksAvailable,guardsAvailable,marketAvailable,forgeAvailable,setsAvailable,fortsAvailable,fireAvailable,questsAvailable,yardsAvailable,pricesAvailable,post:createPost({botToken:c.botToken,url:RENDER_ORIGIN+"/clan-empire-test/"}),enabled:true,botToken:c.botToken,origin:c.launch.origin,allowSubject:async s=>isNpcSubject(s)||access.allow(s),invite:c.invite,rateSecret:c.rateSecret,rateLimit:createMemoryRateLimiter(),...driver,salesAvailable,battlesAvailable,bossesAvailable,wildsAvailable,lairsAvailable,mapAvailable,strikesAvailable,worldBossAvailable,clansAvailable,playersAvailable,invitesAvailable,inviterAvailable,heroAvailable,extended:true});
   const ingress=createRenderAlphaIngress({handle,botToken:c.botToken,origin:c.launch.origin,allowSubject:access.allow,admit:access.admit,roleQuery:driver.roleQuery,refer:createReferral({roleQuery:driver.roleQuery,available:invitesAvailable})});
   const server=createRenderAlphaServer({enabled:true,origin:c.launch.origin,handle:ingress,deriveRateKey:()=> "authenticated-ingress"});
   await new Promise((ok,fail)=>{server.once("error",fail);server.listen(c.port,"0.0.0.0",ok);});

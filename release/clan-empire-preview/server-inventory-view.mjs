@@ -16,7 +16,7 @@ export function renderServerInventory(root,snapshot,language="ru",{busy=false,on
   salePrice:catalog?(id=>catalog.find(row=>row.templateId===id)?.saleGold??(catalog.some(row=>row.saleGold)&&kindOf(id)?.set?saleOf(id):null)):undefined,
   onSell:typeof onChange==="function"?id=>onChange(id,"sell"):undefined});
  if(typeof onEat==="function")renderMealView(root,{snapshot,language,busy:busy||potionBusy,result,onEat,onError});
- if(typeof onPotion==="function")renderPotionView(root,{snapshot,mode:"use",language,busy:busy||potionBusy,onAction:onPotion,onError});
+ if(typeof onPotion==="function")renderPotionView(root,{snapshot,mode:"use",language,result,now,busy:busy||potionBusy,onAction:onPotion,onError});
  root.hidden=false;
  return true;
 }

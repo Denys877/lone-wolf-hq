@@ -1,3 +1,4 @@
+import {REMEDIES} from "./remedies.mjs";
 import {DEEP,GEAR_LIMIT,MYTHIC,QUICK,TOPS,makeTime} from "./forge-world.mjs";
 import {WALL_PRIZE} from "./wall-world.mjs";
 import {BLESS,DISHES,KITCHEN,SIPS} from "./flame.mjs";
@@ -8,6 +9,7 @@ import {FORT,FORT_PRIZE} from "./fort-world.mjs";
 import {MARKET,cartOf,priceRange} from "./market-world.mjs";
 import {CLAN,CLAN_LEVELS,GIVE} from "./clan-world.mjs";
 import {CIRCLE,LIMIT,REWARDS} from "./invite-world.mjs";
+const HEALS=Object.values(REMEDIES).map(p=>p.heal).join(", ");
 const makeHours=id=>makeTime(id)/3600000;
 const [near,far]=Object.keys(REWARDS);
 const hours=ms=>ms/3600000;
@@ -91,12 +93,12 @@ const texts={
    ["Построй казармы","Улучши логово до 2 уровня, потом нажми на место казарм на картинке."],
    ["Найми 3 воинов","Нажми «Казармы», вкладка «Воины». Троих уже можно отправить на вылазку за добычей."]],
   recoveryTitle:"Восстановление здоровья и энергии",recovery:[
-   ["❤️ Здоровье героя",`Даже после поражения и вне игры волк восстанавливает 1 ед. здоровья в минуту. Если осталось 40 из 100, до полного здоровья нужен час.`],
+   ["❤️ Здоровье героя",`Волк любого уровня полностью восстанавливается за 100 минут: 1% здоровья в минуту, даже вне игры и после поражения. С 50% нужно 50 минут. Чем выше уровень, тем больше единиц в минуту.`],
    ["🏠 Отдых в логове",`Закончи охоту и нажми «Отдохнуть» в логове. Раз в 6 часов можно вернуть от 25% максимального здоровья на первом уровне логова до 60% на десятом. Каждый отдых даёт ещё 20 ед. энергии.`],
    ["⚡ Энергия",`Даже вне игры ты получаешь 1 ед. за 3 минуты. Без бонусов ${STRIKE.energy} ед. для набега восстановятся за час, а 100 ед. — за 5 часов. Таймер под шкалой показывает время до полного запаса.`],
    ["🔥 Как ускорить восстановление",`Каждый уровень логова после первого добавляет 2% к скорости восстановления энергии. Выбери «Лунное пламя» у костра, чтобы получить ещё 20% на ${hours(BLESS.ms)} ч. На десятом уровне вместе это +38%.`],
    ["🍲 Еда у костра",`В день можно приготовить ${KITCHEN.day} блюда. Забери готовое блюдо и съешь его в рюкзаке или у костра. Жаркое охотника даёт ${DISHES.roast.energy} ед. энергии, лесная похлёбка — ${DISHES.stew.energy}, запечённое мясо — ${DISHES.baked.energy}.`],
-   ["🧪 Зелья",`Купи зелье в магазине и нажми на волка вне боя. Зелье возвращает половину максимального здоровья или энергии. Излишек сгорает. Зелий энергии можно выпить не больше ${SIPS} в день.`],
+   ["🧪 Зелья",`Купи зелье в магазине и используй его в рюкзаке вне боя. Каждое зелье здоровья возвращает своё число единиц: ${HEALS}. Чем сильнее зелье, тем выше нужный уровень. Малые зелья продаются всегда. Излишек сгорает. Зелье энергии возвращает половину энергии, выпить можно не больше ${SIPS} в день.`],
    ["🩹 Раненые воины",`Воины лечатся сами, обычно за 3 часа. В Ратуше открой «Лазарет», чтобы узнать, кто и когда вернётся в строй. Седая ускоряет лечение раненых с вылазки, которую возглавляет.`]],
   tips:[
    ["🎁 Сундук стаи",`Открывается каждые ${hours(CHEST.ms)} ч, до ${CHEST.day} раз в день. Четвёртый самый богатый. Сундуки не копятся: пока не откроешь один, следующий не начнёт отсчёт. Нажми в лагере на бревно с зарубками.`],
@@ -160,12 +162,12 @@ const texts={
    ["Збудуй казарми","Покращ лігво до 2 рівня, потім натисни на місце казарм на картинці."],
    ["Найми 3 воїнів","Натисни «Казарми», вкладка «Воїни». Трьох уже можна відправити на вилазку по здобич."]],
   recoveryTitle:"Відновлення здоров’я та енергії",recovery:[
-   ["❤️ Здоров’я героя",`Навіть після поразки й поза грою вовк відновлює 1 од. здоров’я за хвилину. Якщо залишилося 40 зі 100, до повного одужання потрібна година.`],
+   ["❤️ Здоров’я героя",`Вовк будь-якого рівня повністю відновлюється за 100 хвилин: 1% здоров’я за хвилину, навіть поза грою й після поразки. З 50% потрібно 50 хвилин. Що вищий рівень, то більше одиниць за хвилину.`],
    ["🏠 Відпочинок у лігві",`Заверши полювання й натисни «Відпочити» в лігві. Раз на 6 годин можна відновити від 25% максимального здоров’я на першому рівні лігва до 60% на десятому. Кожен відпочинок дає ще 20 од. енергії.`],
    ["⚡ Енергія",`Навіть поза грою ти отримуєш 1 од. за 3 хвилини. Без бонусів ${STRIKE.energy} од. для набігу відновляться за годину, а 100 од. — за 5 годин. Таймер під шкалою показує час до повного запасу.`],
    ["🔥 Як прискорити відновлення",`Кожен рівень лігва після першого додає 2% до швидкості відновлення енергії. Вибери «Місячне полум’я» біля багаття, щоб отримати ще 20% на ${hours(BLESS.ms)} год. На десятому рівні разом це +38%.`],
    ["🍲 Їжа на багатті",`За день можна приготувати ${KITCHEN.day} страви. Забери готову страву та з’їж її в рюкзаку або біля багаття. Печеня мисливця дає ${DISHES.roast.energy} од. енергії, лісова юшка — ${DISHES.stew.energy}, запечене м’ясо — ${DISHES.baked.energy}.`],
-   ["🧪 Зілля",`Купи зілля в магазині й натисни на вовка поза боєм. Зілля відновлює половину максимального здоров’я або енергії. Надлишок втрачається. Зілля енергії можна випити не більше ${SIPS} на день.`],
+   ["🧪 Зілля",`Купи зілля в магазині й використай його в рюкзаку поза боєм. Кожне зілля здоров’я повертає своє число одиниць: ${HEALS}. Що сильніше зілля, то вищий потрібен рівень. Малі зілля продаються завжди. Надлишок втрачається. Зілля енергії повертає половину енергії, випити можна не більше ${SIPS} на день.`],
    ["🩹 Поранені воїни",`Воїни одужують самі, зазвичай за 3 години. У Ратуші відкрий «Лазарет», щоб дізнатися, хто й коли повернеться до строю. Сива прискорює лікування поранених із вилазки, яку очолює.`]],
   tips:[
    ["🎁 Скриня зграї",`Відкривається кожні ${hours(CHEST.ms)} год, до ${CHEST.day} разів на день. Четверта найбагатша. Скрині не накопичуються: поки не відкриєш одну, наступна не почне відлік. Натисни в таборі на колоду із зарубками.`],
@@ -229,12 +231,12 @@ const texts={
    ["Build the barracks","Upgrade the den to level 2, then tap the barracks site in the picture."],
    ["Hire 3 warriors","Tap the barracks and open Warriors. Three are enough for a first raid."]],
   recoveryTitle:"Health and energy recovery",recovery:[
-   ["❤️ Hero health",`Recover 1 health per minute, even offline or after defeat. At 40 out of 100, you need an hour to heal fully.`],
+   ["❤️ Hero health",`A wolf of any level heals fully in 100 minutes: 1% of health per minute, even offline or after defeat. From 50% it takes 50 minutes. The higher the level, the more points per minute.`],
    ["🏠 Rest in your lair",`Finish your hunt and tap Rest in the lair. Once every 6 hours you can restore 25% of maximum health at lair level 1, rising to 60% at level 10. Each rest also restores 20 energy.`],
    ["⚡ Energy",`Recover 1 energy every 3 minutes, even offline. Without bonuses, ${STRIKE.energy} energy for a raid takes an hour and 100 takes 5 hours. The timer below the bar shows time until full.`],
    ["🔥 Faster recovery",`Each lair level after the first adds 2% to energy recovery speed. Choose Moon flame at the campfire for another 20% for ${hours(BLESS.ms)} hours. At level 10 the combined bonus is 38%.`],
    ["🍲 Campfire meals",`Cook up to ${KITCHEN.day} dishes a day. Collect the dish and eat it in the backpack or at the fire. Hunter’s roast restores ${DISHES.roast.energy} energy, forest stew ${DISHES.stew.energy} and baked meat ${DISHES.baked.energy}.`],
-   ["🧪 Potions",`Buy potions at the shop and tap your wolf outside battle. A potion restores half your maximum health or energy. Any excess is lost. No more than ${SIPS} energy potions work in a day.`],
+   ["🧪 Potions",`Buy a potion at the shop and use it from the backpack outside battle. Each health potion restores its own number of points: ${HEALS}. Stronger potions need a higher level. Small ones are always on sale. Any excess is lost. An energy potion restores half your energy, no more than ${SIPS} a day.`],
    ["🩹 Wounded warriors",`Warriors heal automatically, usually in 3 hours. Open the Infirmary in the Hall to see when each group returns. Grey speeds up healing for warriors wounded on barracks raids she leads.`]],
   tips:[
    ["🎁 The Pack chest",`It opens every ${hours(CHEST.ms)} h, up to ${CHEST.day} times a day. The fourth is the richest. Chests do not pile up: the next one starts counting only after you open the last. Tap the notched log in the camp.`],
@@ -298,12 +300,12 @@ const texts={
    ["ابنِ الثكنة","ارفع العرين الرئيسي إلى المستوى 2، ثم المس مكان الثكنة على الصورة."],
    ["جنّد 3 محاربين","المس الثكنة وافتح «المحاربون». ثلاثة يكفون لأول حملة."]],
   recoveryTitle:"استعادة الصحة والطاقة",recovery:[
-   ["❤️ صحة البطل",`تعود نقطة صحة واحدة، 1 كل دقيقة، حتى خارج اللعبة وبعد الهزيمة. إن كان لديك 40 من 100 فالشفاء الكامل خلال ساعة.`],
+   ["❤️ صحة البطل",`يتعافى الذئب في أي مستوى بالكامل خلال 100 دقيقة: 1% من الصحة كل دقيقة، حتى خارج اللعبة وبعد الهزيمة. من 50% يحتاج 50 دقيقة. كلما ارتفع المستوى زادت النقاط في الدقيقة.`],
    ["🏠 الراحة في العرين",`أنهِ الصيد والمس «راحة» في العرين. مرة كل 6 ساعات تستعيد 25% من أعلى صحة عند مستوى العرين 1، وحتى 60% عند المستوى 10. كل راحة تعيد أيضًا 20 من الطاقة.`],
    ["⚡ الطاقة",`تعود 1 من الطاقة كل 3 دقائق، حتى خارج اللعبة. بلا زيادات تعود ${STRIKE.energy} من الطاقة للغارة خلال ساعة، و100 خلال 5 ساعات. الوقت تحت الشريط يبيّن متى تمتلئ.`],
    ["🔥 استعادة أسرع",`كل مستوى للعرين بعد الأول يسرّع استعادة الطاقة بنسبة 2%. اختر «لهب القمر» عند النار لتزيد 20% أخرى. المدة بالساعات: ${hours(BLESS.ms)}. عند المستوى 10 المجموع 38%.`],
    ["🍲 طعام النار",`اطبخ حتى ${KITCHEN.day} أطباق في اليوم. خذ الطبق وكُله من الحقيبة أو عند النار. مشوي الصياد يعيد ${DISHES.roast.energy} من الطاقة، ويخنة الغابة ${DISHES.stew.energy}، واللحم المخبوز ${DISHES.baked.energy}.`],
-   ["🧪 الجرعات",`اشترِ الجرعات من المتجر والمس ذئبك خارج القتال. الجرعة تعيد نصف أعلى صحة أو طاقة، والزائد يضيع. أكبر عدد لجرعات الطاقة في اليوم: ${SIPS}.`],
+   ["🧪 الجرعات",`اشترِ جرعة من المتجر واستعملها من الحقيبة خارج القتال. كل جرعة صحة تعيد عددها من النقاط: ${HEALS}. الجرعة الأقوى تحتاج مستوى أعلى. الجرعات الصغيرة متاحة دائمًا. الزائد يضيع. جرعة الطاقة تعيد نصف الطاقة، وأكبر عدد منها في اليوم: ${SIPS}.`],
    ["🩹 المحاربون الجرحى",`يتعافى المحاربون وحدهم، عادة خلال 3 ساعات. افتح المشفى في القاعة لترى متى تعود كل مجموعة. الشيباء تسرّع شفاء جرحى حملات الثكنة التي تقودها.`]],
   tips:[
    ["🎁 صندوق القطيع",`يُفتح كل ${hours(CHEST.ms)} ساعات، حتى ${CHEST.day} مرات في اليوم. الرابع هو الأغنى. الصناديق لا تتراكم: يبدأ عدّ التالي بعد فتح السابق. المس الجذع المحفور في المخيم.`],
@@ -367,12 +369,12 @@ const texts={
    ["建造兵营","把主巢升到2级，再点图上兵营的位置。"],
    ["招募3名战士","点兵营，打开“战士”。三名就够第一次远征。"]],
   recoveryTitle:"恢复生命和体力",recovery:[
-   ["❤️ 英雄的生命",`每分钟恢复1点，离线或战败后也一样。剩40点、上限100点时，一小时就能恢复满。`],
+   ["❤️ 英雄的生命",`任何等级的狼都能在100分钟内完全恢复：每分钟恢复1%的生命，离线或战败后也一样。从50%恢复满需要50分钟。等级越高，每分钟恢复的点数越多。`],
    ["🏠 在巢穴休息",`结束狩猎，在巢穴点“休息”。每6小时一次，1级巢穴恢复最大生命的25%，10级时达到60%。每次休息还恢复20体力。`],
    ["⚡ 体力",`恢复1点需要3分钟，离线也一样。没有加成时，突袭用的${STRIKE.energy}体力要一小时，100点要5小时。体力条下方的时间表示多久恢复满。`],
    ["🔥 更快恢复",`巢穴从第二级起，每级让体力恢复加快2%。在营火选择“月之火焰”，${hours(BLESS.ms)}小时内再快20%。10级时合计38%。`],
    ["🍲 营火美食",`每天最多做${KITCHEN.day}道菜。取走菜，在背包里或火边吃。猎人烤肉恢复${DISHES.roast.energy}体力，森林炖菜${DISHES.stew.energy}，烤制熟肉${DISHES.baked.energy}。`],
-   ["🧪 药水",`在商店买药水，战斗外点你的狼使用。一瓶恢复最大生命或体力的一半，超出部分会浪费。体力药水每天最多${SIPS}瓶有效。`],
+   ["🧪 药水",`在商店买药水，战斗外从背包里使用。每种生命药水恢复固定的点数：${HEALS}。越强的药水需要越高的等级，小型药水一直有售。超出部分会浪费。体力药水恢复一半体力，每天最多${SIPS}瓶。`],
    ["🩹 受伤的战士",`战士会自动痊愈，通常3小时。打开大厅里的医馆，看每批什么时候归队。苍鬃会让她带队远征中的伤员恢复得更快。`]],
   tips:[
    ["🎁 狼群宝箱",`每${hours(CHEST.ms)}小时可开一次，每天最多${CHEST.day}次。第四个最丰厚。宝箱不会累积：打开上一个后，下一个才开始计时。在营地点有刻痕的木头。`],
@@ -436,12 +438,12 @@ const texts={
    ["Construis la caserne","Améliore la tanière au niveau 2, puis touche l’emplacement de la caserne sur l’image."],
    ["Recrute 3 guerriers","Touche la caserne et ouvre Guerriers. Trois suffisent pour une première expédition."]],
   recoveryTitle:"Récupérer santé et énergie",recovery:[
-   ["❤️ Santé du héros",`Elle remonte de 1 par minute, même hors ligne ou après une défaite. Avec 40 sur 100, il faut une heure pour guérir.`],
+   ["❤️ Santé du héros",`Un loup de n’importe quel niveau guérit entièrement en 100 minutes : 1 % de santé par minute, même hors ligne ou après une défaite. À partir de 50 %, il faut 50 minutes. Plus le niveau est haut, plus il regagne de points par minute.`],
    ["🏠 Repos au repaire",`Termine ta chasse et touche « Se reposer » dans le repaire. Toutes les 6 heures, tu récupères 25% de la santé maximale au niveau 1, et jusqu’à 60% au niveau 10. Chaque repos rend aussi 20 d’énergie.`],
    ["⚡ Énergie",`Elle remonte de 1 toutes les 3 minutes, même hors ligne. Sans bonus, les ${STRIKE.energy} d’énergie d’un raid prennent une heure, et 100 prennent 5 heures. Sous la barre, on voit le temps jusqu’au plein.`],
    ["🔥 Récupérer plus vite",`Chaque niveau du repaire après le premier accélère l’énergie de 2%. La Flamme lunaire du feu de camp ajoute 20% pendant ${hours(BLESS.ms)} heures. Au niveau 10, le bonus total est de 38%.`],
    ["🍲 Repas au feu de camp",`Cuisine jusqu’à ${KITCHEN.day} plats par jour. Prends le plat et mange-le depuis le sac à dos ou près du feu. Le rôti du chasseur rend ${DISHES.roast.energy} d’énergie, le ragoût de la forêt ${DISHES.stew.energy} et la viande cuite ${DISHES.baked.energy}.`],
-   ["🧪 Potions",`Achète des potions à la boutique et touche ton loup hors combat. Une potion rend la moitié de la santé ou de l’énergie maximale. Le surplus est perdu. Pas plus de ${SIPS} potions d’énergie par jour.`],
+   ["🧪 Potions",`Achète une potion à la boutique et utilise-la depuis le sac hors combat. Chaque potion de santé rend son propre nombre de points : ${HEALS}. Les plus fortes demandent un niveau plus haut. Les petites restent toujours en vente. Le surplus est perdu. Une potion d’énergie rend la moitié de l’énergie, pas plus de ${SIPS} par jour.`],
    ["🩹 Guerriers blessés",`Les guerriers guérissent tout seuls, le plus souvent en 3 heures. Ouvre l’Infirmerie dans la Salle pour voir quand chaque groupe revient. Grise accélère la guérison des guerriers blessés dans les expéditions qu’elle mène.`]],
   tips:[
    ["🎁 Le coffre de la meute",`Il s’ouvre toutes les ${hours(CHEST.ms)} h, jusqu’à ${CHEST.day} fois par jour. Le quatrième est le plus riche. Les coffres ne s’accumulent pas : le compte du suivant commence quand tu ouvres le précédent. Touche la bûche entaillée au camp.`],

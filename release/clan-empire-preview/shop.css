@@ -29,7 +29,7 @@
 .sale-confirm button:last-child:not(.hero-look){background:#e5c582;color:#211d16}
 .sale-action:not(:disabled){background:#26382d;color:#c4edc1;border-color:#78996b}
 
-.potion-card{border-color:#8a7aa8}.potion-icon{font-size:2rem;text-align:center;border:1px solid #5d5472;border-radius:8px;padding:8px;background:#1a110e}.meal-icon svg{width:48px;height:48px;display:block;margin:0 auto}.potion-energy{background:#101b28}.potion-grid{margin-bottom:12px}
+.potion-card{border-color:#8a7aa8}.potion-icon{font-size:2rem;text-align:center;border:1px solid #5d5472;border-radius:8px;padding:8px;background:#1a110e}.meal-icon svg{width:48px;height:48px;display:block;margin:0 auto}.potion-energy{background:#101b28}.potion-grid{margin-bottom:12px}.potion-icon img{width:96px;height:96px;display:block;margin:0 auto;object-fit:contain}
 
 /* Services paid with crystals: shop cards, the form of the hero, the question before a payment. */
 .closed-alpha #shop-panel .service-move{grid-column:1/-1}
@@ -59,9 +59,9 @@
 .sale-confirm .purchase-owned{padding:8px;border:1px solid #c98a3a;border-radius:8px;color:#ffcf8a}
 /* Resources for crystals: a picture on a card, the size of the order in one row. */
 .goods-item>svg{width:48px;height:48px;align-self:center}
-.goods-packs{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:6px;align-items:center;text-align:center;direction:ltr}
+.goods-packs{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;align-items:center;text-align:center;direction:ltr}
 .goods-packs output{font-size:20px;font-variant-numeric:tabular-nums}
-.sale-confirm .goods-packs button{margin:0;padding:8px 2px;min-height:44px;font-size:22px;background:#201a29;color:#ffe4ad}
+.sale-confirm .goods-packs button{margin:0;padding:8px 2px;min-height:44px;font-size:20px;background:#201a29;color:#ffe4ad}
 .sale-confirm .goods-packs button:disabled{opacity:.4}
 .unit-steps{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:0 8px}
 .unit-steps span{grid-column:1/-1}
@@ -69,6 +69,6 @@
 .sale-confirm .unit-steps button{margin:0;padding:0;font-size:20px;touch-action:manipulation}
 .sale-confirm .unit-steps button:disabled{opacity:.4}
 .speed-service{margin-top:8px}
-.speed-sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.speed-sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .speed-sizes .shop-buy{display:grid;gap:4px;padding:8px 2px;white-space:normal;line-height:1.3;height:100%}
-.speed-sizes small{font-size:.8rem}
+.speed-sizes small{font-size:.75rem}

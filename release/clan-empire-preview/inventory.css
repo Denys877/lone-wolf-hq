@@ -210,3 +210,4 @@ body[data-view=hero][data-hall]:not([data-hall=gear]) #inventory-panel{display:n
 @keyframes mythic-frame{from{border-color:#d93636}to{border-color:#ffb25c;box-shadow:0 0 0 1px #000,0 0 calc(var(--halo,12px) + 8px) #d93636,inset 0 0 12px #000a}}
 .item-card[data-rarity=mythic]>.item-artwork{position:relative;--item-frame:#d93636}
 @media(prefers-reduced-motion:reduce){[data-rarity=mythic],[data-rarity=mythic]::before,[data-rarity=mythic]>.item-artwork::before{animation:none!important}}
+.mend{white-space:pre-line;margin:4px 0 0;font-size:.875rem;color:#ddd5c5;font-variant-numeric:tabular-nums}

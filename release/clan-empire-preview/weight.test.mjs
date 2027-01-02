@@ -40,7 +40,8 @@ test("the code of the game stays light",async()=>{
  // 141 with the sets: one table of their forty eight pieces for the server and the screen.
  // 142 with the panel of the wolves led by the server, fetched only for an owner.
  // 143 with the wide screens and the keyboard, fetched after the first picture.
- assert.ok(modules.length<=143,"modules: "+modules.length);
+ // 144 with the healing potions and the clock of health: one table for the server and the screen.
+ assert.ok(modules.length<=144,"modules: "+modules.length);
  // Raised from 360 for the help, the weekly tasks and the guards of a clan.
  // 372 since the land of the map grows on the phone itself, 376 with the loading screen,
  // 377 with the light and the shadows of the fight, 378 with the sword in the hand of the seated wolf,
@@ -94,5 +95,7 @@ test("the code of the game stays light",async()=>{
  // 766 with the panel of the wolves led by the server (764 measured): six languages of it, fetched only for an owner, and one rule of the game.
  // 781 with the wide screens (779 measured): the looks of tablets and computers 8, the interface size, the full screen and the keyboard 5, words and help in six languages the rest.
  // 784 with helmets and shields in the camp (782 measured): their places on the four wolves and the two switches.
- assert.ok(total<=784,"compressed KB: "+total);
+ // 795 with the healing potions (793 measured): 790 were already there with the speed-ups, the plots of the clans and the market of the first
+ // days of January, 3 more are the names of five potions, the clock of health and its help in six languages.
+ assert.ok(total<=795,"compressed KB: "+total);
 });

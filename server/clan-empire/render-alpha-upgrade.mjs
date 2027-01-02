@@ -51,7 +51,8 @@ export const MIGRATIONS=[
  {name:"market",file:"render-alpha-market.sql",digest:"d706a21f6064a492a479bef8eb1ed5d690d67a076a943431dec6e1db7db64ca8",installed:fn("read_market_v1(text,text)")},
  {name:"forge",file:"render-alpha-forge.sql",digest:"3ed0d585e30b1a3580965b4c603efca11db70665545241edaee4f84822152662",installed:fn("read_forge_v1(text,text)")},
  {name:"sets",file:"render-alpha-sets.sql",digest:"1d16110a743580a23443cf336eac5804ba63cc5d65a745863b5d432d1fa4ab83",installed:fn("read_forge_v2(text,text)")},
- {name:"npc",file:"render-alpha-npc.sql",digest:"0a75341c47492c7c099c095b6cce5c5c9384b4752d82a7d4833ea0629266ccc3",installed:fn("npc_edit_v1(integer,jsonb,text)")}
+ {name:"npc",file:"render-alpha-npc.sql",digest:"0a75341c47492c7c099c095b6cce5c5c9384b4752d82a7d4833ea0629266ccc3",installed:fn("npc_edit_v1(integer,jsonb,text)")},
+ {name:"remedies",file:"render-alpha-remedies.sql",digest:"a495edd13842926ff7f5f65b3d201551862be93d9bfffc7783e66900e3ee5ef6",installed:fn("settle_health_v1()")}
 ];
 // The move writes new cells into these two columns and proves by itself that
 // nothing else in them has changed.

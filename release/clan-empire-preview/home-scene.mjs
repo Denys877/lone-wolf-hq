@@ -2,6 +2,7 @@ import {iconNode} from "./camp-art.mjs";
 import {questReady} from "./quest-view.mjs";
 import {mountCamp} from "./camp-scene.mjs";
 import {ROOMY,roomy} from "./fold.mjs";
+import {countdownText,healthNow} from "./remedies.mjs";
 import {all as buildings,words as lairWords} from "./lair-view.mjs";
 // The home screen: the camp picture with buttons around it. Every section the
 // game already had opens as a window of its own; nothing here talks to the server.
@@ -96,12 +97,18 @@ export function mountHome({doc,act,readFire}){
  const onView=()=>{mark();};
  doc.addEventListener("clan-view",onView);
  room?.addEventListener?.("change",onRoom);
- let countdown=null,fullAt=0;
+ let countdown=null,fullAt=0,mending=null;
+ // The health runs on by the clock of the server; a fresh answer corrects it.
+ function healthTime(now){
+  if(!mending)return;
+  const {snapshot,number,bar,clock,name}=mending,{health,left}=healthNow(snapshot,now);
+  number.textContent=" "+health+" / "+snapshot.character.maxHealth;bar.value=health;
+  clock.hidden=!left;clock.textContent="⏳ "+countdownText(left);clock.title=name+" "+countdownText(left);clock.setAttribute("aria-label",clock.title);
+ }
  function energyTime(now){
+  healthTime(now);
   if(!countdown)return;
-  const seconds=Math.max(0,Math.ceil((fullAt-now)/1000));
-  const pad=n=>String(n).padStart(2,"0");
-  const time=Math.floor(seconds/3600)+":"+pad(Math.floor(seconds/60)%60)+":"+pad(seconds%60);
+  const seconds=Math.max(0,Math.ceil((fullAt-now)/1000)),time=countdownText(fullAt-now);
   const label=({ru:"До полной энергии",uk:"До повної енергії",en:"Full energy in",ar:"تمتلئ الطاقة بعد",zh:"体力回满还需",fr:"Énergie pleine dans"})[countdown.lang]??"До полной энергии";
   countdown.hidden=!seconds;
   countdown.textContent="⏳ "+time;
@@ -124,14 +131,18 @@ export function mountHome({doc,act,readFire}){
    if(on&&(!world&&doc.body.dataset.view==="map"||!snapshot?.lair?.clans&&doc.body.dataset.view==="clan"))doc.body.dataset.view="home";
    const l=snapshot?.lair;missing=[...(l?.map?[]:["map"]),...(l?.clans?[]:["clan"]),...(l?.founded&&l.army?[]:["barracks"]),...(l?.founded&&l.market?[]:["market"])];fill();
    camp?.show(on,language,snapshot,now,state);
-   countdown=null;info.replaceChildren();alert.replaceChildren();
+   countdown=null;mending=null;info.replaceChildren();alert.replaceChildren();
    badges={...homeBadges({snapshot,state,claimed,steps,now,raided,clan}),pack:pack?"!":online};
    mark();
    if(on){
     const who=make("button","home-who",info);who.type="button";who.append(iconNode(doc,"hero"));make("span","",who).textContent=c.nickname+" · "+t.level+" "+c.level;who.onclick=()=>showView(doc,"hero");
     for(const [key,value,max] of [["health",c.health,c.maxHealth],["energy",c.energy,c.maxEnergy]]){
      const box=make("div","home-meter home-"+key,info),text=make("span","",box),p=make("progress","",box);
-     text.append(iconNode(doc,key)," "+value+" / "+max);p.max=Math.max(1,max);p.value=value;p.setAttribute("aria-label",t[key]);
+     const number=make("b","",text);text.prepend(iconNode(doc,key));number.textContent=" "+value+" / "+max;p.max=Math.max(1,max);p.value=value;p.setAttribute("aria-label",t[key]);
+     if(key==="health"&&healthNow(snapshot,now).left){
+      mending={snapshot,number,bar:p,clock:make("small","energy-countdown",box),name:({ru:"До полного здоровья",uk:"До повного здоров’я",en:"Full health in",ar:"تكتمل الصحة بعد",zh:"生命回满还需",fr:"Santé pleine dans"})[language]??"До полного здоровья"};
+      healthTime(now??c.serverTime);
+     }
      if(key==="energy"&&c.fullEnergyInMs>0){
       countdown=make("small","energy-countdown",box);
       countdown.lang=language;fullAt=c.serverTime+c.fullEnergyInMs;

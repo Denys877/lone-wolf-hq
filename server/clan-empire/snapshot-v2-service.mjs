@@ -8,6 +8,8 @@ import {hunterView} from "./wilds/view.mjs";
 import {cleanLair,lairView} from "./lair/rules.mjs";
 import {LAIR_STRIKES_SQL,applyStrikes,defenseView,guardRows,guardsView,strikeRows,threatsOf} from "./lair/strikes.mjs";
 import {PRICES} from "./prices.mjs";
+import {POTION_IDS,REMEDY_IDS} from "../../release/clan-empire-preview/remedies.mjs";
+import {healthClock} from "./health.mjs";
 import {SIPS} from "../../release/clan-empire-preview/flame.mjs";
 import {combatStats} from "./combat-stats.mjs";
 import {armyGear} from "../../release/clan-empire-preview/forge-world.mjs";
@@ -58,7 +60,7 @@ export function buildAtomicSnapshotV2(raw,{wilds=false,forge=false}={}){
     !date(claim.day)||claim.day>daily.utcDay||!Number.isInteger(claim.step)||claim.step<1||claim.step>7||
     claim.gold!==rewards[claim.step-1]))throw Error("invalid_snapshot");
  return {...base,version:2,materials:stock(raw.materials,[...materialKeys,...(wilds?wildKeys:[]),...(forge?["shard"]:[])],Number.MAX_SAFE_INTEGER),
-  potions:stock(raw.potions,potionKeys,10),
+  potions:Object.fromEntries(Object.entries(stock(raw.potions,POTION_IDS,10)).filter(([id])=>potionKeys.includes(id))),
   daily:{utcDay:daily.utcDay,lastClaim:claim===null?null:{day:claim.day,step:claim.step,gold:claim.gold}},
   quests:questProjection(raw.questProgress,base.character.serverTime),achievements:ids(raw.achievements,ACHIEVEMENT_IDS)};
 }
@@ -71,7 +73,7 @@ export function bossTrophies(raw){
   return [id,n];
  }));
 }
-export function createSnapshotV2Service({isAdmin=()=>false,quiet=new Set(),forgeAvailable=async()=>false,setsAvailable=async()=>false,readAnvil,readSips,reconcileLair,verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false}){
+export function createSnapshotV2Service({isAdmin=()=>false,quiet=new Set(),forgeAvailable=async()=>false,setsAvailable=async()=>false,readAnvil,readSips,reconcileLair,verifySession,query,bossesAvailable=async()=>false,wildsAvailable=async()=>false,lairsAvailable=async()=>false,mapAvailable=async()=>false,strikesAvailable=async()=>false,guardsAvailable=async()=>false,worldBossAvailable=async()=>false,clansAvailable=async()=>false,heroAvailable=async()=>false,fireAvailable=async()=>false,questsAvailable=async()=>false,remediesAvailable=async()=>false}){
  if(typeof verifySession!=="function"||typeof query!=="function")throw Error("invalid_configuration");
  return async function read(proof,reconciled=false){
   if(typeof proof!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(proof))throw Error("invalid_credentials");
@@ -96,7 +98,11 @@ export function createSnapshotV2Service({isAdmin=()=>false,quiet=new Set(),forge
     // The fire can tell its memories only once the database keeps them.
     ...(await fireAvailable()?{fire:true}:{}),
     // The camp board pays for its quests only once the database can.
-    ...(await questsAvailable()?{quests:true}:{})}};
+    ...(await questsAvailable()?{quests:true}:{}),
+    // How long until full health, for the clock beside the bar.
+    mend:healthClock(result.rows[0].snapshot.character,snapshot.character.serverTime,result.rows[0].snapshot.character.rules).fullHealthInMs,
+    // Here and not among the potions, so that pages opened before them go on working.
+    ...(await remediesAvailable()?{remedies:Object.fromEntries(REMEDY_IDS.map(id=>[id,result.rows[0].snapshot.potions[id]??0]))}:{})}};
   }
   // Counted only for those who hold an energy potion. If it fails, the server still refuses the third.
   if(snapshot.wilds&&readSips&&snapshot.potions.energy>0){

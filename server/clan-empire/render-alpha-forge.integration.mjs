@@ -20,7 +20,7 @@ const origin="https://fixture.onrender.com",hash=s=>createHash("sha256").update(
 const owner=connect("empire_alpha_owner","local-owner-only"),password=randomBytes(32).toString("hex");let runtime,server;
 try{
  await provisionRenderAlpha({sql:owner,runtimePassword:password,confirmed:true});
- for(const m of MIGRATIONS.slice(0,-3))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
+ for(const m of MIGRATIONS.slice(0,-4))if((await owner.unsafe(`select ${m.installed} as ok`))[0].ok!==true){const text=await loadMigration(m);await owner.begin(async tx=>{await tx.unsafe(text).simple();await m.move?.(tx);});}
  runtime=connect("render_alpha_login",password);
  const driver=createRenderAlphaDriver({sql:runtime,loginRole:"render_alpha_login",database:"empire_alpha_test"}),p=n=>probes["create"+n+"Probe"](runtime),yes=async()=>true;
  const handle=createClosedAlpha({enabled:true,botToken:"fixture",origin,...driver,rateSecret:"x".repeat(64),rateLimit:yes,extended:true,random:()=>.9,allowSubject:s=>["83000","83001"].includes(s),
@@ -42,7 +42,7 @@ try{
  const sword=await thing(0,"weapon_legendary",4,true),before=await view(0);
  // Before the migration nothing of the forge is shown or done.
  assert.equal(before.forge,undefined);assert.equal(before.materials.shard,undefined);assert.equal((await act(0,"upgrade:4",sword)).error,"upgrade_unavailable");
- assert.deepEqual(await applyAlphaUpgrade(owner),["forge","sets","npc"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);assert.equal(await probes.auditRenderRuntime(runtime,{requireTls:false}),true);
+ assert.deepEqual(await applyAlphaUpgrade(owner),["forge","sets","npc","remedies"]);assert.deepEqual(await applyAlphaUpgrade(owner),[]);assert.equal(await probes.auditRenderRuntime(runtime,{requireTls:false}),true);
  const first=await view(0);assert.deepEqual(first.forge,{});assert.equal(first.materials.shard,0);assert.deepEqual(first.inventory,before.inventory);assert.deepEqual(first.wallet,before.wallet);
  console.log("PASS hidden before the migration; the things, gold and army are the same after it.");
  // A quick step: at once, one payment for one request and for two devices with one picture.

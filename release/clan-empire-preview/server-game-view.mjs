@@ -16,6 +16,7 @@ import {renderLair} from "./lair-screen.mjs";
 import {bossActions} from "./boss-actions.mjs";
 import {getText,loadText} from "./wilds/text.mjs";
 import {createV04Session} from "./v04-session.mjs";
+import {renderMend} from "./character.mjs";
 import {renderServerCharacter} from "./server-character-view.mjs";
 import {itemName,setName} from "./item-names.mjs";
 import {shownGear} from "./wolf-gear.mjs";
@@ -135,7 +136,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  const drawHall=()=>{
   // What is put out of sight is still worn; a thing on trial is always seen.
   const all=dressed(),look=trial||!all?.inventory?all:{...all,inventory:{...all.inventory,items:shownGear(all.inventory.items,doc.defaultView)}},one=trial&&snapshot.inventory.items.find(i=>i.id===trial);
-  renderServerCharacter(doc,look,language,!state?.error&&!state?.refreshRequired);
+  renderServerCharacter(doc,look,language,!state?.error&&!state?.refreshRequired,clock());
   hall?.render({snapshot:look,language,trial:trial?.set?{name:setName(trial.set,language),end:()=>{trial=null;drawHall();}}:one?{name:itemName(one.templateId,language),wear:ITEM_LEVELS[one.rarity]<=snapshot.character.level&&!state.busy&&!state.pending&&!state.refreshRequired?()=>{session.changeEquipment(one.id,"equip").catch(report);}:null,end:()=>{trial=null;drawHall();}}:null});
  };
  const tryOn=item=>{trial=item.set?{set:item.set}:item.id;if(doc.body.dataset.view!=="hero")showView(doc,"hero");drawHall();doc.defaultView.scrollTo?.(0,0);doc.querySelector(".hall-trial")?.scrollIntoView({block:"nearest"});};
@@ -198,7 +199,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  let energyTimer=null,retryEnergyAt=0;
  function tickEnergy(){
   if(closed||doc.hidden||!snapshot)return;
-  home?.energyTime?.(clock());
+  home?.energyTime?.(clock());renderMend(doc,snapshot,language,clock());
   const c=snapshot.character;
   if(c.nextEnergyInMs===null||clock()<c.serverTime+c.nextEnergyInMs||state.busy||state.pending||state.refreshRequired||state.error||remaining()||Date.now()<retryEnergyAt)return;
   retryEnergyAt=Date.now()+30000;
@@ -206,7 +207,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  }
  function planEnergy(){
   clearInterval(energyTimer);
-  if(home&&snapshot?.character.fullEnergyInMs>0)energyTimer=setInterval(tickEnergy,1000);
+  if(home&&(snapshot?.character.fullEnergyInMs>0||snapshot?.wilds?.mend>0))energyTimer=setInterval(tickEnergy,1000);
  }
  let receivedAt=0,lairTimer=null;const dueSeen=new Set();
  const gameId=entry.getState().character.gameId;
