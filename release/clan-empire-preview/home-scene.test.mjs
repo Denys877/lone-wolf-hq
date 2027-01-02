@@ -189,3 +189,8 @@ test("the bar of players goes down behind its arrow and the choice is kept",asyn
  assert.match(css,/body\[data-players-folded\]\{--pl-bar:0px\}/);assert.match(css,/\.pl-folded>:not\(\.pl-fold\)\{display:none\}/);
  assert.match(css,/body\[data-view=home\] #camp\{min-height:168px\}/);
 });
+test("a phone held sideways gets the top panel in one row",async()=>{
+ const {readFile}=await import("node:fs/promises"),css=await readFile(new URL("./home.css",import.meta.url),"utf8");
+ const at=css.indexOf("@media (orientation:landscape) and (max-height:600px) and (min-width:568px) and (pointer:coarse){");assert.ok(at>0);
+ const rule=css.slice(at,css.indexOf("\n}\n",at));assert.match(rule,/#home-hud:not\(\[hidden\]\)\{display:flex/);assert.match(rule,/#home-info\{flex:1;display:flex/);
+});
