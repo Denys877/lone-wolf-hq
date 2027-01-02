@@ -13,7 +13,7 @@ export const SCENE=Object.freeze({width:1024,height:1536,top:285,visible:1110,ov
 // The wolf sits on a log between the board and the fire, its backpack leans on the stump.
 export const WOLF={left:16,top:664,width:480,height:640},BAG={left:832,top:1056,width:184,height:206};
 // Light in the shape of an object, laid over the painting: [left, top, right, bottom].
-export const GLOWS=Object.freeze({guide:[108,360,324,588],map:[12,564,256,756],quests:[8,692,260,928],daily:[508,828,880,988],fire:[412,908,688,1140],"craft-0":[608,952,944,1256],"craft-1":[600,944,936,1256],"craft-2":[576,956,968,1264],"craft-3":[580,956,980,1260],hunt:[220,512,392,716],"shop-0":[768,528,1316,976],"shop-1":[748,532,1304,988],"shop-2":[768,512,1320,988],"shop-3":[760,500,1336,988],"lair-0":[376,448,772,780],"lair-1":[376,448,772,780],"lair-2":[304,316,788,756],"lair-3":[320,204,964,732],"clan-0":[768,376,988,688],"clan-1":[768,368,992,688],"clan-2":[776,384,976,692],"clan-3":[772,380,992,692]});
+export const GLOWS=Object.freeze({guide:[108,360,324,588],map:[12,564,256,756],quests:[8,692,260,928],daily:[508,828,880,988],fire:[412,908,688,1140],"craft-0":[608,952,944,1256],"craft-1":[600,944,936,1256],"craft-2":[576,956,968,1264],"craft-3":[580,956,980,1260],hunt:[220,512,392,716],"shop-0":[768,528,1316,976],"shop-1":[748,532,1304,988],"shop-2":[768,512,1320,988],"shop-3":[760,500,1336,988],"lair-0":[376,448,772,780],"lair-1":[376,448,772,780],"lair-2":[304,316,788,756],"lair-3":[256,160,992,736],"hunt-3":[198,573,298,693],"eyes-3":[214,596,282,667],"clan-0":[768,376,988,688],"clan-1":[768,368,992,688],"clan-2":[776,384,976,692],"clan-3":[772,380,992,692]});
 export const EYES=[248,552,364,672];
 // Later objects lie over earlier ones. shape cuts a box down to the object itself.
 export const SPOTS=[
@@ -57,6 +57,7 @@ const pits=Object.fromEntries(Object.entries(PITS).filter(([,p])=>p.art).map(([i
 const NIGHT=Object.freeze({id:"night",day:false,width:SCENE.width,height:SCENE.height,frame:campFrame,
  scene:stage=>"camp-"+stage,over:stage=>"camp-"+stage+"-over",side:(stage,side)=>"camp-"+stage+"-"+side,seat:true,
  wolf:box(WOLF),bag:box(BAG),eyes:EYES,spots:byId(SPOTS),glows:GLOWS,glow:name=>"glow/"+name,
+ spots3:Object.freeze({lair:{box:[288,200,976,716],at:[608,672]},hunt:{box:[196,532,364,704],at:[288,544]}}),
  fire:FIRE,cell:stage=>stage+1,pits,raise:RAISE,wind:WIND,sky:SKY,trail:TRAIL,light:[553,1029]});
 // The tall day painting keeps the objects where the night has them. Only the hut
 // stands a little higher, and there is no land beside it: a wide screen has its own.
@@ -94,8 +95,9 @@ const WIDE=Object.freeze({id:"wide",day:true,width:PAN.width,height:PAN.height,s
   hero:{box:[1088,388,1466,931],at:[1352,464],shape:[[30,0],[64,0],[66,28],[86,40],[90,66],[100,100],[0,100],[0,52],[12,30],[30,24]]},
   bag:{box:[1814,716,1970,896]}
  }),
- glows:Object.freeze({guide:[1120,96,1312,304],map:[1024,272,1264,432],quests:[1024,400,1264,608],daily:[1488,512,1856,656],fire:[1408,576,1664,784],craft:[1552,640,1872,896],hunt:[1213,235,1368,419],shop:[1728,224,2336,656],clan:[1744,112,1952,400],"lair-0":[1360,144,1744,464],"lair-1":[1360,144,1744,464],"lair-2":[1296,32,1792,464],"lair-3":[1280,0,1840,464]}),
- glow:name=>name==="hunt"||name.startsWith("pit-")||name==="eyes"?"glow/"+name:"day/glow/"+(name==="lair-0"?"lair-1":name),
+ glows:Object.freeze({guide:[1120,96,1312,304],map:[1024,272,1264,432],quests:[1024,400,1264,608],daily:[1488,512,1856,656],fire:[1408,576,1664,784],craft:[1552,640,1872,896],hunt:[1213,235,1368,419],shop:[1728,224,2336,656],clan:[1744,112,1952,400],"lair-0":[1360,144,1744,464],"lair-1":[1360,144,1744,464],"lair-2":[1296,32,1792,464],"lair-3":[1264,16,1840,464],"hunt-3":[1217,275,1296,370],"eyes-3":[1230,293,1284,349]}),
+ spots3:Object.freeze({lair:{box:[1288,40,1838,446],at:[1640,392]},hunt:{box:[1206,250,1366,414],at:[1288,264]}}),
+ glow:name=>/^(?:hunt|pit|eyes)\b/.test(name)?"glow/"+name:"day/glow/"+(name==="lair-0"?"lair-1":name),
  fire:Object.freeze({box:Object.freeze([1453,515,1634.5,726.7]),sheet:"day/fire",cells:3}),cell:()=>2,
  pits:Object.freeze({elders:[1402,564,1663,779],moon:[1402,582,1663,779]}),raise:15,
  wind:Object.freeze({box:Object.freeze([600,0,2640,460]),size:[3000,1000],sheet:"day/wind-wide",grid:[2,2],flag:[1449,70,121],haze:TALL.wind.haze,thick:1}),
@@ -106,6 +108,9 @@ export const CAMP_VIEWS=Object.freeze({night:NIGHT,tall:TALL,wide:WIDE});
 export const campView=(width,height,time=CAMP_TIME)=>time==="night"?NIGHT:width>height?WIDE:TALL;
 // Something of an object may have one picture for all stages of the lair.
 export const glowName=(view,id,stage)=>view.glows[id+"-"+stage]?id+"-"+stage:id;
+// The fortress is wider than what stood there before it: it is tapped as wide as it
+// is, and the wolves look out from the smaller wood between it and the board.
+export const spotOf=(view,id,stage)=>stage===3&&view.spots3[id]||view.spots[id];
 // What menus cover at both sides of the camp: the padding of its box.
 export function campPads(root){
  const s=root.ownerDocument?.defaultView?.getComputedStyle?.(root);

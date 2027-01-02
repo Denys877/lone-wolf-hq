@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {access,readFile,readdir} from "node:fs/promises";
-import {CAMP_TIME,CAMP_VIEWS,SPOTS,campPads,campView,followView,glowName,scenePath,windSize} from "./camp-views.mjs";
+import {CAMP_TIME,CAMP_VIEWS,SPOTS,campPads,campView,followView,glowName,scenePath,spotOf,windSize} from "./camp-views.mjs";
 import {moonPlace} from "./camp-moon.mjs";
 import {image} from "../../server/clan-empire/render-alpha.mjs";
 const {night,tall,wide}=CAMP_VIEWS,file=name=>new URL(scenePath(name),import.meta.url),inside=(v,[l,t,r,b])=>l>=0&&t>=0&&l<r&&t<b&&r<=v.width&&b<=v.height;
@@ -23,7 +23,7 @@ test("every painting of the day is here in its own size and may leave the server
  const used=new Set();
  for(const v of [tall,wide]){
   for(const n of [v.fire.sheet,v.wind.sheet,v.sky.sheet])used.add(n);
-  for(const stage of [0,1,2,3]){used.add(v.scene(stage));if(v.over(stage))used.add(v.over(stage));for(const {id} of SPOTS){const name=glowName(v,id,stage);if(v.glows[name])used.add(v.glow(name));}}
+  for(const stage of [0,1,2,3]){used.add(v.scene(stage));if(v.over(stage))used.add(v.over(stage));for(const id of [...SPOTS.map(s=>s.id),"eyes"]){const name=glowName(v,id,stage);if(v.glows[name])used.add(v.glow(name));}}
   for(const id of Object.keys(v.pits))used.add(v.glow("pit-"+id));
  }
  for(const n of used){await access(file(n));assert.ok(image.test("assets/scenes/"+n+".webp"),n);}
@@ -35,7 +35,8 @@ test("a painting of the day fills every screen, and all that can be tapped is se
   const f=v.frame(w,h,pads),[a,b]=pads,top=f.top,left=f.left,name=v.id+" "+w+"x"+h+" "+pads;
   assert.ok(left<=.01&&left+v.width*f.scale>=w-.01,"no gap at the sides "+name);
   assert.ok(top+v.height*f.scale>=h-.01&&(top<=.01||v.over(0)&&top<=400*f.scale+.01),"no gap above or below "+name);
-  for(const [id,{box:[l,t,r,bt],at}] of Object.entries(v.spots)){
+  for(const stage of [2,3])for(const {id} of SPOTS){
+   const {box:[l,t,r,bt],at}=spotOf(v,id,stage);
    const X=[l*f.scale+left,r*f.scale+left],Y=[t*f.scale+top,bt*f.scale+top],seen=[Math.min(X[1],w-b)-Math.max(X[0],a),Math.min(Y[1],h)-Math.max(Y[0],0)];
    const least=h<260?34:h<300?40:43;
    assert.ok(seen[0]>=least&&seen[1]>=least,id+" "+seen.map(Math.round)+" "+name);
@@ -55,6 +56,20 @@ test("each look has every place, and no place leaves its painting",()=>{
   for(const b of [v.wolf,v.bag,v.eyes,v.trail.box,v.fire.box,...Object.values(v.pits)])assert.ok(inside(v,b),v.id+" "+b);
   for(const stage of [0,1,2,3]){const {x,y}=moonPlace(stage,0,v.sky);assert.ok(x>v.sky.box[0]&&x<v.sky.box[2]&&y<v.sky.box[3]);assert.ok(v.cell(stage)>0&&v.cell(stage)<v.fire.cells);}
   const [l,t,r,b]=v.trail.box;for(const [id,{box}] of Object.entries(v.spots))assert.ok(box[2]<=l||box[0]>=r||box[3]<=t||box[1]>=b,v.id+": the tracks are clear of "+id);
+ }
+});
+test("the fortress is tapped as wide as it stands, and the eyes of the wolves stay off its walls",()=>{
+ const foot={night:279,tall:279,wide:1281};
+ for(const v of [night,tall,wide]){
+  for(const {id} of SPOTS)for(const stage of [0,1,2])assert.equal(spotOf(v,id,stage),v.spots[id]);
+  assert.deepEqual(Object.keys(v.spots3),["lair","hunt"]);
+  const lair=spotOf(v,"lair",3),hunt=spotOf(v,"hunt",3),now=v.spots;
+  for(const s of [lair,hunt])assert.ok(inside(v,s.box));
+  assert.ok(lair.box[2]-lair.box[0]>1.25*(now.lair.box[2]-now.lair.box[0]));assert.deepEqual(lair.at,now.lair.at);
+  for(const k of [0,1]){const n=hunt.box[k+2]-hunt.box[k];assert.ok(n>=.95*(now.hunt.box[k+2]-now.hunt.box[k]),"as easy to hit as before");}
+  // The eyes look out to the left of the wall; only the blur of their light ends past its foot.
+  const eyes=v.glows[glowName(v,"eyes",3)];assert.ok(inside(v,eyes));assert.ok((eyes[0]+eyes[2])/2<foot[v.id]&&eyes[2]-foot[v.id]<=4,v.id+" "+eyes);
+  assert.equal(glowName(v,"eyes",2),"eyes");assert.equal(glowName(v,"hunt",3),"hunt-3");assert.match(v.glow("eyes-3"),/^glow\//);
  }
 });
 test("a turned screen keeps the old painting until the new one has come",()=>{

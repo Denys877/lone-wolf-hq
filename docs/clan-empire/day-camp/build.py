@@ -6,10 +6,10 @@ R='empire/release/clan-empire-preview/assets/scenes/';D=R+'day/';os.makedirs(D+'
 def ss(a,b,x):q=np.clip((x-a)/(b-a),0,1);return q*q*(3-2*q)
 rd=lambda p:np.asarray(Image.open(p).convert('RGB'))
 def save(a,n,q,**k):Image.fromarray(np.clip(a,0,255).astype('u1')).save(D+n,quality=q,method=6,**k);print(n,a.shape[1],a.shape[0],os.path.getsize(D+n)//1024,'KB')
-over=rd('day/t-over.png');T=[np.vstack([over[400:],rd(p)[:1510]]) for p in ('day/t0.png','day/t1.png','day/t-clean1.png','day/t3.png')];Wd=[rd(f'day/w-{i}.png') for i in range(4)]
+over=rd('day/t-over.png');T=[np.vstack([over[400:],rd(p)[:1510]]) for p in ('day/t0.png','day/t1.png','day/t-clean1.png','day/t3n.png')];Wd=[rd(f'day/w-{i}.png') for i in range(3)]+[rd('day/w-3n.png')]
 want=lambda n:not ONLY or n in ONLY
 if want('art'):
-    for i in range(4):save(T[i],f'tall-{i}.webp',75,use_sharp_yuv=True);save(Wd[i],f'wide-{i}.webp',72,use_sharp_yuv=True)
+    for i in range(4):save(T[i],f'tall-{i}.webp',(75,75,75,71)[i],use_sharp_yuv=True);save(Wd[i],f'wide-{i}.webp',72,use_sharp_yuv=True)
     save(over[:400],'tall-over.webp',80)
 def sky(a,top):   # 1 = open sky
     f=a.astype('f4');b=ss(6,30,f[...,2]-f[...,1]+.25*(f[...,2]-f[...,0]))*ss(120,160,f[...,2]);w=ss(185,212,f.min(2));k=np.maximum(b,w);k=cv2.morphologyEx(k,cv2.MORPH_CLOSE,np.ones((5,5)));k=cv2.erode(k,np.ones((3,3)));k[top:]=0
@@ -48,9 +48,9 @@ def mask(shape,*polys):
 def onto(shape,png,x,y,k=1.):
     a=np.asarray(Image.open(png))[...,3];a=cv2.resize(a,None,fx=k,fy=k,interpolation=cv2.INTER_AREA);m=np.zeros(shape,'f4');h,w=a.shape;h=min(h,shape[0]-y);w=min(w,shape[1]-x);m[y:y+h,x:x+w]=a[:h,:w];return (m>128).astype('u1')
 tk=np.load('day/tmask.npz');up=lambda m:np.vstack([np.zeros((26,1024),'u1'),m[:1510]])
-Ts=up(tk['keep']);hallT=up(tk['P']);hutT=onto((1536,1024),'day/hut0.png',381,408);casT=onto((1536,1024),'day/castle1.png',281,100)
-Ws=mask((1000,3000),U(CLAN),U(POST),U(BOARD),TENT);hallW=mask((1000,3000),U(HALL),U([(752,168),(930,183),(930,292),(905,292),(862,287),(850,252),(752,238)]),U([(1126,163),(1230,140),(1300,136),(1312,170),(1205,286),(1164,292)]));hutW=onto((1000,3000),'day/hut0.png',1358,138,.94);casW=onto((1000,3000),'day/castle2.png',1283,1,.79)
-WB={'tall':(0,152,1024,680),'wide':(600,0,2640,460)};nw=np.asarray(Image.open(R+'wind.webp').convert('RGB')).astype('f4')/255
+Ts=up(tk['keep']);hallT=up(tk['P']);hutT=onto((1536,1024),'day/hut0.png',381,408);casT=onto((1536,1024),'day/castle-n.png',279,180)
+Ws=mask((1000,3000),U(CLAN),U(POST),U(BOARD),TENT);hallW=mask((1000,3000),U(HALL),U([(752,168),(930,183),(930,292),(905,292),(862,287),(850,252),(752,238)]),U([(1126,163),(1230,140),(1300,136),(1312,170),(1205,286),(1164,292)]));hutW=onto((1000,3000),'day/hut0.png',1358,138,.94);casW=onto((1000,3000),'day/castle-n.png',1281,28,.79)
+WB={'tall':(0,152,1024,680),'wide':(600,0,2640,460)};nw=np.asarray(Image.open('nighty/wind-n.png').convert('RGB')).astype('f4')/255
 def leaves(a,static,y1,y2,lim):
     f=a.astype('f4');L=ss(4,16,f[...,1]-f[...,2])*ss(26,12,f[...,0]-f[...,1])*ss(250,225,f.min(2));L=(cv2.GaussianBlur(L,(0,0),5)>.42).astype('u1');L=cv2.morphologyEx(L,cv2.MORPH_CLOSE,np.ones((15,15)));L[lim:]=0
     n,l,st,_=cv2.connectedComponentsWithStats(L);L=np.isin(l,[i for i in range(1,n) if st[i,4]>1500]).astype('u1');L=cv2.dilate(L,np.ones((9,9)))
@@ -92,4 +92,5 @@ if want('glow'):
     S=(1000,3000);B={}
     for n,p in OUT.items():B[n]=glow(mask(S,p),n)
     B['lair-0']=B['lair-1']=glow(hutW*(1-Ws),'lair-1',5);B['lair-2']=glow(mask(S,U(HOUSE)),'lair-2');c=cv2.morphologyEx(casW,cv2.MORPH_OPEN,np.ones((9,9),'u1'));B['lair-3']=glow(c*(1-Ws),'lair-3',5)
+    nk=np.load('nighty/nmask.npz')['keep'];D0=D;D=R;B['night lair-3']=glow(cv2.morphologyEx(casT,cv2.MORPH_OPEN,np.ones((9,9),'u1'))*(1-nk),'lair-3',5);D=D0
     print(B);print({f:os.path.getsize(D+'glow/'+f)//1024 for f in sorted(os.listdir(D+'glow'))})

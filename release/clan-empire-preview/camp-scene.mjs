@@ -7,7 +7,7 @@ import {mountFlame} from "./camp-flame.mjs";
 import {PITS} from "./camp-pits.mjs";
 import {mountMoon} from "./camp-moon.mjs";
 import {mountGuest} from "./camp-guest.mjs";
-import {CAMP_VIEWS,SPOTS,campPads,followView,glowName,scenePath,stageOf,windSize} from "./camp-views.mjs";
+import {CAMP_VIEWS,SPOTS,campPads,followView,glowName,scenePath,spotOf,stageOf,windSize} from "./camp-views.mjs";
 export * from "./camp-views.mjs";
 const LIT=320;
 const words={
@@ -113,7 +113,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
  }
  function shine(){const n=glows.get("fire"),{pits,glows:lit,glow}=eye.view,art=pits[pitOn];put(n,art??lit.fire);picture(n,scenePath(glow(art?"pit-"+pitOn:"fire")));}
  const spots=new Map(),hint=make("p","camp-hint",root);hint.hidden=true;hint.setAttribute("role","status");
- let t=words.ru,clans=false,world=false,badges={},place=0,timer=0,greeted=false;
+ let t=words.ru,clans=false,world=false,badges={},place=0,laid=0,timer=0,greeted=false;
  // What lights up for an object: the wolf and the backpack are pictures of their
  // own, everything else is a light over the painting.
  const lights={hero:[figure,guard],bag:[pack],moon:[moon.face],guest:[guest.trail]};
@@ -151,8 +151,9 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
   for(const n of [warmth,wish])pin(n,light);
   for(const n of [under,still])n.style.backgroundSize=flames.cells*100+"% 100%";
   lay(pitOn);
-  for(const [id,{b,badge}] of spots){cut(b,view.spots[id]);if(badge)pin(badge,view.spots[id].at);}
+  spread();
  }
+ function spread(){laid=place;for(const [id,{b,badge}] of spots){const s=spotOf(eye.view,id,place);cut(b,s);if(badge)pin(badge,s.at);}}
  // The screen was turned or resized and the painting for its new shape is here:
  // img takes the place of the old one at once, together with all that lies in it.
  let shownLast=null;
@@ -171,7 +172,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
   const {view}=eye,f=view.frame(root.clientWidth,root.clientHeight,campPads(root)),px=n=>n.toFixed(1)+"px";
   track.style.width=px(view.width*f.scale);track.style.height=px(view.height*f.scale);track.style.left=px(f.left);track.style.top=px(f.top);
   sides.frame(f);moon.frame(f);
-  for(const [id,{b}] of spots){const s=view.spots[id];if(s.wide)cut(b,f.left>=96?s.wide:s);}
+  for(const [id,{b}] of spots){const s=spotOf(view,id,place);if(s.wide)cut(b,f.left>=96?s.wide:s);}
  }
  const watch=doc.defaultView.ResizeObserver?new doc.defaultView.ResizeObserver(layout):null;
  let watching=false;
@@ -193,7 +194,8 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
  // The painting, the wolf and everything that lives in the camp.
  function paint(language,snapshot,now,state){
   const {view}=eye;
-  place=campStage(snapshot.lair);const scene=scenePath(view.scene(place));
+  place=campStage(snapshot.lair);if(laid!==place)spread();
+  const scene=scenePath(view.scene(place));
   if(back.dataset.path!==scene){const stage=place,air=wind;air.picture("s",null);picture(back,scene,img=>air.picture("s",img),()=>{moon.picture(stage);sides.at(stage);});}
   moon.show(now,language);guest.show(snapshot.wilds?.guest,state,language);picture(pack,campBag);
   for(const n of [under,still])n.style.backgroundPosition=(n===under?view.cell(place)/(view.fire.cells-1)*100:0)+"% 0";
@@ -201,7 +203,7 @@ export function mountCamp({doc,open,act=()=>{},readFire=null,time}){
   offers.show(snapshot.wilds?.flame,now,state,language,{fire:snapshot.wilds?.fire===true,meat:snapshot.materials?.meat,gold:snapshot.wallet?.gold,room:snapshot.character.maxEnergy-snapshot.character.energy});hearth.show(language);wind.show(place);
   for(const [id,n] of glows){
    if(id==="fire"){shine();continue;}
-   const name=glowName(view,id,place),at=id==="eyes"?view.eyes:view.glows[name];
+   const name=glowName(view,id,place),at=view.glows[name]??(id==="eyes"?view.eyes:null);
    if(at){put(n,at);picture(n,scenePath(view.glow(name)));}
   }
   const {form}=snapshot.character,items=campVisibleGear(snapshot.inventory?.items),crest=campCrest(form,items);
