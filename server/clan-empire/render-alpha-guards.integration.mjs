@@ -12,8 +12,9 @@ import {createRenderAlphaServer} from "./render-alpha.mjs";
 import * as probes from "./render-alpha-runtime.mjs";
 import {newLair,cleanLair} from "./lair/rules.mjs";
 import {newHome} from "./lair/map.mjs";
-import {emptyArmy,total} from "./lair/army.mjs";
-import {at,pickHome} from "../../release/clan-empire-preview/map-world.mjs";
+import {UNIT,emptyArmy,total} from "./lair/army.mjs";
+import {COUNTER,at,pickHome} from "../../release/clan-empire-preview/map-world.mjs";
+import {forecast} from "../../release/clan-empire-preview/wall-world.mjs";
 import {homeClash} from "../../release/clan-empire-preview/map-rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
 const port=Number(process.env.PG_TEST_PORT);
@@ -92,6 +93,23 @@ try{
  }
  console.log("PASS a robbed lair burns on the map of a stranger at once, one rain of two devices puts it out, the loot still comes home.");
  console.log("PASS a won raid takes gold once: "+loot.gold+" gold and "+loot.wood+" wood changed hands, the raided lair still obeys.");
+ // Wolf raiders in the real database: hired once by two devices at the same moment, then one battle counted by three requests at once.
+ {
+  const u=UNIT.raider,t4=Date.now(),row=async i=>(await owner.unsafe("select w.gold,(select quantity from clan_empire.material_stock m where m.account_id=w.account_id and m.material_id='bone') as bone from clan_empire.wallets w where account_id=$1",[ids[i]]))[0];
+  await owner.unsafe("update clan_empire.wallets set gold=5000 where account_id=$1",[ids[0]]);await owner.unsafe("insert into clan_empire.material_stock(account_id,material_id,quantity) values($1,'bone',50) on conflict(account_id,material_id) do update set quantity=50",[ids[0]]);
+  await set(0,["army"],{units:{scout:0,guard:0,fang:0},hurt:[],strike:null,train:null});await owner.unsafe("update clan_empire.characters set lair_state=lair_state||'{\"wood\":1500}'::jsonb where account_id=$1",[ids[0]]);
+  const before=[await row(0),(await lair(0)).wood],order=randomUUID(),hired=await Promise.all([act(0,"train:raider:20",order),act(0,"train:raider:20",order),act(0,"train:raider:5"),act(0,"train:fang:1")]),paid=await row(0);
+  assert.equal(hired.filter(r=>r.end).length>=1,true,JSON.stringify(hired));const n=hired[0].end?20:hired[2].end?5:0;assert.ok(n,JSON.stringify(hired));
+  assert.deepEqual([Number(before[0].gold)-Number(paid.gold),Number(before[0].bone)-Number(paid.bone)],[n*u.gold,n*u.materials.bone]);assert.equal((await lair(0)).army.train.n,n);
+  await set(0,["army"],{train:null,units:{scout:0,guard:0,fang:0,raider:60}});const saved=await lair(0);assert.equal(saved.army.units.raider,60);
+  await set(w,["map"],{shield:0,fire:0,struck:0,log:[]});await set(w,["army"],{units:{scout:0,guard:0,fang:20},hurt:[]});await owner.unsafe("update clan_empire.characters set energy=100,energy_at=clock_timestamp() where account_id=$1",[ids[0]]);
+  await set(0,["map"],{spy:null});const seen=(await act(0,"spy:"+homes[w])).spy;assert.equal(seen.fangs,100);const went=await act(0,"strike:"+homes[w]+":0.0.0.60");assert.ok(went.end,JSON.stringify(went));
+  const k=(await lair(0)).army.strike,plan=forecast([{id:"raider",n:60,attack:u.attack,defense:u.defense}],k.attack,seen);await set(0,["army","strike"],{start:t4-3*HOUR,there:t4-2*HOUR,leave:t4-2*HOUR+60000,end:t4-HOUR});
+  const g=[await gold(0),await gold(w)],again=randomUUID(),three=await Promise.all([act(0,"regroup",again),act(0,"regroup",again),act(0,"regroup"),act(w,"dust-day")]),one=three.find(r=>r.command==="regroup"),e=(await lair(w)).map.log[0];
+  assert.ok(one?.won,JSON.stringify(three));assert.deepEqual([await gold(0),await gold(w)],[g[0]+one.loot.gold,g[1]-one.loot.gold]);
+  assert.deepEqual([e.edge,e.attack,e.defense],[plan.edge,plan.force+plan.edge,seen.defense]);assert.equal(plan.edge,Math.floor(k.attack*COUNTER.more/100));assert.equal(await sum(0)+(one.dead??0),60);assert.ok((await view(0)).army.units[3].ready>0);
+ }
+ console.log("PASS wolf raiders: one order of four is paid, a battle counted once by four requests, 30 % more against fangs exactly as the page has promised.");
  // Direct access stays closed: only the owner of a squad that is home, only that lair.
  const as=(account,q,args)=>runtime.begin(async tx=>{await tx.unsafe("set local role render_alpha_hunt");await tx.unsafe("select set_config('clan_empire.alpha_account',$1,true)",[account]);return tx.unsafe(q,args);}),state=JSON.stringify((await owner.unsafe("select lair_state as s from clan_empire.characters where account_id=$1",[ids[1]]))[0].s);
  const save="select clan_empire.save_guarded_v1($1::uuid,$2::uuid,$3::jsonb)";

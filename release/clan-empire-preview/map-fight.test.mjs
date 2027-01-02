@@ -5,10 +5,11 @@ import {readFile} from "node:fs/promises";
 import {createTriumph} from "./palace-news.mjs";
 import {firstPost,postsAt} from "./fort-view.mjs";
 import {STRIKE} from "./map-world.mjs";
-import {CELLS,STAGES,TAIL,arrowsAt,blowOf,kindsOf,lengthOf,manAt,phaseOf,soundsOf,stageFight} from "./map-fight.mjs";
+import {CELLS,RAIDERS,STAGES,TAIL,arrowsAt,blowOf,createFights,kindsOf,lengthOf,manAt,phaseOf,soundsOf,stageFight,wolfOf} from "./map-fight.mjs";
 import {battleWords,createBattles,raidWon,resultOf} from "./battle-watch.mjs";
 const fight=(more={})=>({id:"a",x:1000,y:1000,start:0,dur:13000,end:13000,won:true,level:5,palace:false,side:0,atk:{kinds:kindsOf([14,8,4],7),banner:true},def:{kinds:kindsOf(null,3)},...more});
 const siege=won=>fight({palace:true,dur:32000,end:32000,won,level:10,atk:{kinds:kindsOf(null,7),banner:true},def:{kinds:["shield","spear","sword","shield","spear","bow","bow"]}});
+const raiders=(more={})=>fight({atk:{kinds:kindsOf([2,2,4,12],7),banner:true},def:{kinds:kindsOf([0,2,0,6],4)},...more});
 test("a fight lasts as long as it is worth watching",()=>{
  for(let level=1;level<=20;level++){const t=lengthOf({level,n:20});assert.ok(t>=10000&&t<=25000);}
  assert.equal(lengthOf({n:80}),20000);assert.equal(lengthOf({armies:2}),20000);assert.ok(lengthOf({palace:true})>=25000&&lengthOf({palace:true})<=40000);
@@ -17,16 +18,17 @@ test("a fight lasts as long as it is worth watching",()=>{
 });
 test("the weapons follow the warriors of the squad and tell nothing when they are secret",()=>{
  assert.deepEqual(kindsOf([0,0,5],3),["sword","sword","sword"]);assert.deepEqual(kindsOf([4,0,0],2),["bow","bow"]);assert.deepEqual(kindsOf([0,0,0],3),[]);
+ assert.deepEqual(kindsOf([0,0,0,6],3),["raider","raider","raider"]);assert.deepEqual(kindsOf([0,0,5,5],4).sort(),["raider","raider","sword","sword"]);assert.ok(!kindsOf(null,8).includes("raider"));
  assert.ok(kindsOf([0,9,0],4).every(k=>["shield","spear"].includes(k)));assert.deepEqual(kindsOf(null,3),kindsOf(null,3));
 });
 test("nobody jumps, every picture exists and the bodies keep apart in the clash",()=>{
- for(const f of [fight(),fight({won:false}),fight({won:null}),fight({def:{kinds:[]}}),siege(true),siege(false)]){
+ for(const f of [fight(),fight({won:false}),fight({won:null}),fight({def:{kinds:[]}}),siege(true),siege(false),raiders(),raiders({palace:true,dur:32000,end:32000,level:10}),raiders({won:false,side:1})]){
   const S=stageFight(f);let last=null;
   for(let t=0;t<=f.end+TAIL;t+=20){
    const all=S.men.map(m=>manAt(f,S,m,t));
    for(const [i,q] of all.entries()){
     assert.ok(Number.isFinite(q.x+q.y+q.alpha));const m=S.men[i];
-    if(m.kind!=="banner")assert.ok(CELLS[({lead:[1,0],sword:[3,2],spear:[5,4],shield:[7,6],bow:[9,8]})[m.kind][m.side]][q.frame],m.kind+q.frame);
+    if(m.kind==="raider")assert.ok(RAIDERS[m.side][wolfOf(m)*2+q.frame]);else if(m.kind!=="banner")assert.ok(CELLS[({lead:[1,0],sword:[3,2],spear:[5,4],shield:[7,6],bow:[9,8]})[m.kind][m.side]][q.frame],m.kind+q.frame);
     if(last)assert.ok(Math.hypot(q.x-last[i].x,q.y-last[i].y)<30,`${m.kind} ${m.side} jumps at ${t}: ${Math.hypot(q.x-last[i].x,q.y-last[i].y)}`);
    }
    if(t>f.dur*.45&&t<f.dur*.64)for(const [i,a] of all.entries())for(const [j,b] of all.entries())if(j>i&&!S.men[i].wall&&!S.men[j].wall)assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>34,`${i} ${j} at ${t}: ${Math.hypot(a.x-b.x,a.y-b.y)}`);
@@ -45,6 +47,25 @@ test("the losers leave, the winners raise their weapons, and the same moment is 
 });
 test("arrows fly in an arc, land and vanish, and are never many",()=>{
  for(const f of [fight(),siege(true)]){const S=stageFight(f);let seen=0;for(let t=0;t<f.end+4000;t+=50){const l=arrowsAt(f,S,t);seen+=l.length;assert.ok(l.length<=60,String(l.length));if(t<f.dur*.17)assert.equal(l.length,0);}assert.ok(seen);assert.equal(arrowsAt(f,S,f.end+3500).length,0);}
+});
+test("a raider stays the same wolf, never kneels behind a parapet and has one arrow: on the string or in the air",()=>{
+ const f=raiders(),S=stageFight(f),own=S.men.filter(m=>m.kind==="raider");assert.ok(own.some(m=>m.side)&&own.some(m=>!m.side)&&own.some(m=>m.wall)&&own.some(m=>wolfOf(m)===2));
+ for(const m of own){
+  // Everybody else holds a spear, so every arrow in the air is his.
+  const alone={...S,men:S.men.map(x=>x===m?x:{...x,kind:"spear"})},frames=new Set();let shots=0,last=null;assert.ok(!m.wall||wolfOf(m)<2);
+  for(let t=.17*f.dur;t<.68*f.dur;t+=10){
+   const q=manAt(f,S,m,t),near=arrowsAt(f,alone,t).filter(a=>a.land===null&&Math.hypot(a.x-q.x,a.y-q.y)<90);frames.add(q.frame);assert.ok(near.every(a=>a.own===true));
+   if(q.frame===0)assert.equal(near.length,0,"two arrows at "+t);if(last===0&&q.frame===1)shots++;last=q.frame;
+  }
+  assert.deepEqual([...frames].sort(),[0,1]);assert.ok(shots>=2&&arrowsAt(f,alone,.5*f.dur).length>0);
+ }
+});
+test("the picture of the raiders is fetched once and only for a fight that has them",()=>{
+ const g=new Proxy({},{get:(o,k)=>k in o?o[k]:k==="createRadialGradient"?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{o[k]=v;return true;}}),asked=[],pic={naturalWidth:1,width:1,height:1};
+ const fights=createFights({doc:{createElement:()=>({getContext:()=>g})},load:(name,done)=>{asked.push(name);if(name!=="raiders")done(pic);},army:{draw(){}}}),draw=f=>{const items=[];fights.push(items,g,f,6000,6000);for(const i of items)i.f();return items.length;};
+ draw(fight());assert.ok(!asked.includes("raiders"));
+ // Before the picture comes the archers of the barracks stand there, nobody is missing.
+ assert.ok(draw(raiders({id:"b"}))>10);draw(raiders({id:"c"}));assert.equal(asked.filter(n=>n==="raiders").length,1);
 });
 test("what is heard belongs to the moment and nothing is heard twice",()=>{
  const f=fight(),S=stageFight(f),all=[];for(let t=0;t<f.end+3000;t+=33)all.push(...soundsOf(f,S,t,t+33));
@@ -91,6 +112,7 @@ test("the fights speak all languages and their picture is served",async()=>{
  const flat=o=>Object.entries(o).flatMap(([k,v])=>Array.isArray(v)?v.map((_,i)=>k+i):[k]);for(const l of ["uk","en","fr","zh","ar"]){assert.deepEqual(flat(battleWords(l)),flat(battleWords("ru")));assert.notEqual(battleWords(l).watch,battleWords("ru").watch);}
  const b=await readFile(new URL("./assets/map/battle.webp",import.meta.url)),w=(b.readUIntLE(24,3)&0xffffff)+1,h=(b.readUIntLE(27,3)&0xffffff)+1;
  for(const [x,y,cw,ch] of CELLS.flat())assert.ok(x>=0&&y>=0&&x+cw<=w&&y+ch<=h);
+ const r=await readFile(new URL("./assets/map/raiders.webp",import.meta.url)),rw=(r.readUIntLE(24,3)&0xffffff)+1,rh=(r.readUIntLE(27,3)&0xffffff)+1;for(const [x,y,cw,ch] of RAIDERS.flat())assert.ok(x>=0&&y>=0&&x+cw<=rw&&y+ch<=rh);
 });
 test("every part of a map card is put somewhere: a part without a place broke the card of the own lair",()=>{
  const text=readFileSync(new URL("./map-view.mjs",import.meta.url),"utf8");

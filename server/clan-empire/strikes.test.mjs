@@ -3,13 +3,13 @@ import {PRICES,MOVE_CALM,GOODS,SPEED,restorePrices} from "./prices.mjs";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {newLair,lairView,cleanLair,WOOD_CAP} from "./lair/rules.mjs";
-import {emptyArmy,total} from "./lair/army.mjs";
+import {UNIT,emptyArmy,total} from "./lair/army.mjs";
 import {newHome,createMapService} from "./lair/map.mjs";
-import {applyStrikes,defenders,threatsOf,woodAtRisk} from "./lair/strikes.mjs";
+import {ROW,applyStrikes,defenders,rowSize,slim,threatsOf,woodAtRisk} from "./lair/strikes.mjs";
 import {districtRows,districtTx,freeCells,memoryOf} from "./district-fixture.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
-import {TRAPS_PER,WALL_GUARD,caught,isTrapOrder,raidForce,trapCost} from "../../release/clan-empire-preview/wall-world.mjs";
+import {TRAPS_PER,WALL_GUARD,caught,forecast,isTrapOrder,raidForce,trapCost} from "../../release/clan-empire-preview/wall-world.mjs";
 import {COSTS,settleLair} from "./lair/rules.mjs";
 import {isDustOrder} from "../../release/clan-empire-preview/dust-world.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
@@ -201,4 +201,45 @@ test("traps catch raiders before the battle, are spent, and both reports tell",a
   const y=x.players[0].lair.army.strike;y.attack=Math.ceil((spy.defense+1)*12/8);assert.equal(stronger(raidForce(y.attack,12,spy.traps),spy.defense),true);x.now=y.end;const won=await x.players[0].act("regroup");assert.deepEqual([won.won,won.wounded,won.dead,won.loot.wood<=8*8],[true,4,1,true]);
  }
  assert.deepEqual([caught(2,9),caught(3,9),caught(99,4),caught(99,0)],[0,1,4,0]);
+});
+const KINDS4=["scout","guard","fang","raider"],lineOf=u=>KINDS4.map(id=>u[id]??0).join("."),cards=u=>KINDS4.map(id=>({id,n:u[id]??0,...UNIT[id]}));
+// One raid with these warriors: the report of the defender, what the page promised, and the answer to the attacker.
+async function battle(out,home,setup={}){
+ const w=world({units:out},{wood:2000,units:home,...setup}),[a,b]=w.players;if(setup.traps)b.lair.traps=setup.traps;if(setup.wall)b.lair.levels.wall=setup.wall;
+ const {spy}=await a.act("spy:"+b.lair.map.home);await a.act(hit(b,lineOf(out)));const k=a.lair.army.strike,guess=forecast(cards(out),k.attack,spy);
+ w.now=k.end;const id=randomUUID(),back=await a.act("regroup",id);assert.deepEqual(await a.act("regroup",id),back);await assert.rejects(a.act("regroup"),/lair_unavailable/);
+ return {e:b.view().map.log[0],mine:a.view().map.log[0],back,guess,spy,k,a,b};
+}
+test("raiders count 1.30 against fangs and 1.00 against everybody else, once, on both sides",async()=>{
+ // 40 raiders are 320, and a hero without anything adds 5 % to every squad; no traps. Per cent that the raiders add:
+ const only=async home=>{const {e,k}=await battle({raider:40},home);assert.equal(k.attack,336);assert.equal(e.attack,336+(e.edge??0));return e.edge??0;};
+ assert.equal(await only({fang:20}),Math.floor(336*.3));for(const home of [{guard:20},{scout:20},{raider:20},{}])assert.equal(await only(home),0);
+ // Half of the defenders are fangs: half of the bonus.
+ assert.equal(await only({fang:10,guard:10}),Math.floor(336*.3*.5));
+ // Only the own share of the raiders grows, 160 of 360; fangs against raiders gain nothing of their own.
+ const mixed=await battle({raider:20,fang:20},{fang:20});assert.deepEqual([mixed.k.attack,mixed.e.edge,mixed.e.attack],[378,Math.floor(168*.3),378+50]);
+ const fangs=(await battle({fang:40},{raider:30})).e,plain=homeDefense(5,30*UNIT.raider.defense);assert.deepEqual([fangs.edge,fangs.attack],[undefined,420]);
+ // At home raiders shoot at the fangs that come: 30 % of what they add themselves, before the help of the lair is counted.
+ assert.equal(fangs.defense,homeDefense(5,90+27));assert.equal(fangs.held,fangs.defense-plain);assert.equal((await battle({guard:40},{raider:30})).e.held,undefined);
+});
+test("the page promises exactly what the server counts, with traps, a palisade and every mixture",async()=>{
+ const some=[{raider:40},{raider:15,fang:25},{raider:7,guard:9,scout:11},{fang:33},{raider:3,fang:1}],homes=[{fang:25},{raider:20,fang:5},{raider:31},{scout:4,guard:5,fang:6,raider:7},{guard:12}];
+ for(const out of some)for(const home of homes)for(const setup of [{},{traps:6,wall:4}]){
+  const {e,guess,spy}=await battle(out,home,setup);assert.deepEqual([e.attack,e.defense,e.won],[guess.force+guess.edge,spy.defense+guess.held,guess.force+guess.edge>spy.defense+guess.held],JSON.stringify([out,home,setup]));
+  assert.deepEqual([e.edge??0,e.held??0],[guess.edge,guess.held]);
+ }
+});
+test("a beaten attacker does not learn from the report what stood in the lair, and nobody is lost or doubled",async()=>{
+ const lost=await battle({raider:20},{fang:60});assert.equal(lost.e.won,false);assert.ok(lost.e.edge>0);assert.deepEqual([lost.back.edge,lost.mine.edge,lost.mine.attack,lost.mine.defense],[undefined,undefined,undefined,undefined]);
+ const won=await battle({raider:60},{fang:10});assert.ok(won.e.edge>0);assert.deepEqual([won.e.won,won.mine.edge],[true,won.e.edge]);
+ for(const r of [lost,won]){const all=[r.a.lair.army.units,...r.a.lair.army.hurt.map(h=>h.units)].reduce((n,u)=>n+total(u),0)+(r.back.dead??0);assert.equal(all,r===lost?20:60);}
+ // One raid, one report, one payment. Requests at the same moment are in render-alpha-guards.integration.mjs, with the locks of the real database.
+ const w=world({units:{raider:30}},{wood:2000,units:{fang:5}}),[a,b]=w.players;await a.act(hit(b,"0.0.0.30"));await assert.rejects(a.act(hit(b,"0.0.0.30")),/lair_unavailable/);
+ w.now=a.lair.army.strike.end;const gold=a.gold,done=await a.act("regroup");for(const p of [a,b])await assert.rejects(p.act("regroup"),/lair_unavailable/);assert.equal(b.view().map.log.length,1);assert.equal(a.gold-gold,done.loot.gold);
+});
+test("a row that is nearly full drops its oldest battles and nothing else",()=>{
+ const units={scout:90,guard:90,fang:90,raider:90},entry=i=>({at:T-i*HOUR,name:"Длинное Имя Волка 20",in:true,won:true,wood:1128,foes:120,attack:1234,defense:1234,gold:1128,hurt:45,traps:10,help:99,edge:120,held:120});
+ const small={...newLair(T),army:warriors({raider:9}),map:{...newHome(cells[0]),log:Array.from({length:8},(_,i)=>entry(i))}};assert.equal(slim(small),small);assert.equal(slim(newLair(T)).map,undefined);
+ const full={...small,army:{...small.army,hurt:Array.from({length:6},()=>({units,from:T,until:T+HOUR})),parts:Array.from({length:5},()=>({units,hurt:units,start:T,end:T,until:T}))},map:{...small.map,pendingRaids:{[T]:entry(0)}}},kept=slim(full);
+ assert.ok(rowSize(full)>4096);assert.ok(rowSize(kept)<=ROW&&kept.map.log.length>=1&&kept.map.log.length<8);assert.equal(kept.map.log[0].at,T);assert.deepEqual({...kept,map:{...kept.map,log:full.map.log}},full);
 });

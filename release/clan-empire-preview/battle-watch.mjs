@@ -4,6 +4,7 @@ import {crestNode} from "./clan-view.mjs";
 import {FORMS} from "./appearance.mjs";
 import {portrait} from "./players-world.mjs";
 import {duration} from "./lair-view.mjs";
+import {rangeNames} from "./army-view.mjs";
 import {showing} from "./map-squads.mjs";
 import {castle,heart,palace} from "./map-ground.mjs";
 import {lookOf} from "./map-homes.mjs";
@@ -134,8 +135,8 @@ export function reportCard({doc,add,button,language,t,e,snapshot,crests,again}){
  const w=battleWords(language),won=e.in?!e.won:e.won;add("h2",(won?"🏆 ":"💢 ")+(e.in?e.won?w.fell:w.held:e.won?w.won:w.lost),"fight-title "+(won?"won":"lost"));
  const vs=add("div",undefined,"fight-sides"),me={name:snapshot.character.nickname,me:true,crest:crests.mine},foe={name:e.name,crest:crests.of(e.name)},n=e.in?e.foes:e.n;
  sideRow({doc,add,to:vs,label:w.from,s:e.in?{...foe,n}:{...me,n},w,snapshot});sideRow({doc,add,to:vs,label:w.to,s:e.in?me:foe,w,snapshot});
- const list=add("dl",undefined,"fight-facts"),fact=(icon,name,value)=>{if(value===undefined||value===null)return;const row=add("div",undefined,"",list);add("dt",icon+" "+name,"",row);add("dd",String(value),"",row);};
- if(e.in&&e.foes){fact("⚔️",w.attack,e.attack);fact("🛡",w.defense,e.defense);}
+ const list=add("dl",undefined,"fight-facts"),fact=(icon,name,value)=>{if(value===undefined||value===null)return;const row=add("div",undefined,"",list);add("dt",icon+" "+name,"",row);add("dd",String(value),"",row);},rangers=n=>{if(n)fact("🏹",rangeNames(language)[2],"+"+n);};
+ if(e.in&&e.foes){fact("⚔️",w.attack,e.attack);rangers(e.edge);fact("🛡",w.defense,e.defense);rangers(e.held);}else rangers(e.edge);
  if(!e.away){fact("🩹",w.hurt,e.hurt);if(!e.in)fact("☠️",w.dead,e.dead??0);if(e.traps)fact("🪤",w.traps,e.traps);if(e.help)fact("🤝",w.help,e.help);
   const sign=e.in?"−":"+";if(e.gold)fact("💰",w.gold,sign+e.gold);if(e.wood)fact("🪵",w.wood,sign+e.wood);if(!e.gold&&!e.wood&&e.wood!==undefined)fact("🎒",w.none,"0");}
  const line=add("p","","world-facts");if(e.away)add("p",w.later,"march-note");

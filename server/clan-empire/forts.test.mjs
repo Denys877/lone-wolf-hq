@@ -3,14 +3,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {newLair,cleanLair,lairView} from "./lair/rules.mjs";
-import {emptyArmy,headcount} from "./lair/army.mjs";
+import {UNIT,emptyArmy,headcount,squadPower} from "./lair/army.mjs";
 import {NO_FORTS,districtRows,districtTx,freeCells,memoryOf} from "./district-fixture.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {createMapService} from "./lair/map.mjs";
 import {heraldsOf,newsOf,clanForts,fortWorld,fortsView,guardsOf,settleForts} from "./lair/forts.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
 import {validateLair} from "../../release/clan-empire-preview/lair-view.mjs";
-import {FORT,FORTS,FORT_PRIZE,fortWalk,gatherings,isForts,landOf,siegeHurt} from "../../release/clan-empire-preview/fort-world.mjs";
+import {FORT,FORTS,FORT_PRIZE,fortWalk,gatherings,isForts,landOf,siegeForecast,siegeHurt} from "../../release/clan-empire-preview/fort-world.mjs";
 import {PALACE,BOSS_SPOTS,bossCell,bossCells,at,SECTORS,SIZE,blockOf,fitHome,canLive,groundOf,placesAt,marchOffer,leftToday,zone} from "../../release/clan-empire-preview/map-world.mjs";
 const T=1800000000000,HOUR=3600000,MINUTE=60000,cells=freeCells(),A=randomUUID(),B=randomUUID();
 // Everything the database keeps; players only through the real service.
@@ -328,7 +328,7 @@ test("who stands in the palace is known to its clan and to paid scouts only",asy
  // The price must be the one the page has shown, and it is paid once for one answer.
  for(const bad of ["fort-spy:"+(FORT.scout-1),"fort-spy:0"])await assert.rejects(b.act(bad),/lair_unavailable/,bad);for(const bad of ["fort-spy","fort-spy:025","fort-spy:25:1","fort-spy:-25"])await assert.rejects(b.act(bad),/invalid_request/,bad);
  assert.equal(b.crystals,60);const id=randomUUID(),paid=await b.act("fort-spy:"+FORT.scout,id);assert.deepEqual(await b.act("fort-spy:"+FORT.scout,id),paid);assert.equal(b.crystals,60-FORT.scout);
- const shown=validateLair(lairView(b.lair,w.now,1,undefined,undefined,{map:true,threats:[]})).map.scout,real=a.view().list[0].squads;assert.deepEqual(shown,{at:w.now,clan:"Серые",n:1,wolves:40,defense:real[0].defense});
+ const shown=validateLair(lairView(b.lair,w.now,1,undefined,undefined,{map:true,threats:[]})).map.scout,real=a.view().list[0].squads;assert.deepEqual(shown,{at:w.now,clan:"Серые",n:1,wolves:40,defense:real[0].defense,fangs:50});
  // A later look costs again and sees the help that has come.
  w.now=help;await b.act("fort-spy:"+FORT.scout);assert.deepEqual([b.lair.map.scout.n,b.lair.map.scout.wolves,b.crystals],[2,60,60-2*FORT.scout]);
  const before=JSON.stringify(b.lair);await assert.rejects(b.act("fort-spy:"+FORT.scout),/insufficient_crystals/);assert.equal(JSON.stringify(b.lair),before);
@@ -342,5 +342,21 @@ test("the card of the palace counts with what the scouts saw until the palace ch
  const {oddsText,scoutOf}=await import("../../release/clan-empire-preview/fort-view.mjs"),f={owner:{name:"Reds"},log:[{at:5,won:true},{at:20,won:false}]},seen={at:10,clan:"Reds",n:1,wolves:5,defense:300};
  assert.equal(scoutOf(f,seen),seen);assert.equal(scoutOf({...f,log:[{at:11,won:true}]},seen),null);assert.equal(scoutOf({...f,owner:{name:"Blues"}},seen),null);assert.equal(scoutOf({...f,owner:null},seen),null);assert.equal(scoutOf(f,undefined),null);
  assert.match(oddsText("ru",200,300,101),/200 \+ 101 = 301 · 🛡 300 · сил хватит/);assert.match(oddsText("ru",300,300),/300 · 🛡 300 · сил мало/);
+ // The raiders are shown apart, on both sides; without them the line stays as it was.
+ assert.match(oddsText("ru",357,192,0,67),/⚔️ 357 \+ 🏹 67 = 424 · 🛡 192 · сил хватит/);assert.match(oddsText("ru",300,290,0,0,20),/🛡 290 \+ 🏹 20 = 310 · сил мало/);assert.doesNotMatch(oddsText("ru",300,290),/🏹/);
  for(const l of ["ru","uk","en","fr","zh","ar"])assert.match(oddsText(l,300),/🛡 \? · \S/u);
+});
+test("raiders against the fangs of a palace: one army, the share of fangs, the same count as on the page",async()=>{
+ const pack=(p,units)=>{p.lair.army.units={scout:0,guard:0,fang:0,...units};},rows=u=>["scout","guard","fang","raider"].map(id=>({id,n:u[id]??0,...UNIT[id]}));
+ for(const [inside,outside,mate] of [[{fang:40},{raider:60},null],[{fang:20,guard:20},{raider:60},null],[{guard:40},{raider:60},null],[{fang:40},{raider:40},{raider:30}],[{raider:60},{fang:60},null],[{raider:40,fang:20},{fang:40,raider:20},{fang:30}]]){
+  const w=world([A,B,B]),[a,b,c]=w.players,line=u=>["scout","guard","fang","raider"].map(id=>u[id]??0).join(".");for(const [p,u] of [[a,inside],[b,outside],[c,mate]])if(u)pack(p,u);
+  await a.act("fort-send:1:"+line(inside));a.arrive();w.now+=FORT.truce;const spy=await b.act("fort-spy:"+FORT.scout),scout=validateLair(lairView(b.lair,w.now,1,undefined,undefined,{map:true,threats:[]})).map.scout;assert.ok(spy);
+  if(mate)await c.act("fort-send:1:"+line(mate));const coming=b.view().list[0].coming,own=squadPower(b.lair.army.units,{attack:5,defense:0}).attack,guess=siegeForecast(rows(outside),own,coming,scout);
+  await b.act("fort-send:1:"+line(outside));w.now=Math.max(b.lair.army.fort.there,c.lair.army.fort?.there??0)+FORT.join;
+  const e=b.view().list[0].log[0],r=e.report,mine=a.view().list[0].log[0].report;assert.ok(isForts(b.view())&&isForts(a.view()));
+  assert.deepEqual([mine.edge??0,mine.held??0],[guess.edge,guess.held]);assert.equal(mine.a,own+coming.reduce((n,s)=>n+s.attack,0)+guess.edge);assert.equal(mine.d,scout.defense+guess.held);assert.equal(e.won,mine.a>mine.d);
+  // Beaten attackers learn neither the defense nor what it was made of.
+  if(!e.won){assert.deepEqual([r.hidden,r.d,r.held,r.edge],[true,undefined,undefined,undefined]);assert.equal(r.a,mine.a-guess.edge);}else assert.deepEqual([r.edge??0,r.held??0],[guess.edge,guess.held]);
+  const fangs=(inside.fang??0)/Object.values(inside).reduce((n,x)=>n+x,0);if(!mate&&outside.raider===60)assert.equal(guess.edge,Math.floor(own*.3*fangs));
+ }
 });

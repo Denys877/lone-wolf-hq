@@ -228,6 +228,16 @@ export const GUARD=Object.freeze({most:3});
 export const helpedDefense=(own,help)=>own+Math.min(own,help);
 // No luck between wolves: whoever attacks a lair or the palace wins only when stronger. Equal strength holds the walls.
 export const stronger=(attack,defense)=>attack>defense;
+// Wolf raiders are archers against the fangs: their own share of the strength of a squad counts COUNTER.more per cent
+// more, only as far as the other side consists of fangs, and once. units: [{id,n,attack,defense}], power: the strength
+// of the whole squad with the hero in it; share: whole per cent of fangs among those they meet; opens: the barracks they need.
+export const COUNTER=Object.freeze({by:"raider",foe:"fang",more:30,opens:3});
+export const counterFull=(units,key,power)=>{
+ const sum=list=>list.reduce((n,u)=>n+u.n*u[key],0),own=sum(units.filter(u=>u.id===COUNTER.by));
+ return own?Math.floor(Math.floor(power*own/sum(units))*COUNTER.more/100):0;
+};
+export const counterAt=(full,share)=>Math.floor(full*share/100);
+export const shareOf=(n,all)=>all>0?Math.floor(n*100/all+1e-9):0;
 // Share of an attacking squad that is wounded, and share of those wounded that die.
 // Only an attack the player has started kills: never a defence, a hunt or a raid in the woods.
 export const HURT=Object.freeze({won:.15,lost:.4}),DEATH=Object.freeze({won:.25,lost:.5});
@@ -237,8 +247,9 @@ export const strikeGold=(level,left)=>Math.min(left,15*level);
 // A quarter of the storehouse is always safe, and a raid takes three tenths of the rest.
 export const exposedWood=(wood,cap)=>Math.floor(Math.max(0,wood-Math.floor(cap/4))*.3);
 export const strikeLoad=carry=>carry*4;
-// What the scouts saw: warriors at home, defense and wood within reach.
-export const isSpy=s=>s!==null&&typeof s==="object"&&isCell(s.home)&&Array.isArray(s.units)&&s.units.length===3&&[s.at,s.level,s.defense,s.wood,s.wall??0,s.traps??0,s.help??0,...s.units].every(n=>Number.isSafeInteger(n)&&n>=0);
+// What the scouts saw: warriors at home, defense and wood within reach; fangs: their share of the defenders in per cent,
+// more: what raiders among the defenders would add against nothing but fangs.
+export const isSpy=s=>s!==null&&typeof s==="object"&&isCell(s.home)&&Array.isArray(s.units)&&[3,4].includes(s.units.length)&&[s.at,s.level,s.defense,s.wood,s.wall??0,s.traps??0,s.help??0,s.fangs??0,s.more??0,...s.units].every(n=>Number.isSafeInteger(n)&&n>=0);
 // The world boss: one shared health for everybody, on a timetable of its own.
 // It wakes every second day at 06:00 UTC, stays for 36 hours and rests a night.
 // Health falls through five stages, so few hunters earn a part and many earn all.

@@ -1,5 +1,5 @@
 import {wolfName} from "./map-world.mjs";
-import {FORT,FORT_PRIZE,fortOf,fortWalk,gatherings} from "./fort-world.mjs";
+import {FORT,FORT_PRIZE,fortOf,fortWalk,gatherings,siegeForecast} from "./fort-world.mjs";
 import {MIN_MARCH,fallen,stronger} from "./map-world.mjs";
 import {crestNode} from "./clan-view.mjs";
 import {duration} from "./lair-view.mjs";
@@ -93,10 +93,11 @@ export function firstPost(list,now){
  const rank=({own,me})=>{const phase=me?.phase??(own.there>now?"going":"in"),at=me?.at??own.there;return phase==="back"?at<=now?0:2:phase==="going"&&(at>now||me?.till>now)?1:3;};
  return [...list].sort((a,b)=>rank(a)-rank(b)||(a.me?.at??a.own.there)-(b.me?.at??b.own.there))[0]??null;
 }
-// Strength against strength, for the palace and for a raid on a lair. foe: undefined while nobody has scouted it.
-export function oddsText(language,own,foe,mates=0){
- const w=fortWords(language),all=own+mates;
- return "⚔️ "+(mates?own+" + "+mates+" = ":"")+all+" · 🛡 "+(foe===undefined?"? · "+w.blind:foe+" · "+(stronger(all,foe)?w.enough:w.weak));
+// Strength against strength, for the palace and for a raid on a lair. foe: undefined while nobody has scouted it;
+// edge and held: what raiders on either side add against the fangs they meet.
+export function oddsText(language,own,foe,mates=0,edge=0,held=0){
+ const w=fortWords(language),all=own+mates+edge,parts=[own,...(mates?[mates]:[]),...(edge?["🏹 "+edge]:[])];
+ return "⚔️ "+parts.join(" + ")+(parts.length>1?" = "+all:"")+" · 🛡 "+(foe===undefined?"? · "+w.blind:foe+(held?" + 🏹 "+held+" = "+(foe+held):"")+" · "+(stronger(all,foe+held)?w.enough:w.weak));
 }
 // What the scouts saw counts until somebody else takes the palace.
 export const scoutOf=(f,scout)=>scout&&f.owner&&f.owner.name===scout.clan&&!f.log.some(e=>e.won&&e.at>scout.at)?scout:null;
@@ -127,7 +128,7 @@ export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,fort
  if(inside.length){
    const own=inside.map(p=>p.own).find(k=>k.n>MIN_MARCH),all=own?.n??0,power=f.squads.find(s=>s.me&&(s.w??0)===(own?.w??0))?.defense??0;
    if(own?.units&&(army.parts??[]).length<5)button(w.part+"…",()=>{
-    const units=army.units.map((u,i)=>({...u,ready:own.units[i]})),sum=n=>units.reduce((s,u)=>s+n(u)*u.defense,0);
+    const units=army.units.map((u,i)=>({...u,ready:own.units[i]??0})),sum=n=>units.reduce((s,u)=>s+n(u)*u.defense,0);
     openLeave(doc,units,{language,title:w.part,least:MIN_MARCH,leave:order=>run("fort-part:"+order),
      note:count=>all-units.reduce((n,u)=>n+count(u.id),0)<MIN_MARCH?w.least+": "+MIN_MARCH+".":w.keep+" "+Math.floor(power*sum(u=>u.ready-count(u.id))/sum(u=>u.ready))+". "+w.back[0].toUpperCase()+w.back.slice(1)+" "+duration(own.there-own.start,t)+"."});
    },busy);
@@ -146,8 +147,9 @@ export function fortCard({doc,add,button,sliders,language,t,now,busy,fort:f,fort
    const n=team.show(),power=team.power(army.bonus),tired=energy<FORT.energy,shut=!mine&&f.truce>now+road;
    if(risk){
     // The whole army that will stand at the walls with this squad, against everybody inside.
-    const me={there:now+road},mates=gatherings([...f.coming.filter(s=>s.clan?.mine&&s.attack),me]).find(g=>g.includes(me)).reduce((n,s)=>n+(s.attack??0),0),foe=f.hidden?known?.defense:f.owner?f.squads.reduce((n,s)=>n+s.defense,0):f.guards;
-    odds.textContent=oddsText(language,power.attack,foe,mates);
+    const me={there:now+road},pack=gatherings([...f.coming.filter(s=>s.clan?.mine&&s.attack),me]).find(g=>g.includes(me)),mates=pack.reduce((n,s)=>n+(s.attack??0),0),foe=f.hidden?known?.defense:f.owner?f.squads.reduce((n,s)=>n+s.defense,0):f.guards;
+    const {edge,held}=siegeForecast(team.rows(),power.attack,pack,known);
+    odds.textContent=oddsText(language,power.attack,foe,mates,edge,held);
     risk.textContent="☠️ "+w.risk+": "+fallen(Math.floor(n*FORT.hurt.lost/100),false)+".";
    }
    facts.textContent=w.way+" "+duration(road,t)+(mine?" · "+w.power+" "+power.defense:"")+" · "+w.energy+" −"+FORT.energy;

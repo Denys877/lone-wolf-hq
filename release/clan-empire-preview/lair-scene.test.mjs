@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {access,readFile,readdir} from "node:fs/promises";
-import {sceneMarkup,sceneNode,lights,matter,growth,ART,HITS,LEADERS,OPEN,PLACES,PLOTS,SCENE,SIZE,STONE,WORLD} from "./lair-scene.mjs";
+import {archers,sceneMarkup,sceneNode,lights,matter,growth,ART,HITS,LEADERS,OPEN,PLACES,PLOTS,SCENE,SIZE,STONE,WORLD} from "./lair-scene.mjs";
 import {renderArmy,armyMessage} from "./army-view.mjs";
 const pictures=s=>[...s.matchAll(/href="\.\/([^"]+)"(?: x="([^"]+)" y="([^"]+)")? width="([^"]+)" height="([^"]+)"/g)];
 const whole={den:3,sawmill:1,store:1,barracks:1,wall:1,market:1};
@@ -31,6 +31,8 @@ test("the yard by night is the same yard under another light: same places, a twi
   assert.equal(warm,(den?other?3:2:0)+(other?3:0)+(other>2?1:0)+(other===1?1:0),`den ${den}, other ${other}`);
  }
  for(const href of used){const twin="assets/hall/night/"+href.split("/").pop();assert.match(twin,image);assert.deepEqual(...(await Promise.all([href,twin].map(f=>readFile(new URL("./"+f,import.meta.url))))).map(size).reduce((p,s)=>[...p,s],[]),href);}
+ // The raiders on the range are not a part of the painting: character.css lays them over it, by day and by night.
+ used.add("assets/hall/archers.webp");for(const f of ["assets/hall/archers.webp","assets/hall/night/archers.webp","assets/hall/raider.webp"])assert.match(f,image);
  assert.deepEqual((await readdir(new URL("./assets/hall/night/",import.meta.url))).sort(),[...used].map(f=>f.split("/").pop()).sort());
  // The yard follows the camp: one choice for both.
  const screen=await readFile(new URL("./lair-screen.mjs",import.meta.url),"utf8");assert.match(screen,/import \{campTime\} from "\.\/camp-time\.mjs"/);assert.match(screen,/ward,campTime\(\)\)/);
@@ -127,4 +129,8 @@ test("the infirmary offers a feather for all groups only while healing",async()=
  renderWard(kit,{...options,now:7200000});
  assert.deepEqual(buttons,[["🪶 Перо ворона −1 ч · ×2","haste:feather:7200000"]]);
  assert.match(armyMessage({haste:"feather"},"ru"),/Лечение/);
+});
+test("raiders at home practise on the range: none without raiders, never more than two, inside the walls of the range",()=>{
+ assert.deepEqual([0,1,9,10,200].map(n=>archers(n).length),[0,1,1,2,2]);
+ const [x,y,w,h]=ART["range-wood"];for(const {at:[a,b,c,d],to,k} of archers(50)){assert.ok(a>=x&&b>=y&&a+c<=x+w&&b+d<=y+h);assert.ok([0,1].includes(k)&&to.every(Number.isFinite));}
 });

@@ -1,11 +1,12 @@
 import {DUST_IDS,dustDuration} from "./dust-world.mjs";
 import {all,words,icons,lairKit,duration,woodRate} from "./lair-view.mjs";
-import {renderArmy,armyMessage,showTab} from "./army-view.mjs";
+import {renderArmy,renderRange,armyMessage} from "./army-view.mjs";
 import {renderWard,wardWords} from "./ward-view.mjs";
 import {boughtText,rainOffer,restoreOffers,serviceWords} from "./services.mjs";
 import {marketMessage,renderMarket} from "./market-view.mjs";
 import {campTime} from "./camp-time.mjs";
-import {sceneNode,lights,OPEN,HITS,PLOTS,WORLD} from "./lair-scene.mjs";
+import {sceneNode,lights,archers,OPEN,HITS,PLOTS,WORLD} from "./lair-scene.mjs";
+import {COUNTER} from "./map-world.mjs";
 // The lair screen: a drawn scene with one button per building, and the card
 // of the chosen building below it. Rules and prices come from the server.
 const chosen=new WeakMap(),places=new WeakMap(),holds=new WeakMap(),seen=new WeakMap();
@@ -60,7 +61,7 @@ export function renderLair(root,options){
  const text=boughtText(r,language)||marketMessage(r,language,t)||(r?.command==="found"?t.founded+(r.welcome?" 🎁 +"+r.welcome+" 💰":""):r?.command==="rest"?t.healed+(r.healed?" ❤️ +"+r.healed:"")+(r.energy?" ⚡ +"+r.energy:""):r?.command?.startsWith?.("speed:")?t.hurried+" "+r.crystals:armyMessage(r,language)||(r?.command==="dust-day"?t.got:r?.command?.startsWith?.("dust:")?t.sped:r?.command?.startsWith?.("traps:")?t.trapSet:r?.command?.startsWith?.("build:")?t.started:""));
  if(kit.error||text)status(kit.error||text);
  const levels=l.founded?{...Object.fromEntries(l.buildings.map(b=>[b.id,b.level])),barracks:a?.barracks.level??0,...(l.wall?{wall:l.wall.level}:{}),...(l.market?{market:l.market.level}:{})}:{den:0,sawmill:0,store:0,barracks:0};
- const ready=a?a.units.reduce((n,u)=>n+u.ready,0):0;
+ const raiders=a?.units.find(u=>u.id===COUNTER.by)?.ready??0,ready=a?a.units.reduce((n,u)=>n+u.ready,0)-raiders:0;
  if(l.founded){
   const top=add("p",undefined,"lair-stock");
   add("span","💰 "+snapshot.wallet.gold,"lair-gold",top);
@@ -78,9 +79,14 @@ export function renderLair(root,options){
  const place=(id,cls=id)=>{const b=lay(add("button",undefined,"lair-spot lair-spot-"+cls,land),HITS[id]);b.type="button";b.dataset.key="spot:"+id;return b;};
  land.prepend(sceneNode(root,levels,ready,(a?.leaders??[]).filter(x=>x.hired&&a.raid?.lead!==x.id).map(x=>x.id),ward,campTime()));
  for(const [x,y,w] of lights(levels)){const n=lay(add("span",undefined,"lair-fire",land),[x-w/2,y-w/2,w,w]);n.setAttribute("aria-hidden","true");}
+ // Raiders at home practise on the range. The clock sets the moment of the shot: a redraw does not start it anew.
+ if(levels.barracks)for(const [i,{at,to,k,flip}] of archers(raiders).entries()){
+  const n=lay(add("span",undefined,"lair-archer"+(k?" lair-knee":"")+(flip?" lair-flip":""),land),at);n.setAttribute("aria-hidden","true");n.style.setProperty("--wait",-((Date.now()+i*2300)%5000)+"ms");
+  n.style.setProperty("--x",to[0]+"%");n.style.setProperty("--y",to[1]+"%");for(const c of ["aim","shot","fly"])add("i",undefined,c,n);
+ }
  if(!l.founded){add("p",t.intro);button(t.found,"found",false);done();return;}
  const buildings=[...l.buildings,...(a?[a.barracks]:[]),...(l.wall?[l.wall]:[]),...(l.market?[l.market]:[])];
- let open=buildings.some(b=>b.id===chosen.get(root))||ward&&chosen.get(root)==="ward"||PLOTS.includes(chosen.get(root))?chosen.get(root):null;
+ let open=buildings.some(b=>b.id===chosen.get(root))||ward&&chosen.get(root)==="ward"||levels.barracks>0&&chosen.get(root)==="range"||PLOTS.includes(chosen.get(root))?chosen.get(root):null;
  const press=id=>{
   chosen.set(root,open===id?null:id);renderLair(root,options);
   root.querySelector(".lair-detail")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});
@@ -91,23 +97,29 @@ export function renderLair(root,options){
   add("span",names[2],"",add("span",undefined,"lair-label",spot));spot.onclick=()=>press(id);
  }
  if(options.onClan){const spot=place("club");add("span",names[0],"",add("span",undefined,"lair-label",spot));spot.onclick=options.onClan;}
- // The range trains the warriors of the barracks: the same card, opened on the hiring.
- if(a){const spot=place("range");add("span",names[1],"",add("span",undefined,"lair-label",spot));spot.onclick=()=>{showTab(root,"hire");open=null;press("barracks");};}
+ const clock=(spot,label,start,end)=>{
+  const box=add("span",undefined,"lair-timer",spot),left=end-now;
+  add("span",label+" "+(left>0?duration(left,t):"✓"),"",box);
+  if(left>0){const p=add("progress",undefined,"",box);p.max=Math.max(1,end-start);p.value=Math.max(0,now-start);p.setAttribute("aria-hidden","true");}
+ };
+ // The range trains the wolf raiders. Before the barracks it is only an outline and leads to them.
+ const archery=a?.train?.unit===COUNTER.by;
+ if(a){
+  const spot=place("range"),on=levels.barracks>0;spot.setAttribute("aria-expanded",String(open==="range"));
+  if(archery)clock(spot,"🏹 "+t.training,a.train.start,a.train.end);
+  add("span",names[1],"",add("span",undefined,"lair-label",spot));spot.onclick=()=>press(on?"range":"barracks");
+ }
  for(const b of buildings){
   const i=all.indexOf(b.id),spot=place(b.id);
   spot.setAttribute("aria-expanded",String(open===b.id));
-  const timer=(label,start,end)=>{
-   const box=add("span",undefined,"lair-timer",spot),left=end-now;
-   add("span",label+" "+(left>0?duration(left,t):"✓"),"",box);
-   if(left>0){const p=add("progress",undefined,"",box);p.max=Math.max(1,end-start);p.value=Math.max(0,now-start);p.setAttribute("aria-hidden","true");}
-  };
+  const timer=(...p)=>clock(spot,...p);
   const work=[l.build,l.second].find(x=>x?.id===b.id);
   if(work)timer("🔨",work.start,work.end);
   else if(b.id==="wall"&&b.traps)add("span","🪤 "+b.traps+" / "+b.room,"lair-timer",spot);
   else if(b.id==="market"&&b.due)add("span","📦 "+b.due,"lair-timer lair-home",spot);
   else if(b.id==="barracks"&&a.raid&&a.raid.end<=now)add("span","🐾 "+t.home,"lair-timer lair-home",spot);
   else if(b.id==="barracks"&&a.raid)timer("🐾 "+t.away,a.raid.start,a.raid.end);
-  else if(b.id==="barracks"&&a.train)timer("⚔️ "+t.training,a.train.start,a.train.end);
+  else if(b.id==="barracks"&&a.train&&!archery)timer("⚔️ "+t.training,a.train.start,a.train.end);
   const label=add("span",undefined,"lair-label",spot);
   if(b.next&&!b.block&&kit.affordable(b.next))add("span","⬆","lair-up",label);
   add("span",b.level||work||b.id==="wall"?t.names[i]:t.plot+": "+t.names[i],"",label);
@@ -128,6 +140,7 @@ export function renderLair(root,options){
  const shut=add("button","✕","lair-close",detail);shut.type="button";shut.dataset.key="close";shut.setAttribute("aria-label",t.close);
  shut.onclick=()=>{chosen.set(root,null);renderLair(root,options);};
  if(PLOTS.includes(open)){const card=inner.add("article",undefined,"lair-card");inner.add("h3","🧱 "+names[3],"",card);inner.add("p",names[4],"",card);done();return;}
+ if(open==="range"){renderRange(inner,options);done();return;}
  if(open==="ward"){renderWard(kit,{...options,ward:a.ward,doc});done();return;}
  if(open==="barracks"&&[l.build,l.second].some(x=>x?.id==="barracks"))inner.construction();
  if(open==="barracks")renderArmy(inner,root,options,()=>renderLair(root,options));

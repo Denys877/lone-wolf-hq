@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
-import {MIN_SQUAD,UNITS,bury,squadPower,total,wound} from "./army.mjs";
+import {MIN_SQUAD,bury,countOf,counterIn,holds,isSquad as isUnits,squadPower,total,without,wound} from "./army.mjs";
 import {FORT,FORTS,FORT_PRIZE,FORT_WHY,gatherings,siegeHurt} from "../../../release/clan-empire-preview/fort-world.mjs";
-import {fallen,isCell,stronger} from "../../../release/clan-empire-preview/map-world.mjs";
+import {COUNTER,counterAt,shareOf,fallen,isCell,stronger} from "../../../release/clan-empire-preview/map-world.mjs";
 // The palace is shared by everybody and saved in the first of four rows; the other
 // three held strongholds before it and stay empty. Nothing runs
 // on a timer: whoever acts next first counts, in the order of arrival, all the
@@ -17,7 +17,7 @@ import {fallen,isCell,stronger} from "../../../release/clan-empire-preview/map-w
 export const FORTS_SQL="select clan_empire.read_forts_v1($1::text,$2::text) as forts";
 const HOUR=3600000,LOG=8,NAMED=12;
 const whole=n=>Number.isSafeInteger(n)&&n>=0,plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v),text=v=>typeof v==="string";
-const units=u=>plain(u)&&UNITS.every(id=>whole(u[id]))&&total(u)>0;
+const units=u=>isUnits(u)&&total(u)>0;
 const isSquad=s=>plain(s)&&[s.k,s.c,s.n].every(text)&&isCell(s.h)&&units(s.u)&&[s.a,s.d,s.start,s.there,s.r,s.f,s.road??0,s.b??0].every(whole)&&s.start<=s.there&&s.r>0;
 const isGone=g=>plain(g)&&[g.k,g.n].every(text)&&isCell(g.h)&&[g.at,g.road,g.hurt].every(whole)&&g.hurt<=100&&FORT_WHY.includes(g.why);
 const fresh=()=>({palace:true,clan:null,since:0,paid:0,truce:0,tired:0,squads:[],coming:[],gone:[],log:[]});
@@ -40,6 +40,9 @@ export function fortWorld(raw){
 // The wounded stay with their squad and do not fight. A squad from before counts five per cent for every fight.
 const bruises=s=>Math.min(FORT.hurt.most,s.b??s.f*5),able=(s,value)=>Math.floor(value*(100-bruises(s))/100);
 export const defenseOf=s=>able(s,s.d);
+// What the raiders of a squad would add against nothing but fangs, and the share of fangs among the fit of a side.
+const moreOf=(s,key)=>able(s,counterIn(s.u,key,key==="attack"?s.a:s.d)),fit=(s,n)=>n*(100-bruises(s));
+const fangsOf=list=>shareOf(sum(list,s=>fit(s,countOf(s.u,COUNTER.foe))),sum(list,s=>fit(s,total(s.u))));
 export const guardsOf=f=>f.clan?0:Math.floor(FORT.guards*Math.max(FORT.least,FORT.tired**f.tired));
 const harmed=(s,more)=>({...s,b:Math.min(FORT.hurt.most,bruises(s)+more)});
 const is=(x,k,w=0)=>x.k===k&&(x.w??0)===w;
@@ -91,21 +94,22 @@ export function settleForts(world,now){
   return best;
  }
  function battle(f,army,at){
-  const owner=f.clan,attack=sum(army,s=>able(s,s.a)),defense=owner?sum(f.squads,defenseOf):guardsOf(f),won=stronger(attack,defense);
-  const inside=f.squads,loss=(mine,other,lost)=>lost?FORT.hurt.lost:siegeHurt(mine,other),force=army.map(s=>harmed(s,loss(attack,defense,!won))),held=inside.map(s=>harmed(s,loss(defense,attack,won)));
+  const owner=f.clan,inside=f.squads,edge=counterAt(sum(army,s=>moreOf(s,"attack")),fangsOf(inside)),held=counterAt(sum(inside,s=>moreOf(s,"defense")),fangsOf(army));
+  const attack=sum(army,s=>able(s,s.a))+edge,defense=(owner?sum(inside,defenseOf):guardsOf(f))+held,won=stronger(attack,defense);
+  const loss=(mine,other,lost)=>lost?FORT.hurt.lost:siegeHurt(mine,other),force=army.map(s=>harmed(s,loss(attack,defense,!won))),stand=inside.map(s=>harmed(s,loss(defense,attack,won)));
   // What the report of this battle says: every squad of both sides, the strongest first, and who was hurt.
   const harm=s=>Math.floor(total(s.u)*bruises(s)/100),top=(list,f)=>list.map((s,i)=>({s,i})).sort((a,b)=>f(b.s)-f(a.s)||a.i-b.i).map(x=>x.i),lead=top(army,s=>s.a),guard=top(inside,defenseOf);
   const hurt=sum(force,harm),dead=won?0:sum(force,s=>fallen(harm(s),false)),names=[...new Set(lead.map(i=>army[i].n))];
   f.log=[{at,name:names[0],...(names.length>1?{with:names.slice(1,NAMED)}:{}),clan:world.clans.get(army[0].c).name,won,c:army[0].c,o:owner,foe:owner?world.clans.get(owner)?.name??null:null,
-   n:sum(army,s=>total(s.u)),a:attack,d:defense,left:won?army.length:inside.length,hurt,dead,
+   n:sum(army,s=>total(s.u)),a:attack,d:defense,...(edge?{edge}:{}),...(held?{held}:{}),left:won?army.length:inside.length,hurt,dead,
    force:lead.slice(0,NAMED).map(i=>({name:army[i].n,n:total(army[i].u),a:able(army[i],army[i].a),hurt:harm(force[i]),...(won?{}:{dead:fallen(harm(force[i]),false)})})),...(army.length>NAMED?{more:army.length-NAMED}:{}),
-   duels:owner?guard.slice(0,NAMED).map(i=>({name:inside[i].n,n:total(inside[i].u),d:defenseOf(inside[i]),won,hurt:harm(held[i])})):[{d:defense,won}],...(inside.length>NAMED?{rest:inside.length-NAMED}:{})},...f.log].slice(0,LOG);
+   duels:owner?guard.slice(0,NAMED).map(i=>({name:inside[i].n,n:total(inside[i].u),d:defenseOf(inside[i]),won,hurt:harm(stand[i])})):[{d:defense,won}],...(inside.length>NAMED?{rest:inside.length-NAMED}:{})},...f.log].slice(0,LOG);
   if(!won){
    f.gone.push(...force.map(s=>leaves(s,at,"lost")));
-   if(owner)f.squads=held;else f.tired++;
+   if(owner)f.squads=stand;else f.tired++;
    return;
   }
-  f.gone.push(...held.map(s=>leaves(s,at,"driven")));
+  f.gone.push(...stand.map(s=>leaves(s,at,"driven")));
   earn(f,at);
   Object.assign(f,{clan:army[0].c,since:at,paid:at,truce:at+FORT.truce,tired:0,squads:force,won:{...Object.fromEntries(Object.entries(f.won??{}).filter(([,t])=>t+FORT_PRIZE.wait>at)),[army[0].c]:at}});
  }
@@ -169,8 +173,8 @@ export function recall(world,now){
 export function recallPart(world,u,now,w=0){
  const place=whereIs(world,world.me,w);
  if(place?.phase!=="in")return null;
- const s=world.forts.find(f=>f.id===place.f).squads.find(x=>is(x,world.me,w)),rest=Object.fromEntries(UNITS.map(id=>[id,s.u[id]-u[id]]));
- if(!total(u)||UNITS.some(id=>rest[id]<0)||total(rest)<MIN_SQUAD)return null;
+ const s=world.forts.find(f=>f.id===place.f).squads.find(x=>is(x,world.me,w)),rest=without(s.u,u);
+ if(!total(u)||!holds(s.u,u)||total(rest)<MIN_SQUAD)return null;
  const plain={attack:0,defense:0},before=squadPower(s.u,plain),after=squadPower(rest,plain),left={...s,u:rest,a:Math.floor(s.a*after.attack/before.attack),d:Math.floor(s.d*after.defense/before.defense)};
  return {rest,end:now+(s.road??s.there-s.start),...wound(u,Math.floor(total(u)*bruises(s)/100)),world:change(world,place.f,f=>({...f,squads:f.squads.map(x=>is(x,world.me,w)?left:x)}))};
 }
@@ -196,17 +200,19 @@ export const payments=income=>[...income].map(([c,sum])=>({c,...sum}));
 export const fortBonus=(world,land)=>land&&world.clan&&world.forts[land-1].clan===world.clan?FORT.bonus:0;
 // The numbers of a battle are for the two clans that fought it.
 // Who was beaten off learns nothing about those inside: that is what scouts are paid for.
-const tale=({c,o,foe,n,a,d,duels,force,more,rest,left,hurt,dead,...e},clan)=>{
+// So the help of raiders against fangs is left out of their own numbers too.
+const tale=({c,o,foe,n,a,d,edge,held,duels,force,more,rest,left,hurt,dead,...e},clan)=>{
  if(!c||clan!==c&&clan!==o||clan===null)return e;
  const blind=clan===c&&!e.won&&!!o;
- return {...e,report:{side:clan===c?"atk":"def",foe:foe??null,n,a,duels:blind?[]:duels,left:blind?0:left,...(blind?{hidden:true}:{}),...(force?{...(blind?{}:{d}),force,...(more?{more}:{}),...(rest&&!blind?{rest}:{})}:{}),...(hurt===undefined?{}:{hurt,dead})}};
+ return {...e,report:{side:clan===c?"atk":"def",foe:foe??null,n,a:blind?a-(edge??0):a,...(edge&&!blind?{edge}:{}),...(held&&!blind?{held}:{}),duels:blind?[]:duels,left:blind?0:left,...(blind?{hidden:true}:{}),...(force?{...(blind?{}:{d}),force,...(more?{more}:{}),...(rest&&!blind?{rest}:{})}:{}),...(hurt===undefined?{}:{hurt,dead})}};
 };
 // What scouts bring from the palace of another clan: {at, clan, n squads, wolves, defense}. No names: the whole
 // lair of a player has 4 KB in the database.
 export function scoutFort(world,now){
  const f=world.forts[0],owner=f?.clan?world.clans.get(f.clan):null;
  if(!owner||!world.clan||f.clan===world.clan)return null;
- return {at:now,clan:owner.name,n:f.squads.length,wolves:sum(f.squads,s=>total(s.u)),defense:sum(f.squads,defenseOf)};
+ return {at:now,clan:owner.name,n:f.squads.length,wolves:sum(f.squads,s=>total(s.u)),defense:sum(f.squads,defenseOf),
+  ...(n=>n?{fangs:n}:{})(fangsOf(f.squads)),...(n=>n?{more:n}:{})(sum(f.squads,s=>moreOf(s,"defense")))};
 }
 // For the map: names, strength and roads, never an account or a clan id. Who stands in the palace
 // of another clan, or is on the way to help it, stays hidden.
@@ -216,7 +222,7 @@ export function fortsView(raw,now){
  const list=world.forts.map(f=>{const shut=!!f.clan&&f.clan!==world.clan;return {id:f.id,...(shut?{hidden:true}:{}),owner:f.clan?banner(f.clan):null,truce:f.truce>now?f.truce:0,guards:guardsOf(f),
   squads:(shut?[]:f.squads).map(s=>({name:s.n,defense:defenseOf(s),n:total(s.u),...(s.k===world.me?{me:true,...(s.w?{w:s.w}:{})}:{})})),
   // The strength of a squad on its way is known to its own clan only.
-  coming:f.coming.filter(s=>!shut||s.c!==f.clan).sort(first).map(s=>({name:s.n,there:s.there,...(at=>at>s.there?{till:at}:{})(due(f,s)),clan:banner(s.c),...(s.c===world.clan?{attack:able(s,s.a)}:{})})),log:f.log.map(e=>tale(e,world.clan))};});
+  coming:f.coming.filter(s=>!shut||s.c!==f.clan).sort(first).map(s=>({name:s.n,there:s.there,...(at=>at>s.there?{till:at}:{})(due(f,s)),clan:banner(s.c),...(s.c===world.clan?{attack:able(s,s.a),n:total(s.u),...(n=>n?{fangs:n}:{})(countOf(s.u,COUNTER.foe)),...(n=>n?{more:n}:{})(moreOf(s,"attack"))}:{})})),log:f.log.map(e=>tale(e,world.clan))};});
  const own=x=>x.k===world.me?{w:x.w??0}:{},moving=world.forts.flatMap(f=>[...f.coming.map(s=>({...own(s),home:s.h,f:f.id,start:s.start,there:s.there,...(at=>({leave:at,end:at+(s.road??s.there-s.start)}))(due(f,s))})),
   ...f.gone.filter(g=>g.at+g.road>now).map(g=>({...own(g),home:g.h,f:f.id,start:Math.max(0,g.at-g.road),there:g.at,leave:g.at,end:g.at+g.road}))]);
  const mine=allOf(world,world.me).map(({w,phase,at,till,why})=>({w,phase,at,...(till>at?{till}:{}),...(why?{why}:{})})),place=allOf(world,world.me)[0]??null,prize=prizeUntil(world,now);

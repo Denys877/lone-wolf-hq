@@ -91,8 +91,8 @@ test("players may build wall to wall, but two lairs never share a cell",()=>{
  assert.ok(found>500);const random=seeded(9),next=pickHome(homes,random);assert.ok(homes.every(h=>near(h,next)>=GAP),"a newcomer still gets room");
 });
 test("the page counts a squad exactly like the server",()=>{
- const units={scout:3,guard:7,fang:2},bonus={attack:13,defense:9};
- assert.deepEqual(squadOf(UNITS.map(id=>({n:units[id],...UNIT[id]})),bonus),squadPower(units,bonus));
+ for(const units of [{scout:3,guard:7,fang:2},{scout:3,guard:0,fang:2,raider:9}]){const bonus={attack:13,defense:9};
+ assert.deepEqual(squadOf(UNITS.map(id=>({n:units[id]??0,...UNIT[id]})),bonus),squadPower(units,bonus));}
 });
 test("a march walks, works, returns and is paid once; the place is gone for everybody",async()=>{
  const w=world(2),[a,b]=w.players,p=find("wood"),id=randomUUID();

@@ -9,7 +9,7 @@ import {isPaths} from "./path-world.mjs";
 // Shows the lair the server reported. Prices, times and effects come with the
 // snapshot; only the countdown and freshly sawn wood are advanced for display.
 export const all=["den","sawmill","store","barracks","wall","market"];
-const ids=all.slice(0,3),units=["scout","guard","fang"],raids=["grove","pass","ruins"],leaders=["wind","granite","snarl","sage"],blocks=["max","busy","hero","den"],stock=["hide","bone","fang","ore","essence"];
+const ids=all.slice(0,3),units=["scout","guard","fang","raider"],raids=["grove","pass","ruins"],leaders=["wind","granite","snarl","sage"],blocks=["max","busy","hero","den"],stock=["hide","bone","fang","ore","essence"];
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const int=n=>Number.isSafeInteger(n)&&n>=0;
 const need=ok=>{if(!ok)throw Error("invalid_response");};
@@ -21,7 +21,11 @@ function building(b,id,min){
  if(b.next===null)return need(b.block==="max");
  need(plain(b.next)&&b.next.to===b.level+1&&level(b.next.to,id)&&[b.next.gold,b.next.wood,b.next.ms,b.next.hero,b.next.effect].every(int)&&goods(b.next.materials));
 }
+// A squad without raiders is told as three numbers.
+const squad=u=>Array.isArray(u)&&(u.length===units.length||u.length===units.length-1)&&u.every(int);
 function army(a){
+ // The server tells of the raiders beside the warriors of the barracks; from here on they are one of the kinds.
+ if(a?.range&&a.units?.length===units.length-1)a.units=[...a.units,a.range];
  need(plain(a)&&[a.capacity,a.used,a.healAt,a.minSquad,a.bonus?.attack,a.bonus?.defense,a.bonus?.places,a.power?.attack,a.power?.defense,a.power?.carry].every(int));
  building(a.barracks,"barracks",0);need(a.barracks.next===null||int(a.barracks.next.den));
  need(Array.isArray(a.units)&&a.units.length===units.length&&a.units.every((u,i)=>plain(u)&&u.id===units[i]&&[u.ready,u.hurt,u.attack,u.defense,u.carry,u.gold,u.wood,u.ms,u.opens].every(int)&&u.gold>0&&u.wood>0&&goods(u.materials)));
@@ -30,20 +34,20 @@ function army(a){
   [c.xp,c.level,c.nextXp,c.effect,c.best,c.gold,c.wood,c.barracks].every(int)&&goods(c.materials)&&[null,"hired","barracks","boss"].includes(c.block)&&(c.boss===null||typeof c.boss==="string"))&&
   a.raids.every(r=>plain(r.led)&&Object.entries(r.led).every(([id,o])=>leaders.includes(id)&&plain(o)&&int(o.ms)&&int(o.chance)&&o.chance<=100)));
  need(a.train===null||plain(a.train)&&units.includes(a.train.unit)&&[a.train.n,a.train.start,a.train.end].every(int)&&a.train.end>=a.train.start);
- for(const k of [a.march,a.strike,a.boss,a.guard])if(k?.units!==undefined)need(Array.isArray(k.units)&&k.units.length===3&&k.units.every(int));
+ for(const k of [a.march,a.strike,a.boss,a.guard])if(k?.units!==undefined)need(squad(k.units));
  if(a.march!==undefined)need(plain(a.march)&&pointOf(a.march.p)&&[a.march.n,a.march.chance,a.march.start,a.march.there,a.march.leave,a.march.end].every(int));
  if(a.strike!==undefined)need(plain(a.strike)&&typeof a.strike.name==="string"&&isCell(a.strike.home)&&[a.strike.n,a.strike.start,a.strike.there,a.strike.leave,a.strike.end].every(int));
  if(a.boss!==undefined)need(plain(a.boss)&&[a.boss.n,a.boss.dmg,a.boss.start,a.boss.there,a.boss.leave,a.boss.end].every(int));
- if(a.ward!==undefined)need(Array.isArray(a.ward)&&a.ward.every(h=>plain(h)&&Array.isArray(h.units)&&h.units.length===units.length&&[...h.units,h.from,h.until].every(int)&&h.until>=h.from));
+ if(a.ward!==undefined)need(Array.isArray(a.ward)&&a.ward.every(h=>plain(h)&&squad(h.units)&&[h.from,h.until].every(int)&&h.until>=h.from));
  if(a.bonus.carry!==undefined)need(int(a.bonus.carry));
- for(const k of [...(a.fort===undefined?[]:[a.fort]),...(a.more??[])])need(plain(k)&&!!fortOf(k.f)&&[k.n,k.start,k.there,k.w??0].every(int)&&(k.units===undefined||Array.isArray(k.units)&&k.units.length===units.length&&k.units.every(int)));
+ for(const k of [...(a.fort===undefined?[]:[a.fort]),...(a.more??[])])need(plain(k)&&!!fortOf(k.f)&&[k.n,k.start,k.there,k.w??0].every(int)&&(k.units===undefined||squad(k.units)));
  if(a.parts!==undefined)need(Array.isArray(a.parts)&&a.parts.every(k=>plain(k)&&[k.n,k.start,k.end].every(int)&&k.end>=k.start));
  if(a.guard!==undefined)need(plain(a.guard)&&isCell(a.guard.home)&&typeof a.guard.name==="string"&&[a.guard.n,a.guard.start,a.guard.there,a.guard.gone??0,a.guard.end??0].every(int));
  need(a.raid===null||plain(a.raid)&&raids.includes(a.raid.id)&&[a.raid.n,a.raid.chance,a.raid.start,a.raid.end].every(int)&&a.raid.end>=a.raid.start&&(a.raid.lead===undefined||leaders.includes(a.raid.lead)));
 }
 function strikes(m){
  need(m.strikes===true&&int(m.shield)&&int(m.fire??0)&&(m.spy===null||isSpy(m.spy))&&(m.scout===undefined||isScout(m.scout))&&Array.isArray(m.threats)&&m.threats.every(t=>plain(t)&&typeof t.name==="string"&&int(t.there))&&
-  Array.isArray(m.log)&&m.log.every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&typeof e.in==="boolean"&&[e.at,e.wood,e.hurt,e.dead??0,e.traps??0,e.help??0,e.foes??0,e.attack??0,e.defense??0].every(int))&&
+  Array.isArray(m.log)&&m.log.every(e=>plain(e)&&typeof e.name==="string"&&typeof e.won==="boolean"&&typeof e.in==="boolean"&&[e.at,e.wood,e.hurt,e.dead??0,e.traps??0,e.help??0,e.foes??0,e.attack??0,e.defense??0,e.edge??0,e.held??0].every(int))&&
   (m.defense===undefined||plain(m.defense)&&int(m.defense.own)&&int(m.defense.help))&&
   (m.guards===undefined||Array.isArray(m.guards)&&m.guards.every(g=>plain(g)&&typeof g.name==="string"&&int(g.n)&&int(g.there))));
 }

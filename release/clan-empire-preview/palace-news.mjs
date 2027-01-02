@@ -2,6 +2,7 @@ import {wolfName} from "./map-world.mjs";
 import {FORT} from "./fort-world.mjs";
 import {crestNode} from "./clan-view.mjs";
 import {battleWords,sideRow} from "./battle-watch.mjs";
+import {rangeNames} from "./army-view.mjs";
 import {audio,soundOn,wake} from "./battle-sound.mjs";
 // What the clans learn after a battle for the palace: the report of all squads and the triumph of those who took it.
 const words={
@@ -21,7 +22,8 @@ export function palaceReport({doc,add,button,language,e,snapshot,crestOf,again=n
  sideRow({doc,add,to:vs,label:b.from,s:{name:e.name+(e.with?.length?" +"+e.with.length:""),clan:e.clan,crest:crestOf(e.clan),n:r.n},w:b,snapshot});
  sideRow({doc,add,to:vs,label:b.to,s:{name:r.foe,crest:r.foe?crestOf(r.foe):null},w:b,snapshot});
  const list=add("dl",undefined,"fight-facts"),fact=(icon,name,value)=>{const row=add("div",undefined,"",list);add("dt",icon+" "+name,"",row);add("dd",String(value),"",row);};
- fact("⚔️",b.attack,r.a);if(r.hidden)fact("🛡",b.defense,"?");else if(r.d!==undefined)fact("🛡",b.defense,r.d);if(!e.won&&r.foe&&!r.hidden)fact("🏰",w.left,r.left);
+ const rangers=n=>{if(n)fact("🏹",rangeNames(language)[2],"+"+n);};
+ fact("⚔️",b.attack,r.a);rangers(r.edge);if(r.hidden)fact("🛡",b.defense,"?");else if(r.d!==undefined)fact("🛡",b.defense,r.d);rangers(r.held);if(!e.won&&r.foe&&!r.hidden)fact("🏰",w.left,r.left);
  if(r.hurt!==undefined){fact("🩹",b.hurt,r.hurt-r.dead);fact("☠️",b.dead,r.dead);}
  const list1=(title,all,rest,draw)=>{
   add("b",title,"world-facts");const steps=add("ol",undefined,"fight-steps-list");

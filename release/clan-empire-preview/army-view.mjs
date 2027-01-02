@@ -4,13 +4,14 @@ import {materialDescription} from "./materials.mjs";
 import {HASTE_SIGN,HORNS,stockedSizes,hasteKind,hasteMs,HORN_DAY,hornOrder,dustText} from "./dust-world.mjs";
 import {openDialog,openSpeed,serviceWords} from "./services.mjs";
 import {names as bossNames} from "./boss-names.mjs";
+import {COUNTER} from "./map-world.mjs";
 // The barracks, the squad and its raids, exactly as the server reported them.
 const words={
  ru:{disband:"Расформировать",forever:"Эти воины уйдут навсегда. Золото и ресурсы за них не вернутся.",parted:"Воины ушли из отряда",keep:"Продолжить вылазку",cancel:"Отменить вылазку",confirm:"Вернуть отряд без добычи и опыта?",recalled:"Отряд вернулся без потерь.",tabs:{raids:"Вылазки",hire:"Воины",leaders:"Командиры"},who:"Кто поведёт отряд",alone:"Без командира",
   leaders:{wind:["🌬","Ветер","Разведчик. Молодой и дерзкий.","Вылазка быстрее на N%"],granite:["🗿","Гранит","Защитник. Молчаливый и надёжный.","Защита +N%, раненых меньше на N%"],snarl:["🩸","Рык","Боец. Вспыльчивый, бьёт первым.","Атака отряда +N%"],sage:["🌿","Седая","Знахарка. Старая и мудрая.","Раненые встают через N"]},
   recruit:"Позвать в отряд",joined:"теперь в твоём отряде.",needBarracks:"Нужны казармы ур.",needBoss:"Победи босса",xp:"Опыт",level:"Ур.",best:"на 5 уровне",top:"Максимальный уровень",leads:"ведёт",onRoad:"В пути",promoted:"новый уровень",grow:"Командиры получают опыт за вылазки: час пути даёт 1, при неудаче вдвое меньше.",
   title:"Казармы и отряд",intro:"Построй казармы, чтобы нанимать воинов. Они ходят в вылазки за деревом и добычей, пока ты охотишься.",
-  units:{scout:["🐾","Следопыт"],guard:["🛡","Страж"],fang:["⚔️","Клык"]},raids:{grove:["🌲","Ближний лес"],pass:["⛰","Горный перевал"],ruins:["🏚","Старые руины"]},
+  units:{scout:["🐾","Следопыт"],guard:["🛡","Страж"],fang:["⚔️","Клык"],raider:["🏹","Рейдер"]},range:["Волчьи рейдеры","Эффективны против Воинов Клыка","Рейдеры против Клыков"],raids:{grove:["🌲","Ближний лес"],pass:["⛰","Горный перевал"],ruins:["🏚","Старые руины"]},
   attack:"Атака",defense:"Защита",carry:"Добыча",places:"Мест занято",hero:"Герой усиливает отряд",room:"мест",ready:"готовы",hurt:"ранены",
   train:"Нанять",opens:"Нужны казармы ур.",noRoom:"Нет свободных мест",training:"Идёт обучение",left:"осталось",done:"Готово! Обнови игру",
   squad:"Отряд в логове",power:"Сила отряда",raid:"Вылазка",chance:"Шанс успеха",loot:"При победе",send:"Отправить всех",need:"Нужно воинов",
@@ -20,7 +21,7 @@ const words={
   leaders:{wind:["🌬","Вітер","Розвідник. Молодий і зухвалий.","Вилазка швидша на N%"],granite:["🗿","Граніт","Захисник. Мовчазний і надійний.","Захист +N%, поранених менше на N%"],snarl:["🩸","Рик","Боєць. Запальний, б’є першим.","Атака загону +N%"],sage:["🌿","Сива","Знахарка. Стара й мудра.","Поранені встають через N"]},
   recruit:"Покликати в загін",joined:"тепер у твоєму загоні.",needBarracks:"Потрібні казарми рів.",needBoss:"Переможи боса",xp:"Досвід",level:"Рів.",best:"на 5 рівні",top:"Максимальний рівень",leads:"веде",onRoad:"У дорозі",promoted:"новий рівень",grow:"Командири отримують досвід за вилазки: година шляху дає 1, за невдачі вдвічі менше.",
   title:"Казарми й загін",intro:"Збудуй казарми, щоб наймати воїнів. Вони ходять у вилазки по деревину та здобич, поки ти полюєш.",
-  units:{scout:["🐾","Слідопит"],guard:["🛡","Вартовий"],fang:["⚔️","Ікло"]},raids:{grove:["🌲","Ближній ліс"],pass:["⛰","Гірський перевал"],ruins:["🏚","Старі руїни"]},
+  units:{scout:["🐾","Слідопит"],guard:["🛡","Вартовий"],fang:["⚔️","Ікло"],raider:["🏹","Рейдер"]},range:["Вовчі рейдери","Ефективні проти Воїнів Ікла","Рейдери проти Іклів"],raids:{grove:["🌲","Ближній ліс"],pass:["⛰","Гірський перевал"],ruins:["🏚","Старі руїни"]},
   attack:"Атака",defense:"Захист",carry:"Здобич",places:"Місць зайнято",hero:"Герой підсилює загін",room:"місць",ready:"готові",hurt:"поранені",
   train:"Найняти",opens:"Потрібні казарми рів.",noRoom:"Немає вільних місць",training:"Триває навчання",left:"залишилось",done:"Готово! Онови гру",
   squad:"Загін у лігві",power:"Сила загону",raid:"Вилазка",chance:"Шанс успіху",loot:"За перемоги",send:"Відправити всіх",need:"Потрібно воїнів",
@@ -30,7 +31,7 @@ const words={
   leaders:{wind:["🌬","Wind","Scout. Young and bold.","Raids are N% faster"],granite:["🗿","Granite","Defender. Silent and steady.","Defense +N%, N% fewer wounded"],snarl:["🩸","Snarl","Fighter. Hot-tempered, strikes first.","Squad attack +N%"],sage:["🌿","Grey","Healer. Old and wise.","The wounded recover in N"]},
   recruit:"Invite to the squad",joined:"has joined your squad.",needBarracks:"Requires barracks Lv.",needBoss:"Defeat the boss",xp:"Experience",level:"Lv.",best:"at level 5",top:"Maximum level",leads:"leads",onRoad:"On the road",promoted:"new level",grow:"Commanders gain experience from raids: 1 per hour of the route, half for a defeat.",
   title:"Barracks and squad",intro:"Build the barracks to hire warriors. They raid for wood and loot while you hunt.",
-  units:{scout:["🐾","Pathfinder"],guard:["🛡","Guard"],fang:["⚔️","Fang"]},raids:{grove:["🌲","Near forest"],pass:["⛰","Mountain pass"],ruins:["🏚","Old ruins"]},
+  units:{scout:["🐾","Pathfinder"],guard:["🛡","Guard"],fang:["⚔️","Fang"],raider:["🏹","Raider"]},range:["Wolf Raiders","Effective against Fang Warriors","Raiders against Fangs"],raids:{grove:["🌲","Near forest"],pass:["⛰","Mountain pass"],ruins:["🏚","Old ruins"]},
   attack:"Attack",defense:"Defense",carry:"Loot",places:"Places taken",hero:"Your hero strengthens the squad",room:"places",ready:"ready",hurt:"wounded",
   train:"Hire",opens:"Requires barracks Lv.",noRoom:"No free places",training:"In training",left:"left",done:"Done! Refresh the game",
   squad:"Squad at home",power:"Squad power",raid:"Raid",chance:"Chance of success",loot:"On victory",send:"Send everyone",need:"Warriors needed",
@@ -40,7 +41,7 @@ const words={
   leaders:{wind:["🌬","السريع","كشّاف. شاب وجريء.","الحملات أسرع بنسبة N%"],granite:["🗿","الصخرة","حارس. صامت وموثوق.","الدفاع +N%، والجرحى أقل بنسبة N%"],snarl:["🩸","الزئير","مقاتل. حاد الطبع ويضرب أولًا دائمًا.","هجوم الفرقة +N%"],sage:["🌿","الشيباء","مداوية. كبيرة في السن وحكيمة.","يتعافى الجرحى خلال N"]},
   recruit:"ضم إلى الفرقة",joined:"انضم إلى فرقتك.",needBarracks:"مستوى الثكنة المطلوب",needBoss:"اهزم الزعيم أولًا",xp:"الخبرة",level:"المستوى",best:"عند المستوى 5",top:"أعلى مستوى",leads:"يقود الفرقة",onRoad:"في الطريق",promoted:"وصل إلى المستوى",grow:"يكسب القادة الخبرة في الحملات: نقطة عن كل ساعة طريق، ونصفها عند الفشل.",
   title:"الثكنة والفرقة",intro:"ابنِ الثكنة لتجنيد المحاربين. يخرجون في حملات لجلب الخشب والغنائم وأنت في الصيد.",
-  units:{scout:["🐾","مستكشف"],guard:["🛡","حارس"],fang:["⚔️","ناب"]},raids:{grove:["🌲","الغابة القريبة"],pass:["⛰","الممر الجبلي"],ruins:["🏚","الأطلال القديمة"]},
+  units:{scout:["🐾","مستكشف"],guard:["🛡","حارس"],fang:["⚔️","ناب"],raider:["🏹","مُغير"]},range:["ذئاب الغارة","فعّالون ضد محاربي الناب","المُغيرون ضد الأنياب"],raids:{grove:["🌲","الغابة القريبة"],pass:["⛰","الممر الجبلي"],ruins:["🏚","الأطلال القديمة"]},
   attack:"الهجوم",defense:"الدفاع",carry:"الغنائم",places:"الأماكن المشغولة",hero:"البطل يزيد قوة الفرقة",room:"أماكن",ready:"جاهزون",hurt:"جرحى",
   train:"تجنيد",opens:"مستوى الثكنة المطلوب",noRoom:"لا توجد أماكن شاغرة",training:"قيد التدريب",left:"باقٍ",done:"جاهز! حدّث اللعبة",
   squad:"الفرقة في البيت",power:"قوة الفرقة",raid:"حملة",chance:"فرصة النجاح",loot:"عند الفوز",send:"إرسال الجميع",need:"المحاربون المطلوبون",
@@ -50,7 +51,7 @@ const words={
   leaders:{wind:["🌬","疾风","侦察手。年轻又大胆。","远征速度加快N%"],granite:["🗿","磐石","守护者。沉默而可靠。","防御+N%，伤员减少N%"],snarl:["🩸","咆哮","斗士。脾气火爆，总是先出手。","小队攻击+N%"],sage:["🌿","苍鬃","女医者。年长而睿智。","伤员恢复需要N"]},
   recruit:"招入小队",joined:"加入了你的小队。",needBarracks:"需要兵营等级",needBoss:"先击败首领",xp:"经验",level:"等级",best:"5级时",top:"已满级",leads:"正在带队",onRoad:"在路上",promoted:"升到等级",grow:"指挥官靠远征获得经验：每小时路程1点，失败减半。",
   title:"兵营与小队",intro:"建造兵营来招募战士。你打猎时，他们去远征带回木材和战利品。",
-  units:{scout:["🐾","斥候"],guard:["🛡","守卫"],fang:["⚔️","獠牙"]},raids:{grove:["🌲","近处森林"],pass:["⛰","山口"],ruins:["🏚","古老废墟"]},
+  units:{scout:["🐾","斥候"],guard:["🛡","守卫"],fang:["⚔️","獠牙"],raider:["🏹","掠袭者"]},range:["狼族掠袭者","克制獠牙战士","掠袭者对獠牙"],raids:{grove:["🌲","近处森林"],pass:["⛰","山口"],ruins:["🏚","古老废墟"]},
   attack:"攻击",defense:"防御",carry:"战利品",places:"已占名额",hero:"英雄为小队增强",room:"个名额",ready:"可出战",hurt:"受伤",
   train:"招募",opens:"需要兵营等级",noRoom:"没有空名额",training:"训练中",left:"还剩",done:"完成！请刷新游戏",
   squad:"家中的小队",power:"小队战力",raid:"远征",chance:"成功率",loot:"胜利可得",send:"全员出发",need:"需要战士",
@@ -60,7 +61,7 @@ const words={
   leaders:{wind:["🌬","Vent","Éclaireur. Jeune et audacieux.","Expédition plus rapide de N%"],granite:["🗿","Granit","Défenseur. Silencieux et solide.","Défense +N%, N% de blessés en moins"],snarl:["🩸","Rugissant","Combattant. Sanguin, il frappe le premier.","Attaque de la troupe +N%"],sage:["🌿","Grise","Guérisseuse. Vieille et sage.","Les blessés se remettent en N"]},
   recruit:"Appeler dans la troupe",joined:"rejoint ta troupe.",needBarracks:"Il faut une caserne de niv.",needBoss:"Bats le boss",xp:"Expérience",level:"Niv.",best:"au niveau 5",top:"Niveau maximum",leads:"mène la troupe",onRoad:"En route",promoted:"nouveau niveau",grow:"Les commandants gagnent de l’expérience en expédition : 1 par heure de route, la moitié en cas de défaite.",
   title:"Caserne et troupe",intro:"Construis la caserne pour recruter des guerriers. Ils partent chercher du bois et du butin pendant que tu chasses.",
-  units:{scout:["🐾","Pisteur"],guard:["🛡","Garde"],fang:["⚔️","Croc"]},raids:{grove:["🌲","Forêt voisine"],pass:["⛰","Col de montagne"],ruins:["🏚","Vieilles ruines"]},
+  units:{scout:["🐾","Pisteur"],guard:["🛡","Garde"],fang:["⚔️","Croc"],raider:["🏹","Pillard"]},range:["Loups pillards","Efficaces contre les guerriers Crocs","Pillards contre Crocs"],raids:{grove:["🌲","Forêt voisine"],pass:["⛰","Col de montagne"],ruins:["🏚","Vieilles ruines"]},
   attack:"Attaque",defense:"Défense",carry:"Butin",places:"Places occupées",hero:"Ton héros renforce la troupe",room:"places",ready:"prêts",hurt:"blessés",
   train:"Recruter",opens:"Il faut une caserne de niv.",noRoom:"Aucune place libre",training:"En formation",left:"reste",done:"C’est prêt ! Actualise le jeu",
   squad:"Troupe au repaire",power:"Force de la troupe",raid:"Expédition",chance:"Chance de réussite",loot:"En cas de victoire",send:"Envoyer tout le monde",need:"Guerriers nécessaires",
@@ -69,6 +70,8 @@ const words={
 };
 const bosses=["forest_guardian","blood_fang","cursed_werewolf","ancient_alpha","dark_lord"];
 const wordsFor=language=>words[language]??words.ru;
+// The raiders on their own card at the archery range: the name, whom they are good against, and the line of a battle report.
+export const rangeNames=language=>wordsFor(language).range;
 export const armyNames=language=>{const {leaders,raids}=wordsFor(language);return {leaders,raids};};
 // What the last barracks command brought, or an empty string.
 export function armyMessage(r,language){
@@ -89,8 +92,6 @@ export function lootText(l,language,brief=false){
 }
 // The barracks card with the squad, hiring and raids, below the scene.
 const views=new WeakMap();
-// The tab a card of the barracks opens on next.
-export const showTab=(root,tab)=>{views.set(root,{...views.get(root),tab});};
 // Seven accounts of the same crossing, readable in any order.
 const crossing={
  ru:{
@@ -214,6 +215,33 @@ export function hornLabel(snapshot,language,t,id="horn"){
  const cost=h[id]?"×"+h[id]:price?price[1]+" 💎":"×0";
  return HASTE_SIGN.horn+" "+serviceWords(language).horn+" −"+duration(hasteMs(id),t)+" · "+(h.left?cost+" · "+h.left+" / "+HORN_DAY:wordsFor(language).spent);
 }
+// How many of a kind to hire: one, five or as many as there is gold, room and goods for.
+function hiring(kit,a,u,w,card,snapshot){
+ const {button,add}=kit,free=Math.max(0,a.capacity-a.used),missing=kit.price(u,card);
+ const reason=a.barracks.level<u.opens?w.opens+" "+u.opens:a.train?w.training:!free?w.noRoom:missing;
+ if(reason){button(reason,"train:"+u.id+":1",true,card);return;}
+ const max=Math.min(free,200,Math.floor(snapshot.wallet.gold/u.gold),Math.floor(kit.wood/u.wood),...Object.entries(u.materials).map(([id,n])=>Math.floor((snapshot.materials[id]??0)/n)));
+ const row=add("div",undefined,"army-orders",card);
+ for(const n of [...new Set([1,Math.min(5,max),max])].sort((x,y)=>x-y))button(w.train+" "+n,"train:"+u.id+":"+n,false,row);
+}
+// One lesson at a time for the barracks and the range together.
+function lesson(kit,a,w,now){
+ if(!a.train)return;const left=a.train.end-now;
+ kit.status(w.units[a.train.unit].join(" ")+" ×"+a.train.n+" · "+(left>0?w.left+" "+duration(left,kit.t):w.done));
+ kit.bar(w.training,now-a.train.start,a.train.end-a.train.start,"wild-rank");
+ if(left>0)kit.dust("train");
+}
+// The archery range: the wolf raiders and nobody else.
+export function renderRange(kit,{snapshot,now,language}){
+ const a=snapshot.lair.army,u=a.units.find(x=>x.id===COUNTER.by),w=wordsFor(language),{add}=kit;
+ lesson(kit,a,w,now);
+ add("p","👥 "+w.places+": "+a.used+" / "+a.capacity);
+ const card=add("article",undefined,"lair-card range-card"),i=card.ownerDocument.createElement("img");i.src="./assets/hall/raider.webp";i.alt="";i.width=323;i.height=405;i.className="range-face";card.append(i);
+ add("h3","🏹 "+w.range[0]+" · "+w.ready+" "+u.ready+(u.hurt?" · "+w.hurt+" "+u.hurt:""),"",card);
+ add("p",w.attack+" "+u.attack+" · "+w.defense+" "+u.defense+" · "+w.carry+" "+u.carry,"",card);
+ add("p","🎯 "+w.range[1]+": +"+COUNTER.more+"%","",card);
+ hiring(kit,a,u,w,card,snapshot);
+}
 export function renderArmy(kit,root,{snapshot,now,language,onBuy:buy,onError},redraw){
  const view=views.get(root)??{};views.set(root,view);
  const a=snapshot.lair.army,w=wordsFor(language),{t,add,button,status,bar}=kit,loot=l=>lootText(l,language);
@@ -248,13 +276,7 @@ export function renderArmy(kit,root,{snapshot,now,language,onBuy:buy,onError},re
     cancel.onclick=()=>{view.recall=a.raid.start;redraw();};
    }
   }
-  if(a.train){
-   const left=a.train.end-now;
-   status(w.units[a.train.unit].join(" ")+" ×"+a.train.n+" · "+(left>0?w.left+" "+duration(left,t):w.done));
-   bar(w.training,now-a.train.start,a.train.end-a.train.start,"wild-rank");
-   if(left>0)kit.dust("train");
-  }
-  const free=Math.max(0,a.capacity-a.used);
+  lesson(kit,a,w,now);
   add("p","👥 "+w.places+": "+a.used+" / "+a.capacity);
   if(a.used)add("p",crewLine(a,w));
   add("p","🐺 "+w.hero+": "+w.attack+" +"+a.bonus.attack+"%, "+w.defense+" +"+a.bonus.defense+"%, "+w.room+" +"+a.bonus.places);
@@ -267,16 +289,12 @@ export function renderArmy(kit,root,{snapshot,now,language,onBuy:buy,onError},re
   const hire=()=>{
   if(ready){const b=button(w.disband+"…","disband",false);b.onclick=()=>{if(!b.disabled)openLeave(root.ownerDocument,a.units,{language,title:w.disband,note:()=>w.forever,leave:order=>void kit.order("disband:"+order)});};}
   for(const u of a.units){
+   if(u.id===COUNTER.by)continue;
    const card=add("article",undefined,"lair-card");
    foldCard(card,add("h3",w.units[u.id].join(" ")+" · "+w.ready+" "+u.ready+(u.hurt?" · "+w.hurt+" "+u.hurt:""),"",card),"unit-"+u.id);
    add("p",w.attack+" "+u.attack+" · "+w.defense+" "+u.defense+" · "+w.carry+" "+u.carry,"",card);
    addStory(add,card,view,language,u.id);
-   const missing=kit.price(u,card);
-   const reason=a.barracks.level<u.opens?w.opens+" "+u.opens:a.train?w.training:!free?w.noRoom:missing;
-   if(reason){button(reason,"train:"+u.id+":1",true,card);continue;}
-   const max=Math.min(free,200,Math.floor(snapshot.wallet.gold/u.gold),Math.floor(kit.wood/u.wood),...Object.entries(u.materials).map(([id,n])=>Math.floor((snapshot.materials[id]??0)/n)));
-   const row=add("div",undefined,"army-orders",card);
-   for(const n of [...new Set([1,Math.min(5,max),max])].sort((x,y)=>x-y))button(w.train+" "+n,"train:"+u.id+":"+n,false,row);
+   hiring(kit,a,u,w,card,snapshot);
   }
   };
   const raids=()=>{

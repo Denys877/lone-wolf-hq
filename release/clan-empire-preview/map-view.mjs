@@ -19,7 +19,7 @@ import {createMarks,createSmallMap,guideCard,guideWords,point as spell} from "./
 import {districtName} from "./district-world.mjs";
 import {MOON,moonOf,moonRoad,moonWords} from "./moon.mjs";
 import {clanError,crestColor,crestNode,paintCrest} from "./clan-view.mjs";
-import {raidForce,caught,uncaught} from "./wall-world.mjs";
+import {caught,forecast,uncaught} from "./wall-world.mjs";
 import {bossDust,dustText,mapDust} from "./dust-world.mjs";
 import {FORT,FORTS,fortOf,landOf} from "./fort-world.mjs";
 import {createTriumph,palaceReport} from "./palace-news.mjs";
@@ -33,7 +33,7 @@ import {createFights,drawBadge,phaseOf,soundsOf} from "./map-fight.mjs";
 import {battleCard,battleWords,createBattles,createWatchBar,reportCard} from "./battle-watch.mjs";
 import {play,warSound} from "./battle-sound.mjs";
 import {confirmPay,rainOffer,serviceWords} from "./services.mjs";
-import {armyMessage,lootText,unitNames} from "./army-view.mjs";
+import {armyMessage,lootText,rangeNames,unitNames} from "./army-view.mjs";
 // The world map: a drawn night land that can be dragged and zoomed. Who lives
 // where, what is taken and every march come from the server; paths around the
 // mountains and the steps of a squad are only drawn here.
@@ -788,7 +788,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
    return {u,text,slider};
   }),value=id=>Number(rows.find(r=>r.u.id===id)?.slider.value??0);
   return {show(){let n=0;for(const r of rows){n+=value(r.u.id);r.text.textContent=names[r.u.id]+": "+value(r.u.id)+" / "+r.u.ready;}return n;},
-   power:bonus=>squadOf(rows.map(r=>({...r.u,n:value(r.u.id)})),bonus),order:()=>units.map(u=>value(u.id)).join(".")};
+   rows:()=>rows.map(r=>({...r.u,n:value(r.u.id)})),power(bonus){return squadOf(this.rows(),bonus);},order:()=>units.map(u=>value(u.id)).join(".")};
  }
  const since=(at,now)=>now-at<60000?v.now:duration(now-at,t)+" "+v.ago;
  function myShield(now){
@@ -807,7 +807,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   if(!log.length)return;
   const box=add("p","","world-facts");add("b",v.logs,"",box);
   const see=(line,e)=>{const b=make("button","world-log-see",line);b.type="button";b.textContent="📜 "+battleWords(language).report;b.onclick=()=>pick({report:e});};
-  for(const e of log)see(add("span",(e.in?(e.won?"🔥 ":"🛡 ")+wolfName(e.name)+": "+(e.won?v.hitWon:v.hitLost):(e.won?"🏆 ":"💢 ")+wolfName(e.name)+": "+(e.won?v.weWon:v.weLost))+(!e.in&&e.won&&!e.gold&&!e.wood?" · "+v.weNone:"")+(e.gold?" · 💰 "+(e.in?"−":"+")+e.gold:"")+(e.wood?" · "+v.taken+" "+(e.in?"−":"+")+e.wood:"")+(e.in&&e.foes?" · 🐺 "+v.foes+": "+e.foes+" · ⚔️ "+v.foeAttack+" "+e.attack+" · 🛡 "+v.ownDefense+" "+e.defense:"")+(e.traps?" · 🪤 "+v.traps+" "+e.traps:"")+(e.hurt?" · "+v.hurt+" "+e.hurt:"")+(e.dead?" · ☠️ "+v.dead+" "+e.dead:"")+helpNote(e.help,language)+" · "+since(e.at,now),"world-log-line",box),e);
+  for(const e of log)see(add("span",(e.in?(e.won?"🔥 ":"🛡 ")+wolfName(e.name)+": "+(e.won?v.hitWon:v.hitLost):(e.won?"🏆 ":"💢 ")+wolfName(e.name)+": "+(e.won?v.weWon:v.weLost))+(!e.in&&e.won&&!e.gold&&!e.wood?" · "+v.weNone:"")+(e.gold?" · 💰 "+(e.in?"−":"+")+e.gold:"")+(e.wood?" · "+v.taken+" "+(e.in?"−":"+")+e.wood:"")+(e.in&&e.foes?" · 🐺 "+v.foes+": "+e.foes+" · ⚔️ "+v.foeAttack+" "+e.attack+" · 🛡 "+v.ownDefense+" "+e.defense:"")+(e.edge||e.held?" · 🏹 "+rangeNames(language)[2]+" "+[e.edge,e.held].filter(Boolean).map(n=>"+"+n).join(" / "):"")+(e.traps?" · 🪤 "+v.traps+" "+e.traps:"")+(e.hurt?" · "+v.hurt+" "+e.hurt:"")+(e.dead?" · ☠️ "+v.dead+" "+e.dead:"")+helpNote(e.help,language)+" · "+since(e.at,now),"world-log-line",box),e);
   markRead(Math.max(...log.map(e=>e.at)));
  }
  // Whose banner flies over this lair, and an invitation from those who may send it.
@@ -839,7 +839,7 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   if(spy){
    const names=unitNames(language);
    add("p","👁 "+v.seen+" ("+since(spy.at,now)+"): "+v.power+" "+spy.defense+(spy.traps?" · 🪤 "+v.traps+" "+spy.traps:"")+(spy.help?" · 🤝 "+spy.help:"")+" · "+v.wood+" "+spy.wood,"world-facts");
-   add("p",v.units+": "+a.units.map((u,i)=>names[u.id]+" "+spy.units[i]).join(" · "),"world-facts");
+   add("p",v.units+": "+a.units.map((u,i)=>i<3||spy.units[i]?names[u.id]+" "+spy.units[i]:"").filter(Boolean).join(" · "),"world-facts");
   }
   const calm=own().calm>now?own().calm:0;
   if(calm&&!block){update=time=>{line.textContent=mv.calm+" "+left(calm,time);};}
@@ -854,10 +854,11 @@ if(picked?.fort){c.strokeStyle="#ffe29a";c.lineWidth=5;c.beginPath();c.ellipse(p
   scout();
   const send=button("",()=>{const units=team.order();pick(null);void order("strike:"+cell+":"+units).then(why=>{if(why)void thrown(cell);});},false,"world-send"),road=strikeWalk(own().home,cell);
   const count=()=>{
-   const n=team.show(),power=team.power(a.bonus),tired=snapshot.character.energy<STRIKE.energy,held=caught(n,spy?.traps??0);
-   odds.textContent=oddsText(language,raidForce(power.attack,n,spy?.traps),spy?.defense);
-   risk.textContent="☠️ "+v.risk+" "+fallen(strikeHurt(n,false,held),false)+", "+v.ifWon+" "+fallen(strikeHurt(n,true,held),true)+".";
-   const load=strikeLoad(uncaught(power.carry,n,held));
+   const n=team.show(),power=team.power(a.bonus),tired=snapshot.character.energy<STRIKE.energy,lame=caught(n,spy?.traps??0);
+   // Raiders of the squad count more against the fangs at home, raiders at home against the fangs of the squad.
+   const {force,edge,held}=forecast(team.rows(),power.attack,spy);odds.textContent=oddsText(language,force,spy?.defense,0,edge,held);
+   risk.textContent="☠️ "+v.risk+" "+fallen(strikeHurt(n,false,lame),false)+", "+v.ifWon+" "+fallen(strikeHurt(n,true,lame),true)+".";
+   const load=strikeLoad(uncaught(power.carry,n,lame));
    facts.textContent=v.path+" "+duration(road,t)+" · "+t.loot+": 💰 ≤30%, 🪵 ≤30% · "+v.limit+" "+load+" · "+t.energy+" −"+STRIKE.energy+(myShield(now)>now?" · "+v.lose:"");
    send.disabled=busy||n<MIN_MARCH||tired;send.textContent=tired?t.tired:n<MIN_MARCH?t.few+": "+n+" / "+MIN_MARCH:v.attack+" · "+t.back+" "+duration(2*road+STRIKE.fight,t);
   };

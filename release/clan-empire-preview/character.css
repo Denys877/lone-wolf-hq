@@ -249,7 +249,19 @@ body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
 .lair-pool{mix-blend-mode:color-dodge}
 @keyframes lair-fire{0%{opacity:.35}40%{opacity:.85}65%{opacity:.55}100%{opacity:1}}
 .lair-fire:nth-of-type(even){animation-delay:-1.3s}
+/* Raiders on the range:archers.webp has a column for each wolf and the rows drawn, just shot, the arrow alone. */
+.lair-archer{position:absolute;pointer-events:none}
+.lair-flip{transform:scaleX(-1)}
+.lair-archer i{position:absolute;inset:0;background:url(./assets/hall/archers.webp) 0 0/200% 300% no-repeat;animation:5s step-end var(--wait,0s) infinite lair-aim}
+.lair-night .lair-archer i{background-image:url(./assets/hall/night/archers.webp)}
+.lair-knee i{background-position-x:100%}
+.lair-archer .shot{background-position-y:50%;opacity:0;animation-name:lair-shot}
+.lair-archer .fly{background-position-y:100%;opacity:0;animation:5s linear var(--wait,0s) infinite lair-fly}
+@keyframes lair-aim{0%{opacity:1}60%{opacity:0}92%{opacity:1}}
+@keyframes lair-shot{0%{opacity:0}60%{opacity:1}92%{opacity:0}}
+@keyframes lair-fly{0%,59.9%{opacity:0;transform:none}60%{opacity:1;transform:none}65%{opacity:1;transform:translate(var(--x),var(--y))}68%,100%{opacity:0;transform:translate(var(--x),var(--y))}}
 @media(prefers-reduced-motion:reduce){.lair-fire{animation:none}}
+@media(prefers-reduced-motion:reduce){.lair-archer i{animation:none}}
 .lair-panel .lair-spot{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;padding:0;min-height:44px;border:0;border-radius:12px;background:none;box-shadow:none;color:#f0d9a6;font:700 .75rem var(--text);touch-action:manipulation;-webkit-tap-highlight-color:#c9a56233}
 .lair-panel .lair-spot[aria-expanded=true] .lair-label{background:#2b1e3d;border-color:#b58cf2}
 .lair-panel .lair-spot:focus-visible{outline:2px solid #b58cf2;outline-offset:-2px}
@@ -268,6 +280,9 @@ body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
 .market-row div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
 .market-row span{font-size:14px;color:#cdbfa0}
 .market-row progress{width:96px}
+/* The portrait stands beside the name of the raiders. */
+.range-card{position:relative;padding-inline-end:calc(96px + 16px)}
+.range-face{position:absolute;inset-block-start:4px;inset-inline-end:8px;width:96px;height:auto;pointer-events:none}
 .lair-panel .market-row button{min-height:44px;margin:0;padding:4px 8px}
 .market-kinds{display:flex;flex-wrap:wrap;gap:4px}
 .lair-panel .market-kinds button{width:auto;min-height:44px;margin:0;padding:4px 12px}

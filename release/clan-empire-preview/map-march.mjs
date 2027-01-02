@@ -67,7 +67,7 @@ export function marchCard({doc,add,button,language,t,busy,trip,place,cell,snapsh
  const title=add("h2","","march-title"),head=add("div",undefined,"march-head"),face=add("span",undefined,"pl-face",head),img=add("span",undefined,"pl-wolf",face),text=add("div",undefined,"",head);
  const [x,y]=portrait({form:body.form,...(gear?{armor:gear.templateId.split("_")[1]}:{})});img.style.backgroundPosition=x*20+"% "+y*100/(FORMS.length-1)+"%";
  add("b",body.nickname+" · "+w.leader,"",text);
- add("span","🐺 "+w.squad+": "+trip.n+(trip.units?" · "+trip.units.map((n,i)=>n?names[["scout","guard","fang"][i]]+" "+n:"").filter(Boolean).join(" · "):""),"world-facts",text);
+ add("span","🐺 "+w.squad+": "+trip.n+(trip.units?" · "+trip.units.map((n,i)=>n?names[["scout","guard","fang","raider"][i]]+" "+n:"").filter(Boolean).join(" · "):""),"world-facts",text);
  add("p","🎯 "+w.goal+": "+place+" · 📍 "+spell(cell),"world-facts");
  const bar=add("progress",undefined,"world-health march-bar"),time=add("p","","world-facts");bar.max=1000;
  const two=add("div",undefined,trip.recall?"world-two":""),see=button(watched()?w.stop:w.watch,()=>{see.disabled=false;watch();},false),end=trip.recall?button(w.call,()=>{end.disabled=false;confirmPay(doc,{title:w.ask,lines:[w.about],price:0,crystals:0,language,labels:{no:w.no},freeAction:w.call,run:()=>run(trip.recall)});},busy):null;

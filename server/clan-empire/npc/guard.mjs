@@ -3,7 +3,7 @@ import {combatStats} from "../combat-stats.mjs";
 import {forgeBonuses} from "../forge.mjs";
 import {armyGear} from "../../../release/clan-empire-preview/forge-world.mjs";
 import {cleanLair,settleLair} from "../lair/rules.mjs";
-import {heroBonus,squadPower,UNITS} from "../lair/army.mjs";
+import {heroBonus,joinUnits,squadPower} from "../lair/army.mjs";
 import {leading} from "../lair/paths.mjs";
 // The gate in front of every raid of a wolf of the server. It knows both lairs, so it
 // answers with one word only: the wolf learns that it may not go, never why it is so strong.
@@ -15,7 +15,7 @@ export function might({state,xp,base,max,worn},now){
  for(const i of worn)for(const [k,n] of Object.entries(forgeBonuses(i.id,i.rank)))sum[k]+=n;
  const hero=combatStats(xp,sum,rules),lair=cleanLair(state);let army=0;
  if(lair){
-  const s=settleLair(lair,now),a=s.army,all=Object.fromEntries(UNITS.map(id=>[id,a.units[id]+a.hurt.reduce((n,h)=>n+h.units[id],0)+[a.strike,a.march,a.raid,a.guard].reduce((n,k)=>n+(k?.units?.[id]??0),0)]));
+  const s=settleLair(lair,now),a=s.army,all=[...a.hurt,a.strike,a.march,a.raid,a.guard].reduce((n,k)=>k?.units?joinUnits(n,k.units):n,a.units);
   const p=squadPower(all,leading(s,heroBonus(combatStats(xp,armyGear(sum),rules))));army=p.attack+p.defense;
  }
  return hero.strength+hero.defense+Math.floor(hero.health/10)+army;

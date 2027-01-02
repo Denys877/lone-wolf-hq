@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {newLair,cleanLair,settleLair,lairView,COSTS,WOOD_CAP,HOUR} from "./lair/rules.mjs";
-import {UNITS,CAPACITY,emptyArmy,raidOffer,finishRaid,total,heroBonus,headcount} from "./lair/army.mjs";
+import {UNITS,UNIT,CAPACITY,emptyArmy,raidOffer,finishRaid,total,heroBonus,headcount} from "./lair/army.mjs";
 import {LEADER,LEADERS,LEVEL_XP,leaderLevel,leadership,raidXp} from "./lair/leaders.mjs";
 import {createLairService} from "./lair/service.mjs";
 import {DEFAULT_RULES} from "./rules.mjs";
@@ -60,11 +60,11 @@ test("a raid settles once, pays what was promised and nobody dies",async()=>{
  await assert.rejects(world({army:squad(2,0,0)}).act("raid:grove"),/lair_unavailable/);
 });
 test("wounds and offers stay within bounds for every squad",()=>{
- for(let s=0;s<12;s++)for(let g=0;g<12;g++)for(let f=0;f<12;f++){
-  const units={scout:s,guard:g,fang:f};if(total(units)<3)continue;
+ for(let s=0;s<12;s++)for(let g=0;g<12;g++)for(let f=0;f<12;f++)for(const a of f%4?[0]:[0,5]){
+  const units={scout:s,guard:g,fang:f,...(a?{raider:a}:{})};if(total(units)<3)continue;
   const o=raidOffer("pass",units,none);assert.ok(o.chance>=5&&o.chance<=95);
   for(const roll of [0,.9999]){const r=finishRaid({units,...o},roll),n=total(r.wounded);
-   assert.equal(n,Math.max(r.won?0:1,Math.floor(total(units)*(r.won?.05:.4))));for(const id of UNITS)assert.ok(r.healthy[id]>=0&&r.wounded[id]>=0);}
+   assert.equal(n,Math.max(r.won?0:1,Math.floor(total(units)*(r.won?.05:.4))));for(const id of UNITS){const well=r.healthy[id]??0,hurt=r.wounded[id]??0;assert.ok(well>=0&&hurt>=0);assert.equal(well+hurt,units[id]??0);}assert.equal("raider" in units,"raider" in r.healthy||"raider" in r.wounded);}
  }
  assert.ok(raidOffer("pass",{scout:0,guard:10,fang:10},none).chance>raidOffer("pass",{scout:0,guard:20,fang:0},none).chance);
 });
@@ -141,4 +141,25 @@ test("recall only the selected active barracks raid, preserving troops and comma
  w.now=end;
  await assert.rejects(w.act("recall:"+start),/lair_unavailable/);
  assert.equal((await w.act("return")).lead,"wind");
+});
+test("raiders are hired like everybody else: barracks of level 3, paid once, one lesson at a time, never beyond the room",async()=>{
+ const u=UNIT.raider,w=world({barracks:3}),id=randomUUID(),before=[w.gold,w.stock.bone,w.lair.wood];
+ const v=validateLair(lairView(w.lair,T,100,none));assert.deepEqual(v.army.units.map(x=>x.id),UNITS);assert.deepEqual([v.army.units[3].attack,v.army.units[3].defense,v.army.units[3].gold,v.army.units[3].opens],[u.attack,u.defense,u.gold,3]);
+ const paid=await w.act("train:raider:6",id);assert.deepEqual(await w.act("train:raider:6",id),paid);
+ assert.deepEqual([w.gold,w.stock.bone,w.lair.wood],[before[0]-6*u.gold,before[1]-6*u.materials.bone,before[2]-6*u.wood]);assert.equal(paid.end-T,6*u.ms);
+ for(const other of ["raider","fang"])await assert.rejects(w.act(`train:${other}:1`),/lair_unavailable/);
+ w.now=paid.end;const room=CAPACITY[3]+heroBonus({endurance:10+44-1}).places;await assert.rejects(w.act("train:raider:"+(room-5)),/lair_unavailable/);await w.act("train:guard:1");
+ assert.deepEqual(w.lair.army.units,{scout:0,guard:0,fang:0,raider:6});assert.equal(headcount(cleanLair(w.lair).army),7);
+ for(const barracks of [1,2])await assert.rejects(world({barracks}).act("train:raider:1"),/lair_unavailable/);
+ for(const [o,e] of [[{gold:u.gold-1},"insufficient_gold"],[{wood:u.wood-1},"insufficient_materials"]]){const p=world({barracks:3,...o}),s=JSON.stringify([p.lair,p.stock]);await assert.rejects(p.act("train:raider:1"),new RegExp(e));assert.equal(JSON.stringify([p.lair,p.stock]),s);}
+ for(const c of ["train:raider:0","train:raiders:1","train:raider:1.5","train:raider:-3"])await assert.rejects(w.act(c),/invalid_request/,c);
+});
+test("a lair without raiders is saved and told exactly as before, and squads of three numbers still go",async()=>{
+ const army={...emptyArmy(),units:{scout:5,guard:5,fang:5}},w=world({barracks:3,army});
+ assert.ok(!JSON.stringify(cleanLair(w.lair)).includes("raider"));const raw=lairView(w.lair,T,1);assert.equal(raw.army.units.length,3);
+ // A page that was open before the raiders came reads the list of three and never sees the card of the range.
+ assert.deepEqual(raw.army.units.map(u=>u.id),["scout","guard","fang"]);assert.equal(raw.army.range.ready,0);
+ await w.act("disband:1.0.2");assert.deepEqual(w.lair.army.units,{scout:4,guard:5,fang:3});await w.act("disband:1.0.0.0");assert.deepEqual(w.lair.army.units,{scout:3,guard:5,fang:3});
+ await assert.rejects(w.act("disband:0.0.0.1"),/lair_unavailable/);for(const c of ["disband:1.1","disband:1.1.1.1.1","disband:0.0.0.01"])await assert.rejects(w.act(c),/invalid_request/,c);
+ for(const bad of [{scout:1,guard:0,fang:0,raider:-1},{scout:1,guard:0,fang:0,raider:1.5},{scout:1,guard:0,fang:0,archer:1},{scout:1,guard:0,raider:2}])assert.throws(()=>cleanLair({...newLair(T),army:{...emptyArmy(),units:bad}}),/invalid_lair_state/);
 });

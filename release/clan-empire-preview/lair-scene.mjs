@@ -38,6 +38,10 @@ export const growth=(id,level)=>level>=STONE[id]?1:id==="den"?level<2?.74:level<
 // The torches breathe: middle and width of each light, two by every door.
 const TORCHES=Object.freeze({den:[[-53,-166],[72,-166]],barracks:[[-38,-91],[47,-91]],range:[[1039,935],[1177,935]],wall:[[1443,1290],[1695,1290]]});
 export const lights=levels=>[...["den","barracks"].flatMap(id=>levels[id]?TORCHES[id].map(([x,y])=>{const k=growth(id,levels[id]);return [PLACES[id][0]+x*k,PLACES[id][1]+y*k,150];}):[]),...(levels.barracks?TORCHES.range:[]).map(p=>[...p,120]),...(levels.wall?TORCHES.wall:[]).map(p=>[...p,170])];
+// Raiders at home practise on the range: where the feet are, which wolf of archers.webp, and the way of the arrow to the
+// target in hundredths of his own picture. The one on the right is turned to the left.
+const ARCHERS=[{foot:[985,848],k:0,to:[86,-20]},{foot:[1228,828],k:1,to:[52,-22],flip:true}];
+export const archers=n=>ARCHERS.slice(0,n>=10?2:n>0?1:0).map(({foot:[x,y],flip,...a})=>({...a,flip:!!flip,at:[x-(flip?54:46.5),y-120,100.5,123]}));
 const round=n=>Math.round(n*10)/10;
 const put=(name,x,y,w,h)=>`<image href="./assets/${name==="down0"?"map":"hall"}/${name}.webp" x="${round(x)}" y="${round(y)}" width="${round(w)}" height="${round(h)}"/>`;
 const stand=(name,[x,bottom])=>{const [w,h]=SIZE[name];return put(name,x-w/2,bottom-h,w,h);};
