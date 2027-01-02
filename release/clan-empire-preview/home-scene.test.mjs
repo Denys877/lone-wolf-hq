@@ -182,3 +182,10 @@ test("in a fight the wolf stands in a stance of its own, dressed in what is equi
  for(const form of ["black","silver","shadow","marked"])assert.ok(!fightLayers(form,worn("rare",...all)).some(l=>/^(arm|fist|she)_/.test(l.name)));
  assert.deepEqual(fightLayers("black",[{slot:"weapon",rarity:"rare",equipped:false}]).filter(l=>l.slot==="weapon"),[]);
 });
+test("the bar of players goes down behind its arrow and the choice is kept",async()=>{
+ const {readFile}=await import("node:fs/promises"),read=f=>readFile(new URL(f,import.meta.url),"utf8"),[code,css]=await Promise.all([read("./players-panel.mjs"),read("./home.css")]);
+ assert.equal(code.match(/fold:"[^"]+",unfold:"[^"]+"/g).length,6);
+ assert.match(code,/isOpen\(doc,"camp-players",true\)/);assert.match(code,/remember\(doc,"camp-players"/);
+ assert.match(css,/body\[data-players-folded\]\{--pl-bar:0px\}/);assert.match(css,/\.pl-folded>:not\(\.pl-fold\)\{display:none\}/);
+ assert.match(css,/body\[data-view=home\] #camp\{min-height:168px\}/);
+});

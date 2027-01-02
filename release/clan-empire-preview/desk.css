@@ -155,6 +155,7 @@ body[data-view]:is([data-view=home],[data-view=map]) #home-alert{position:fixed;
 .pl-row{padding:0 16px}
 /* Visiting:the card stands beside the camp of the other wolf. */
 .pl-yard{bottom:0!important}
+.pl-fold{inset-inline-end:calc(var(--rail)/var(--ui,1) + 16px)}
 .pl-home{left:auto;right:calc(var(--rail)/var(--ui,1) + 16px)}
 .world-card.pl-card.pl-visit{left:calc(var(--rail)/var(--ui,1) + 8px);right:auto;top:8px;bottom:auto;width:min(400px,28vw/var(--ui,1));margin:0}
 /* A card of the map leaves the land in sight. */

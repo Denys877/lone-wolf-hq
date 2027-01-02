@@ -1,5 +1,5 @@
 import {wolfName,worldWolf,worldLabel} from "./map-world.mjs";
-import {foldCard} from "./fold.mjs";
+import {foldCard,isOpen,remember} from "./fold.mjs";
 import {iconNode} from "./camp-art.mjs";
 import {crestNode} from "./clan-view.mjs";
 import {mountYard} from "./camp-yard.mjs";
@@ -9,27 +9,27 @@ import {matesOf,TABS,pickPlayers,portrait} from "./players-world.mjs";
 // with a search and three lists. In the "Pack" window: everybody, line by line.
 // Until the server can answer, the camp keeps its former button to the map.
 const words={
- ru:{friends:"Друзья",online:"В сети",server:"На сервере",all:"Все игроки",find:"Поиск на сервере",search:"Поиск",stop:"Закрыть поиск",prev:"Назад по списку",next:"Дальше по списку",pack:"Стая: все игроки и приглашение",level:"ур.",
+ ru:{fold:"Свернуть список игроков",unfold:"Развернуть список игроков",friends:"Друзья",online:"В сети",server:"На сервере",all:"Все игроки",find:"Поиск на сервере",search:"Поиск",stop:"Закрыть поиск",prev:"Назад по списку",next:"Дальше по списку",pack:"Стая: все игроки и приглашение",level:"ур.",
   load:"Загружаем волков…",offline:"Список не загрузился. Пробую снова…",none:"Никого не найдено",noFriends:"Друзей пока нет. Нажми на волка во вкладке «На сервере» и выбери «В друзья».",
   here:"в сети",away:"не в сети",add:"В друзья",drop:"Убрать из друзей",map:"Показать на карте",me:"Это ты",hero:"Открыть героя",yard:"Посмотреть двор",back:"В свой лагерь",hall:"Ратуша",sawmill:"Лесопилка",store:"Склад",barracks:"Казармы",empty:"Логово ещё не построено",look:"Осматриваем двор…",lost:"Двор не показался.",again:"Ещё раз",close:"Закрыть",leader:"Собиратель стаи",total:"Волков на сервере",first:"показаны первые",
   errors:{friends_full:"В друзьях уже 100 волков. Сначала убери кого-нибудь.",player_unavailable:"Этого волка больше нет.",other:"Не получилось. Попробуй ещё раз."}},
- uk:{friends:"Друзі",online:"У мережі",server:"На сервері",all:"Усі гравці",find:"Пошук на сервері",search:"Пошук",stop:"Закрити пошук",prev:"Назад по списку",next:"Далі по списку",pack:"Зграя: усі гравці й запрошення",level:"рів.",
+ uk:{fold:"Згорнути список гравців",unfold:"Розгорнути список гравців",friends:"Друзі",online:"У мережі",server:"На сервері",all:"Усі гравці",find:"Пошук на сервері",search:"Пошук",stop:"Закрити пошук",prev:"Назад по списку",next:"Далі по списку",pack:"Зграя: усі гравці й запрошення",level:"рів.",
   load:"Завантажуємо вовків…",offline:"Список не завантажився. Пробую знову…",none:"Нікого не знайдено",noFriends:"Друзів поки немає. Натисни на вовка у вкладці «На сервері» й обери «У друзі».",
   here:"у мережі",away:"не в мережі",add:"У друзі",drop:"Прибрати з друзів",map:"Показати на мапі",me:"Це ти",hero:"Відкрити героя",yard:"Подивитися двір",back:"До свого табору",hall:"Ратуша",sawmill:"Лісопилка",store:"Склад",barracks:"Казарми",empty:"Лігво ще не збудоване",look:"Оглядаємо двір…",lost:"Двір не показався.",again:"Ще раз",close:"Закрити",leader:"Збирач зграї",total:"Вовків на сервері",first:"показано перших",
   errors:{friends_full:"У друзях уже 100 вовків. Спершу прибери когось.",player_unavailable:"Цього вовка більше немає.",other:"Не вийшло. Спробуй ще раз."}},
- en:{friends:"Friends",online:"Online",server:"Server",all:"All players",find:"Search the server",search:"Search",stop:"Close the search",prev:"Back along the list",next:"Further along the list",pack:"Pack: all players and the invitation",level:"lv.",
+ en:{fold:"Hide the list of players",unfold:"Show the list of players",friends:"Friends",online:"Online",server:"Server",all:"All players",find:"Search the server",search:"Search",stop:"Close the search",prev:"Back along the list",next:"Further along the list",pack:"Pack: all players and the invitation",level:"lv.",
   load:"Loading wolves…",offline:"The list did not load. Trying again…",none:"Nobody found",noFriends:"No friends yet. Tap a wolf in “Server” and choose “Add friend”.",
   here:"online",away:"offline",add:"Add friend",drop:"Remove friend",map:"Show on the map",me:"This is you",hero:"Open the hero",yard:"Visit the camp",back:"To your camp",hall:"Hall",sawmill:"Sawmill",store:"Storehouse",barracks:"Barracks",empty:"The lair is not built yet",look:"Looking around…",lost:"The camp did not show.",again:"Try again",close:"Close",leader:"Pack gatherer",total:"Wolves on the server",first:"showing the first",
   errors:{friends_full:"You already have 100 friends. Remove somebody first.",player_unavailable:"This wolf is gone.",other:"That did not work. Try again."}},
- ar:{friends:"الأصدقاء",online:"المتصلون",server:"الخادم",all:"كل اللاعبين",find:"البحث في الخادم",search:"بحث",stop:"إغلاق البحث",prev:"السابق في القائمة",next:"التالي في القائمة",pack:"القطيع: كل اللاعبين والدعوة",level:"المستوى",
+ ar:{fold:"إخفاء قائمة اللاعبين",unfold:"إظهار قائمة اللاعبين",friends:"الأصدقاء",online:"المتصلون",server:"الخادم",all:"كل اللاعبين",find:"البحث في الخادم",search:"بحث",stop:"إغلاق البحث",prev:"السابق في القائمة",next:"التالي في القائمة",pack:"القطيع: كل اللاعبين والدعوة",level:"المستوى",
   load:"جارٍ تحميل الذئاب...",offline:"لم تُحمّل القائمة. أحاول مجددًا...",none:"لم يُعثر على أحد",noFriends:"لا أصدقاء بعد. المس ذئبًا في «الخادم» واختر «إضافة صديق».",
   here:"متصل",away:"غير متصل",add:"إضافة صديق",drop:"إزالة من الأصدقاء",map:"إظهار على الخريطة",me:"هذا أنت",hero:"فتح البطل",yard:"زيارة المخيم",back:"إلى مخيمك",hall:"القاعة",sawmill:"المنشرة",store:"المستودع",barracks:"الثكنة",empty:"لم يُؤسس العرين بعد",look:"أنظر حولي...",lost:"لم يظهر المخيم.",again:"حاول مجددًا",close:"إغلاق",leader:"جامع القطيع",total:"الذئاب على الخادم",first:"المعروض أول",
   errors:{friends_full:"لديك 100 صديق. أزل صديقًا أولًا.",player_unavailable:"لم يعد هذا الذئب موجودًا.",other:"لم ينجح الأمر. حاول مجددًا."}},
- zh:{friends:"朋友",online:"在线",server:"服务器",all:"所有玩家",find:"在服务器中查找",search:"查找",stop:"关闭查找",prev:"列表往回",next:"列表往后",pack:"狼群：所有玩家和邀请",level:"等级",
+ zh:{fold:"收起玩家列表",unfold:"展开玩家列表",friends:"朋友",online:"在线",server:"服务器",all:"所有玩家",find:"在服务器中查找",search:"查找",stop:"关闭查找",prev:"列表往回",next:"列表往后",pack:"狼群：所有玩家和邀请",level:"等级",
   load:"正在加载狼……",offline:"列表加载失败，正在重试……",none:"没有找到",noFriends:"还没有朋友。在“服务器”里点一只狼，选“加为朋友”。",
   here:"在线",away:"离线",add:"加为朋友",drop:"移除朋友",map:"在地图上显示",me:"这是你",hero:"打开英雄",yard:"参观营地",back:"回自己的营地",hall:"大厅",sawmill:"锯木厂",store:"仓库",barracks:"兵营",empty:"巢穴还没有建造",look:"四处看看……",lost:"营地没有显示出来。",again:"再试一次",close:"关闭",leader:"狼群召集者",total:"服务器上的狼",first:"显示前",
   errors:{friends_full:"你已有100位朋友。请先移除一位。",player_unavailable:"这只狼已经不在了。",other:"没有成功，请再试一次。"}},
- fr:{friends:"Amis",online:"En ligne",server:"Serveur",all:"Tous les joueurs",find:"Chercher sur le serveur",search:"Chercher",stop:"Fermer la recherche",prev:"Reculer dans la liste",next:"Avancer dans la liste",pack:"Meute : tous les joueurs et l’invitation",level:"niv.",
+ fr:{fold:"Replier la liste des joueurs",unfold:"Déplier la liste des joueurs",friends:"Amis",online:"En ligne",server:"Serveur",all:"Tous les joueurs",find:"Chercher sur le serveur",search:"Chercher",stop:"Fermer la recherche",prev:"Reculer dans la liste",next:"Avancer dans la liste",pack:"Meute : tous les joueurs et l’invitation",level:"niv.",
   load:"Chargement des loups…",offline:"La liste ne se charge pas. Nouvel essai…",none:"Personne trouvé",noFriends:"Pas encore d’amis. Touche un loup dans « Serveur » et choisis « Ajouter en ami ».",
   here:"en ligne",away:"hors ligne",add:"Ajouter en ami",drop:"Retirer des amis",map:"Montrer sur la carte",me:"C’est toi",hero:"Ouvrir le héros",yard:"Visiter le camp",back:"Vers ton camp",hall:"Salle",sawmill:"Scierie",store:"Entrepôt",barracks:"Caserne",empty:"Le repaire n’est pas encore bâti",look:"On regarde…",lost:"Le camp ne s’affiche pas.",again:"Réessayer",close:"Fermer",leader:"Rassembleur de meute",total:"Loups sur le serveur",first:"affichés, les premiers",
   errors:{friends_full:"Tu as déjà 100 amis. Retire d’abord quelqu’un.",player_unavailable:"Ce loup n’est plus là.",other:"Ça n’a pas marché. Réessaie."}}
@@ -53,6 +53,13 @@ export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{}
   const b=press("",tabs,()=>{if(id==="all"){open("pack");return;}tab=id;strip.scrollLeft=0;drawStrip();});
   if(id==="online")make("i","pl-dot",b);if(id==="all")b.append(iconNode(doc,"list"));
   buttons.set(id,{b,label:make("span","",b)});
+ }
+ // The bar goes down behind its own arrow; the choice is kept on this device.
+ let folded=!isOpen(doc,"camp-players",true);
+ const flap=press("pl-fold",root,()=>{folded=!folded;remember(doc,"camp-players",!folded);drawFold();});
+ function drawFold(){
+  root.classList.toggle("pl-folded",folded);if(folded)doc.body.dataset.playersFolded="";else delete doc.body.dataset.playersFolded;
+  flap.setAttribute("aria-expanded",String(!folded));flap.setAttribute("aria-label",folded?t.unfold:t.fold);if(!folded)edges();
  }
  // A tapped wolf is visited: its camp lies over the own one, and the strip stays
  // below, so the next yard is one tap away. The own wolf only gets its card.
@@ -151,7 +158,7 @@ export function mountPlayers({doc,read,friend,yard=null,open,look,onReady=()=>{}
    const pack=press("pl-cell pl-pack",strip,()=>open("pack"));make("span","pl-face",pack).append(iconNode(doc,"group"));pack.setAttribute("aria-label",t.pack);
    strip.scrollLeft=at;
   }
-  edges();drawCard();
+  edges();drawFold();drawCard();
  }
  function drawRows(){
   list.hidden=closed||!ready;if(list.hidden||view()!=="pack")return;
