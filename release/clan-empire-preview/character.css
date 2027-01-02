@@ -244,6 +244,9 @@ body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
 /* A finger turns the yard itself; the arrows are for a mouse. */
 @media not all and (hover:hover) and (pointer:fine){body[data-view] .lair-panel .lair-turn{display:none}}
 .lair-fire{position:absolute;border-radius:50%;background:radial-gradient(#ffb44a55,#e8792b1f 45%,#e8792b00 70%);pointer-events:none;animation:lair-fire 2.6s ease-in-out infinite alternate}
+/* By night the lights of the yard are warmer and lie on the ground before the doors. */
+.lair-night .lair-fire{background:radial-gradient(#ffb85a66,#f08a342b 45%,#e8792b00 70%)}
+.lair-pool{mix-blend-mode:color-dodge}
 @keyframes lair-fire{0%{opacity:.35}40%{opacity:.85}65%{opacity:.55}100%{opacity:1}}
 .lair-fire:nth-of-type(even){animation-delay:-1.3s}
 @media(prefers-reduced-motion:reduce){.lair-fire{animation:none}}

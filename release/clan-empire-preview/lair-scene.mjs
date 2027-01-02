@@ -43,11 +43,21 @@ const put=(name,x,y,w,h)=>`<image href="./assets/${name==="down0"?"map":"hall"}/
 const stand=(name,[x,bottom])=>{const [w,h]=SIZE[name];return put(name,x-w/2,bottom-h,w,h);};
 const built=(name,k=1,place)=>{const [x,y,w,h]=ART[name];return k===1?put(name,x,y,w,h):put(name,place[0]+(x-place[0])*k,place[1]+(y-place[1])*k,w*k,h*k);};
 const pale=s=>`<g opacity=".3">${s}</g>`;
+// By night every picture has a twin of the same size in hall/night, and warm light lies on
+// the ground before the doors of what is built: middle, half width and half height.
+const POOLS=Object.freeze({den:[1537,662,230,46],club:[985,628,110,26],ward:[1990,636,100,24],store:[650,600,150,24],barracks:[1976,996,150,30],range:[1108,1012,110,24],market:[2649,1182,150,26],wall:[1569,1428,230,44]});
+function pools(levels,ward){
+ const on={den:levels.den,club:levels.den,ward:levels.den&&ward,store:levels.store>2,barracks:levels.barracks,range:levels.barracks,market:levels.market===1,wall:levels.wall};
+ return `<radialGradient id="lair-warm"><stop stop-color="#ff9446" stop-opacity=".46"/><stop offset=".45" stop-color="#f08a42" stop-opacity=".2"/><stop offset="1" stop-color="#e07a38" stop-opacity="0"/></radialGradient>`+Object.entries(POOLS).map(([id,[x,y,rx,ry]])=>{const k=growth(id,levels[id]);return on[id]?`<ellipse class="lair-pool" cx="${x}" cy="${y}" rx="${round(rx*k)}" ry="${round(ry*k)}" fill="url(#lair-warm)"/>`:"";}).join("");
+}
+const byNight=s=>s.replaceAll('"./assets/hall/','"./assets/hall/night/').replace('"./assets/map/','"./assets/hall/night/');
 // ready: warriors at home; they stand beside the barracks.
 // leaders: hired commanders who are not on a raid.
-export function sceneMarkup(levels,ready=0,leaders=[],ward=false){
+// time: "day" or "night", the same yard under two lights.
+export function sceneMarkup(levels,ready=0,leaders=[],ward=false,time="day"){
  const yard=matter("den",levels.den),camp=matter("barracks",levels.barracks),grown=(id,art)=>built(art+"-"+matter(id,levels[id]),growth(id,levels[id]),PLACES[id]);
  let s=`<image href="./assets/hall/yard-${yard}.webp" width="${WORLD.width}" height="${WORLD.height}"/>`;
+ if(time==="night")s+=pools(levels,ward);
  if(levels.den){
   if(levels.store)s+=stand("store"+third(levels.store),PLACES.store);
   s+=built("club-"+yard)+grown("den","hall");
@@ -62,12 +72,12 @@ export function sceneMarkup(levels,ready=0,leaders=[],ward=false){
  if(levels.barracks&&ready>0)s+=stand("down0",WARRIORS);
  if(levels.market!==undefined)s+=levels.market?stand("market"+levels.market,PLACES.market):pale(stand("market1",PLACES.market));
  if(levels.wall!==undefined)s+=levels.wall?built("fence-"+matter("wall",levels.wall)):pale(built("fence-wood"));
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WORLD.width} ${WORLD.height}" aria-hidden="true" focusable="false">${s}</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WORLD.width} ${WORLD.height}" aria-hidden="true" focusable="false">${time==="night"?byNight(s):s}</svg>`;
 }
 // Parsed once per picture: redraws every few seconds reuse the same node.
 const drawn=new WeakMap();
-export function sceneNode(root,levels,ready,leaders,ward){
- const key=sceneMarkup(levels,ready,leaders,ward),saved=drawn.get(root);
+export function sceneNode(root,levels,ready,leaders,ward,time){
+ const key=sceneMarkup(levels,ready,leaders,ward,time),saved=drawn.get(root);
  if(saved?.key===key)return saved.node;
  const doc=root.ownerDocument,parsed=new doc.defaultView.DOMParser().parseFromString(key,"image/svg+xml");
  const node=doc.importNode(parsed.documentElement,true);

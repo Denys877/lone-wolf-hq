@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {access,readFile} from "node:fs/promises";
+import {access,readFile,readdir} from "node:fs/promises";
 import {sceneMarkup,sceneNode,lights,matter,growth,ART,HITS,LEADERS,OPEN,PLACES,PLOTS,SCENE,SIZE,STONE,WORLD} from "./lair-scene.mjs";
 import {renderArmy,armyMessage} from "./army-view.mjs";
 const pictures=s=>[...s.matchAll(/href="\.\/([^"]+)"(?: x="([^"]+)" y="([^"]+)")? width="([^"]+)" height="([^"]+)"/g)];
@@ -17,6 +17,23 @@ test("every building stands on its place with a served picture, whatever the lev
  }
  assert.equal(used.size,Object.keys(ART).length+Object.keys(SIZE).length+2);
  for(const href of [...used,...Object.keys(LEADERS).map(id=>`assets/hall/${id}-face.webp`)]){assert.match(href,image);await access(new URL("./"+href,import.meta.url));}
+});
+test("the yard by night is the same yard under another light: same places, a twin for every picture",async()=>{
+ const {image}=await import("../../server/clan-empire/render-alpha.mjs"),used=new Set(),size=b=>b.toString("latin1",12,16)==="VP8X"?[b.readUIntLE(24,3)+1,b.readUIntLE(27,3)+1]:[b.readUInt16LE(26)&16383,b.readUInt16LE(28)&16383];
+ for(let den=0;den<=10;den++)for(let other=0;other<=5;other++){
+  const args=[{den,sawmill:other,store:other,barracks:other,wall:other,market:other},other,Object.keys(LEADERS),other>0],[day,night]=["day","night"].map(time=>sceneMarkup(...args,time));
+  assert.equal(day,sceneMarkup(...args));assert.doesNotMatch(day,/night|lair-pool/);assert.doesNotMatch(night,/NaN|undefined|null|style=|<script/);
+  const place=m=>m.slice(2).join(),name=m=>m[1].split("/").pop(),a=pictures(day),b=pictures(night);
+  assert.deepEqual(b.map(place),a.map(place));assert.deepEqual(b.map(name),a.map(name));
+  a.forEach((m,i)=>{assert.ok(b[i][1].startsWith("assets/hall/night/"));used.add(m[1]);});
+  // Warm light lies only before the doors of what stands there, never on bare ground.
+  const warm=night.split('class="lair-pool"').length-1;
+  assert.equal(warm,(den?other?3:2:0)+(other?3:0)+(other>2?1:0)+(other===1?1:0),`den ${den}, other ${other}`);
+ }
+ for(const href of used){const twin="assets/hall/night/"+href.split("/").pop();assert.match(twin,image);assert.deepEqual(...(await Promise.all([href,twin].map(f=>readFile(new URL("./"+f,import.meta.url))))).map(size).reduce((p,s)=>[...p,s],[]),href);}
+ assert.deepEqual((await readdir(new URL("./assets/hall/night/",import.meta.url))).sort(),[...used].map(f=>f.split("/").pop()).sort());
+ // The yard follows the camp: one switch for both.
+ const screen=await readFile(new URL("./lair-screen.mjs",import.meta.url),"utf8");assert.match(screen,/import \{CAMP_TIME\} from "\.\/camp-views\.mjs"/);assert.match(screen,/ward,CAMP_TIME\)/);
 });
 test("each building turns to stone at a level of its own and leaves the others alone",()=>{
  const art=(levels,id)=>pictures(sceneMarkup({...whole,...levels},0,[],true)).map(m=>m[1]).find(h=>h.includes("/"+id+"-"));
