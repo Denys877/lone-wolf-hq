@@ -131,7 +131,7 @@ body[data-view=home] .desk-side:not([hidden]){background:linear-gradient(90deg,#
 .desk-side .home-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .desk-side .game-icon{display:block;width:24px;height:24px}
 .desk-side [aria-current] .home-icon{color:#ffe1a3}
-.desk-side .home-badge{top:2px;right:2px}
+.desk-side .home-badge{top:calc(50% - 8px);right:8px}.desk-side .home-badge.home-gift{top:calc(50% - 10px)}.desk-side .home-badge .game-icon{width:12px;height:12px}[data-sides=slim] .desk-side .home-badge{top:4px;right:4px}
 .desk-side .desk-fold{order:1;margin-top:auto;justify-content:center;border-image:none;color:#b9b09b}
 [data-sides=slim] .desk-side button{justify-content:center;padding:4px}
 [data-sides=slim] .desk-side .home-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -159,6 +159,7 @@ body[data-view]:is([data-view=home],[data-view=map]) #home-alert{position:fixed;
 .pl-home{left:auto;right:calc(var(--rail)/var(--ui,1) + 16px)}
 .world-card.pl-card.pl-visit{left:calc(var(--rail)/var(--ui,1) + 8px);right:auto;top:8px;bottom:auto;width:min(400px,28vw/var(--ui,1));margin:0}
 /* A card of the map leaves the land in sight. */
+#world:has(.world-card:not([hidden])) .world-log{visibility:visible}
 body[data-view=map] .world-card{inset:8px 8px auto auto;width:var(--sheet);max-width:none}
 body[data-view=map] .world-small{width:176px;height:176px}
 body[data-view=map] .world-log{font-size:1rem}.world-log .world-march,.world-log :is(.world-news,.world-alarm){font-size:.875rem}

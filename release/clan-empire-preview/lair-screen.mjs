@@ -17,7 +17,11 @@ function slide(root,pan,arrows){
  const hold={pan,down:false,busy:false,next:null,timer:0};holds.set(root,hold);
  let set=-1;
  const room=()=>pan.scrollWidth-pan.clientWidth;
- const mark=()=>arrows.forEach((b,i)=>{b.disabled=i?pan.scrollLeft>=room()-2:pan.scrollLeft<=2;});
+ const mark=()=>{
+  arrows.forEach((b,i)=>{b.disabled=i?pan.scrollLeft>=room()-2:pan.scrollLeft<=2;});
+  // A name that the edge of the scene would cut waits until it fits whole.
+  const view=pan.getBoundingClientRect?.();if(view)for(const n of pan.querySelectorAll(".lair-label")){const r=n.getBoundingClientRect();n.classList.toggle("lair-cut",r.left<view.left+4||r.right>view.right-4);}
+ };
  const put=()=>{if(room()>0){pan.scrollLeft=room()*(places.get(root)??.5);set=pan.scrollLeft;mark();}};
  const settle=()=>{clearTimeout(hold.timer);hold.timer=setTimeout(()=>{if(hold.down)return;hold.busy=false;const next=hold.next;hold.next=null;if(next&&holds.get(root)===hold)renderLair(root,next);},200);};
  pan.addEventListener("touchstart",()=>{hold.down=hold.busy=true;},{passive:true});

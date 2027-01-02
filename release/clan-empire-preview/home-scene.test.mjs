@@ -194,3 +194,8 @@ test("a phone held sideways gets the top panel in one row",async()=>{
  const at=css.indexOf("@media (orientation:landscape) and (max-height:600px) and (min-width:568px) and (pointer:coarse){");assert.ok(at>0);
  const rule=css.slice(at,css.indexOf("\n}\n",at));assert.match(rule,/#home-hud:not\(\[hidden\]\)\{display:flex/);assert.match(rule,/#home-info\{flex:1;display:flex/);
 });
+test("square keys are small, keep a full touch area, and an open card covers no other frame",async()=>{
+ const {readFile}=await import("node:fs/promises"),[home,skin,lair]=await Promise.all(["./home.css","./skin.css","./lair-screen.mjs"].map(f=>readFile(new URL(f,import.meta.url),"utf8")));
+ assert.match(home,/#home-rail button\{[^}]*width:44px;height:44px;[^}]*key\.webp\) center\/36px 36px/);assert.match(skin,/\.world-home\)\{[^}]*key\.webp\) center\/36px 36px/);
+ assert.match(home,/#world:has\(\.world-card:not\(\[hidden\]\)\) :is\(\.world-log,\.world-aside,\.world-home\)/);assert.match(lair,/lair-cut/);
+});

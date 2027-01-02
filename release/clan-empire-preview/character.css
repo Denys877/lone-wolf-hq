@@ -280,6 +280,7 @@ body.closed-alpha{min-height:100vh;min-height:min(var(--view),100vh)}
 .path-steps i{width:16px;height:4px;border-radius:4px;background:#3a3343}
 .path-steps i.on{background:#b58cf2}
 .lair-label{position:relative;display:inline-flex;align-items:center;gap:8px;margin-top:auto;padding:4px 8px 4px 12px;min-height:26px;border:1px solid #8a7aa8;border-radius:99px;background:#0e0c11f2;white-space:nowrap}
+.lair-label.lair-cut{visibility:hidden}
 .lair-label span:last-child{padding-inline-end:4px}
 .lair-label b{display:grid;place-items:center;min-width:19px;height:19px;border-radius:50%;background:#c9a562;color:#1b140a;font:700 .75rem var(--text)}
 .lair-label .lair-up{display:grid;place-items:center;position:absolute;left:8px;top:-13px;width:20px;height:20px;padding:0;border:1px solid #b58cf2;border-radius:50%;background:#4f3d6b;color:#f2f8e4;font:700 .75rem var(--text)}

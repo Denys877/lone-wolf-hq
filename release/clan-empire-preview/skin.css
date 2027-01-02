@@ -37,7 +37,7 @@ body[data-view] :is(#daily-calendar,#invite-panel,#players-panel,#clan-panel,#qu
 :is(#skin,.clan-main,.world-send,.world-done,.market-take,.daily-claim,.quest-claim,.pl-main,.event-choice,.lair-panel [data-key=found],#registration-panel button,.sale-confirm button:last-child:not(.hero-look),.hero-look[aria-pressed=true],.craft-ready button,.panel button[aria-pressed=true]):not(:disabled,.lair-spot,.pl-tabs button){border-image-source:url(./assets/ui/make-on.webp)!important;color:#fff0c9}
 :is(#skin,.clan-panel .clan-danger,.world-card .clan-danger){border-image-source:url(./assets/ui/make-bad.webp)!important}
 /* Small square keys. */
-:is(#skin,body[data-view] .lair-panel .lair-close,.world-card .world-close,.world-home){border:0;border-radius:0;background:url(./assets/ui/key.webp) center/100% 100% no-repeat}
+:is(#skin,body[data-view] .lair-panel .lair-close,.world-card .world-close,.world-home){border:0;border-radius:0;background:url(./assets/ui/key.webp) center/36px 36px no-repeat}
 .world-card .world-close{top:0;right:0}
 .world-card .world-send{bottom:-4px}
 
