@@ -8,24 +8,24 @@ export const SCENE=Object.freeze({width:1380,height:1560});
 export const CENTRE=1537,OPEN=1517;
 // Left, top, width and height of every picture of the yard, in wood and in stone.
 export const ART=Object.freeze({
- "hall-wood":[1215,270,648,380],"hall-stone":[1210,273,657,377],"club-wood":[834,335,346,282],"club-stone":[831,336,362,285],
+ "hall-wood":[1215,270,648,380],"hall-stone":[1210,273,657,377],"club-wood":[834,335,346,291],"club-stone":[831,336,362,290],
  "ward-wood":[1858,326,286,305],"ward-stone":[1854,324,292,312],"saw-wood":[2154,351,265,228],"saw-stone":[2163,355,264,222],
  "range-wood":[860,631,498,380],"range-stone":[860,631,502,384],"well-wood":[1377,632,317,224],"well-stone":[1376,631,320,228],
  "bar-wood":[1744,634,466,379],"bar-stone":[1740,625,470,382],"fence-wood":[0,1123,3138,302],"fence-stone":[0,1123,3138,302]});
 // Middle and bottom edge of what grows in size on its patch of ground.
 export const PLACES=Object.freeze({den:[CENTRE,645],sawmill:[2285,565],barracks:[1976,990],store:[650,606],market:[2649,1190]});
-export const SIZE=Object.freeze({store1:[207,190],store2:[290,237],store3:[330,325],
- market1:[300,228],market2:[390,188],market3:[410,196],market4:[420,287],market5:[450,296],
+export const SIZE=Object.freeze({store1:[207,190],store2:[358,228],store3:[330,325],
+ market1:[300,234],market2:[390,188],market3:[410,196],market4:[420,287],market5:[450,296],
  down0:[105,126],wind:[70,118],granite:[112,118],snarl:[109,118],sage:[78,118]});
 // Hired commanders wait below the fountain, the warriors on the way to the barracks.
 export const LEADERS=Object.freeze({wind:[1440,905],sage:[1620,905],granite:[1496,1010],snarl:[1606,1022]});
 const WARRIORS=[1715,988];
 // What a finger presses: left, top, width, height. Nothing here covers anything else.
 export const HITS=Object.freeze({
- store:[450,300,350,355],club:[856,335,360,320],den:[1290,290,500,365],ward:[1832,330,290,305],sawmill:[2170,345,460,267],
- range:[862,655,496,355],barracks:[1730,655,480,355],wall:[1320,1216,500,254],market:[2424,940,450,280],
+ store:[450,300,350,375],club:[856,335,360,320],den:[1290,290,500,365],ward:[1832,330,290,305],sawmill:[2170,345,460,267],
+ range:[862,655,496,355],barracks:[1730,655,480,355],wall:[1320,1216,500,254],market:[2424,940,450,330],
  "plot-west":[880,1025,540,190],"plot-east":[1700,1025,505,190],
- "plot-left-1":[136,392,278,176],"plot-left-2":[288,657,328,176],"plot-left-3":[91,833,256,176],"plot-left-4":[324,1020,384,176],
+ "plot-left-1":[136,392,278,176],"plot-left-2":[306,675,310,176],"plot-left-3":[91,833,214,176],"plot-left-4":[324,1020,384,176],
  "plot-right-1":[2527,614,258,176],"plot-right-2":[2693,426,282,176],"plot-right-3":[2785,764,288,176]});
 // Free ground for buildings to come: one on each side of the road to the gate, the rest outside the yard.
 export const PLOTS=Object.freeze(Object.keys(HITS).filter(id=>id.startsWith("plot-")));

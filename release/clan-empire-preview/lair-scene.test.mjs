@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {access} from "node:fs/promises";
-import {sceneMarkup,sceneNode,lights,matter,growth,ART,HITS,LEADERS,OPEN,PLOTS,SCENE,SIZE,STONE,WORLD} from "./lair-scene.mjs";
+import {access,readFile} from "node:fs/promises";
+import {sceneMarkup,sceneNode,lights,matter,growth,ART,HITS,LEADERS,OPEN,PLACES,PLOTS,SCENE,SIZE,STONE,WORLD} from "./lair-scene.mjs";
 import {renderArmy,armyMessage} from "./army-view.mjs";
 const pictures=s=>[...s.matchAll(/href="\.\/([^"]+)"(?: x="([^"]+)" y="([^"]+)")? width="([^"]+)" height="([^"]+)"/g)];
 const whole={den:3,sawmill:1,store:1,barracks:1,wall:1,market:1};
@@ -51,6 +51,12 @@ test("before the lair is founded the yard is empty ground, and a market or a wal
  const names=pictures(sceneMarkup({den:0,sawmill:0,store:0,barracks:0})).map(m=>m[1].slice(12,-5));
  assert.deepEqual(names,["yard-wood","well-wood"]);assert.deepEqual(lights({den:0,barracks:0}),[]);
  const s=sceneMarkup({den:1,sawmill:1,store:1,barracks:0,wall:0,market:0});assert.equal(s.split('<g opacity=".3">').length,4);
+});
+test("the storehouse and the market keep the proportions of their pictures and carry their names below the walls",async()=>{
+ for(const id of ["store2","market1"]){
+  const b=await readFile(new URL(`./assets/hall/${id}.webp`,import.meta.url));assert.equal(b.toString("latin1",12,16),"VP8X",id+" has no transparency");
+  const w=b.readUIntLE(24,3)+1,h=b.readUIntLE(27,3)+1,[x,y]=SIZE[id];assert.ok(Math.abs(w/h/(x/y)-1)<.01,id);}
+ for(const id of ["store","market"]){const [x,y,w,h]=HITS[id],[mid,low]=PLACES[id];assert.ok(y+h>=low+60,id);assert.ok(Math.abs(x+w/2-mid)<=26,id);}
 });
 test("only the commanders at home stand by the fountain",()=>{
  const s=sceneMarkup(whole,0,["wind","toString"]);

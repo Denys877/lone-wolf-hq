@@ -1,4 +1,4 @@
-# The pictures of the yard as the game takes them: one pixel per unit of the scene, the ground at 0.8.
+# The pictures of the yard as the game takes them: one pixel per unit of the scene, the ground at 0.8. The storehouse of levels 3-4 and the market of level 1 come from shop.py.
 import numpy as np,cv2,sys,os
 from PIL import Image
 A='empire/release/clan-empire-preview/assets/hall/';M='empire/release/clan-empire-preview/assets/map/'
@@ -11,7 +11,7 @@ def save(a,name,q,size=None,sharp=.35):
         if x.shape[2]==4:x[...,:3]/=np.maximum(x[...,3:]/255,1e-3)
         b=cv2.GaussianBlur(x[...,:3],(0,0),1);x[...,:3]+=sharp*(x[...,:3]-b);i=Image.fromarray(x.clip(0,255).round().astype('u1'))
     i.save(A+name+'.webp',quality=q,method=6,alpha_quality=88);print(name,i.size,os.path.getsize(A+name+'.webp')//1024)
-FLAGS={'market1':[(355,25,420,165)],'market2':[(376,18,432,128)],'market3':[(524,28,574,132)],'market4':[(508,82,566,198)],
+FLAGS={'market2':[(376,18,432,128)],'market3':[(524,28,574,132)],'market4':[(508,82,566,198)],
  'market5':[(84,138,116,224),(503,142,540,230),(112,6,170,38),(530,6,590,40),(583,178,630,270),(230,168,250,206),(354,172,374,210),(64,306,90,364),(134,320,164,382),(346,330,376,394),(430,324,458,386),(499,312,526,370),(554,286,576,342),(27,206,42,250),(50,174,64,214),(236,288,264,328)],'store3':[(168,3,224,44)]}
 def warm(name,src=A):
     p=f'court/old-{name}.webp'
@@ -37,7 +37,7 @@ if __name__=='__main__':
         if 'build' in part or 'wall' in part:
             i=Image.open(f'court/s-wall-{n}.png');save(i,'fence-'+n,72)
     if 'old' in part:
-        for n,w in (('market1',330),('market2',420),('market3',440),('market4',470),('market5',500),('store1',205),('store2',290),('store3',330)):
+        for n,w in (('market2',420),('market3',440),('market4',470),('market5',500),('store1',205),('store3',330)):
             a=warm(n);h,W=a.shape[:2];save(a,n,82,(w,round(h*w/W)) if w<W else None)
         for n in ('wind','granite','snarl','sage'):
             a=warm(n);h,W=a.shape[:2];print(n,W,h);save(a,n,82,(round(W*118/h),118) if h>118 else None)
