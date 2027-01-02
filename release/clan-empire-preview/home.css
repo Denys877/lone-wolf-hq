@@ -120,6 +120,11 @@ body:is([data-view=home],[data-view=map]) :is(#camp,#world){position:relative;fl
 body[data-view=map] #world{min-height:168px}
 .world-aside{grid-template-columns:auto auto;align-items:end;justify-content:end}.world-aside>.world-small{grid-area:1/2/3/3}.world-aside>.world-fold{grid-area:2/1}.world-aside>.world-place{grid-area:1/1}
 body[data-view=home] #camp{background:#040507}
+/* A visited camp: the card stands at the side, the painting keeps the whole height. */
+#camp .pl-yard{bottom:0!important}
+#camp .pl-home{left:auto;right:max(8px,env(safe-area-inset-right),var(--tg-safe-area-inset-right,0px))}
+#camp .world-card.pl-card.pl-visit{left:max(8px,env(safe-area-inset-left),var(--tg-safe-area-inset-left,0px));right:auto;top:8px;bottom:auto;width:min(248px,32vw);max-height:calc(100% - 16px);margin:0}
+#camp .pl-visit .pl-build{flex-wrap:wrap;gap:0 8px}
 /* The way back is lower here: there is little height to give away. */
 body[data-view]:not([data-view=home]){--dock:calc((52px + max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px))*var(--ui,1))}
 #home-dock{padding:4px 8px calc(var(--dock-in) - 48px)}

@@ -97,5 +97,6 @@ test("the code of the game stays light",async()=>{
  // 784 with helmets and shields in the camp (782 measured): their places on the four wolves and the two switches.
  // 795 with the healing potions (793 measured): 790 were already there with the speed-ups, the plots of the clans and the market of the first
  // days of January, 3 more are the names of five potions, the clock of health and its help in six languages.
- assert.ok(total<=795,"compressed KB: "+total);
+ // 798 with the camp on a phone held sideways (796.3 measured): one row of the top panel, the whole yard, the card of a visited camp at its side and the moon over it.
+ assert.ok(total<=798,"compressed KB: "+total);
 });

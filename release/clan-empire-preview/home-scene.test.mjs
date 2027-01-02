@@ -205,3 +205,8 @@ test("the yard fills a phone held sideways, and a finger needs no arrows",async(
  assert.match(low,/body\[data-view=lair\] #home-stage\{width:100%\}/);assert.match(low,/\.lair-scene\{aspect-ratio:2445\/1560\}\n\.lair-land\{width:100%\}/);
  assert.match(character,/@media not all and \(hover:hover\) and \(pointer:fine\)\{body\[data-view\] \.lair-panel \.lair-turn\{display:none\}\}/);
 });
+test("a visited camp hangs the same moon as the own one, with nothing to tap",async()=>{
+ const yard=await (await import("node:fs/promises")).readFile(new URL("./camp-yard.mjs",import.meta.url),"utf8");
+ assert.match(yard,/moon=mountMoon\(\{doc,track,card:doc\.createElement\("section"\),spot:doc\.createElement\("button"\)\}\)/);
+ for(const call of ["moon.picture(stage)","moon.frame(f)","moon.show(now","moon.hide()"])assert.ok(yard.includes(call),call);
+});
