@@ -1,14 +1,18 @@
 import {DUST_IDS,dustDuration} from "./dust-world.mjs";
 import {all,words,icons,lairKit,duration,woodRate} from "./lair-view.mjs";
-import {renderArmy,armyMessage} from "./army-view.mjs";
+import {renderArmy,armyMessage,showTab} from "./army-view.mjs";
 import {renderWard,wardWords} from "./ward-view.mjs";
 import {boughtText,rainOffer,restoreOffers,serviceWords} from "./services.mjs";
 import {marketMessage,renderMarket} from "./market-view.mjs";
-import {sceneNode} from "./lair-scene.mjs";
+import {sceneNode,lights,OPEN,HITS,PLOTS,WORLD} from "./lair-scene.mjs";
 // The lair screen: a drawn scene with one button per building, and the card
 // of the chosen building below it. Rules and prices come from the server.
 const chosen=new WeakMap(),places=new WeakMap(),holds=new WeakMap(),seen=new WeakMap();
 const turns={ru:["Двор левее","Двор правее"],uk:["Двір лівіше","Двір правіше"],en:["Yard to the left","Yard to the right"],ar:["الساحة اليسرى","الساحة اليمنى"],zh:["左边的院子","右边的院子"],fr:["Cour de gauche","Cour de droite"]};
+// The clan house, the range and the free plots: no building of the player, so they have names of their own.
+const grounds={ru:["Клуб клана","Стрельбище","Участок","Свободный участок","Место для будущей постройки."],uk:["Клуб клану","Стрільбище","Ділянка","Вільна ділянка","Місце для майбутньої споруди."],en:["Clan club","Archery range","Plot","Free plot","Room for a future building."],ar:["نادي العشيرة","ميدان الرماية","أرض","قطعة أرض خالية","مكان لمبنى قادم."],zh:["氏族会馆","靶场","空地","空地","留给以后的建筑。"],fr:["Club du clan","Champ de tir","Terrain","Terrain libre","Place pour un futur bâtiment."]};
+// Percent of the whole painting, so a button stays on its building at any size.
+const lay=(n,[x,y,w,h])=>{for(const [k,v,of] of [["left",x,WORLD.width],["top",y,WORLD.height],["width",w,WORLD.width],["height",h,WORLD.height]])n.style[k]=v/of*100+"%";return n;};
 // As long as the pulse in character.css: five beats of 1.2 s.
 const GREET=6000;
 // The yard is wider than the screen and slides under the finger. A redraw would tear the
@@ -22,7 +26,7 @@ function slide(root,pan,arrows){
   // A name that the edge of the scene would cut waits until it fits whole.
   const view=pan.getBoundingClientRect?.();if(view?.width)for(const n of pan.querySelectorAll(".lair-label")){const r=n.getBoundingClientRect();n.classList.toggle("lair-cut",r.left<view.left+4||r.right>view.right-4);}
  };
- const put=()=>{if(room()>0){pan.scrollLeft=room()*(places.get(root)??.5);set=pan.scrollLeft;}mark();};
+ const put=()=>{if(room()>0){const at=places.get(root);pan.scrollLeft=at===undefined?pan.scrollWidth*OPEN/WORLD.width-pan.clientWidth/2:room()*at;set=pan.scrollLeft;}mark();};
  const settle=()=>{clearTimeout(hold.timer);hold.timer=setTimeout(()=>{if(hold.down)return;hold.busy=false;const next=hold.next;hold.next=null;if(next&&holds.get(root)===hold)renderLair(root,next);},200);};
  pan.addEventListener("touchstart",()=>{hold.down=hold.busy=true;},{passive:true});
  for(const end of ["touchend","touchcancel"])pan.addEventListener(end,e=>{hold.down=e.touches.length>0;settle();},{passive:true});
@@ -69,20 +73,28 @@ export function renderLair(root,options){
  }
  const frame=add("div",undefined,"lair-scene");pan=add("div",undefined,"lair-pan",frame);
  arrows=(turns[language]??turns.ru).map((name,i)=>{const b=add("button",undefined,"pl-arrow lair-turn"+(i?" pl-next":""),frame);b.type="button";b.dataset.key="turn:"+i;b.setAttribute("aria-label",name);return b;});
- // Buttons keep their places in the middle, whatever lies beside it.
- const land=add("div",undefined,"lair-land",pan),scene=add("div",undefined,"lair-heart",land);
+ const land=add("div",undefined,"lair-land",pan),names=grounds[language]??grounds.ru;
+ const place=(id,cls=id)=>{const b=lay(add("button",undefined,"lair-spot lair-spot-"+cls,land),HITS[id]);b.type="button";b.dataset.key="spot:"+id;return b;};
  land.prepend(sceneNode(root,levels,ready,(a?.leaders??[]).filter(x=>x.hired&&a.raid?.lead!==x.id).map(x=>x.id),ward));
- add("span",undefined,"lair-fire",scene).setAttribute("aria-hidden","true");
+ for(const [x,y,w] of lights(levels)){const n=lay(add("span",undefined,"lair-fire",land),[x-w/2,y-w/2,w,w]);n.setAttribute("aria-hidden","true");}
  if(!l.founded){add("p",t.intro);button(t.found,"found",false);done();return;}
  const buildings=[...l.buildings,...(a?[a.barracks]:[]),...(l.wall?[l.wall]:[]),...(l.market?[l.market]:[])];
- let open=buildings.some(b=>b.id===chosen.get(root))||ward&&chosen.get(root)==="ward"?chosen.get(root):null;
+ let open=buildings.some(b=>b.id===chosen.get(root))||ward&&chosen.get(root)==="ward"||PLOTS.includes(chosen.get(root))?chosen.get(root):null;
  const press=id=>{
   chosen.set(root,open===id?null:id);renderLair(root,options);
   root.querySelector(".lair-detail")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});
  };
+ // Free ground comes first, so every building lies above it.
+ for(const id of PLOTS){
+  const spot=place(id,"plot");spot.setAttribute("aria-expanded",String(open===id));spot.setAttribute("aria-label",names[3]);
+  add("span",names[2],"",add("span",undefined,"lair-label",spot));spot.onclick=()=>press(id);
+ }
+ if(options.onClan){const spot=place("club");add("span",names[0],"",add("span",undefined,"lair-label",spot));spot.onclick=options.onClan;}
+ // The range trains the warriors of the barracks: the same card, opened on the hiring.
+ if(a){const spot=place("range");add("span",names[1],"",add("span",undefined,"lair-label",spot));spot.onclick=()=>{showTab(root,"hire");open=null;press("barracks");};}
  for(const b of buildings){
-  const i=all.indexOf(b.id),spot=add("button",undefined,"lair-spot lair-spot-"+b.id,scene);
-  spot.type="button";spot.dataset.key="spot:"+b.id;spot.setAttribute("aria-expanded",String(open===b.id));
+  const i=all.indexOf(b.id),spot=place(b.id);
+  spot.setAttribute("aria-expanded",String(open===b.id));
   const timer=(label,start,end)=>{
    const box=add("span",undefined,"lair-timer",spot),left=end-now;
    add("span",label+" "+(left>0?duration(left,t):"✓"),"",box);
@@ -101,10 +113,10 @@ export function renderLair(root,options){
   if(b.level)add("b",String(b.level),"",label);
   spot.onclick=()=>press(b.id);
  }
- // The infirmary is no building to pay for: it stands beside the barracks.
+ // The infirmary is no building to pay for: it comes with the barracks.
  if(ward){
-  const spot=add("button",undefined,"lair-spot lair-spot-ward",scene),hurt=a.ward.reduce((n,h)=>n+h.units.reduce((x,y)=>x+y,0),0),last=Math.max(0,...a.ward.map(h=>h.until));
-  spot.type="button";spot.dataset.key="spot:ward";spot.setAttribute("aria-expanded",String(open==="ward"));
+  const spot=place("ward"),hurt=a.ward.reduce((n,h)=>n+h.units.reduce((x,y)=>x+y,0),0),last=Math.max(0,...a.ward.map(h=>h.until));
+  spot.setAttribute("aria-expanded",String(open==="ward"));
   if(hurt)add("span","🩹 "+hurt+" · "+(last>now?duration(last-now,t):"✓"),"lair-timer",spot);
   add("span",wardWords(language).title,"",add("span",undefined,"lair-label",spot));
   spot.onclick=()=>press("ward");
@@ -114,6 +126,7 @@ export function renderLair(root,options){
  detail.dataset.of=open;
  const shut=add("button","✕","lair-close",detail);shut.type="button";shut.dataset.key="close";shut.setAttribute("aria-label",t.close);
  shut.onclick=()=>{chosen.set(root,null);renderLair(root,options);};
+ if(PLOTS.includes(open)){const card=inner.add("article",undefined,"lair-card");inner.add("h3","🧱 "+names[3],"",card);inner.add("p",names[4],"",card);done();return;}
  if(open==="ward"){renderWard(kit,{...options,ward:a.ward,doc});done();return;}
  if(open==="barracks"&&[l.build,l.second].some(x=>x?.id==="barracks"))inner.construction();
  if(open==="barracks")renderArmy(inner,root,options,()=>renderLair(root,options));

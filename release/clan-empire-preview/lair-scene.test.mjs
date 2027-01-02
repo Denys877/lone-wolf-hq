@@ -2,32 +2,62 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {access} from "node:fs/promises";
-import {sceneMarkup,sceneNode,artOf,ART,SCENE,SIDE,LEADERS} from "./lair-scene.mjs";
+import {sceneMarkup,sceneNode,lights,matter,growth,ART,HITS,LEADERS,OPEN,PLOTS,SCENE,SIZE,STONE,WORLD} from "./lair-scene.mjs";
 import {renderArmy,armyMessage} from "./army-view.mjs";
+const pictures=s=>[...s.matchAll(/href="\.\/([^"]+)"(?: x="([^"]+)" y="([^"]+)")? width="([^"]+)" height="([^"]+)"/g)];
+const whole={den:3,sawmill:1,store:1,barracks:1,wall:1,market:1};
 test("every building stands on its place with a served picture, whatever the levels",async()=>{
  const {image}=await import("../../server/clan-empire/render-alpha.mjs"),used=new Set();
- for(let den=0;den<=10;den++)for(let other=0;other<=5;other++){
-  const levels={den,sawmill:other,store:other,barracks:other,wall:other,market:other},s=sceneMarkup(levels,other,Object.keys(LEADERS),true);
-  assert.equal(s,sceneMarkup(levels,other,Object.keys(LEADERS),true));assert.doesNotMatch(s,/NaN|undefined|null|style=|<script|on\w+=/);
-  for(const [,href,x,y,w,h] of s.matchAll(/href="\.\/([^"]+)" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)){
-   used.add(href);assert.ok(+x>=(/wall|market/.test(href)?-SIDE:0)&&+y>=0&&+x+ +w<=SCENE.width+(/wall|market/.test(href)?SIDE:0)&&+y+ +h<=SCENE.height,href);
+ for(let den=1;den<=10;den++)for(let other=0;other<=5;other++){
+  const levels={den,sawmill:other,store:other,barracks:other,wall:other,market:other},s=sceneMarkup(levels,other,Object.keys(LEADERS),other>0);
+  assert.equal(s,sceneMarkup(levels,other,Object.keys(LEADERS),other>0));assert.doesNotMatch(s,/NaN|undefined|null|style=|<script|on\w+=/);
+  for(const [,href,x=0,y=0,w,h] of pictures(s)){
+   used.add(href);assert.ok(+x>=0&&+y>=0&&+x+ +w<=WORLD.width&&+y+ +h<=WORLD.height,href);
   }
  }
- assert.equal(used.size,Object.keys(ART).length);
- for(const href of [...used,"assets/hall/ground.webp",...Object.keys(LEADERS).map(id=>`assets/hall/${id}-face.webp`)]){assert.match(href,image);await access(new URL("./"+href,import.meta.url));}
+ assert.equal(used.size,Object.keys(ART).length+Object.keys(SIZE).length+2);
+ for(const href of [...used,...Object.keys(LEADERS).map(id=>`assets/hall/${id}-face.webp`)]){assert.match(href,image);await access(new URL("./"+href,import.meta.url));}
 });
-test("the den in the hall keeps its four ages",()=>{
- for(let level=1;level<=10;level++)assert.equal(artOf("den",level),level<2?"den0":level<4?"den1":level<10?"den2":"den3");
- assert.equal(artOf("den",0),null);assert.equal(artOf("barracks",0),"bar0");
- assert.deepEqual([1,2,3,4,5].map(l=>artOf("sawmill",l)),["saw1","saw1","saw2","saw2","saw3"]);
+test("each building turns to stone at a level of its own and leaves the others alone",()=>{
+ const art=(levels,id)=>pictures(sceneMarkup({...whole,...levels},0,[],true)).map(m=>m[1]).find(h=>h.includes("/"+id+"-"));
+ const of={hall:"den",saw:"sawmill",bar:"barracks",fence:"wall"},follow={yard:"den",club:"den",well:"den",range:"barracks",ward:"barracks"};
+ for(const [id,level] of Object.entries(STONE)){
+  assert.equal(matter(id,level-1),"wood");assert.equal(matter(id,level),"stone");
+  for(const [name,by] of Object.entries({...of,...follow}))assert.match(art({[id]:level},name),by===id?/-stone/:/-wood/,id+" "+name);
+ }
+ // One ground at a time: a phone never loads both.
+ for(const den of [1,10])assert.equal(pictures(sceneMarkup({...whole,den})).filter(m=>m[1].includes("/yard-")).length,1);
 });
-test("only the commanders at home stand by the fire",()=>{
- const l={den:3,sawmill:1,store:1,barracks:1},s=sceneMarkup(l,0,["wind","toString"]);
+test("a wooden building grows with its levels at the same foot",()=>{
+ assert.deepEqual([1,2,3,4,9,10].map(l=>growth("den",l)),[.74,.87,.87,1,1,1]);assert.deepEqual([1,2,3,4,5].map(l=>growth("sawmill",l)),[.84,.84,.92,.92,1]);
+ const foot=den=>{const [,,,y,,h]=pictures(sceneMarkup({...whole,den})).find(m=>m[1].includes("hall-wood"));return +y+ +h;};
+ assert.ok(Math.abs(foot(1)-foot(5))<2);
+});
+test("the yard keeps nine free plots, two of them inside the wall, and nothing covers another button",()=>{
+ assert.equal(PLOTS.length,9);assert.equal(new Set(PLOTS).size,9);assert.deepEqual(PLOTS.slice(0,2),["plot-west","plot-east"]);
+ const road=1560,[west,east]=PLOTS.slice(0,2).map(id=>HITS[id]);assert.ok(west[0]+west[2]<road&&east[0]>road&&west[1]===east[1]&&west[3]===east[3]);
+ for(const id of ["range","barracks"])assert.ok(HITS[id][1]+HITS[id][3]<=west[1]);assert.ok(west[1]+west[3]<=HITS.wall[1]);
+ const all=Object.entries(HITS);
+ for(const [id,[x,y,w,h]] of all){
+  assert.ok(x>=0&&y>=0&&x+w<=WORLD.width&&y+h<=WORLD.height,id);
+  // 44 px under a finger on a phone 360 wide, where the yard gets 300 px.
+  assert.ok(Math.min(w,h)*300/SCENE.width>=38&&Math.max(w,h)*300/SCENE.width>=44,id);
+  for(const [other,[l,t,r,b]] of all)if(other!==id)assert.ok(x>=l+r||l>=x+w||y>=t+b||t>=y+h,id+" "+other);
+ }
+ // Both the range and the barracks are in sight before the first swipe.
+ const left=OPEN-SCENE.width/2;for(const id of ["club","den","ward","range","barracks","wall",...PLOTS.slice(0,2)])assert.ok(HITS[id][0]>=left&&HITS[id][0]+HITS[id][2]<=left+SCENE.width+4,id);
+});
+test("before the lair is founded the yard is empty ground, and a market or a wall to come is pale",()=>{
+ const names=pictures(sceneMarkup({den:0,sawmill:0,store:0,barracks:0})).map(m=>m[1].slice(12,-5));
+ assert.deepEqual(names,["yard-wood","well-wood"]);assert.deepEqual(lights({den:0,barracks:0}),[]);
+ const s=sceneMarkup({den:1,sawmill:1,store:1,barracks:0,wall:0,market:0});assert.equal(s.split('<g opacity=".3">').length,4);
+});
+test("only the commanders at home stand by the fountain",()=>{
+ const s=sceneMarkup(whole,0,["wind","toString"]);
  assert.match(s,/wind\.webp/);assert.doesNotMatch(s,/granite|snarl|sage|undefined/);
 });
 test("warriors at home stand beside the barracks",()=>{
- const l={den:3,sawmill:1,store:1,barracks:1};
- assert.match(sceneMarkup(l,2),/down0/);assert.doesNotMatch(sceneMarkup(l,0),/down0/);assert.doesNotMatch(sceneMarkup({...l,barracks:0},2),/down0/);
+ assert.match(sceneMarkup(whole,2),/down0/);assert.doesNotMatch(sceneMarkup(whole,0),/down0/);assert.doesNotMatch(sceneMarkup({...whole,barracks:0},2),/down0/);
 });
 test("a redraw reuses the parsed picture until a level changes",()=>{
  let parsed=0;

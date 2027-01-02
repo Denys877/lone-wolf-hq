@@ -293,7 +293,7 @@ export function mountServerGame({doc,entry,storage,inventoryRoot,actionRoot,lang
  // finished asks for fresh data once; everything else waits for the player.
  function drawLair(view=state){
   const now=snapshot?snapshot.character.serverTime+Date.now()-receivedAt:0;
-  renderLair(lairRoot,{onBuy:home?order:undefined,onMarket:home?entry.v04?.market:undefined,snapshot,session,state:view,now,language,onError:report});
+  renderLair(lairRoot,{onClan:home?()=>showView(doc,"clan"):undefined,onBuy:home?order:undefined,onMarket:home?entry.v04?.market:undefined,snapshot,session,state:view,now,language,onError:report});
   const live=!closed&&!!lairRoot&&snapshot?.lair?.founded===true;
   if(live&&!lairTimer)lairTimer=setInterval(()=>{if(!state.busy)tickLair();},15000);
   if(!live){clearInterval(lairTimer);lairTimer=null;}

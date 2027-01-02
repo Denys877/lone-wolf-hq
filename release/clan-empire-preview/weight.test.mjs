@@ -5,7 +5,7 @@ import {gzipSync} from "node:zlib";
 import {liveModules,read,root} from "./live-files.mjs";
 // The image checker and the optimizer: budgets in kilobytes. A budget is only
 // raised on purpose: 380 for the marching wolves (368 measured): three figures from two sides in eight steps, twice as sharp as the 96 before, a banner and a sack; with the map only. Explained in .claude/agents/clan-images.md, clan-speed.md.
-const budget={"splash/hero":200,"splash/":48,"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/march":380,"map/battle":420,"map/ground":270,"map/land-":200,"map/palace-vista":280,"map/palace-yard":330,"map/palace-keep":180,"map/palace-guard":112,"map/palace-cloth":20,"map/homes-":150,"map/homes":175,"map/places-4":450,"map/places-":380,"map/places":210,"map/peaks-near":610,"map/peaks":345,"map/bridges":220,"map/shore":70,"map/pack":96,"map/forest":184,"map/":64,"hall/ground":310,"hall/wall":100,"hall/market":64,"hall/":60,"hunt/":25,"battle/place/":88,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
+const budget={"splash/hero":200,"splash/":48,"scenes/camp-":310,"scenes/":160,"characters/wolf/evolution/":200,"characters/":90,"map/march":380,"map/battle":420,"map/ground":270,"map/land-":200,"map/palace-vista":280,"map/palace-yard":330,"map/palace-keep":180,"map/palace-guard":112,"map/palace-cloth":20,"map/homes-":150,"map/homes":175,"map/places-4":450,"map/places-":380,"map/places":210,"map/peaks-near":610,"map/peaks":345,"map/bridges":220,"map/shore":70,"map/pack":96,"map/forest":184,"map/":64,"hall/yard-":450,"hall/fence-":120,"hall/":60,"hunt/":25,"battle/place/":88,"battle/":50,"items/":14,"ui/":45,"players/":140,"":30};
 const pictures=(await readdir(new URL("assets/",root),{recursive:true})).filter(f=>/\.(webp|png|jpe?g)$/.test(f)).sort();
 test("every picture is a WebP within its budget",async()=>{
  const wrong=[];
@@ -104,5 +104,6 @@ test("the code of the game stays light",async()=>{
  // 806 with the coin of the clan in every text that names gold (804.2 measured).
  // 810 with that helper and the land that comes up softly.
  // 815 with the battle of whole clans for the palace: both armies in its report, the scouts and the help.
- assert.ok(total<=815,"compressed KB: "+total);
+ // 818 with the new yard of the hall: nine free plots, the club and the range, the stages of wood and stone, and the help about it.
+ assert.ok(total<=818,"compressed KB: "+total);
 });

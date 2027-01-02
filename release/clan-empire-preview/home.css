@@ -142,10 +142,10 @@ body[data-view=lair] #home-stage{width:100%}
 /* Over the forest at the top of the painting: the way back, the stores and the dust. */
 body[data-view=lair] #view-bar{position:relative;z-index:2;height:0;margin:0}body[data-view=lair] #view-bar button{position:absolute;top:8px;inset-inline-start:8px}body[data-view=lair] #view-bar h2{display:none}
 .lair-panel .section-disclosure-content{position:relative}
-.lair-panel .lair-stock{position:absolute;z-index:1;top:64px;inset-inline-start:12px;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
+.lair-panel .lair-stock{position:absolute;z-index:1;top:56px;left:12px;gap:8px;pointer-events:none}
 .lair-panel .lair-dust{position:absolute;z-index:1;top:8px;inset-inline-end:8px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 128px);margin:0;padding-inline-start:12px;border-radius:12px;background:#0e0c11cc;font-size:.75rem}
 .lair-panel .lair-dust button{width:auto;margin:0;white-space:nowrap}
-.lair-scene{aspect-ratio:2445/1560}
+.lair-scene{aspect-ratio:3138/1560}
 .lair-land{width:100%}
 .lair-detail>.lair-close:has(+.lair-card){margin:4px 4px calc(-48px - 8px) 0!important}.lair-close+.lair-card>:first-child{padding-inline-end:48px}
 body[data-view] .lair-detail{--lid:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px));left:auto;right:max(8px,env(safe-area-inset-right),var(--tg-safe-area-inset-right,0px));width:min(400px,56vw);max-height:calc((100dvh - var(--dock) - var(--lid))/var(--ui,1) - 8px);margin:0}

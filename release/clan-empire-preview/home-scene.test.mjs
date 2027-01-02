@@ -210,7 +210,7 @@ test("square keys are small, keep a full touch area, and an open card covers no 
 test("the yard fills a phone held sideways, and a finger needs no arrows",async()=>{
  const {readFile}=await import("node:fs/promises"),[home,character]=await Promise.all(["./home.css","./character.css"].map(f=>readFile(new URL(f,import.meta.url),"utf8")));
  const low=home.slice(home.indexOf("@media (orientation:landscape) and (max-height:600px)"));
- assert.match(low,/body\[data-view=lair\] #home-stage\{width:100%\}/);assert.match(low,/\.lair-scene\{aspect-ratio:2445\/1560\}\n\.lair-land\{width:100%\}/);
+ assert.match(low,/body\[data-view=lair\] #home-stage\{width:100%\}/);assert.match(low,/\.lair-scene\{aspect-ratio:3138\/1560\}\n\.lair-land\{width:100%\}/);
  assert.match(character,/@media not all and \(hover:hover\) and \(pointer:fine\)\{body\[data-view\] \.lair-panel \.lair-turn\{display:none\}\}/);
 });
 test("a visited camp hangs the same moon as the own one, with nothing to tap",async()=>{

@@ -70,12 +70,12 @@ body[data-view=bag] #inventory-panel>[data-section=backpack]{grid-area:1/2/span 
 .desk-parted>.section-disclosure>.section-disclosure-heading{pointer-events:none}.desk-parted>.section-disclosure>.section-disclosure-heading::after{display:none}
 
 /* The yard of the lair: the whole painting at once, the card of a building beside it. */
-body[data-view=lair] #home-stage{width:min(100%,(100dvh - var(--bar,96px) - var(--dock) - 176px*var(--ui,1))*1.567);min-width:min(100%,720px*var(--ui,1))}
-body[data-view=lair] .lair-scene{aspect-ratio:2445/1560}
+body[data-view=lair] #home-stage{width:min(100%,(100dvh - var(--bar,96px) - var(--dock) - 176px*var(--ui,1))*2.012);min-width:min(100%,720px*var(--ui,1))}
+body[data-view=lair] .lair-scene{aspect-ratio:3138/1560}
 body[data-view=lair] .lair-land{width:100%}
 body[data-view=lair] .lair-turn{display:none}
 @media (max-aspect-ratio:1/1){body[data-view=lair] #home-stage{width:100%}body[data-view=lair] .lair-scene{aspect-ratio:auto;height:calc((100dvh - var(--bar,170px) - var(--dock))/var(--ui,1) - 190px)}
-body[data-view=lair] .lair-land{width:auto;height:100%;aspect-ratio:2445/1560}body[data-view=lair] .lair-turn{display:block}}
+body[data-view=lair] .lair-land{width:auto;height:100%;aspect-ratio:3138/1560}body[data-view=lair] .lair-turn{display:block}}
 body[data-view=lair] .lair-dust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}
 body[data-view=lair] .lair-dust button{width:auto}
 
@@ -177,7 +177,7 @@ body[data-view=map] .world-log{font-size:1rem}.world-log .world-march,.world-log
 body[data-docked][data-view=craft] #action-panel{padding-inline-end:calc(var(--card,424px) + 16px)}
 
 /* The yard. */
-body[data-view=lair]:has(.lair-detail) #home-stage{min-width:0;margin-inline-end:calc((var(--sheet) + 16px)*var(--ui,1));width:min(100% - (var(--sheet) + 16px)*var(--ui,1),(100dvh - var(--bar) - 176px*var(--ui,1))*1.567)}
+body[data-view=lair]:has(.lair-detail) #home-stage{min-width:0;margin-inline-end:calc((var(--sheet) + 16px)*var(--ui,1));width:min(100% - (var(--sheet) + 16px)*var(--ui,1),(100dvh - var(--bar) - 176px*var(--ui,1))*2.012)}
 body[data-view] .lair-detail{left:auto;right:calc(var(--rail)/var(--ui,1) + 8px);top:calc(var(--bar)/var(--ui,1) + 8px);bottom:8px;width:var(--sheet);max-width:none;max-height:none;margin:0;align-content:start}
 [dir=rtl] body[data-view] .lair-detail{right:auto;left:calc(var(--rail)/var(--ui,1) + 8px)}
 

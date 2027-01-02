@@ -89,6 +89,8 @@ export function lootText(l,language,brief=false){
 }
 // The barracks card with the squad, hiring and raids, below the scene.
 const views=new WeakMap();
+// The tab a card of the barracks opens on next.
+export const showTab=(root,tab)=>{views.set(root,{...views.get(root),tab});};
 // Seven accounts of the same crossing, readable in any order.
 const crossing={
  ru:{

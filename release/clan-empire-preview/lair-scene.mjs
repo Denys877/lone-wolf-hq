@@ -1,43 +1,68 @@
-// The lair as a painted clearing with a picture for every building. Pure: the
+// The yard of the hall as one painting with a picture for every building. Pure: the
 // same levels always give the same markup, and only numbers from the validated
 // snapshot reach it. Sizes are pixels of the painting, see SIZES.md.
-// SCENE is what one screen shows; SIDE is the free land on each side of it, seen by swiping.
-export const SCENE={width:1045,height:1560};
-export const SIDE=700;
-// Middle and bottom edge of each building on its patch of ground.
-export const PLACES=Object.freeze({den:[525,570],sawmill:[167,858],store:[855,1030],barracks:[255,1215],market:[1255,1190]});
-export const WARD=[862,655];
-// The palisade closes the only way in, across the whole foot of the painting and both sides; towers rise with level three.
-export const WALL=[522.5,1540];
-// Width and height of every picture.
-export const ART=Object.freeze({den0:[300,294],den1:[420,325],den2:[520,406],den3:[560,529],saw1:[230,183],saw2:[290,226],saw3:[330,302],
- store1:[207,190],store2:[290,237],store3:[330,325],bar0:[340,187],bar1:[350,201],bar2:[360,269],bar3:[370,373],down0:[150,180],ward:[210,200],wall1:[2445,330],wall2:[2445,330],
- market1:[300,228],market2:[390,188],market3:[410,196],market4:[420,286],market5:[450,296],
- wind:[94,160],granite:[154,162],snarl:[144,156],sage:[103,158]});
-// Hired commanders: the scout and the healer by the fire, the fighters on the way to the gate.
-export const LEADERS=Object.freeze({wind:[392,822],sage:[652,822],snarl:[455,1035],granite:[655,1045]});
+// WORLD is the whole yard; SCENE is what an upright phone shows of it, the rest comes by swiping.
+export const WORLD=Object.freeze({width:3138,height:1560});
+export const SCENE=Object.freeze({width:1380,height:1560});
+// The hall, the fountain and the gate stand on this line; the yard opens with both the club and the barracks in sight.
+export const CENTRE=1537,OPEN=1517;
+// Left, top, width and height of every picture of the yard, in wood and in stone.
+export const ART=Object.freeze({
+ "hall-wood":[1215,270,648,380],"hall-stone":[1210,273,657,377],"club-wood":[834,335,346,282],"club-stone":[831,336,362,285],
+ "ward-wood":[1858,326,286,305],"ward-stone":[1854,324,292,312],"saw-wood":[2154,351,265,228],"saw-stone":[2163,355,264,222],
+ "range-wood":[860,631,498,380],"range-stone":[860,631,502,384],"well-wood":[1377,632,317,224],"well-stone":[1376,631,320,228],
+ "bar-wood":[1744,634,466,379],"bar-stone":[1740,625,470,382],"fence-wood":[0,1123,3138,302],"fence-stone":[0,1123,3138,302]});
+// Middle and bottom edge of what grows in size on its patch of ground.
+export const PLACES=Object.freeze({den:[CENTRE,645],sawmill:[2285,565],barracks:[1976,990],store:[650,606],market:[2649,1190]});
+export const SIZE=Object.freeze({store1:[207,190],store2:[290,237],store3:[330,325],
+ market1:[300,228],market2:[390,188],market3:[410,196],market4:[420,287],market5:[450,296],
+ down0:[105,126],wind:[70,118],granite:[112,118],snarl:[109,118],sage:[78,118]});
+// Hired commanders wait below the fountain, the warriors on the way to the barracks.
+export const LEADERS=Object.freeze({wind:[1440,905],sage:[1620,905],granite:[1496,1010],snarl:[1606,1022]});
+const WARRIORS=[1715,988];
+// What a finger presses: left, top, width, height. Nothing here covers anything else.
+export const HITS=Object.freeze({
+ store:[450,300,350,355],club:[856,335,360,320],den:[1290,290,500,365],ward:[1832,330,290,305],sawmill:[2170,345,460,267],
+ range:[862,655,496,355],barracks:[1730,655,480,355],wall:[1320,1216,500,254],market:[2424,940,450,280],
+ "plot-west":[880,1025,540,190],"plot-east":[1700,1025,505,190],
+ "plot-left-1":[136,392,278,176],"plot-left-2":[288,657,328,176],"plot-left-3":[91,833,256,176],"plot-left-4":[324,1020,384,176],
+ "plot-right-1":[2527,614,258,176],"plot-right-2":[2693,426,282,176],"plot-right-3":[2785,764,288,176]});
+// Free ground for buildings to come: one on each side of the road to the gate, the rest outside the yard.
+export const PLOTS=Object.freeze(Object.keys(HITS).filter(id=>id.startsWith("plot-")));
 const third=l=>l<3?1:l<5?2:3;
-// The den keeps the look it has in the camp and on the world map.
-export const artOf=(id,level)=>id==="barracks"?"bar"+(level?third(level):0):!level?null:
- id==="den"?"den"+(level<2?0:level<4?1:level<10?2:3):id==="market"?"market"+level:(id==="sawmill"?"saw":"store")+third(level);
-const picture=(name,x,bottom)=>{
- const [w,h]=ART[name],folder=/^(den|down)/.test(name)?"map":"hall";
- return `<image href="./assets/${folder}/${name}.webp" x="${x-w/2}" y="${bottom-h}" width="${w}" height="${h}"/>`;
-};
+// Each building turns to stone at a level of its own: the hall with its last age, as in the camp and on the map.
+export const STONE=Object.freeze({den:10,sawmill:5,barracks:5,wall:3});
+export const matter=(id,level)=>level>=STONE[id]?"stone":"wood";
+// Until then it grows at the levels that always changed its look.
+export const growth=(id,level)=>level>=STONE[id]?1:id==="den"?level<2?.74:level<4?.87:1:third(level)<2?.84:.92;
+// The torches breathe: middle and width of each light, two by every door.
+const TORCHES=Object.freeze({den:[[-53,-166],[72,-166]],barracks:[[-38,-91],[47,-91]],range:[[1039,935],[1177,935]],wall:[[1443,1290],[1695,1290]]});
+export const lights=levels=>[...["den","barracks"].flatMap(id=>levels[id]?TORCHES[id].map(([x,y])=>{const k=growth(id,levels[id]);return [PLACES[id][0]+x*k,PLACES[id][1]+y*k,150];}):[]),...(levels.barracks?TORCHES.range:[]).map(p=>[...p,120]),...(levels.wall?TORCHES.wall:[]).map(p=>[...p,170])];
+const round=n=>Math.round(n*10)/10;
+const put=(name,x,y,w,h)=>`<image href="./assets/${name==="down0"?"map":"hall"}/${name}.webp" x="${round(x)}" y="${round(y)}" width="${round(w)}" height="${round(h)}"/>`;
+const stand=(name,[x,bottom])=>{const [w,h]=SIZE[name];return put(name,x-w/2,bottom-h,w,h);};
+const built=(name,k=1,place)=>{const [x,y,w,h]=ART[name];return k===1?put(name,x,y,w,h):put(name,place[0]+(x-place[0])*k,place[1]+(y-place[1])*k,w*k,h*k);};
+const pale=s=>`<g opacity=".3">${s}</g>`;
 // ready: warriors at home; they stand beside the barracks.
 // leaders: hired commanders who are not on a raid.
 export function sceneMarkup(levels,ready=0,leaders=[],ward=false){
- let s=`<image href="./assets/hall/ground.webp" x="${-SIDE}" width="${SCENE.width+2*SIDE}" height="${SCENE.height}"/>`;
- const camp=()=>Object.entries(LEADERS).filter(([id])=>leaders.includes(id)).map(([id,[x,y]])=>`<ellipse cx="${x}" cy="${y-4}" rx="${ART[id][0]*.45}" ry="9" fill="#000" opacity=".4"/>`+picture(id,x,y)).join("");
- if(ward)s+=picture("ward",...WARD);
- for(const [id,[x,y]] of Object.entries(PLACES)){if(id==="barracks")s+=camp();const name=artOf(id,levels[id]);if(name)s+=picture(name,x,y);}
- // So does a market, on the free land to the right.
- if(levels.market===0)s+=`<g opacity=".3">${picture("market1",...PLACES.market)}</g>`;
- const fence=()=>picture("wall"+(levels.wall<3?1:2),...WALL);
- if(levels.barracks&&ready>0)s+=picture("down0",690,1215);
- // A palisade not built yet shows as a pale outline.
- if(levels.wall!==undefined)s+=levels.wall?fence():`<g opacity=".3">${fence()}</g>`;
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-SIDE} 0 ${SCENE.width+2*SIDE} ${SCENE.height}" aria-hidden="true" focusable="false">${s}</svg>`;
+ const yard=matter("den",levels.den),camp=matter("barracks",levels.barracks),grown=(id,art)=>built(art+"-"+matter(id,levels[id]),growth(id,levels[id]),PLACES[id]);
+ let s=`<image href="./assets/hall/yard-${yard}.webp" width="${WORLD.width}" height="${WORLD.height}"/>`;
+ if(levels.den){
+  if(levels.store)s+=stand("store"+third(levels.store),PLACES.store);
+  s+=built("club-"+yard)+grown("den","hall");
+  if(ward)s+=built("ward-"+camp);
+  if(levels.sawmill)s+=grown("sawmill","saw");
+  // The barracks and its range not built yet show as a pale outline; so do the market and the wall.
+  const drill=built("range-"+camp)+(levels.barracks?grown("barracks","bar"):built("bar-wood"));
+  s+=levels.barracks?drill:pale(drill);
+ }
+ s+=built("well-"+yard);
+ for(const [id,[x,y]] of Object.entries(LEADERS))if(leaders.includes(id))s+=`<ellipse cx="${x}" cy="${y-3}" rx="${SIZE[id][0]*.45}" ry="7" fill="#000" opacity=".4"/>`+stand(id,[x,y]);
+ if(levels.barracks&&ready>0)s+=stand("down0",WARRIORS);
+ if(levels.market!==undefined)s+=levels.market?stand("market"+levels.market,PLACES.market):pale(stand("market1",PLACES.market));
+ if(levels.wall!==undefined)s+=levels.wall?built("fence-"+matter("wall",levels.wall)):pale(built("fence-wood"));
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WORLD.width} ${WORLD.height}" aria-hidden="true" focusable="false">${s}</svg>`;
 }
 // Parsed once per picture: redraws every few seconds reuse the same node.
 const drawn=new WeakMap();
